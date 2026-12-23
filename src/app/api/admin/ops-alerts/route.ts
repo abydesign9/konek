@@ -18,7 +18,7 @@ interface OpsAlertItem {
 }
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const [tickets, vendors, kyb, fraud] = await Promise.all([
     query<{ id: string; subject: string; priority: string; created_at: string }>(

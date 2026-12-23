@@ -8,7 +8,7 @@ const ALLOWED: CustomerStatus[] = ["active", "suspended", "closed"];
 // Suspend/block, reactivate, or deactivate a customer account. No hard delete:
 // financial history is preserved; a closed account simply loses access.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "customers.manage");

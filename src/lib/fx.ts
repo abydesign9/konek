@@ -22,7 +22,7 @@ export async function getFxRateConfig(): Promise<FxRateConfig> {
 
 export async function usdMinorToNgnMinor(usdMinor: number): Promise<number> {
   const { ngnPerUsd } = await getFxRateConfig();
-  return Math.round(usdMinor * ngnPerUsd);
+  return quoteMinor(usdMinor, ngnPerUsd);
 }
 
 // raviion's revenue on USD→NGN conversion is the FX spread: the user is credited
@@ -33,5 +33,26 @@ export async function usdMinorToNgnMinor(usdMinor: number): Promise<number> {
 // after the spread. Floored so we never over-credit by a fraction of a kobo.
 export async function usdMinorToNgnMinorUserRate(usdMinor: number): Promise<number> {
   const { ngnPerUsd, usdNgnSpreadPct } = await getFxRateConfig();
-  return Math.floor(usdMinor * ngnPerUsd * (1 - usdNgnSpreadPct));
+  return quoteMinor(usdMinor, ngnPerUsd, usdNgnSpreadPct);
+}
+
+// Parse the configured decimal once, then round only at the minor-unit boundary.
+function decimal(value: number): [bigint,bigint] {
+  if (!Number.isFinite(value) || value < 0) throw new Error("Invalid rate");
+  const [mantissa, exponent] = String(value).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const scale = fraction.length - Number(exponent ?? 0);
+  if (Math.abs(scale) > 18) throw new Error("Unsupported precision");
+  return [BigInt(whole + fraction) * 10n ** BigInt(Math.max(-scale,0)), 10n ** BigInt(Math.max(scale,0))];
+}
+
+export function quoteMinor(amount: number, rate: number, spread?: number): number {
+  if (!Number.isSafeInteger(amount) || amount < 0 || rate <= 0 || (spread ?? 0) >= 1) throw new Error("Invalid quote");
+  const [r,d] = decimal(rate);
+  const [s,t] = decimal(spread ?? 0);
+  const denominator = d*t;
+  const numerator = BigInt(amount)*r*(t-s);
+  const result = Number((numerator + (spread === undefined ? denominator/2n : 0n))/denominator);
+  if (!Number.isSafeInteger(result)) throw new Error("Quote exceeds safe range");
+  return result;
 }

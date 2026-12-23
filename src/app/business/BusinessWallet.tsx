@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 
@@ -28,7 +29,7 @@ export function BusinessWallet() {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/accounts")
+    businessFetch("/api/business/accounts")
       .then((r) => r.json())
       .then((d) => {
         setBalances(d.balances ?? []);
@@ -47,7 +48,7 @@ export function BusinessWallet() {
       return;
     }
     setBusy(true);
-    const res = await fetch("/api/business/fund", {
+    const res = await businessFetch("/api/business/fund", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currency, amountMinor: minor, idempotencyKey: crypto.randomUUID() }),
@@ -149,7 +150,7 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/virtual-accounts")
+    businessFetch("/api/business/virtual-accounts")
       .then((r) => r.json())
       .then((d) => setAccounts(d.accounts ?? []))
       .catch(() => setAccounts([]));
@@ -159,7 +160,7 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
   async function provision(currency: "NGN" | "USD") {
     setError(null);
     setBusyCurrency(currency);
-    const res = await fetch("/api/business/virtual-accounts", {
+    const res = await businessFetch("/api/business/virtual-accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currency }),

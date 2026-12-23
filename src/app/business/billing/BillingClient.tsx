@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -23,8 +24,8 @@ export function BillingClient() {
   const [totals, setTotals] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/fee-statement").then((r) => r.json()).then((d) => {
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
+    businessFetch("/api/business/fee-statement").then((r) => r.json()).then((d) => {
       setEntries(d.entries ?? []);
       setTotals(d.totalsByCurrency ?? {});
     });

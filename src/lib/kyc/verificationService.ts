@@ -1,3 +1,4 @@
+import { requireProgramme, simulationAllowed } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { encryptJson } from "@/lib/crypto/pii";
@@ -93,6 +94,7 @@ export interface VerifyMethodResult {
 }
 
 export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMethodResult> {
+  requireProgramme();
   const { userId, method } = input;
 
   const methods = await loadMethods();
@@ -228,7 +230,7 @@ export async function applyKycWebhookResult(input: {
   // comment above), so this is hard-gated behind an explicit env flag that
   // must be turned on deliberately once that re-fetch call is added —
   // never as a side effect of just setting KYC_WEBHOOK_SECRET.
-  if (input.decision === "verified" && process.env.KYC_WEBHOOK_VERIFIED_INTEGRATION !== "true") {
+  if (input.decision === "verified" && (!simulationAllowed() || process.env.KYC_WEBHOOK_VERIFIED_INTEGRATION !== "true")) {
     throw new UnverifiedKycIntegrationError();
   }
 

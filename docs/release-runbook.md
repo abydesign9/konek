@@ -1,0 +1,52 @@
+# Local verification and release controls
+
+## K-01 · no release authorized
+
+1. Verify the approved archive, lab restrictions and synthetic database identity before running any code. Stop if new suspicious content appears. Repeat human security review before execution resumes.
+2. In the reviewed network-denied lab only, apply migrations to the synthetic database. Confirm version 0057, an isolated Unix socket, and no production data or credentials. Run unit and serial integration tests separately, TypeScript, lint and the production build. Record results and warnings in engineering-progress.md.
+3. Confirm one held debit after a lost acknowledgement. Requery using the original reference. Conflicting provider, amount, owner, destination, currency or reference must leave the hold unresolved. Verify one settlement after duplicate success, one release after a confirmed decline and no second submission.
+4. For an unresolved attempt, review the instruction, original hold journal and independent provider evidence. Do not infer rejection from age or missing lookup support. Monitor overdue attempts independently of alerts. Do not manually edit a posted journal. Escalate discrepancies to finance. No live provider or real-data checks are authorized in this lab.
+5. On a duplicate, unexplained balance or incident, block new payouts, pause automated resolution and preserve evidence. Leave 0057 in place. Restore only a compatible reviewed revision, keeping unresolved holds intact until reconciled.
+
+Before any future release obtain independent approvals, supported route and provider evidence, authenticated callback and lookup tests, settlement and return drills, rollback and restore evidence, mobile regression results, named operational owners and explicit release authorization. The current checkpoint does not meet these conditions.
+
+## K-02 and K-03 · closed production routes
+
+- Keep the approved archive and source manifest separate from generated output. Verify the recovery fingerprint and isolation controls first. Use only the cleared synthetic lab and the guarded scripts documented in the progress log.
+- Apply 0058 before deploying compatible code. Do not create historical supplier acknowledgements. Preserve existing attempt rows and holds. On rollback stop new orders and workers, retain the new columns and indexes and reconcile unresolved instructions before enabling any route. Do not send a second order to check an order status.
+- Development simulations require local development mode and ENABLE_MOCKS=true. Tests use the isolated test mode. Never configure this flag on a deployment. No new production programme is approved. An attempted KONEK_LIVE_ROUTES activation or a production mock override must fail startup. Provider disablement and programme revocation take precedence over new orders. Cancellation, support, transaction history, disputes, refunds and legitimate verification remain separate.
+- Validate with the production integration suite and direct compiled handler checks. Review the provider matrix before changing the deny policy. No credential alone enables a route. Verify per-product readiness and independent signatories before adding a live programme.
+- Before any GitHub push, reconcile the recovered source with a trusted remote base, verify the deployment linkage and branch protections, and confirm that a push cannot trigger an unreviewed deployment. Require owner evidence for external containment, credentials and session recovery, a clean build, migration restore rehearsal and signed release gates. Do not send a ZIP containing local caches, environment files or database records.
+
+## Financial controls checkpoint · 0059 through 0061
+
+1. Keep the existing security gate. Verify the reviewed source hash and the cleared lab profile. Do not run the original ZIP. Archive the previous checkpoint and private storage metadata. All financial release switches stay closed.
+2. Rehearse migrations on synthetic data first. Version 0059 enforces account currency on new ledger entries, creates finance review records, refund requests and adjustment evidence. The new foreign key is NOT VALID for historical data. Inspect historical mismatches separately before validation. Never edit a posted journal to repair a discrepancy.
+3. Version 0060 adds server-side admin sessions and business funding receipts. Existing admin cookies lack the new identifier, so admins must sign in again after a future approved rollout. Role, active-state and email changes revoke current grants. Confirm independent staff access before changing a deployment. Verify the exact browser origin at the intended reverse proxy.
+4. Version 0061 adds delivery keys and processing timestamps. Signed bodies require the existing private encryption key, which must be provisioned by the authorized operator. Never put that key in source, logs or this document. Verify rotation and recovery separately. Do not attempt to decrypt historical plaintext as a new encrypted envelope.
+5. Match journal totals per currency, wallet balances and cached sums, original payout references, adjustment receipts and open review cases. Compare against independent provider and bank evidence. Fee clearing is provisional and requires finance confirmation. An unresolved review or unexplained difference prevents rollout.
+6. Stop new instructions before rollback. Preserve all three additive migrations, order and payout references, encrypted evidence, approvals and corrective journals. Do not roll back to a build that accepts stale admin cookies, charges personal wallets for a business batch, interprets a late event as a second order or lacks encrypted replay support. Use a compatible reviewed forward fix. Keep legitimate history, disputes and servicing available.
+
+### Adjustment delivery · migration 0062
+
+Apply before enabling the updated adjustment reconciler. Verify pending, sending, suppressed, accepted and review counts and oldest due time in adjustment_notices. Investigate cron response adjustmentNotices.unavailable, overdue jobs and adjustment_push_unconfirmed cases. Each invocation handles up to 25 claims, including review and suppression. The existing daily schedule is insufficient for minute-level delivery. Agree on an isolated notification schedule and an alert owner before activation. Do not accelerate unrelated recurring payment jobs to improve push latency.
+
+For rollback pause dispatch, preserve jobs, receipt IDs, reviews and posted adjustments and keep queue insertion active. Check evidence before any manual resend after an ambiguous acknowledgement. Never repeat the payout, FX or credit to trigger a receipt. Do not replay historical adjustments on migration.
+
+### Refunds and staff access
+
+Apply 0063 and 0064 in order in the synthetic lab. Never reuse a posted refund case or clear an unmatched confirmation to make a close pass. Stop approvals for discrepancies. Keep the complete case, audit and journal history. Partial cases leave the original delivered status until the remaining amount reaches zero. External evidence is reconciliation-only and requires authorized ingestion, independent accounting review and an authenticated source before rollout.
+
+Staff sign-in requires an individually provisioned factor. Before any rollout verify the administrator identity out of band, provision a unique authenticator with the authorized operator, test two independent staff accounts and rehearse loss and rotation. Seeds use the existing PII envelope, bound to staff-factor plus the admin ID. A disabled factor prevents further session use. No public enrollment, default code or recovery bypass is available. Keep all existing factors, role grants and audit records on rollback. Pause privileged writes if enrollment or key recovery fails. Never downgrade to password-only access.
+
+### Marketplace release controls
+
+Apply 0065 with the service off. Test eligibility is limited to isolated fixtures. The production environment guard always wins. Never use the test suite to configure a deployment. Role release.pause permits viewing and pausing only. The staff route is /admin/releases. Verify the version, audit row and disabled direct request after a pause. Continue outstanding order lookup, activation, support and reconciliation. Never reopen by rolling back to clients or workers that skip eligibility checks. Retain all policy, cohort and approval records. No capability to lift an emergency or enable live sales is included.
+
+### Workspace and team access
+
+Apply 0066 and 0067 in order with business distributions off. Old active team rows are preserved. New invitations and role proposals expire in 48 hours, pending product approval. A role change interrupts access and invalidates existing distribution permissions and unclaimed batches. Never reactivate a revoked batch, schedule or grant during rollback. Reauthorize each proposed instruction separately. Preserve access to history, support and submitted items. Keep workspace-aware API checks even if a client is rolled back. Verify two tabs, removed users, expired invitations, exports and account changes on the cleared browser and mobile test matrix before release. The pause control cannot enable live distribution.
+
+### Business registration
+
+Apply 0068 and 0069 after 0067. Verify encryption key recovery before taking applications. The closed production route must return 503. Do not use sample evidence, manually approve partner products or grant authority based solely on a reference. A migration does not validate any existing account. Preserve original records and pending reviews during rollback. Pause writes and keep previously submitted applications and history available. A compatible forward fix must retain encrypted reads, consent and approval checks. Independent authorized proof and product decision imports remain required.

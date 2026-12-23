@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Growth dashboard — acquisition, activation and retention.
 export default async function GrowthDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await growthMetrics();

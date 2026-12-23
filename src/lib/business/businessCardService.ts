@@ -1,3 +1,4 @@
+import { requireProgramme } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { getOrCreateAccount, getBusinessWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
@@ -57,6 +58,7 @@ export async function issueBusinessCard(
   idempotencyKey: string,
   label?: string
 ): Promise<{ cardId: string }> {
+  requireProgramme();
   return withIdempotency(
     `business_card_issue:${businessId}:${idempotencyKey}`,
     { businessId, productId, label },
@@ -113,6 +115,7 @@ export async function setBusinessCardFrozen(cardId: string, businessId: string, 
 }
 
 export async function revealBusinessCardDetails(cardId: string, businessId: string) {
+  requireProgramme();
   const card = await loadOwnedCard(cardId, businessId);
   if (!card) throw new Error("Card not found");
   return adapter.getSensitiveDetails(card.provider_card_id);

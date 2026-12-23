@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -10,6 +11,7 @@ const CURRENCY = "NGN";
 const MIN_AMOUNT_MINOR = 10000; // ₦100
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

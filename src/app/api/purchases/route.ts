@@ -1,3 +1,5 @@
+import { legacyEsimAllowed } from "@/lib/security/capabilities";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { IncorrectPinError, PinLockedError, PinNotSetError, verifyPin } from "@/lib/auth/pin";
@@ -17,6 +19,7 @@ const INTL_TOPUP_PRESETS_USD_MINOR = [500, 1000, 2000, 5000]; // $5 / $10 / $20 
 const SUPPORTED_TYPES = [...CATALOG_SERVICE_TYPES, ...NGN_AMOUNT_SERVICE_TYPES, "intl_topup" as const];
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -45,6 +48,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { serviceType, network, phone, amountMinor, planExternalId, idempotencyKey, pin } = body ?? {};
 
+  if (serviceType==="esim" && !legacyEsimAllowed()) return unavailable();
   if (!SUPPORTED_TYPES.includes(serviceType)) {
     return NextResponse.json({ error: `serviceType must be one of ${SUPPORTED_TYPES.join(", ")}` }, { status: 400 });
   }

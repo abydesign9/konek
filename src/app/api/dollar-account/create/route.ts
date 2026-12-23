@@ -1,8 +1,10 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { AlreadyHasAccountError, createGlobalAccount, KycTierTooLowError } from "@/lib/dollarAccount/dollarAccountService";
 
 export async function POST(req: Request) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

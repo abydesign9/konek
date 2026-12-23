@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -21,8 +22,8 @@ export function SecurityClient() {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
 
   useEffect(() => {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/audit-log").then((r) => r.json()).then((d) => setEntries(d.entries ?? []));
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
+    businessFetch("/api/business/audit-log").then((r) => r.json()).then((d) => setEntries(d.entries ?? []));
   }, []);
 
   return (

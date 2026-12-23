@@ -1,7 +1,10 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Registration from "./Registration";
+import VerificationStatus from "./VerificationStatus";
 import { BusinessWallet } from "./BusinessWallet";
 import { BusinessShell, BizIcons } from "@/components/BusinessShell";
 
@@ -26,14 +29,6 @@ interface Reports {
   byService: { service_type: string; delivered: string; failed: string }[];
 }
 
-const BUSINESS_TYPES = [
-  { id: "sme", label: "SME" },
-  { id: "hr_bulk", label: "HR / bulk staff" },
-  { id: "reward_platform", label: "Rewards platform" },
-  { id: "travel_corporate", label: "Corporate travel" },
-  { id: "white_label", label: "White label" },
-];
-
 function naira(minor: number | string) {
   return `₦${(Number(minor) / 100).toLocaleString()}`;
 }
@@ -52,115 +47,58 @@ function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (
 
 export function OverviewClient() {
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
+  const [reviews,setReviews]=useState<{product:string;status:string}[]>([]);
   const [role, setRole] = useState<string | null>(null);
   const [employeeCount, setEmployeeCount] = useState(0);
   const [recurringCount, setRecurringCount] = useState(0);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [reports, setReports] = useState<Reports | null>(null);
 
-  const [legalName, setLegalName] = useState("");
-  const [regNumber, setRegNumber] = useState("");
-  const [businessType, setBusinessType] = useState("sme");
-  const [applying, setApplying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+  const [loadError,setLoadError]=useState(false);
   function load() {
-    fetch("/api/business/me")
-      .then((res) => res.json())
+    businessFetch("/api/business/me")
+      .then((res) => {if (!res.ok) throw new Error();return res.json();})
       .then((data) => {
+        const scoped=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope;
+        if (scoped!=="apply" && data.business?.id!==scoped) throw new Error();
         setBusiness(data.business);
         setRole(data.role);
-      });
-    fetch("/api/business/employees")
+        setReviews(data.reviews??[]);
+      }).catch(()=>setLoadError(true));
+    businessFetch("/api/business/employees")
       .then((res) => res.json())
       .then((data) => setEmployeeCount((data.employees ?? []).length));
-    fetch("/api/business/recurring-distributions")
+    businessFetch("/api/business/recurring-distributions")
       .then((res) => res.json())
       .then((data) => setRecurringCount((data.schedules ?? []).length));
-    fetch("/api/business/bulk-batches")
+    businessFetch("/api/business/bulk-batches")
       .then((res) => res.json())
       .then((data) => setBatches(data.batches ?? []));
-    fetch("/api/business/reports")
+    businessFetch("/api/business/reports")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => data && setReports(data));
   }
 
   useEffect(load, []);
 
-  async function apply() {
-    if (!legalName.trim()) {
-      setError("Company name is required");
-      return;
-    }
-    if (!regNumber.trim()) {
-      setError("CAC registration number is required");
-      return;
-    }
-    setApplying(true);
-    setError(null);
-    const res = await fetch("/api/business/apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ legalName, regNumber, businessType }),
-    });
-    setApplying(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Something went wrong");
-      return;
-    }
-    load();
+  async function apply(body:object) {
+    const res=await businessFetch("/api/business/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const created=await res.json();
+    if (!res.ok) throw new Error(created.error??"Registration unavailable.");
+    const user=document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser;
+    if (user) sessionStorage.setItem("konek.workspace."+user,created.businessAccountId);
+    window.location.replace("/business");
   }
 
-  if (business === undefined) return <main className="min-h-screen bg-ivory" />;
+  if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">This workspace is unavailable. Choose another workspace or <a className="underline" href="/home">return home</a>.</main>;
+  if (business === undefined) return <main role="status" className="min-h-screen bg-ivory p-5 text-indigo">Loading your business…</main>;
 
-  if (!business) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-ivory px-5">
-        <div className="raviion-card-shadow w-full max-w-md rounded-2xl bg-white p-6">
-          <p className="mb-1 font-heading text-lg font-bold text-indigo">Set up your business</p>
-          <p className="mb-5 text-sm text-text-secondary">
-            Apply for a business account to manage workforce connectivity — airtime, data and benefits
-            for your team, all from one place.
-          </p>
-          <label className="mb-2 block text-sm text-text-secondary">Company name</label>
-          <input
-            value={legalName}
-            onChange={(e) => setLegalName(e.target.value)}
-            placeholder="As registered with CAC"
-            className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
-          />
-          <label className="mb-2 block text-sm text-text-secondary">CAC registration number</label>
-          <input
-            value={regNumber}
-            onChange={(e) => setRegNumber(e.target.value)}
-            placeholder="e.g. RC1234567"
-            className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
-          />
-          <label className="mb-2 block text-sm text-text-secondary">Business type</label>
-          <select
-            value={businessType}
-            onChange={(e) => setBusinessType(e.target.value)}
-            className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
-          >
-            {BUSINESS_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={apply}
-            disabled={applying}
-            className="rounded-xl bg-indigo px-6 py-3 font-semibold text-white disabled:opacity-50"
-          >
-            {applying ? "Applying…" : "Apply"}
-          </button>
-          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-        </div>
-      </main>
-    );
-  }
+  if (!business && document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.registration!=="enabled") return <main className="mx-auto max-w-lg p-6 text-indigo">Registration is paused. Your existing workspaces remain available.</main>;
+  if (!business) return <main className="min-h-screen bg-ivory"><Registration submit={apply}/></main>;
+
+  if (business.kyb_status!=="verified") return <BusinessShell businessName={business.legal_name}>
+    <VerificationStatus name={business.legal_name} status={business.kyb_status}/>
+  </BusinessShell>;
 
   const deliveredTotal = reports?.byService.reduce((s, r) => s + Number(r.delivered), 0) ?? 0;
   const failedTotal = reports?.byService.reduce((s, r) => s + Number(r.failed), 0) ?? 0;
@@ -173,20 +111,20 @@ export function OverviewClient() {
         <h1 className="font-heading text-2xl font-bold text-indigo">{business.legal_name}</h1>
         <p className="mt-1 text-sm text-text-secondary">Manage your workforce connectivity from one place.</p>
 
-        {business.kyb_status !== "verified" && (
-          <div className="mt-5 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-3.5 text-sm text-indigo">
-            Distributions unlock once an admin verifies your KYB status. You can still build your employee
-            directory in the meantime.
-          </div>
-        )}
-
+        {reviews.length>0 && <section className="mt-5 rounded-2xl bg-white p-5 text-indigo">
+          <h2 className="font-heading font-semibold">Product reviews</h2>
+          {reviews.map(r=><div className="mt-3 flex justify-between text-sm capitalize" key={r.product}>
+            <span>{r.product.replaceAll("_"," ")}</span><span className="font-semibold">{r.status}</span>
+          </div>)}
+          <p className="mt-3 text-xs text-indigo/70">Service availability and limits still apply after approval.</p>
+        </section>}
         <BusinessWallet />
 
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <KpiCard label="Employees" value={employeeCount.toLocaleString()} Icon={BizIcons.Employees} />
           <KpiCard label="This Month Distributed" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
           <KpiCard label="Recurring Benefits" value={recurringCount.toLocaleString()} Icon={BizIcons.Recurring} />
-          <KpiCard label="Delivery Success" value={`${successRate.toFixed(1)}%`} Icon={BizIcons.Reports} />
+          <KpiCard label="Delivery Success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
         </div>
 
         <div className="mt-8 flex items-center justify-between">

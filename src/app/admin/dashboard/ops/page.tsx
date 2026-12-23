@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Operations dashboard — not revenue; running the platform.
 export default async function OpsDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await opsMetrics();

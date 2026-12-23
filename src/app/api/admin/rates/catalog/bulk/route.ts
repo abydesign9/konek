@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 
 // Bulk catalogue actions: enable, disable, or delete many plans at once.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

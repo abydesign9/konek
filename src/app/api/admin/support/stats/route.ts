@@ -3,6 +3,6 @@ import { getAdminSession } from "@/lib/admin/session";
 import { getSupportStats } from "@/lib/support/supportService";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json(await getSupportStats());
 }

@@ -43,7 +43,8 @@ export async function recoverStaleReservations(
     `SELECT r.txn_id, t.vendor, t.vendor_ref, t.status AS txn_status
        FROM reservations r
        JOIN transactions t ON t.id = r.txn_id
-      WHERE r.status = 'held'
+      WHERE r.status = 'held' AND t.type <> 'withdrawal'
+        AND NOT EXISTS (SELECT 1 FROM purchase_attempts a WHERE a.txn_id=t.id AND a.instruction_ref IS NOT NULL)
         AND r.created_at < now() - ($1 || ' minutes')::interval
       ORDER BY r.created_at ASC
       LIMIT 200`,

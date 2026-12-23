@@ -97,6 +97,7 @@ async function call<T>(
     method: "POST",
     headers,
     body: payload,
+    retries: operation === "purchase" ? 0 : undefined,
     timeoutMs: 20_000,
   });
 
@@ -201,10 +202,10 @@ export const esimAccessAdapter: VendorAdapter = {
       if (ready) {
         return { vendorRef: orderNo, status: "delivered", token: ready.ac, raw: ready };
       }
-    } catch (err) {
+    } catch {
       // 200010 = SM-DP+ still allocating; anything else we also treat as pending
       // because the order itself succeeded and money must not be released.
-      if (!(err instanceof EsimAccessError)) throw err;
+      // Even a transport failure after acceptance must retain the order number.
     }
 
     return { vendorRef: orderNo, status: "pending", raw: order };

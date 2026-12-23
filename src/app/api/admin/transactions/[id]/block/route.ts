@@ -4,13 +4,9 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 
-// Block a transaction the admin believes is fraud. Raises a risk flag and pushes
-// it to the fraud queue for review, and — if the transaction is still open
-// (initiated/pending_vendor) — fails it so no value moves. A transaction that
-// already delivered can't be silently reversed here; it's flagged for a proper
-// refund/reversal instead.
+// Record a risk flag without asserting a provider outcome.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "fraud.review");
@@ -35,19 +31,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   );
   await query(`INSERT INTO fraud_queue (risk_flag_id, priority) VALUES ($1, 'high')`, [flag[0].id]);
 
-  const stopped = txn.status === "initiated" || txn.status === "pending_vendor";
-  if (stopped) {
-    await query(`UPDATE transactions SET status = 'failed', failure_reason = $2, updated_at = now() WHERE id = $1`, [
-      params.id,
-      reason,
-    ]);
-    await query(`INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, $2, 'failed', $3)`, [
-      params.id,
-      txn.status,
-      JSON.stringify({ blockedBy: admin.adminUserId, reason }),
-    ]);
-  }
-
+  // A risk flag cannot establish that a supplier or bank rejected a dispatch.
+  const stopped = Boolean((await query(`UPDATE transactions t SET status='failed',failure_reason='risk_block',updated_at=now()
+    WHERE t.id=$1 AND t.status='initiated' AND t.vendor IS NULL AND t.vendor_ref IS NULL
+      AND t.journal_id IS NULL AND t.type <> 'fund_wallet'
+      AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.txn_id=t.id) RETURNING id`,[params.id])).rowCount);
   await logAudit(admin.adminUserId, "transaction_blocked", "transaction", params.id, {
     reason,
     stopped,
@@ -57,8 +45,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({
     ok: true,
     stopped,
-    message: stopped
-      ? "Transaction blocked and failed before any value moved."
-      : "Transaction flagged for review. It had already progressed, so raise a refund/reversal if needed.",
+    message: stopped ? "Blocked before dispatch." : "Flagged for review. Existing payments and holds remain subject to reconciliation.",
   });
 }

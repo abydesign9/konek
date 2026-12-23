@@ -1,5 +1,13 @@
 import withPWAInit from "next-pwa";
 
+// No production programme is approved at this checkpoint. Reject attempts
+// to start a live deployment with simulator overrides or an enabled route.
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV || process.env.APP_ENV === "production") {
+  if (process.env.ENABLE_MOCKS === "true" || process.env.KONEK_LIVE_ROUTES?.trim()) {
+    throw new Error("Unapproved production programme or simulation override");
+  }
+}
+
 const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
@@ -31,6 +39,10 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Restricted build environments cannot signal separate worker processes.
+  ...(process.env.KONEK_BUILD_THREADS === "1"
+    ? { experimental: { workerThreads: true, cpus: 2 } }
+    : {}),
   poweredByHeader: false, // don't advertise the framework
   // Lint runs in CI/dev; don't let a cosmetic lint rule block a production deploy.
   eslint: { ignoreDuringBuilds: true },

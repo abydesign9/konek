@@ -21,7 +21,7 @@ export async function POST(
     };
   }
 ) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
 
   if (!admin) {
     return NextResponse.json(

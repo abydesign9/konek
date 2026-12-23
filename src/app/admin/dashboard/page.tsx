@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // Executive dashboard — the first page after admin login. Answers "how is
 // raviion performing today?" at a glance; every card drills down.
 export default async function ExecutiveDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await executiveMetrics();

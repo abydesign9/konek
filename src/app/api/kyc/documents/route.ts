@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { query } from "@/lib/db";
-import { logAudit } from "@/lib/audit";
+import { query, withTransaction } from "@/lib/db";
+
 import { getKycStatus } from "@/lib/kyc/kycService";
 import { KYC_TIER } from "@/lib/kyc/tiers";
 import {
@@ -194,7 +194,8 @@ export async function POST(request: Request) {
 
     const documentId = crypto.randomUUID();
 
-    await query(
+    await withTransaction(async client=>{
+      await client.query(
       `WITH superseded AS (
          UPDATE kyc_documents
          SET status = 'superseded',
@@ -239,17 +240,11 @@ export async function POST(request: Request) {
       ]
     );
 
-    await logAudit(
-      userId,
-      "kyc_documents_uploaded",
-      "user",
-      userId,
-      {
-        documentId,
-        documentType,
-        hasBackDocument: storedBack !== null,
-      }
-    );
+      await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'kyc_documents_uploaded','user',$1,$2)",
+        [userId,{ documentId, documentType, hasBackDocument: storedBack !== null }]);
+    });
+    frontStorageKey = null;
+    backStorageKey = null;
 
     return NextResponse.json(
       {
@@ -259,7 +254,7 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
+  } catch {
     if (frontStorageKey) {
       await deletePrivateDocument(
         frontStorageKey
@@ -272,24 +267,6 @@ export async function POST(request: Request) {
       ).catch(() => undefined);
     }
 
-    console.error(
-      "KYC DOCUMENT UPLOAD ERROR:",
-      error
-    );
-
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Could not upload the document";
-
-    return NextResponse.json(
-      {
-        error:
-          process.env.NODE_ENV === "development"
-            ? message
-            : "Could not upload the document",
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({error:"Could not upload the document"},{status:500});
   }
 }

@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticatePartner } from "@/lib/partners/partnerService";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
@@ -16,6 +17,7 @@ const SUPPORTED_TYPES: VendorServiceType[] = ["airtime", "data"];
 // raviion user session — this endpoint is meant to be called
 // server-to-server, never from a partner's own end-user browser.
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const apiKey = req.headers.get("x-partner-api-key");
   if (!apiKey) return NextResponse.json({ error: "x-partner-api-key header is required" }, { status: 401 });
 

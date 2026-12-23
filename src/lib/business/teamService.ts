@@ -35,24 +35,28 @@ export interface BusinessMembership {
   ownerUserId: string;
 }
 
-// Resolves the business a user can act on — as owner first, else as an
-// active team member. One business per user for now (matches applyAsBusiness).
-export async function getMembership(userId: string): Promise<BusinessMembership | null> {
+// A stale selection must never silently redirect work to another company.
+export async function getMembership(userId: string, selected:string|null=null): Promise<BusinessMembership | null> {
+  if (selected!==null && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(selected)) return null;
   const { rows: owned } = await query<{ id: string; owner_user_id: string }>(
-    `SELECT id, owner_user_id FROM business_accounts WHERE owner_user_id = $1`,
-    [userId]
+    `SELECT id, owner_user_id FROM business_accounts WHERE owner_user_id = $1 AND ($2::uuid IS NULL OR id=$2)`,
+    [userId,selected]
   );
-  if (owned[0]) return { businessAccountId: owned[0].id, role: "owner", ownerUserId: owned[0].owner_user_id };
+
 
   const { rows: member } = await query<{ business_account_id: string; role: TeamRole; owner_user_id: string }>(
     `SELECT m.business_account_id, m.role, b.owner_user_id
      FROM business_team_members m
      JOIN business_accounts b ON b.id = m.business_account_id
-     WHERE m.user_id = $1 AND m.status = 'active'
-     LIMIT 1`,
-    [userId]
+     JOIN users u ON u.id=b.owner_user_id AND u.status='active'
+     WHERE m.user_id = $1 AND m.status = 'active' AND b.owner_user_id<>$1 AND b.kyb_status='verified'
+       AND ($2::uuid IS NULL OR b.id=$2)
+     LIMIT 2`,
+    [userId,selected]
   );
-  if (!member[0]) return null;
+  if (owned.length+member.length!==1) return null;
+  if (owned[0]) return {businessAccountId:owned[0].id,role:"owner",ownerUserId:owned[0].owner_user_id};
+  if (member.length !== 1 || !TEAM_ROLES.includes(member[0].role)) return null;
   return {
     businessAccountId: member[0].business_account_id,
     role: member[0].role,
@@ -68,8 +72,8 @@ export type VerifiedBusinessGate =
 // business data must use this instead of bare getMembership: applying only
 // creates a PENDING application, and nothing beyond /business/me is available
 // until an admin approves it (kyb_status = 'verified').
-export async function requireVerifiedBusiness(userId: string): Promise<VerifiedBusinessGate> {
-  const membership = await getMembership(userId);
+export async function requireVerifiedBusiness(userId: string,selected:string|null=null): Promise<VerifiedBusinessGate> {
+  const membership = await getMembership(userId,selected);
   if (!membership) {
     return { ok: false, status: 404, error: "No business on this account", code: "no_business" };
   }
@@ -116,10 +120,10 @@ export interface TeamMemberRow {
 
 export async function listTeam(businessAccountId: string): Promise<TeamMemberRow[]> {
   const { rows } = await query<TeamMemberRow>(
-    `SELECT m.id, m.user_id, u.phone, u.full_name, m.role, m.created_at
+    `SELECT m.id, m.user_id, u.phone, u.full_name, m.role, m.status, m.created_at
      FROM business_team_members m
      JOIN users u ON u.id = m.user_id
-     WHERE m.business_account_id = $1 AND m.status = 'active'
+     WHERE m.business_account_id = $1 AND (m.status='active' OR (m.status='invited' AND m.invite_expires_at>now()))
      ORDER BY m.created_at ASC`,
     [businessAccountId]
   );
@@ -156,7 +160,7 @@ export async function inviteMember(
   );
   if (owner[0]?.owner_user_id === userId) throw new AlreadyMemberError();
 
-  // Re-inviting a removed member reactivates the same row (no deletes).
+  // Invitations are single-use and expire after 48 hours.
   const { rows: existing } = await query<{ id: string; status: string }>(
     `SELECT id, status FROM business_team_members WHERE business_account_id = $1 AND user_id = $2`,
     [businessAccountId, userId]
@@ -165,24 +169,25 @@ export async function inviteMember(
   if (existing[0]) {
     if (existing[0].status === "active") throw new AlreadyMemberError();
     await query(
-      `UPDATE business_team_members SET status = 'active', role = $2, removed_at = NULL WHERE id = $1`,
-      [existing[0].id, role]
+      `UPDATE business_team_members SET status='invited',role=$2,invited_by=$3,invitation_id=uuid_generate_v4(),invite_expires_at=now()+interval '48 hours',accepted_at=NULL WHERE id=$1 AND status<>'active'`,
+      [existing[0].id, role, actorUserId]
     );
     memberId = existing[0].id;
   } else {
     const { rows } = await query<{ id: string }>(
-      `INSERT INTO business_team_members (business_account_id, user_id, role, invited_by) VALUES ($1, $2, $3, $4) RETURNING id`,
+      `INSERT INTO business_team_members (business_account_id, user_id, role, invited_by,status,invitation_id,invite_expires_at)
+        VALUES ($1,$2,$3,$4,'invited',uuid_generate_v4(),now()+interval '48 hours') RETURNING id`,
       [businessAccountId, userId, role, actorUserId]
     );
     memberId = rows[0].id;
   }
-  await logAudit(actorUserId, "business_member_invited", "business_team_member", memberId, { businessId: businessAccountId, phone, role });
+  await logAudit(actorUserId, "business_member_invited", "business_team_member", memberId, { businessId: businessAccountId, role });
   return { memberId };
 }
 
 export async function removeMember(businessAccountId: string, actorUserId: string, memberId: string): Promise<void> {
   await query(
-    `UPDATE business_team_members SET status = 'removed', removed_at = now()
+    `UPDATE business_team_members SET status = 'removed', removed_at = now(),invitation_id=NULL,invite_expires_at=NULL
      WHERE id = $1 AND business_account_id = $2`,
     [memberId, businessAccountId]
   );
@@ -193,11 +198,13 @@ export async function removeMember(businessAccountId: string, actorUserId: strin
 // business_team_members (their role is implicit), so this can never touch them.
 export async function changeMemberRole(businessAccountId: string, actorUserId: string, memberId: string, role: TeamRole): Promise<boolean> {
   const { rowCount } = await query(
-    `UPDATE business_team_members SET role = $3 WHERE id = $1 AND business_account_id = $2 AND status = 'active'`,
-    [memberId, businessAccountId, role]
+    `UPDATE business_team_members SET role=$3,status='invited',invited_by=$4,invitation_id=uuid_generate_v4(),
+      invite_expires_at=now()+interval '48 hours',accepted_at=NULL
+      WHERE id=$1 AND business_account_id=$2 AND status='active' AND user_id<>$4 AND role<>$3`,
+    [memberId, businessAccountId, role, actorUserId]
   );
   if (rowCount) {
-    await logAudit(actorUserId, "business_member_role_changed", "business_team_member", memberId, { businessId: businessAccountId, role });
+    await logAudit(actorUserId, "business_role_proposed", "business_team_member", memberId, { businessId: businessAccountId, role });
   }
   return !!rowCount;
 }

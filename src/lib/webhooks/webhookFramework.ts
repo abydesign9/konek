@@ -1,3 +1,4 @@
+import { encryptPii, decryptPii, type EncryptedEnvelope } from "@/lib/crypto/pii";
 import crypto from "node:crypto";
 import { query } from "@/lib/db";
 import { withIdempotency } from "@/lib/idempotency";
@@ -8,7 +9,7 @@ import { logAudit } from "@/lib/audit";
 //
 // Flow (order matters, per the invariants):
 //   1. Verify the HMAC signature over the RAW body with a constant-time compare.
-//   2. Persist the raw event to webhook_events BEFORE any processing.
+//   2. Persist the replay fields to webhook_events BEFORE any processing.
 //   3. Reject invalid signatures without parsing the payload.
 //   4. Process asynchronously, wrapped in idempotency, keyed on the reference.
 //   5. The handler must call the provider's verify() and re-fetch authoritative
@@ -69,7 +70,7 @@ export interface ReceiveOptions {
   algo?: HmacAlgo;
   headers?: Record<string, string>;
   // Provider-specific extraction of event type + reference from the parsed body.
-  extract: (payload: Record<string, unknown>) => { eventType: string | null; reference: string | null };
+  extract: (payload: Record<string, unknown>) => { eventType: string | null; reference: string | null; providerEventId?: string };
   handler: WebhookHandler;
 }
 
@@ -79,12 +80,13 @@ async function persist(
   raw: unknown,
   headers: Record<string, string> | undefined,
   eventType: string | null,
-  reference: string | null
+  reference: string | null,
+  deliveryKey: string | null = null
 ): Promise<string> {
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO webhook_events (vendor, signature_valid, raw, headers, event_type, reference, status)
-     VALUES ($1, $2, $3, $4, $5, $6, 'received') RETURNING id`,
-    [vendor, signatureValid, JSON.stringify(raw), headers ? JSON.stringify(headers) : null, eventType, reference]
+    `INSERT INTO webhook_events (vendor, signature_valid, raw, headers, event_type, reference, status, delivery_key)
+     VALUES ($1, $2, $3, $4, $5, $6, 'received', $7) ON CONFLICT (vendor,delivery_key) DO UPDATE SET delivery_key=EXCLUDED.delivery_key RETURNING id`,
+    [vendor, signatureValid, JSON.stringify(raw), headers ? JSON.stringify({received:true}) : null, eventType, reference, deliveryKey]
   );
   return rows[0].id;
 }
@@ -93,9 +95,9 @@ async function persist(
 export async function receiveWebhook(opts: ReceiveOptions): Promise<ReceiveResult> {
   const signatureValid = verifyHmacSignature(opts.rawBody, opts.signature, opts.secret, opts.algo ?? "sha512");
 
-  // Invalid signature: persist the raw bytes (never parsed/trusted) and reject.
+  // Invalid signature: record rejection without storing attacker-provided content.
   if (!signatureValid) {
-    const eventId = await persist(opts.vendor, false, { _rawBody: opts.rawBody }, opts.headers, null, null);
+    const eventId = await persist(opts.vendor, false, { rejected:true }, opts.headers, null, null);
     await query(
       `UPDATE webhook_events SET status = 'rejected', processed = true, processed_at = now(), error = 'invalid signature' WHERE id = $1`,
       [eventId]
@@ -110,9 +112,23 @@ export async function receiveWebhook(opts: ReceiveOptions): Promise<ReceiveResul
   } catch {
     payload = {};
   }
-  const { eventType, reference } = opts.extract(payload);
+  const { eventType, reference, providerEventId } = opts.extract(payload);
 
-  const eventId = await persist(opts.vendor, true, payload, opts.headers, eventType, reference);
+  // Keep the original signed bytes private. Dedupe exact deliveries even
+  // when a partner supplies no unique event ID. Business references remain
+  // separate so a new status for the same instruction is processed.
+  const digest = crypto.createHash("sha256").update(opts.rawBody).digest("hex");
+  // Only use an adapter-confirmed unique event ID, never the transaction ID.
+  const key = providerEventId?.trim() ? "event:"+crypto.createHash("sha256").update(providerEventId).digest("hex") : digest;
+  const stored = { digest, encrypted:encryptPii(opts.rawBody,"webhook:"+opts.vendor+":"+key) };
+  const eventId = await persist(opts.vendor,true,stored,undefined,eventType,reference,key);
+  if (providerEventId?.trim()) {
+    const saved=await query("SELECT raw->>'digest' AS digest FROM webhook_events WHERE id=$1",[eventId]);
+    if (saved.rows[0]?.digest!==digest) {
+      await query("INSERT INTO financial_reviews(provider,reference,reason) VALUES ($1,$2,'webhook_event_conflict') ON CONFLICT DO NOTHING",[opts.vendor,eventId]);
+      return {eventId,status:"rejected"};
+    }
+  }
   return processStoredEvent(eventId, opts.vendor, eventType, reference, payload, opts.handler);
 }
 
@@ -126,24 +142,29 @@ async function processStoredEvent(
   payload: unknown,
   handler: WebhookHandler
 ): Promise<ReceiveResult> {
-  await query(`UPDATE webhook_events SET status = 'processing' WHERE id = $1`, [eventId]);
+  const claim = await query(`UPDATE webhook_events SET status='processing',processing_at=now()
+    WHERE id=$1 AND signature_valid IS TRUE AND (status IN ('received','failed')
+    OR (status='processing' AND coalesce(processing_at,received_at)<now()-interval '5 minutes')) RETURNING id`, [eventId]);
+  if (claim.rowCount === 0) return {eventId,status:"processed"};
 
   // Idempotency keyed on the provider reference so duplicate deliveries (or a
   // replay racing a live delivery) execute the handler at most once.
-  const idemKey = `webhook:${vendor}:${reference ?? eventId}`;
+  const idemKey = `webhook:${vendor}:${eventType ?? "unknown"}:${reference ?? eventId}`;
 
   try {
-    const result = await withIdempotency(idemKey, { vendor, eventType, reference }, () =>
-      handler({ eventId, vendor, eventType, reference, payload })
-    );
+    const apply = () => handler({ eventId, vendor, eventType, reference, payload });
+    // Financial handlers lock and deduplicate the original posting in Postgres.
+    // A pending or rejected signal must not cache away a later verified success.
+    const result = ["paystack","monnify","mock_fincra"].includes(vendor)
+      ? await apply() : await withIdempotency(idemKey, { vendor,eventType,reference },apply);
     await query(
       `UPDATE webhook_events SET status = 'processed', processed = true, processed_at = now(), error = NULL, result = $2 WHERE id = $1`,
       [eventId, JSON.stringify(result ?? {})]
     );
     await logAudit("system:webhook", "webhook_processed", "webhook_event", eventId, { vendor, eventType, reference });
     return { eventId, status: "processed" };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "unknown error";
+  } catch {
+    const message = "Webhook processing failed";
     await query(
       `UPDATE webhook_events
          SET status = 'failed', retry_count = retry_count + 1, error = $2,
@@ -172,9 +193,11 @@ export async function replayFailedWebhooks(limit = 100): Promise<ReplayResult> {
     event_type: string | null;
     reference: string | null;
     raw: unknown;
+    delivery_key: string | null;
   }>(
-    `SELECT id, vendor, event_type, reference, raw FROM webhook_events
-      WHERE status = 'failed' AND (next_retry_at IS NULL OR next_retry_at <= now())
+    `SELECT id, vendor, event_type, reference, raw, delivery_key FROM webhook_events
+      WHERE signature_valid IS TRUE AND ((status='failed' AND (next_retry_at IS NULL OR next_retry_at <= now()))
+      OR (status IN ('received','processing') AND coalesce(processing_at,received_at)<now()-interval '5 minutes'))
       ORDER BY received_at ASC LIMIT $1`,
     [limit]
   );
@@ -186,7 +209,18 @@ export async function replayFailedWebhooks(limit = 100): Promise<ReplayResult> {
       result.stillFailed += 1;
       continue;
     }
-    const outcome = await processStoredEvent(row.id, row.vendor, row.event_type, row.reference, row.raw, handler);
+    let payload=row.raw;
+    if (row.delivery_key) {
+      try {
+        const envelope=(row.raw as {encrypted:EncryptedEnvelope}).encrypted;
+        payload=JSON.parse(decryptPii(envelope,"webhook:"+row.vendor+":"+row.delivery_key));
+      } catch {
+        await query("INSERT INTO financial_reviews(provider,reference,reason) VALUES ($1,$2,'webhook_evidence_unavailable') ON CONFLICT DO NOTHING",[row.vendor,row.id]);
+        result.stillFailed++;
+        continue;
+      }
+    }
+    const outcome = await processStoredEvent(row.id, row.vendor, row.event_type, row.reference, payload, handler);
     if (outcome.status === "processed") result.processed += 1;
     else result.stillFailed += 1;
   }

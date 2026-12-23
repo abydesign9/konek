@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -37,8 +38,8 @@ export function CardsClient() {
   const [revealed, setRevealed] = useState<Record<string, { pan: string; expMonth: number; expYear: number; cvv: string }>>({});
 
   function load() {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/cards").then((r) => r.json()).then((d) => setCards(d.cards ?? []));
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
+    businessFetch("/api/business/cards").then((r) => r.json()).then((d) => setCards(d.cards ?? []));
     fetch("/api/cards/products").then((r) => r.json()).then((d) => setProducts(d.products ?? []));
   }
   useEffect(load, []);
@@ -47,7 +48,7 @@ export function CardsClient() {
     if (!productId) return setError("Choose a card product");
     setError(null);
     setBusy(true);
-    const res = await fetch("/api/business/cards", {
+    const res = await businessFetch("/api/business/cards", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ productId, label: label || undefined, idempotencyKey: crypto.randomUUID() }),
@@ -65,7 +66,7 @@ export function CardsClient() {
   }
 
   async function toggleFreeze(card: BizCard) {
-    await fetch(`/api/business/cards/${card.id}`, {
+    await businessFetch(`/api/business/cards/${card.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ frozen: card.status !== "frozen" }),
@@ -74,7 +75,7 @@ export function CardsClient() {
   }
 
   async function reveal(cardId: string) {
-    const res = await fetch(`/api/business/cards/${cardId}/reveal`, { method: "POST" });
+    const res = await businessFetch(`/api/business/cards/${cardId}/reveal`, { method: "POST" });
     const d = await res.json().catch(() => ({}));
     if (res.ok) setRevealed((r) => ({ ...r, [cardId]: d }));
   }

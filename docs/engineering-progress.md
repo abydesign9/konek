@@ -1,0 +1,294 @@
+# Konek engineering progress
+
+**Current checkpoint · Phase 1**  
+The owner cleared the Phase 0 ZIP and konek-lab-01. Phase 1 results and the restart point appear below the historical recovery record. The final source passed TypeScript, lint, 235 unit tests and 16 integration tests. The standard offline production build remains blocked.
+
+## 23 December 2026 · Phase 0 checkpoint
+
+**Status**  
+Static repair packaged for the supplied ZIP. No execution clearance. The separate local Git checkout disappeared from its observed path before a repair copy could be exported.
+
+**Authoritative inputs**  
+Read all 463 lines of `Konek_Codex_Master_Prompt.txt`, including the PRD, worked acceptance tests and static gap review. Brief SHA-256 `794774a7031668fe5ccd07dc7641e9712ae1e2d3bd7ccfc94382adeb4b7d49b4`. Review target is the attached ZIP whose comment identifies `bbf67dfffb334ed25472a5970d50181c4bf6b3fe`. The separate local `main` was observed at `747d04edd048210005589dbcf7af30c1b26dffee`. Never conflate these sources.
+
+**Completed work**
+
+- Recorded revision, staged and tracked changes, original hashes and affected paths. Preserved the attachment outside the repair copy.
+- Inspected startup and build config, prior incident note, lockfile, cron and deployment configuration, worker, repository automation paths, and script effects with static tools.
+- Removed `init`, severed its three launch references and reconstructed the Tailwind-only PostCSS configuration in the ZIP repair copy. No app, provider, asset, SQL, lockfile or data change.
+- Added `docs/recovery-review.md` and this progress document. The external static checker ships beside the review archive.
+- Verified the intended file set against the attachment, the startup config against explicit expectations and the archive with the independent checker. See the review for limits and owner checkpoints.
+
+**Tools and skipped execution**  
+Trusted Git object/index queries (`rev-parse`, `ls-tree`, `ls-files --stage`, `cat-file`, `log`, `diff-tree`, static `grep`), read-only searches, SHA-256 hashing and externally authored Python using only the standard library. The managed sandbox denied socket probes. The optional additional macOS sandbox profile was unavailable, so static inspection relied on the managed boundary, credential-free environment and isolated source copy. No package manager, code execution, build, migration, tests, integration, deployment, external containment or live action in this phase.
+
+**Rollback**  
+Discard the candidate and reconstruct from a separately trusted source if review fails. Keep the original as evidence. Do not use the compromised ZIP or observed HEAD as an execution rollback.
+
+**Resume point**  
+Keep Phase 1 closed until the independent reviewer records the exact permitted ZIP SHA-256 or reviewed commit and clears the named isolated test environment. The candidate digest is published with the delivery and must be verified separately before use. If local HEAD is the intended target, obtain its read-only path and finish a separate static repair first. An independent clean baseline and external containment evidence are outstanding.
+
+After clearance, the first Phase 1 work is the reviewed dependency-only installation with lifecycle scripts disabled, in the approved fresh environment. Record the results without touching shared data. Build `docs/prd-traceability.md` against the full brief, then separately record type checking, lint, unit tests, build and integration tests against synthetic PostgreSQL. Phase 2 starts with K-01 unknown payout outcomes, then K-02 unknown supplier outcomes and K-03 production isolation, as ordered in the brief. Later product phases and all live releases remain pending.
+
+## 23 December 2026 · Environment prepared, awaiting approval
+
+The owner approved candidate `cdb454566ca26ac80b538ce331cc51eab2e0a3fc2930c1b80902402dd0f3b282`. The separate environment `konek-lab-01` passed the trusted-tool checks recorded in environment-clearance.md. Profile manifest SHA-256 `4089c749ff461f77e20fc658abcedca2e54137bc47ad9fb5e4180e814fc09750`. The database is stopped. This entry updates the external log only so the approved ZIP retains its digest.
+
+The environment uses a local macOS sandbox and a socket-only synthetic PostgreSQL cluster. Verify host trust, launch through the reviewed profiles and keep real credentials out. Await express human environment clearance. After clearance, verify the controls and reviewed offline dependency source before starting the lifecycle-disabled Phase 1 installation. No Phase 1 checks have run.
+
+## Phase 1 · 23 December 2026 · Clearance received
+
+The owner explicitly approved konek-lab-01 for isolated Phase 1 testing. The approved candidate and lab configuration fingerprints were rechecked. Use the guarded shell for all application actions. Keep lifecycle scripts disabled and prepare only hash-verified packages in a fresh offline cache.
+
+### Isolation and static inventory
+
+The canary rerun denied external TCP, IPv4 and IPv6 loopback, a separate listening Unix socket, outside-file access, cluster-file reads and sandbox policy writes. A restricted SQL query returned two reserved-domain fixture rows. The administrative connection was rejected and the server stopped. All 794 original candidate files matched on extraction.
+
+The source inventory lists 126 page files, 210 handlers with declared methods, 56 migrations and 44 original suites, including six integration files. The traceability matrix covers 20 sections, 48 named PRD requirements, T01–T05, K-01–K-03 and two section-level records. Existing failover tests expect another supplier on transport exceptions. Preserve this historical result and revise the unsafe expectation together with K-02 after the baseline.
+
+### Dependency preparation
+
+All 738 distinct tarballs applicable to macOS x64 were retrieved by a separate credential-free helper from the HTTPS registry URLs in the reviewed lockfile. Three downloads needed longer timeouts. Verified the integrity digests and inspected manifest lifecycle declarations. Two platform-relevant postinstall declarations were found, for the embedded PostgreSQL binary and unrs-resolver. No lifecycle exception was granted. The dedicated offline cache held 737 verified tarballs at install time, with the optional embedded database archive still in transit. The separate lab database uses installed PostgreSQL 16.14.
+
+The initial npm invocation rejected duplicate empty configuration paths. A separate empty global config resolved this without changing the approved profiles. Offline npm ci with ignore-scripts, no-audit and no-fund installed 787 packages. npm reported deprecated dependencies including ESLint, glob and Workbox packages. No network vulnerability audit was performed. TypeScript 5.9.3, Next 14.2.35, Vitest 4.1.10 and pg 8.22.0 are pinned in this baseline.
+
+### Baseline observations
+
+Type checking passed. Next lint attempted to read a parent manifest outside the lab and was blocked. Retrying with only the supplied ESLint configuration. Vitest's default forks hit an EPERM on worker termination, so the complete suites were rerun using threads within the same policy. 233 tests passed in 38 unit files. All 56 migrations applied to the socket-only synthetic database. A second migration run reported up to date, then all 16 integration tests passed in six serial suites. The restricted database reported konek_fixture on konek_synthetic with a Unix socket. The database stopped normally. No assertions were removed.
+
+### Characterization and lint remediation
+
+- The explicit project-only lint pass found three pre-existing unused-variable errors. Set the ESLint configuration root to this project so ancestor manifests cannot override project settings. Prefixed the two unused SMS stub arguments with underscores and removed a redundant normalization call in the support response function. The SMS stub still rejects sending. No live service was enabled.
+- Added two characterization checks in `src/lib/phaseOne.characterization.test.ts`. One connects supplier selection to the pending order result and checks the retained reference. The other tests a balanced gross/net/fee split and a cross-currency mismatch. The full threaded unit run passed 235 tests in 39 files.
+- The unmodified build attempted to fetch Inter and Sora during compilation. Blocked DNS access prevented both requests. The diagnostic build uses Next’s test-only mocked font responses with the bundled Noto Sans asset. The fixture is external to the project. Do not deploy its output or treat it as proof of visual equivalence.
+
+### Final source validation
+
+| Independent check | Result |
+|---|---|
+| TypeScript with no emit and incremental compilation off | Passed |
+| Next lint | Passed with zero warnings or errors |
+| Unit tests using threads, integration files excluded | Passed, 235 tests across 39 suites |
+| Restricted PostgreSQL migrations and repeat | Passed, all 56 recorded once |
+| Database tests using threads and serial files | Passed again after edits, 16 tests across six suites. Database stopped |
+| Standard Next production build | Failed during the external Google Fonts requests under the approved network block |
+| Diagnostic build with local font fixture | Reached Webpack, which requested an ancestor manifest outside the project. The sandbox denied access |
+
+The second diagnostic run also models the inaccessible host manifest as absent. The helper runs only in the approved sandbox and returns a missing-file result for that path. No host configuration was imported. The offline font fixture and diagnostic helper stay outside the source archive.
+
+### Reproduction and change boundaries
+
+The guarded lab launchers are under work/konek-lab-01. Run all project operations with its guard wrapper. The checks used the package-local TypeScript, Next and Vitest CLIs. The characterization launcher runs unit suites with two threads, then TypeScript and Next lint. The independent work/phase1/database.py helper starts the lab cluster, uses the application profile to run the migrations and serial integration suite, and stops the server on exit. The isolated environment is a process sandbox. Host trust and deployment history are still owner review items.
+
+The original Phase 0 digest remains the source reference. Phase 1 changes are confined to the ESLint root, two unused-argument or variable fixes, the characterization test, inventory, traceability matrix and progress log. Generated workers, dependency directories, temporary logs, external helpers and database files are excluded. No SQL history or product journeys changed. To roll back these edits, use the preserved approved Phase 0 ZIP in the cleared environment. Keep production, vendor operations and deployment disabled.
+
+### Remaining work
+
+No real device, live supplier, banking, recovery drill, production service, browser journey or launch approval is covered by these results. User-facing font rendering needs a separate build with reviewed real font assets. The historical startup compromise still requires independent source and exposure review. Existing financial tests cannot certify recovery from unknown payouts or orders.
+
+### Phase 1 restart point
+
+The diagnostic Webpack run compiled successfully with the local font fixture and ancestor boundary. Its process worker stalled at the type-check stage. The build trace showed completion of the type-check span, and the idle child was stopped after checking its identity. This diagnostic exited with SIGTERM and did not establish a successful build or page generation. A subsequent independent TypeScript run including the generated Next route types passed with zero diagnostics. The standalone lint run is authoritative because the existing Next config skips lint during builds.
+
+The Phase 1 archive includes 797 reviewed-source and documentation files. The test count is 251 across 45 files. Start any subsequent work from this source checkpoint, with all lab controls intact. Reproduce the standard build using reviewed offline Sora and Inter assets and a project root isolated from the host manifest. Investigate thread-based Next workers for the restricted process environment. Verify page generation, PWA output and visual fidelity before calling the build green. The next financial task is K-01, beginning with a synthetic lost acknowledgement, process restart and late-success regression. Keep the original hold, prove one debit and requery by the original instruction reference before allowing any new submission.
+
+## Build recovery and Phase 2 · 23 December 2026
+
+The owner requested the build fixes followed by K-01. Verified the Phase 1 archive digest, all 797 source files and the approved lab profile manifest. Retrieved only static Latin variable fonts and OFL licenses after checking npm archive integrity. Inter 5.3.2 and Sora 5.3.1 from Fontsource replace the external Google Fonts fetch. Their respective WOFF2 SHA-256 digests are 7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90 and fa26406eeda9a3c6ec3d9ea8813c3045d6dc755e30c716d5c094e8ef43be5a7f. The lab opts into thread workers and isolates the inaccessible host manifest. No font fixture is used.
+
+### Build checkpoint
+
+The guarded Next production build exited 0 with 273/273 static pages. The build used the local fonts, KONEK_BUILD_THREADS=1, and the lab-only ancestor boundary. Webpack logged cache snapshot warnings and Next logged four invalid cache revalidation URLs with an undefined local IPC port during static generation. No external URL was enabled. The preview was extracted from the generated public HTML with scripts and external links removed. The raw build and preview are excluded from the source ZIP.
+
+### K-01 scope
+
+Both withdrawal and business vendor transfer handlers released funds on a thrown provider error. Both clients generated a new key per submit. Work covers durable instruction identity, the existing separate ledgers, pending/unknown outcomes, original-reference lookup and duplicate-safe resolution. K-02 and K-03 remain separate. No provider approval or live payout is inferred.
+
+### K-01 implementation and evidence
+
+Migration 0057 adds payout_attempts. The original transaction or business transfer, hold journal, reservation where applicable and unique instruction commit together before sending. Only the insert winner submits. A lost acknowledgement, malformed response or failure to commit resolution leaves the original hold intact. A definitive decline releases it. A row lock serializes settlement and release, and the journal, outcome and audit record commit together. Account resolution during settlement uses the same transaction client. Generic purchase recovery excludes withdrawals.
+
+The cron tick checks up to 100 unresolved attempts older than five minutes by original reference. Verified lookup answers must match provider, reference, kind, owner, destination, amount, currency and any recorded provider reference. Unconfirmed attempts rotate through the queue with a one-time escalation marker. This marker records the alert attempt, not delivery. Operator review remains necessary if the alert channel fails. Never replay the send to clear an unresolved hold. Existing historical rows remain readable. Review older pending instructions lacking a 0057 record separately against independent provider evidence.
+
+Both API routes return 202 for pending and 409 for changed details under one key. The clients keep an opaque request key in session storage under a digest of the route, destination ID and amount. They retain it on network failures, unreadable replies and pending outcomes. The PIN and bank details are not stored. A new tab, cleared storage or a new key cannot establish that two requests represent the same intent. Check history before starting another payment. No browser interaction with a live service took place.
+
+Two synthetic integration runs passed all 19 tests including concurrent retries, lost acknowledgement, mismatched currency, escalation, reloading the worker module with the database intact, competing recoveries, one late settlement, definitive decline and business recovery. The restart test reloads modules in-process. It does not kill an OS worker. The second run confirmed 57 migrations and stopped PostgreSQL. Before the production simulator guard, 236 unit tests, type checking and lint passed. The payout simulator is now restricted to development/test and refused on production deployments. The original adapter had no real transfer or status implementation. A key alone cannot make it ready.
+
+Rollback requires disabling payout entry and pausing the reconciliation job first. Preserve 0057 and all holds, request keys, journals and audit history. Reconcile unresolved instructions before re-enabling any compatible version. Do not restore the unsafe timeout-release handler or reverse a journal solely because a lookup failed. No deployment, remote migration, push, external payment or provider activation took place.
+
+### Final verification and handoff
+
+The final guarded run passed 238 unit tests in 41 files, tsc --noEmit --incremental false, and next lint with no warnings or errors. After the simulator guard, a third isolated database run passed 19 integration tests in seven files. The migration check returned 57 and confirmed the synthetic database identity and local socket. PostgreSQL stopped cleanly. The preliminary archive passed startup configuration, lifecycle and lockfile checks plus the credential pattern scan. These are bounded checks, not independent certification.
+
+Changed files relative to Phase 1
+- Build and fonts — next.config.mjs, src/app/layout.tsx, src/app/fonts/{inter,sora}.woff2 and corresponding licenses.
+- Persistence — db/migrations/0057_payout_attempts.sql, src/lib/ledger/{accounts,reservations,reservationRecovery}.ts.
+- Payout handling — src/lib/payout/{instructions,provider,browserRequest}.ts, src/lib/withdrawals/withdrawService.ts and src/lib/business/businessVendorService.ts.
+- Routes and screens — src/app/api/{withdrawals,business/vendors/transfers,cron/tick}/route.ts, src/app/wallet/withdraw/page.tsx and src/app/business/vendors/VendorsClient.tsx.
+- Tests — src/lib/payout/{browserRequest.test,provider.test,instructions.integration.test}.ts.
+- Documentation — docs/{engineering-progress,prd-traceability,provider-matrix,release-runbook}.md.
+
+Lab commands were the guarded characterize and build-real wrappers, plus work/phase1/database.py for the guarded migration and serial integration tests. The build uses the lab-only ancestor manifest boundary. The offline homepage snapshot is a visual reference with scripts, navigation and form submissions disabled. It retains the existing Raviion branding. No interactive mobile, independent provider statement, actual process-kill, restore drill or live callback test was performed in this slice.
+
+Continue with K-02 in src/lib/marketplace/purchase.ts. Start with a synthetic delayed eSIM order and assert zero fallback orders after ambiguous acceptance. Then address K-03. Remaining Phase 2 work includes returns and reversals, provider authentication, cross-currency correctness and production isolation for other modules. Keep release switches off. The approved archive lineage is local and is not a verified current GitHub checkout.
+
+Final K-01 build exited 0 and generated 273/273 static pages. Three webpack cache snapshot warnings and four local cache revalidation URL warnings persist under the guarded thread-worker build. Lint ran separately. The regenerated offline preview contains nine images, two stylesheets, zero script tags and zero external src or href attributes. The preview and final digest are kept alongside the checkpoint, outside the source archive.
+
+## K-02 · supplier order safety · 23 December 2026
+
+Verified the K-01 SHA-256 c271465274231d1b26f48b85c55068a024e00a127673092c414b6579714f12dc, all 809 source files and the lab profile manifest. The purchase handler, failover helper and HTTP retry policy could continue after an ambiguous dispatch. Migration 0058 adds unique instruction, receipt and active attempt constraints without altering historical evidence. Marketplace checkout now commits the transaction, wallet hold, reservation, supplier, SKU and first attempt together. Explicit non-acceptance or an absent adapter permits the next eligible listing after rechecking the same product, operator, allowance, validity and price. A transport exception or ambiguous response cannot advance the chain. Purchase POST retries are off. The browser retains the key while unresolved, sends the displayed quote and uses the current transaction state on replay.
+
+A separate cron reconciler checks the original reference, supplier, SKU, currency, amount and any recorded provider reference. It never orders. One transaction posts settlement, profile and audit after matched delivery. Generic reservation recovery skips these attempts. The optional lookup contract is tested with a synthetic supplier. The live adapter has no independently verified original-reference lookup, so unresolved live attempts require review. Do not enable the route.
+
+The guarded upgrade confirmed 58 migrations over a synthetic Unix socket, 22 integration tests passed including delayed success, wrong SKU, competing workers, no fallback after a timeout, confirmed non-acceptance and stale quote refusal. PostgreSQL stopped. 238 unit tests and type checking passed. Lint identified one unused catch binding after retaining accepted order numbers. Removed the binding and queued a repeat check. Rollback requires stopping new orders and recovery, retaining 0058 and the held funds and reconciling by original reference. Never revert to timeout failover.
+
+### K-03 investigation
+
+The production mock flag could override production mode. Multiple provider selectors and services defaulted to simulators. No signed release approvals are evidenced. Keep new unapproved actions disabled while retaining support, history and verified reconciliation. The owner authorized a push and deployment only after all checks pass. That condition remains unmet.
+
+### K-03 implementation and verification
+
+The K-02 archive passed the static checker at 811 files with SHA-256 52f83b7d6462cbbb46c12bd5289ba79a134d56664de8cca14d051bf69c9340a8. It is an intermediate checkpoint. Use the later K-03 archive for continuation. See docs/k02-k03-changes.md for the cumulative file list relative to K-01. The approved source is an archive without Git metadata or a verified Vercel project link.
+
+Production has no approved new programmes in this revision. The shared policy in src/lib/security/programmes.ts denies all new operations covered by its 30 initiating POST handlers before authentication, database calls or submission. This includes the business API, agency commission payments, white-label purchases and corporate travel. Direct service checks protect financial operations and both scheduled dispatchers return zero without claiming work. Four synthetic endpoints return 404. Mock adapter methods and registries are protected. No production override via ENABLE_MOCKS or the synthetic KYC approval flag is allowed. The test-only checkout, fake receiving accounts, placeholder meter results, test receipts, simulated card authorization and shared test email sender are restricted. Development simulation requires local mode and explicit opt-in. Existing verified payment callbacks remain separate from new funding. A fake Fincra webhook cannot credit a production account. Support, history, disputes, refunds and cancellations were not placed behind the new-order check.
+
+Guarded startup-check imported the reviewed Next configuration with production mode, accepted a closed configuration and rejected both a forced simulator flag and an attempted simulated live route. The final synthetic PostgreSQL run through work/phase1/database.py passed 30 tests in nine files, version 58 over a local socket. The database stopped normally. The K-03 matrix invokes the route functions with synthetic request contexts and a synthetic authenticated session. It checks 30 unavailable responses and four hidden simulator endpoints under missing credentials, provider disabled, programme revoked and forced mocks. It verifies unchanged NGN balance and total journal count, zero recurring dispatch and successful support inbox access. Independent switch tests cover revocation and disablement in simulation. This demonstrates the closed state only. There is no approved live route to test for positive availability or selective revocation. Compiled-check exercises the actual Next production POST exports directly without starting a network listener. It does not exercise HTTP middleware, mobile layouts, deployed caches or provider systems.
+
+During verification the first route harness lacked the Next dynamic route context. Added a synthetic params object. A type check found an omitted simulationAllowed import in the NGN selector. Added the import, strengthened assertions to check specific refusal messages and the KYC error class, then reran all database tests. An extra K-02 regression now confirms that a generic failed response keeps the debit held until a matched original-reference rejection releases it exactly once under competing recovery workers. No second order was sent.
+
+### Release decision
+
+The owner authorized GitHub push and deployment conditional on all checks and approvals passing. No push, live connection, deployment, production change, purchase, credential action or external containment claim has been made. Build checks alone cannot satisfy the condition. A verified remote base and deployment project, external recovery evidence, independent provider and route approvals, two release signatories and the release drills are absent. The current production policy intentionally leaves these services unavailable. Keep those gates closed. No secrets belong in the archive or progress document.
+
+Rollback must preserve 0058, the original references, order outcomes and held funds. Keep the new-order block active while reconciling. Do not restore the previous production mock override. See docs/release-runbook.md and docs/provider-matrix.md. Next engineering work is the remaining Phase 2 controls, including GBP/EUR accounting, reversals and returns, authoritative provider reconciliation, tenant and approval checks, and restore and mobile verification. Do not move directly to live enablement.
+
+Final guarded characterize exited 0. All 238 unit tests in 41 files passed, TypeScript with no emit and incremental compilation disabled passed, and Next lint returned no warnings or errors. The corrected suite also verified the expected KYC refusal type. The lab startup and compiled-handler checks are external verification harnesses, excluded from the application ZIP. These checks use no live provider accounts or production database.
+
+Final build-real exited 0 with 273/273 pages on the corrected source. Three cache snapshot warnings and four localhost revalidation URL errors with an undefined worker port remain in the restricted build. Normal hosted runtime and cache behaviour are unverified. The final compiled-check passed all 34 POST handlers with no database connection or listener. The source archive check accounted for 82 changes since K-01 across 814 files, with the prior migrations, package manifests, Vercel configuration and lab controls unchanged. The SHA-256 digest is stored beside the archive.
+
+## Phase 2 financial controls · 23 December 2026
+
+Validated K-03 against SHA-256 3245a4a0f70ad6dd92e597dc32e98f114d03c7a8ca8a1f0f07efae043d371fd8, all 814 source files, security profiles and static policy. Work remains confined to konek-lab-01. Added migration 0059 for account currency enforcement on new entries, review cases, refund requests and payout adjustments. Replaced separate receiving paths with a single verified credit transaction, guarded wallet funding and introduced two-person refund review. Added synthetic financial regressions. No production route enabled.
+
+The first integration run passed 35 tests on 0059. Two inflow unit fixtures needed adjustment after account lookup moved inside the posting transaction and unknown provider receipts became retryable. Updated the transaction mock and explicitly asserted the retry error and no credit. The next run passed 239 unit and 38 database tests, including competing returns, reversal, mismatched owner and a revoked distributor. A new admin session lookup exposed an outdated KYC configuration type. Updated the type to use the resolved session. Added migration 0060 and further session, FX and private storage checks. The earlier counts do not include these later changes.
+
+### Financial checkpoint · implementation record
+
+- Receiving and funding. The shared verified inflow path locks an original reference, resolves across both personal and business account tables, checks active status, provider, currency and safe amounts, and credits only one wallet. Unknown, mismatched or closed account details create review cases. Confirmed fees are segregated in fee clearing pending finance approval. Paystack confirmation checks the original funding instruction and verified reference, amount, currency and status. Journal, transaction, timeline and audit updates share one database transaction. A pending result remains retryable. A late failure cannot undo a delivered credit.
+- FX and ledger. Safe integer checks and exact integer accumulation protect journal balance. Decimal rate arithmetic rounds only at the minor-unit boundary. Internal USD to NGN uses one rate snapshot and replays the recorded result even if its response cache was lost. An adjustment does not call FX. There is no external FX execution or new remittance product here. Wallet overdrafts use the database guard. Transaction-scoped account creation rechecks the account under a lock.
+- Payouts and refunds. The cron worker can ask the original provider for verified return or reversal evidence. The test double implements this contract. Real connectors remain unavailable. Owner, route, amount, currency, destination, provider reference and wallet must match. A corrective journal links to the original attempt without modifying the posted settlement. The original paid attempt remains historical and the adjustment records its subsequent outcome. Corrections trigger a best-effort notice. Refund requests require a different finance approver with a current grant and matching original debit, currency, amount and journal. The direct legacy helper is test-only. The admin console now asks for explicit approval. Fraud flags cannot assert a bank rejection.
+- Business operations. The former bulk path paid from the owner's personal wallet. It now uses the recorded business wallet, checks the submitter at creation, claim and debit, and separates pending items from declines. Competing batch claims cannot both dispatch. Sandbox business API keys remain validation-only and live keys cannot initiate spend. Recurring top-ups claim their run before dispatch. This does not implement the later payroll product or its file-version approvals.
+- Access and storage. Admin sessions are checked against database grants and user status, with server-side revocation on role, email or active-state changes. Converted 122 admin consumers to await those checks. Customer logout invalidates the stored session. Cookie API writes now run the origin check with exact protocol, host and port. Private KYC storage rejects configured public and build roots and mismatched owner keys. Upload audit and metadata commit together. Admin document access is audited. New signed webhook bodies use the existing encrypted envelope. Invalid deliveries do not store raw payloads or signature headers. Exact signed bodies are deduplicated per provider and stale processing is eligible for replay. Older records retain compatible reads. Finance cases default to a provisional one-day due time, subject to operations approval.
+
+### Verification record
+
+Guarded migration and serial integration command via work/phase1/database.py confirmed konek_synthetic, konek_fixture, Unix socket, 61 migrations and 41 passing tests in ten files. No production data was used. The final checks include a signed callback reporting 1 minor unit with mocked server verification reporting 10000, invalid signature, duplicate valid callbacks with private evidence, provider verification, EUR and GBP 500 gross less 4 fee, closed details, rejected ledger currency substitution, lost FX response cache, deactivated requester, competing refund approvers, wrong-workspace role, revoked distribution access, personal/business wallet isolation, role revocation, return and reversal. Two concurrent USD 80 reservations against USD 100 yielded one successful hold and USD 20 remaining before the fixture release. Unit tests reached 243 in 43 files, including origin and private path checks.
+
+The read-only reconciliation wrapper work/phase2/inspect.py used the guarded psql ledger-inspect.sql script. The first shell heredoc attempt was denied by temporary file controls. A reviewed SQL file passed under the same profile without changing permissions. After the final suite, 276 synthetic journals were present. Currency mismatches, unbalanced journal/currency groups, negative wallets, differences between rebuilt and cached account balances and duplicate transaction settlements were all zero. The server stopped. This is internal ledger reconciliation only. It does not establish agreement with live settlement or bank reports.
+
+### Build and release decision
+
+The final guarded characterize run exited zero. TypeScript passed without emitting files and ESLint reported no warnings or errors. The offline production build with KONEK_BUILD_THREADS=1 exited zero and generated 273 of 273 static pages. It logged three webpack cache snapshot warnings and four revalidateTag URL errors with an undefined local port. Reproduce these in an approved deployment-like environment before release. The closed startup configuration passed and the simulation override and unapproved live route were rejected. All 34 compiled POST handlers returned their expected 503 or 404 response in direct invocation without a database. This checks denial behavior only.
+
+Release is on hold. The user's GitHub and deployment instruction is conditional on passing all checks. No push, deployment, external provider request or production migration was performed. The lab source has no Git checkout or linked Vercel project. Verify the trusted upstream revision and intended deployment target before publication. Keep the external incident recovery, credential rotation, independent sign-offs and release drills open until evidenced.
+
+Next, test fresh installation and backup restoration in isolation. Exercise independent notification retries, partial refunds and chargebacks, provider event identifiers beyond identical signed bytes, MFA and remaining access and mobile journeys. Obtain approved provider contracts and fixtures for positive flows, including real adjustment lookup semantics. Compare internal records with independent settlement and bank reports. Follow docs/release-runbook.md for rollback. Retain 0059 through 0061, outstanding holds and posted journals, and keep the client and server safeguards in force. This checkpoint is not Phase 2 acceptance.
+
+### Phase 2 · fresh database and logical recovery rehearsal · 23 December 2026
+
+Completed on the financial source archive with SHA-256 2e9c9c9ddcc635f57801a46f1e34ff96ecebbd03820bc1212b7eedd07c3b4371. The preflight compared 824 source files, checked the 182 changes since K-03 and confirmed the approved isolation profile. The rehearsal changed no application logic or migration files.
+
+- The lab-only runner work/phase2/drill.py uses the existing db-guard for PostgreSQL and the canary and application guard for clients. Each phase confirmed the non-superuser fixture role, socket-only access, blocked admin login and denied external TCP, loopback, outside socket, outside file and policy write probes. The source fixture check confirmed two reserved-domain addresses. The backup client used read-only transactions.
+- A separate empty PostgreSQL cluster ran scripts/migrate.mjs. All 61 migrations applied, a repeat run reported “Migrations up to date.” and there were zero journals. This covers database installation only.
+- A second empty cluster restored the custom-format logical backup in one transaction with pg_restore --exit-on-error --single-transaction --no-owner. Before and after, 110 table count and content fingerprints and seven sequence values in public and lab_fixture compared equal. The two comparison files had SHA-256 e7e89d20b7ecf6d14ed89c9f06963948d78be7ba74c0aeaaaec8904147517f28. These are consistency checks for synthetic data.
+- Both populated databases had 276 journals and zero currency mismatches, unbalanced journal/currency groups, negative wallets, balance cache differences or duplicate settlement groups. All three servers stopped. Evidence remains under work/konek-lab-01/tmp/drill.CwNWuz and the separate test clusters under work/konek-lab-01/db/drill-xyrm4jyv. Keep databases and dumps out of source archives.
+- The runner uses work/konek-lab-01/drill-* and work/phase2/validate-rehearsal.py for the updated handoff. Run only against a matching approved lab checkpoint, with no other server occupying its socket. The previous financial archive remains unchanged.
+
+This exercise does not cover production backups, owner or privilege restoration, encryption key recovery, off-site recovery, point-in-time recovery or a production recovery time target. The release hold remains. Next implement durable notification retries for financial adjustments and test delivery failure, restart and duplicate processing without repeating the financial posting. Retain the other outstanding items in the preceding release decision.
+
+### Phase 2 · EVT-02 adjustment notice retries · 23 December 2026
+
+The rehearsal checkpoint matched all 824 files before edits. The prior adjustment code sent a best-effort push after commit and the generic helper recorded sent_at even for zero push acceptances. Migration 0062 adds one adjustment_notices job per new payout adjustment in its posting transaction. Existing adjustments are not backfilled because prior delivery cannot be inferred. No change was made to generic notifications or to the daily scheduler configuration.
+
+The authenticated cron tick calls src/lib/payout/notices.ts. A five-minute claim lease and an attempt counter protect against concurrent claims and stale completions. A single notification ID anchors the in-app receipt and the existing service worker tag. The worker checks personal status, current business payment authority and push preference at each claim. A failure or zero accepted subscriptions leaves sent_at empty. Retry eligibility follows 1, 2, 4 and 8 minutes, but actual attempts depend on the scheduler. Five unconfirmed attempts lead to a financial review. Accepted means at least one push service accepted the request. It does not prove device display or receipt on every device. A crash after remote acceptance can cause a repeated push. The stable tag can coalesce visible notifications on supported clients.
+
+First run passed 44 integration tests and 243 unit tests. Lint flagged an unused import in notices.ts, removed before rerunning. Tests simulate a lost worker lease, concurrent workers, an exception, zero acceptances, later acceptance, revoked business verification and push opt-out. The provider and push service are test doubles. No live notifications were sent.
+
+Guarded rerun after the import fix passed 243 unit tests in 43 files, 44 database tests in 10 files, TypeScript and separate lint. The lab-only work/phase2/notice-inspect.py read ten synthetic jobs across the two runs. Four had mocked push acceptance with a sent timestamp, four were suppressed without one and two reached five attempts without one. Each exhausted job had one matching review. All ten had distinct receipt IDs. The database was stopped after inspection.
+
+The new work/phase2/drill.py preflight uses validate-notices.py and the fresh installation expects 62 migrations. All 62 applied to an empty cluster, a repeat was a no-op and the separate restore matched 118 comparisons including the queue. The 362 synthetic journals showed zero differences on each of the five ledger checks. Evidence is under work/konek-lab-01/tmp/drill.QL6kOq with disposable clusters under db/drill-g9lbcwiy in that lab. The earlier rehearsal entries describe historical runner versions.
+
+Offline production build exited zero with 273/273 static pages, three webpack cache warnings and four invalid local revalidation URLs as before. The 34 compiled denial checks and closed startup checks passed. Release remains on hold. No push or deployment occurred. Keep migration 0062 and all queued evidence if dispatch is paused. See docs/release-runbook.md for rollback and cadence considerations. Next address partial refund and chargeback controls, with distinct wallet and external recovery evidence. EVT-02 remains partial for other channels, scheduling, monitoring and real device confirmation.
+
+### Phase 2 · refund evidence, reconciliation and staff authentication
+
+Preflight matched all 827 files in the notices checkpoint and the lab profile. Migration 0063 adds immutable-reference refund cases and a separate confirmed_returns evidence boundary. No HTTP request can insert a partner confirmation. A pending case must bind to the original ledger debit, owner, currency and journal. Finance grants are rechecked on submission and approval. The approver submits the exact case ID. Wallet returns produce a new balanced journal. A confirmed external refund or chargeback consumes its evidence without also crediting the wallet. Remaining value is retained on partial approval. More complex net postings and ambiguous evidence fail closed pending review. Legacy pending requests need their original submitter to provide evidence. Existing posted journals are unchanged.
+
+The admin refund component is in src/app/admin/RefundPanel.tsx. The guarded render-preview script uses the real component, local fonts, Tailwind and synthetic values with scripts and submission disabled in outputs/Konek-refunds.html. The first guarded run passed 46 integration and 243 unit tests, type checking and lint. The reference-only evidence field does not independently prove a partner outcome.
+
+REC-03 now has a typed personal virtual account close boundary in src/lib/ledger/settlementClose.ts. The ledger side uses actual funding entries. Bank and provider inputs are synthetic statements. Differences create finance reviews. A matching retry cannot clear an open case automatically. Live adapters, all other products and automatic daily ingestion remain outstanding.
+
+Migration 0064 binds staff sessions to an active operator-enrolled encrypted authenticator seed. The admin login now requires a six-digit code. Pre-migration sessions lack a factor and must be replaced. No staff member is automatically enrolled. Do not roll this out before authorized enrollment, backup access and recovery have been rehearsed. Lab tests use public test vectors only.
+
+EVT-01 adds optional provider event identity from an authenticated adapter. The framework retains the encrypted first delivery and flags conflicting signed bytes for finance. No transaction reference is assumed to be a unique delivery ID. Existing adapters without a documented event identity retain the exact-body fallback. Guarded integration tests passed 48 cases in 10 files. Unit tests passed 246 in 45 files. The concurrency test consumed one authenticator code exactly once. Simulated missing bank movements opened review cases that stayed open after a matching report. Keep live release blocked. Proceed only with independent, disabled-by-default Phase 3 controls.
+
+### Phase 3 A · first restricted release control
+
+The Phase 2 safeguards archive f6cc412ef78e32d5533acc0911dd09e31c2bebd3757beaa332c66c8331a551bf passed the static scan of 835 files, including 20 changes since the notices checkpoint. The final guarded Phase 2 run passed type checking and lint. External acceptance remains open. No live capability was opened.
+
+Migration 0065 creates an off-by-default eSIM marketplace policy, per-user product and supplier eligibility, expiry, cohort and NGN amount ceiling, and the release.pause grant. src/lib/security/capabilities.ts keeps live orders blocked by the existing environment policy. The customer catalog is filtered by eligibility. At checkout the server checks current status, verification, valid supplier and amount before a hold, within the first reservation transaction and before dispatch. A confirmed prior order can still be queried during a local pause. The recovery worker keeps reconciling existing attempts. The generic purchase service and corporate travel POST cannot establish the new grant and are unavailable for new eSIM orders. Corporate travel history is preserved. Reinstate corporate ordering only through a reviewed business-specific approval, destination, supplier and wallet policy.
+
+The new /admin/releases screen checks permission and audits access. POST /api/admin/releases checks the staff session, reloads the grant, locks the revision through a conditional update and records the action. It permits only maintenance and emergency stops, never opening or downgrading an emergency. The existing /marketplace screen distinguishes a paused store from a connection failure. The offline lab renderer created outputs/Konek-esim-controls.html from StoreStatus and ReleaseCard. Both local previews are read-only, synthetic component states. Browser interaction, device layouts, screen readers and installed PWA behavior remain to verify.
+
+Tests include closed default, wrong person and supplier, excess amount, explicit cohort allow, blocked legacy eSIM service, stale policy version, unauthorized pause, history after pause and emergency downgrade refusal. The guarded database run passed 50 tests across ten files. Detailed file inventory in docs/safeguard-changes.md.
+
+### Verification and restart record
+
+The final guarded characterize run passed 247 unit tests in 46 files, TypeScript and ESLint. The final guarded database run passed 50 tests in 10 files on konek_synthetic as konek_fixture. work/phase2/drill.py now preflights validate-controls.py. The empty cluster applied all 65 migrations and the second execution applied none. The independent logical restore in db/drill-p_a45i53 matched all 123 table/sequence lines under work/konek-lab-01/tmp/drill.FCKJMn. All three servers stopped. The populated ledger showed 592 journals and zero currency mismatches, unbalanced groups, negative wallets, cache differences or duplicate transaction settlements. These checks use accumulated synthetic records only.
+
+| Release | Implemented locally | Sandbox evidence | Blockers | Launch |
+|---|---|---|---|---|
+| Wallet refunds | Request, independent approval, partial amount, original debit checks | Concurrency, stale approval, excessive amount, duplicate evidence | Complex journals, disputed pending cases, staff enrollment, finance sign-off | Hold |
+| Chargebacks and external returns | Evidence match and no additional wallet payment | Synthetic confirmations, mismatch, duplicate approval | Authenticated source integration, settlement accounting and delayed card clearing | Hold |
+| Receiving close | Personal virtual account journal comparison | Two currencies, missing bank row, matched retry and unresolved case | Real report sources, daily import and remaining routes | Hold |
+| Staff access | Authenticator and session binding | Public test vector and concurrent replay | Managed provision, recovery, masking and access review | Hold |
+| eSIM marketplace | Local eligibility, order stop and history access | Service tests and rendered states | Approved supplier, positive device journey, pricing, per-market limits, customer support and independent signatories | Hold |
+
+For a future session start with the latest source archive and checksum, work/phase2/validate-controls.py and the existing lab profile. Re-check the security gate before execution. Use the guarded characterize, integration via work/phase1/database.py, build-real, startup-check and compiled-check scripts. Generate static component previews with render-preview and render-controls under the same guard. The packaging helper is work/phase2/snapshot.py controls. Never include the lab database, credentials or generated dependencies. Keep the other unresolved recovery, acceptance and external partner items above open.
+
+Final guarded production build exited zero and generated 275/275 static pages. It repeated three webpack cache snapshot warnings and four invalid localhost revalidateTag URLs. The separate lint command passed. Startup accepted the closed configuration and rejected the override and unapproved simulation. The 34 compiled POST denial checks passed. The lab-only release-check initially read an asynchronous route module synchronously. Awaiting the same module confirmed the compiled releases, marketplace and admin login pages exist and the staff control exposes POST with no GET mutation. This is not a browser or live end-to-end test.
+
+Next work is to extend the Phase 3 A policy checks to remaining services, validate the customer and admin paths in a cleared browser environment and complete the outstanding Phase 2 evidence items in the table. Preserve the launch freeze. The GitHub push and deployment conditions have not been met.
+
+### Phase 3 A and B · business distributions and workspace access
+
+Verified the controls checkpoint against 842 files and the lab profile before edits. The old resolver selected the first owned business even when a team membership existed elsewhere. Invitations previously conferred active access immediately. WorkspaceSwitcher now offers per-tab selection from the signed-in user's memberships. The request helper carries the selected company on data requests, writes and exports. A server-side membership query scopes the authenticated user to that selection. A missing selection is accepted only for a single unambiguous workspace. Invalid or removed selections cannot fall back to another company. Switching replaces the page to discard in-memory forms, quotes and balances. The switcher shows NGN as the default wallet context. Existing transaction references and pending idempotency keys are preserved.
+
+Migration 0066 adds invitation identity, expiry and acceptance. A new invitation or role change requires acceptance by the named, verified user before access starts. Reissue rotates the invitation. Expiry is 48 hours, a provisional engineering choice. Invitations are offered in the signed-in workspace menu only, with no external messages. Migration 0067 adds an off-by-default business distribution switch and workspace, actor, amount, audience and expiry checks. Membership removal and role change invalidate distribution grants, stop recurring schedules and revoke unclaimed validated batches. Posted journals and submitted instructions are preserved. There is no live enablement path. Existing personal sessions continue to work independently of a removed business grant.
+
+The first two guarded runs each passed 247 unit and 52 database tests. Added further checks for role changes requiring acceptance, and corrected the application status and empty activity displays. The local render-workspaces preview uses synthetic names and no scripts. No new identity documents, live credentials or real customer information were used.
+
+The workspace checkpoint passed the final guarded run of 247 unit tests in 46 files and 52 integration tests in 11 files, plus TypeScript, ESLint, startup denial and 34 compiled action restrictions. Production build exited zero and generated 276/276 static pages, with the three cache warnings and four localhost revalidation URL errors still present. Fresh install applied 67 migrations, repeat was a no-op, and the restore matched 124 table and sequence comparisons. The five internal ledger checks over 730 synthetic journals returned zero discrepancies. Evidence is in lab tmp/drill.xHXSyC. All database servers stopped. Rendered offline WorkspaceMenu, VerificationStatus and release card states contain no executable scripts. The browser tool blocked local file navigation. Layout, focus, tab switching and live interactions are unverified.
+
+### Phase 3 B · business registration
+
+The workspace checkpoint SHA-256 2909b13c526cd4a8ba6c10b59c8d4495d1832d45670142be8af7c788611390b3 passed static integrity and the 852-file comparison. This next slice extends the existing Nigerian CAC registration flow. Other jurisdictions are unapproved. Business registration is now closed outside the isolated simulation configuration. Previous applications remain readable. The former minimal POST body must use the updated registration steps to supply consent, ownership and product choices. No live invitations, company filings or external requests were made.
+
+Registration.tsx uses three steps. Server validation checks jurisdiction, legal name, number, type, activity, directors, controlling owners, expected NGN volume in integer minor units, evidence reference, requested services and consent. The account owner is locked to avoid duplicate concurrent applications. The existing company fields remain in business_accounts. Additional ownership, authority reference, activity and volume data use a company- and applicant-bound encrypted envelope. The consent version, product requests and audit record commit together. The previous outbound alert containing a legal name was removed from this submission path. The admin list checks business.approve, masks phone and registration numbers and audits the view. No new public read of sensitive ownership data was added.
+
+0068 adds business applications and independent reviews. 0069 extends the review list to funding and vendor payments. New applications require current, separately verified authority before approval through either admin action. A customer-submitted reference is never confirmation. Existing businesses without an application record retain legacy checks. For new applications the product gate verifies the current owner and proof expiry, company status and the specific product. No client can record partner approval. No real adapter for accepting proof or updating product decisions is connected. Synthetic database rows were used to exercise those conditions. Keep all new submissions and products closed in production.
+
+The 69-migration guarded run passed 53 tests in 12 integration files and 249 unit tests in 47 files. Tests include competing submissions, encrypted field recovery, ignored client approval values, two approval paths, product isolation and expired authority. Guarded render-registration generated outputs/Konek-registration.html. The six product choices and three step labels were checked in the HTML. Browser rendering remains unverified due to the local file restriction.
+
+Final guarded characterization exited zero, with no TypeScript errors or lint warnings. work/phase2/drill.py preflight validated the current registration source under the unchanged lab profile. The fresh cluster applied 69 migrations, including the product review scope expansion. A second run made no changes. Logical restore matched 126 comparisons and all five ledger checks were zero over 822 synthetic journals. Lab evidence remains in tmp/drill.yRVyJH and the separate test clusters in db/drill-6rsgb0xm. work/phase2/workspace-inspect.py independently found business_distributions and esim_marketplace off, two application envelopes with ciphertext and wrapped keys, zero orphaned reviews and zero active memberships retaining invitation IDs. The synthetic database server stopped.
+
+| Slice | Local evidence | Release status |
+|---|---|---|
+| Workspace switch and role acceptance | Explicit workspace scoping, active membership, role change, invitation replay and expiry tests | Hold for mobile, browser and cross-product review |
+| Business distributions | Off by default, scoped eligibility, claim and debit checks, invalidation of old schedules and batches | Hold for partner scope, customer approvals and operations review |
+| Nigerian registration and KYB | Three-step synthetic submission, concurrent duplicate prevention, encrypted extra data and consent record | Hold for authorized evidence intake, identity checks, review workflow and consent approval |
+| Product eligibility | Independent per-product decisions checked for new applications and expiry blocks new activity | Hold for external approval integration and legacy re-verification |
+
+The initial build session was lost during trace collection after generating 276 pages. Automatic review timed out on a verification invocation. The permitted retry passed startup and route checks. The lab-only build-record wrapper repeated the same guarded build and saved exit code 0 in tmp/registration-build.exit. Final build generated 276/276 pages with three cache warnings and four undefined-localhost revalidation URL errors. The separate lint and TypeScript runs passed. All 35 compiled denial checks passed on the repeat build, including registration. The release page and staff POST checks also passed.
+
+Next session should start with the registration archive checksum and work/phase2/validate-registration.py. Use work/phase2/registration-archive.py for this checkpoint only. Keep all execution inside the approved lab. Prioritize personal onboarding and recovery, authorized evidence provisioning, current identity status and expiry, mobile journey testing and review of remaining legacy product paths. No GitHub push, launch or deployment. Independent security recovery and launch requirements remain open.

@@ -1,3 +1,4 @@
+import { visiblePlans } from "@/lib/security/capabilities";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -8,11 +9,13 @@ export async function GET(req: NextRequest) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
+  const visible=await visiblePlans(userId);
+  if (!visible.size) return NextResponse.json({available:false,products:[]},{headers:{"Cache-Control":"private, no-store"}});
   const country = req.nextUrl.searchParams.get("country");
   const type = req.nextUrl.searchParams.get("type"); // country | region | global
 
-  const params: unknown[] = [];
-  const where = ["active = true", "display_price_minor IS NOT NULL", "category = 'esim'"];
+  const params: unknown[] = [[...visible]];
+  const where = ["id=ANY($1::uuid[])","active = true", "display_price_minor IS NOT NULL", "category = 'esim'"];
   if (country) {
     params.push(country.toUpperCase());
     where.push(`country = $${params.length}`);
@@ -32,6 +35,7 @@ export async function GET(req: NextRequest) {
   );
 
   return NextResponse.json({
+    available:true,
     products: rows.map((r) => ({
       id: r.id,
       name: r.display_name,
@@ -45,5 +49,5 @@ export async function GET(req: NextRequest) {
       priceMinor: Number(r.display_price_minor),
       onPromo: r.promo_price_minor != null,
     })),
-  });
+  },{headers:{"Cache-Control":"private, no-store"}});
 }

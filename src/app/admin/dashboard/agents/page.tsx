@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Agent network dashboard — onboarding, float, commissions and top sellers.
 export default async function AgentsDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await agentMetrics();

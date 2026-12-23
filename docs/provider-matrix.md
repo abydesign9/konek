@@ -1,0 +1,36 @@
+# Provider readiness · Phase 2
+
+| Route | Implementation and evidence | Release status | Outstanding controls |
+|---|---|---|---|
+| NGN bank account resolution | Local simulator checks bank and account format only | Test or development only | Approved ownership verification and privacy review |
+| Personal bank withdrawal | Local payout simulator, K-01 synthetic hold and recovery tests | Blocked in production | Signed provider agreement, approved limits, authoritative lookup and callback verification |
+| Business vendor payment | Same simulator, separate business wallet and transfer history | Blocked in production | Workspace authorization review, recipient verification and provider settlement reports |
+| Status requery | Optional lookupPayout adapter, exercised by a test double only | No live adapter | Prove original reference and all matching fields, reconcile independent reports, test stale and conflicting events |
+| Supplier ordering | K-02 synthetic delivery and rejection evidence | Closed | Approved order lookup, vendor binding, independent profile verification |
+| Funding and incoming transfers | Mock checkout and test inflows return 404. New funding closed. Existing Paystack and Monnify verification retained with configured credentials. | Closed for new initiations | Provider approval, independent statements and reconciliation |
+| Card issuing, authorization and reveal | Simulated issuer guarded at both entry and adapter | Closed | Approved issuer components, programme and dispute drills |
+| Dollar and naira account creation, FX | Simulated accounts and internal conversions denied | Closed | Currency-specific posting, real FX execution and receiving permissions |
+| KYC and meter checks | Simulated decisions and placeholder lookups denied | Closed | Approved verification and authoritative callback requery |
+| Purchases, business API, recurring and bulk jobs | New requests refused and scheduled dispatch stays idle | Closed | Per-product approval, tenant checks, financial controls and release evidence |
+| Agent commissions and reward spin | Payment and reward initiation blocked | Closed | Approval and reconciliation |
+
+This is an incremental matrix. Other services remain subject to separate review. A configured credential, local success or simulator response cannot authorize a release.
+
+## Phase 2 financial checkpoint · 23 December 2026
+
+| Flow | Evidence verified in the lab | Still required for release |
+|---|---|---|
+| Personal USD, GBP and EUR receiving | Existing USD credit test, GBP and EUR net receipts with a fee, wrong currency and closed details held for finance review | Contracted account ownership, receipt schema, fee mapping and settlement reports |
+| NGN receiving and wallet funding | Synthetic signed Paystack callbacks, invalid signature rejection, mismatches, duplicate deliveries and late confirmation | Confirm Monnify transaction reference, amount and currency fields and Paystack transaction evidence in approved contract fixtures |
+| Internal conversion | One stored rate snapshot, decimal arithmetic, linked balanced currency legs and replay after losing cached response | No external FX execution or combined FX and payout product is enabled |
+| Returns and reversals | Test adapter supplied matched original evidence, wrong owners were rejected and concurrent workers posted one correction | Approved adjustment lookup, statement matching and independent notification retries |
+| Business distribution | Synthetic company debit isolated from personal funds. Revoked membership and competing workers tested | Production programme, approval limits, immutable batch approval, partial outcome reporting and servicing drills |
+| Refunds | Authorized maker and distinct approver, stale authority rejection and one full reversal | Provider-side acknowledgement, partial refunds and chargeback workflows |
+
+### Release controls checkpoint
+
+The eSIM marketplace tests use synthetic suppliers and local eligibility records. No new supplier is approved. Legacy and corporate eSIM instructions remain closed. External refunds and chargebacks use fixture confirmations only. The personal receiving close compares posted funding entries to synthetic statement lines. Live import formats, verified event identifiers, settlement schedules and contracts remain unconfirmed.
+
+Workspace checkpoint. Business distributions are closed by default. Eligibility and role tests use synthetic companies and mock suppliers. The workspace invitation is in-app only. No identity provider, distribution contract or live message channel was enabled.
+
+Registration checkpoint. No authority or product verification vendor is connected. References are unverified customer input. The test suite supplies separate synthetic decisions directly to the isolated database. Real proof collection, review and expiry feeds remain blocked.

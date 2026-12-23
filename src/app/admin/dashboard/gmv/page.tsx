@@ -17,7 +17,7 @@ const RANGES: { key: Range; label: string }[] = [
 // Drill-down level 1: GMV by product. Each row drills into the product's
 // network/provider split.
 export default async function GmvByProductPage({ searchParams }: { searchParams: { range?: string } }) {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const range: Range = (["today", "yesterday", "mtd"] as const).includes(searchParams.range as Range)

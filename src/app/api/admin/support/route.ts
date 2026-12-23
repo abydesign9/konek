@@ -3,7 +3,7 @@ import { getAdminSession } from "@/lib/admin/session";
 import { listMessagesForAdmin } from "@/lib/support/supportService";
 
 export async function GET(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const messages = await listMessagesForAdmin({

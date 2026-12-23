@@ -9,6 +9,7 @@ export interface InflowVerifyResult {
   status: "received" | "not_found";
   accountProviderRef: string;
   amountMinor: number;
+  feeMinor?: number;
   currency: string;
   senderName: string;
   senderBank: string;

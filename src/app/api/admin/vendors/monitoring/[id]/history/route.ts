@@ -3,6 +3,6 @@ import { getAdminSession } from "@/lib/admin/session";
 import { getVendorHealthHistory } from "@/lib/vendors/vendorMonitoring";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ history: await getVendorHealthHistory(params.id) });
 }

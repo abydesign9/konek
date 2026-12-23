@@ -1,4 +1,7 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
+
+import { postPayout } from "@/lib/payout/browserRequest";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -53,9 +56,9 @@ export function VendorsClient() {
   const [sendMsg, setSendMsg] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/vendors").then((r) => r.json()).then((d) => setVendors(d.vendors ?? []));
-    fetch("/api/business/vendors/transfers").then((r) => r.json()).then((d) => setTransfers(d.transfers ?? []));
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
+    businessFetch("/api/business/vendors").then((r) => r.json()).then((d) => setVendors(d.vendors ?? []));
+    businessFetch("/api/business/vendors/transfers").then((r) => r.json()).then((d) => setTransfers(d.transfers ?? []));
   }
   useEffect(load, []);
 
@@ -65,7 +68,7 @@ export function VendorsClient() {
     if (!/^\d{10}$/.test(accountNumber)) return setAddError("Enter a valid 10-digit account number");
     setAddError(null);
     setAddBusy(true);
-    const res = await fetch("/api/business/vendors", {
+    const res = await businessFetch("/api/business/vendors", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, bankCode, accountNumber }),
@@ -88,18 +91,20 @@ export function VendorsClient() {
     if (!Number.isInteger(minor) || minor <= 0) return setSendError("Enter a valid amount");
     setSendError(null);
     setSendBusy(true);
-    const res = await fetch("/api/business/vendors/transfers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ vendorId, amountMinor: minor, idempotencyKey: crypto.randomUUID() }),
-    });
-    const d = await res.json().catch(() => ({}));
+    const reply = await postPayout("/api/business/vendors/transfers", vendorId, minor, { vendorId }).catch(() => null);
     setSendBusy(false);
+    if (!reply) {
+      setSendError("Transfer unconfirmed. Check transfer history before trying again.");
+      return;
+    }
+    const { res, data: d } = reply;
     if (!res.ok) {
       setSendError(d.error ?? "Transfer failed");
       return;
     }
-    setSendMsg(d.status === "delivered" ? `Sent ${naira(minor)}.` : `Transfer ${d.status}.`);
+    setSendMsg(["returned","reversed"].includes(d.status) ? "Payment returned to your wallet." : d.status === "delivered" ? `Sent ${naira(minor)}.` : d.status === "pending"
+      ? `Transfer processing. Please don’t send it again. Reference ${d.transferId}.`
+      : "Transfer declined. Your funds have been released.");
     setAmount("");
     setShowSend(null);
     load();

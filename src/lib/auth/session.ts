@@ -36,7 +36,7 @@ export async function getSessionUserId(): Promise<string | null> {
 
   const tokenHash = hashToken(token);
   const { rows } = await query<{ user_id: string }>(
-    `SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now()`,
+    `SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active'`,
     [tokenHash]
   );
   return rows[0]?.user_id ?? null;
@@ -66,5 +66,7 @@ export async function touchCurrentSession(): Promise<void> {
 }
 
 export async function clearSession() {
+  const token = cookies().get(SESSION_COOKIE)?.value;
+  if (token) await query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(token)]);
   cookies().delete(SESSION_COOKIE);
 }

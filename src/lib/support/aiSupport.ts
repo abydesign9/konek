@@ -86,7 +86,6 @@ export function shouldEscalateToHuman(question: string): boolean {
 }
 
 export function answerSupportInquiry(question: string, faqs: AiSupportFaq[]): AiSupportResponse {
-  const normalized = normalize(question);
   const relevantFaqs = findRelevantFaqs(question, faqs);
 
   if (shouldEscalateToHuman(question)) {

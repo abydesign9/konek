@@ -22,13 +22,15 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const amountMinor = body?.amountMinor;
   const senderName = body?.senderName ?? "Jane Diaspora";
-  if (!Number.isInteger(amountMinor) || amountMinor <= 0) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
     return NextResponse.json({ error: "amountMinor must be a positive integer" }, { status: 400 });
   }
 
+  const currency = body?.currency ?? "USD";
+  if (!["USD","EUR","GBP"].includes(currency)) return NextResponse.json({ error:"Invalid currency" },{ status:400 });
   const { rows } = await query<{ provider_ref: string }>(
-    `SELECT provider_ref FROM virtual_accounts WHERE user_id = $1`,
-    [userId]
+    `SELECT provider_ref FROM virtual_accounts WHERE user_id = $1 AND currency=$2 AND provider='mock_fincra' AND status='active'`,
+    [userId,currency]
   );
   if (!rows[0]) return NextResponse.json({ error: "no dollar account" }, { status: 404 });
 
@@ -38,7 +40,7 @@ export async function POST(req: NextRequest) {
     status: "received",
     accountProviderRef,
     amountMinor,
-    currency: "USD",
+    currency,
     senderName,
     senderBank: "Chase Bank (Mock)",
   });

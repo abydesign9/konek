@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 import {
   PurchaseParams,
   PurchaseResult,
@@ -127,6 +128,7 @@ function buildMockAdapter(id: string): VendorAdapter {
     },
 
     async purchase(params: PurchaseParams): Promise<PurchaseResult> {
+      requireSimulation();
       const vendorRef = `${id}_${params.reference}`;
       const willFail = params.phone?.endsWith("0000") ?? false;
       // Simulates an async aggregator that acknowledges but hasn't confirmed
@@ -162,18 +164,22 @@ function buildMockAdapter(id: string): VendorAdapter {
     },
 
     async verify(vendorRef: string): Promise<VerifyResult> {
+      requireSimulation();
       return { status: failedRefs.has(vendorRef) ? "failed" : "delivered" };
     },
 
     async balance(): Promise<number> {
+      requireSimulation();
       return 500000000; // ₦5,000,000 mock float
     },
 
     async health(): Promise<boolean> {
+      requireSimulation();
       return true;
     },
 
     async listPlans(serviceType) {
+      requireSimulation();
       switch (serviceType) {
         case "data":
           return DATA_PLANS;

@@ -8,7 +8,7 @@ import {
   changeMemberRole,
   TEAM_ROLES,
   type TeamRole,
-} from "@/lib/business/teamService";
+} from "@/lib/business/requestTeam";
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const userId = await getSessionUserId();

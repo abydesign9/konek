@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 // suspicious referral so it never pays out. Already-paid conversions are left
 // alone (reversing a paid reward needs a ledger clawback, done separately).
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {

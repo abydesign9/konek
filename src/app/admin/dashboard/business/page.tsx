@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Business (B2B) dashboard — onboarding pipeline and bulk volume.
 export default async function BusinessDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await businessMetrics();

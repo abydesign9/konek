@@ -3,6 +3,10 @@ import { refreshVendorHealth } from "@/vendors/registry";
 import { dispatchDueCampaigns } from "@/lib/notifications/campaigns";
 import { dispatchDueRecurringTopups } from "@/lib/recurring/recurringTopups";
 import { dispatchDueRecurringDistributions } from "@/lib/recurring/recurringDistributions";
+import { recoverSupplierOrders } from "@/lib/marketplace/purchase";
+import { dispatchAdjustmentNotices } from "@/lib/payout/notices";
+import { reconcileAdjustments } from "@/lib/payout/adjustments";
+import { recoverPayouts } from "@/lib/payout/instructions";
 import { recoverStaleReservations } from "@/lib/ledger/reservationRecovery";
 import { runCatalogSyncIfDue } from "@/lib/catalog/catalogSync";
 import { replayFailedWebhooks } from "@/lib/webhooks/webhookFramework";
@@ -17,6 +21,10 @@ import "@/lib/webhooks/registerHandlers"; // side-effect: register webhook handl
 // it fire on its own; this route is that trigger. Same auth convention as
 // /api/admin/catalog-sync.
 async function runTick() {
+  const supplierOrdersChecked = await recoverSupplierOrders();
+  const payoutsChecked = await recoverPayouts();
+  const adjustmentsChecked = await reconcileAdjustments();
+  const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));
   await refreshVendorHealth();
   const reservationRecovery = await recoverStaleReservations();
   const webhookReplay = await replayFailedWebhooks();
@@ -26,6 +34,10 @@ async function runTick() {
   const { dispatched: recurringDistributionsDispatched } = await dispatchDueRecurringDistributions();
   return {
     reservationRecovery,
+    payoutsChecked,
+    adjustmentsChecked,
+    adjustmentNotices,
+    supplierOrdersChecked,
     webhookReplay,
     catalogSync: { ran: catalogSync.ran, results: catalogSync.results },
     campaignsDispatched,

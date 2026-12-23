@@ -10,7 +10,7 @@ import { logAudit } from "@/lib/audit";
 // no code change, no deploy.
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const [methods, providers, requirements] = await Promise.all([
     query(`SELECT code, label, kind, validation_regex, active FROM verification_methods ORDER BY code`),
     query(`SELECT id, name, adapter_key, countries, methods, priority, enabled FROM kyc_providers ORDER BY priority`),
@@ -24,11 +24,11 @@ export async function GET() {
   });
 }
 
-type AdminSession = NonNullable<ReturnType<typeof getAdminSession>>;
+type AdminSession = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>;
 
 // Returns the admin session, or a NextResponse to short-circuit with.
 async function gate(): Promise<AdminSession | NextResponse> {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "kyc.config");

@@ -10,7 +10,7 @@ import {
   TEAM_ROLES,
   UserNotFoundError,
   type TeamRole,
-} from "@/lib/business/teamService";
+} from "@/lib/business/requestTeam";
 
 export async function GET() {
   const userId = await getSessionUserId();

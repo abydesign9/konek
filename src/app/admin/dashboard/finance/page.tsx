@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Finance dashboard — balances, obligations and money movement this month.
 export default async function FinanceDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const m = await financeMetrics();

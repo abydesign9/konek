@@ -1,3 +1,4 @@
+import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { getOrCreateAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
@@ -83,6 +84,7 @@ export async function setCardControls(cardId: string, userId: string, controls: 
 
 // Reveal full card details. Fetched from the issuer on demand — never stored.
 export async function revealCardDetails(cardId: string, userId: string): Promise<SensitiveCardDetails> {
+  requireProgramme();
   const { rows } = await query<{ provider_card_id: string; status: string }>(
     `SELECT provider_card_id, status FROM cards WHERE id = $1 AND user_id = $2`,
     [cardId, userId]
@@ -95,6 +97,7 @@ export async function revealCardDetails(cardId: string, userId: string): Promise
 }
 
 export async function issueCard(userId: string, productId: string): Promise<{ cardId: string }> {
+  requireProgramme();
   const product = await getCardProduct(productId);
   if (!product || !product.active) throw new CardProductUnavailableError();
 
@@ -148,6 +151,7 @@ export async function authorizeCardPurchase(
   amountMinor: number,
   merchantName: string
 ): Promise<{ cardTransactionId: string; threeDsChallengeId: string }> {
+  requireProgramme();
   const { rows: cardRows } = await query<{
     provider_card_id: string;
     status: string;
@@ -216,6 +220,7 @@ export async function completeThreeDsAndSettle(
   threeDsChallengeId: string,
   code: string
 ): Promise<{ status: "settled" | "declined"; declineReason?: string }> {
+  requireProgramme();
   // Ownership-scoped: a card transaction can only be settled by the user who
   // owns the card (fixes the IDOR where any user could settle any txn id).
   const { rows: txnRows } = await query<{

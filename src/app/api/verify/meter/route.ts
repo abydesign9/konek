@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
@@ -12,6 +13,7 @@ import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 const DISCOS = ["IKEDC", "EKEDC", "AEDC", "PHED", "IBEDC", "KEDCO", "JED", "KAEDCO", "BEDC", "EEDC"];
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

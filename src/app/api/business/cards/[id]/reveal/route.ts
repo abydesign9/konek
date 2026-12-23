@@ -1,6 +1,7 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { revealBusinessCardDetails } from "@/lib/business/businessCardService";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
@@ -8,6 +9,7 @@ import { logAudit } from "@/lib/audit";
 // Sensitive card details (PAN/CVV) — rate-limited and audit-logged like the
 // personal reveal endpoint. Never persisted; fetched from the issuer each time.
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

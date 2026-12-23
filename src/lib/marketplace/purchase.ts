@@ -1,5 +1,9 @@
-import { query } from "@/lib/db";
-import { withIdempotency } from "@/lib/idempotency";
+import { checkMarketplace, ServiceClosed } from "@/lib/security/capabilities";
+import { requireProgramme } from "@/lib/security/programmes";
+import type { Pool } from "pg";
+import { sendExternalAlert } from "@/lib/alerts/externalAlert";
+import { query, withTransaction } from "@/lib/db";
+import { IdempotencyConflictError, withIdempotency } from "@/lib/idempotency";
 import { getUserWalletAccount, getPlatformAccount } from "@/lib/ledger/accounts";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { getBalance } from "@/lib/ledger/balance";
@@ -15,7 +19,7 @@ import { isCircuitOpen } from "@/lib/http/resilientHttp";
 import { getAdapterById } from "@/vendors/registry";
 import { getEsimProvider } from "@/vendors/esim/registry";
 import { defaultSmdpAddress } from "@/vendors/esim/lpa";
-import { logAudit } from "@/lib/audit";
+
 import { recordAffiliateCommission } from "@/lib/agents/agentProgram";
 import { selectSuppliers, type SupplierOption } from "./selection";
 import { runFailover, type AttemptRecord } from "./failover";
@@ -39,6 +43,7 @@ export interface MarketplacePurchaseInput {
   userId: string;
   catalogProductId: string;
   idempotencyKey: string;
+  quote?: { priceMinor: number; currency: string; operator: string | null; dataAmount: number; validity: number };
 }
 
 export interface MarketplacePurchaseResult {
@@ -93,19 +98,6 @@ async function supplierOptions(catalogProductId: string): Promise<SupplierOption
   }));
 }
 
-async function logAttempt(
-  txnId: string,
-  catalogProductId: string,
-  a: AttemptRecord
-): Promise<void> {
-  await query(
-    `INSERT INTO purchase_attempts
-       (txn_id, catalog_product_id, supplier_id, attempt_no, status, error_code, error_message, latency_ms)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [txnId, catalogProductId, a.supplierId, a.attemptNo, a.status, a.errorCode ?? null, a.errorMessage ?? null, a.latencyMs ?? null]
-  );
-}
-
 // Roll the supplier's success rate + average latency forward from its recent
 // attempts, so selection keeps improving without a separate job.
 async function refreshSupplierStats(supplierId: string): Promise<void> {
@@ -129,7 +121,16 @@ async function refreshSupplierStats(supplierId: string): Promise<void> {
 // attempt. On total failure the hold is released. The customer never learns which
 // supplier fulfilled — or that others failed.
 export async function marketplacePurchase(input: MarketplacePurchaseInput): Promise<MarketplacePurchaseResult> {
-  return withIdempotency(`mktpurchase:${input.userId}:${input.idempotencyKey}`, { ...input }, async () => {
+  requireProgramme();
+  const prior = (await query("SELECT id,type,recipient,status FROM transactions WHERE user_id=$1 AND idempotency_key=$2",
+    [input.userId,input.idempotencyKey])).rows[0];
+  if (prior) {
+    if (prior.type !== "esim" || prior.recipient?.catalogProductId !== input.catalogProductId ||
+        JSON.stringify(prior.recipient.quote ?? null, Object.keys(prior.recipient.quote ?? {}).sort()) !==
+        JSON.stringify(input.quote ?? null, Object.keys(input.quote ?? {}).sort())) throw new IdempotencyConflictError(input.idempotencyKey);
+    return { txnId: prior.id, status: prior.status === "delivered" ? "delivered" : prior.status === "failed" ? "failed" : "pending" };
+  }
+  return withIdempotency<MarketplacePurchaseResult>(`mktpurchase:${input.userId}:${input.idempotencyKey}`, { ...input }, async () => {
     // Load the listing + its display price (already derived by the pricing engine).
     const { rows: prodRows } = await query<{
       display_price_minor: string | null;
@@ -139,14 +140,20 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
       data_amount: string;
       validity: number;
       display_name: string;
+      operator: string | null;
+      fingerprint: string;
     }>(
-      `SELECT display_price_minor, currency, recommended_supplier_id, active, data_amount, validity, display_name
-         FROM catalog_products WHERE id = $1`,
+      `SELECT operator, fingerprint, display_price_minor, currency, recommended_supplier_id, active, data_amount, validity, display_name
+         FROM catalog_products WHERE id = $1 AND category='esim'`,
       [input.catalogProductId]
     );
     const product = prodRows[0];
     if (!product || !product.active || product.display_price_minor == null) throw new ProductNotFoundError();
 
+    const q = input.quote;
+    if (!["NGN","USD"].includes(product.currency) || (q && (q.priceMinor !== Number(product.display_price_minor) ||
+      q.currency !== product.currency || q.operator !== product.operator || q.dataAmount !== Number(product.data_amount) ||
+      q.validity !== product.validity))) throw new ProductNotFoundError();
     const chain = selectSuppliers(await supplierOptions(input.catalogProductId), {
       recommendedSupplierId: product.recommended_supplier_id,
     }).chain;
@@ -156,6 +163,7 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
     const priceMinorUsd = Number(product.display_price_minor);
     const chargeMinorNgn = product.currency === "USD" ? await usdMinorToNgnMinor(priceMinorUsd) : priceMinorUsd;
 
+    await checkMarketplace(input.userId,input.catalogProductId,chain[0].supplierId,chargeMinorNgn);
     await checkVelocityLimits(input.userId, chargeMinorNgn, CURRENCY);
 
     const walletAccountId = await getUserWalletAccount(input.userId, CURRENCY);
@@ -164,126 +172,109 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
 
     const recipient = {
       catalogProductId: input.catalogProductId,
+      quote: input.quote,
       displayCurrency: product.currency,
       displayAmountMinor: priceMinorUsd,
       dataMb: Math.round(Number(product.data_amount) * 1024),
       validityDays: product.validity,
     };
 
-    const txnRes = await query<{ id: string }>(
-      `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
-       VALUES ($1,$2,'esim','initiated',$3,$4,$5) RETURNING id`,
-      [input.userId, input.idempotencyKey, CURRENCY, chargeMinorNgn, JSON.stringify(recipient)]
-    );
-    const txnId = txnRes.rows[0].id;
+    const txnId = await withTransaction(async client => {
+      const { rows } = await client.query(
+        `INSERT INTO transactions (user_id,idempotency_key,type,status,currency,amount_minor,recipient)
+         VALUES ($1,$2,'esim','pending_vendor',$3,$4,$5) RETURNING id`,
+        [input.userId,input.idempotencyKey,CURRENCY,chargeMinorNgn,recipient]);
+      const id = rows[0].id;
+      const hold = await postJournal({ txnId:id, journalType:"reservation", description:"Reservation for " + product.display_name,
+        entries:[{ accountId:walletAccountId, amountMinor:-chargeMinorNgn, currency:CURRENCY },
+          { accountId:reserveAccountId, amountMinor:chargeMinorNgn, currency:CURRENCY }] },client);
+      await client.query(`INSERT INTO reservations (txn_id,user_id,wallet_account_id,reserve_account_id,amount_minor,currency,reservation_journal_id)
+        VALUES ($1,$2,$3,$4,$5,$6,$7)`,[id,input.userId,walletAccountId,reserveAccountId,chargeMinorNgn,CURRENCY,hold.journalId]);
+      await prepare(client,id,chain[0],1);
+      return id as string;
+    }).catch(err => { if (isWalletInsufficientError(err)) throw new InsufficientBalanceError(); throw err; });
 
-    // RESERVE (wallet -> reserve). The wallet_nonneg trigger stops an overdraw.
-    let reservationJournalId: string;
-    try {
-      const reserved = await postJournal({
-        txnId,
-        journalType: "reservation",
-        description: `Reservation for ${product.display_name}`,
-        entries: [
-          { accountId: walletAccountId, amountMinor: -chargeMinorNgn, currency: CURRENCY },
-          { accountId: reserveAccountId, amountMinor: chargeMinorNgn, currency: CURRENCY },
-        ],
-      });
-      reservationJournalId = reserved.journalId;
-    } catch (err) {
-      if (isWalletInsufficientError(err)) {
-        await query(`UPDATE transactions SET status='failed', failure_reason='insufficient_balance' WHERE id=$1`, [txnId]);
-        throw new InsufficientBalanceError();
-      }
-      throw err;
+    async function prepare(client: Pick<Pool,"query">, id: string, supplier: SupplierOption, n: number) {
+      if (n===1) await checkMarketplace(input.userId,input.catalogProductId,supplier.supplierId,chargeMinorNgn,client);
+      const valid = await client.query(`SELECT 1 FROM supplier_products s JOIN catalog_products c ON c.id=s.catalog_product_id
+        JOIN vendors v ON v.id=s.supplier_id WHERE c.id=$1 AND c.active AND c.fingerprint=$2 AND c.operator IS NOT DISTINCT FROM $3
+        AND c.display_price_minor=$4 AND c.currency=$5 AND c.data_amount=$6 AND c.validity=$7
+        AND s.id=$8 AND s.supplier_id=$9 AND s.supplier_sku=$10 AND s.active AND v.enabled AND v.healthy AND NOT v.maintenance
+        AND s.api_status <> 'down' AND s.stock_status <> 'out_of_stock' FOR SHARE`,
+        [input.catalogProductId,product.fingerprint,product.operator,priceMinorUsd,product.currency,product.data_amount,
+          product.validity,supplier.supplierProductId,supplier.supplierId,supplier.supplierSku]);
+      if (!valid.rowCount) throw new NoSupplierError();
+      await client.query(`INSERT INTO purchase_attempts(txn_id,catalog_product_id,supplier_id,attempt_no,status,instruction_ref,
+        supplier_product_id,supplier_sku,checked_at) VALUES ($1,$2,$3,$4,'submitted',$5,$6,$7,now())`,
+        [id,input.catalogProductId,supplier.supplierId,n,id+":"+n,supplier.supplierProductId,supplier.supplierSku]);
+      await client.query("UPDATE transactions SET vendor=$2, recipient=recipient || $3::jsonb WHERE id=$1",
+        [id,supplier.supplierId,{ planExternalId:supplier.supplierSku,supplierProductId:supplier.supplierProductId }]);
     }
-    await query(
-      `INSERT INTO reservations (txn_id, user_id, wallet_account_id, reserve_account_id, amount_minor, currency, reservation_journal_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [txnId, input.userId, walletAccountId, reserveAccountId, chargeMinorNgn, CURRENCY, reservationJournalId]
-    );
-    await query(`UPDATE transactions SET status='pending_vendor' WHERE id=$1`, [txnId]);
 
-    // FAILOVER: try suppliers in order.
-    const result = await runFailover(chain, async (supplier, attemptNo) => {
-      const adapter = getAdapterById(supplier.supplierId);
-      if (!adapter) return { status: "failed" as const, errorMessage: `no adapter for ${supplier.supplierId}` };
-      const startedAt = Date.now();
+    const result = await runFailover(chain, async (supplier,n) => {
+      const reference = txnId + ":" + n;
       try {
-        const r = await adapter.purchase({
-          reference: `${txnId}:${attemptNo}`,
-          serviceType: "esim",
-          network: supplier.supplierSku,
-          phone: "na",
-          planExternalId: supplier.supplierSku,
-          amountMinor: chargeMinorNgn,
-          currency: CURRENCY,
+        await checkMarketplace(input.userId,input.catalogProductId,supplier.supplierId,chargeMinorNgn);
+      } catch (e) {
+        if (!(e instanceof ServiceClosed)) throw e;
+        // No provider call was made for this attempt. Stop the chain here.
+        await withTransaction(async client=>{
+          const stopped=await client.query("UPDATE purchase_attempts SET status='failed' WHERE instruction_ref=$1 AND status='submitted' RETURNING id",[reference]);
+          if (!stopped.rowCount || !(await releaseReservation(txnId,{reason:"service_closed"},client)).released) throw new Error("Review order");
         });
-        return {
-          status: r.status === "delivered" ? "success" : r.status === "pending" ? "pending" : "failed",
-          vendorRef: r.vendorRef,
-          token: r.token,
-          latencyMs: Date.now() - startedAt,
-          raw: r.raw,
-        };
-      } catch (err) {
-        return { status: "failed" as const, errorMessage: err instanceof Error ? err.message : String(err), latencyMs: Date.now() - startedAt };
+        return {status:"unknown" as const};
       }
+      const adapter = getAdapterById(supplier.supplierId);
+      const started = Date.now();
+      const response = adapter ? await adapter.purchase({ reference, serviceType:"esim", network:supplier.supplierSku,
+        phone:"na", planExternalId:supplier.supplierSku, amountMinor:chargeMinorNgn, currency:CURRENCY }).catch(() => null) : null;
+      const rejected = !adapter || (response?.status === "failed" && response.notAccepted === true && !response.vendorRef);
+      const ref = typeof response?.vendorRef === "string" && response.vendorRef.trim() ? response.vendorRef : null;
+      const delivered = response?.status === "delivered" && ref && response.token;
+      const status = rejected ? "failed" : delivered ? "success" : ref ? "pending" : "unknown";
+      const record: AttemptRecord = { ...supplier,attemptNo:n,status,vendorRef:ref ?? undefined,token:response?.token };
+      if (delivered) {
+        await complete(txnId,input.userId,record,recipient.dataMb,recipient.validityDays,chargeMinorNgn);
+      } else {
+        await withTransaction(async client => {
+          const changed = await client.query(`UPDATE purchase_attempts SET status=$2,vendor_ref=$3,latency_ms=$4,checked_at=now()
+             WHERE instruction_ref=$1 AND status='submitted' RETURNING id`,[reference,status,ref,Date.now()-started]);
+          if (!changed.rowCount) throw new Error("Order already reconciled");
+          if (rejected) {
+            if (n < Math.min(chain.length,3)) await prepare(client,txnId,chain[n],n+1);
+            else if (!(await releaseReservation(txnId,{ reason:"suppliers_declined" },client)).released) throw new Error("Missing hold");
+          } else if (ref) await client.query("UPDATE transactions SET vendor_ref=$2 WHERE id=$1",[txnId,ref]);
+        });
+      }
+      return record;
     });
-
-    for (const a of result.attempts) await logAttempt(txnId, input.catalogProductId, a);
-    for (const supplierId of new Set(result.attempts.map((a) => a.supplierId))) await refreshSupplierStats(supplierId);
-
-    if (result.outcome === "failed") {
-      await releaseReservation(txnId, { reason: "all_suppliers_failed" });
-      await logAudit(input.userId, "marketplace_purchase_failed", "transaction", txnId, {
-        catalogProductId: input.catalogProductId,
-        attempts: result.attempts.length,
-      });
-      return { txnId, status: "failed" };
-    }
-
-    const winner = result.winner!;
-    // Record the fulfilling supplier + activation reference on the transaction.
-    await query(
-      `UPDATE transactions
-          SET vendor = $2,
-              token = COALESCE($3, token),
-              recipient = recipient || $4::jsonb
-        WHERE id = $1`,
-      [txnId, winner.supplierId, winner.token ?? null, JSON.stringify({ planExternalId: winner.supplierSku, supplierProductId: winner.supplierProductId })]
-    );
-
-    if (result.outcome === "pending") {
-      // Order accepted but the profile isn't ready — money stays held; the
-      // reservation-recovery sweep settles it via the adapter's verify().
-      return { txnId, status: "pending", supplierId: winner.supplierId };
-    }
-
-    // Delivered: settle the hold and provision the eSIM row.
-    await settleReservation(txnId, { vendorRef: winner.vendorRef, token: winner.token });
-    await provisionEsim(txnId, input.userId, winner, recipient.dataMb, recipient.validityDays);
-
-    await logAudit(input.userId, "marketplace_purchase_delivered", "transaction", txnId, {
-      catalogProductId: input.catalogProductId,
-      supplierId: winner.supplierId,
-      attempts: result.attempts.length,
-    });
-    // Agents earn affiliate commission on their referred customers' eSIM buys.
-    await recordAffiliateCommission(input.userId, txnId, chargeMinorNgn, CURRENCY).catch(() => {});
-    return { txnId, status: "delivered", supplierId: winner.supplierId };
+    for (const a of result.attempts) await refreshSupplierStats(a.supplierId).catch(() => {});
+    if (result.outcome==="pending" && (await query("SELECT 1 FROM transactions WHERE id=$1 AND status='failed'",[txnId])).rowCount)
+      return {txnId,status:"failed"};
+    return { txnId,status:result.outcome,supplierId:result.winner?.supplierId };
   });
 }
 
-// Write the esims lifecycle row from the winning attempt + the sold allowance,
-// pulling activation (SM-DP+/matching id) from the fulfilling provider.
-async function provisionEsim(
-  txnId: string,
-  userId: string,
-  winner: AttemptRecord,
-  totalMb: number | null,
-  validityDays: number | null
-): Promise<void> {
+async function complete(txnId:string,userId:string,winner:AttemptRecord,mb:number,days:number,amount:number) {
+  const activation = await activationFor(winner);
+  const applied = await withTransaction(async client => {
+    const claimed = await client.query(`UPDATE purchase_attempts SET status='success', vendor_ref=$2, checked_at=now()
+      WHERE instruction_ref=$1 AND status IN ('submitted','unknown','pending') AND (vendor_ref IS NULL OR vendor_ref=$2)
+        AND supplier_id=$3 AND supplier_sku=$4 RETURNING id`,[txnId+":"+winner.attemptNo,winner.vendorRef,winner.supplierId,winner.supplierSku]);
+    if (!claimed.rowCount) return false;
+    if (!(await settleReservation(txnId,winner,client)).settled) throw new Error("Missing order hold");
+    const { iccid,smdp,matchingId,activationCode } = activation;
+    await client.query(`INSERT INTO esims (user_id,txn_id,provider,plan_external_id,iccid,smdp_address,matching_id,activation_code,status,total_mb,expires_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'issued',$9,now()+$10::int*interval '1 day')`,
+      [userId,txnId,winner.supplierId,winner.supplierSku,iccid,smdp,matchingId,activationCode,mb,days]);
+    await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'marketplace_purchase_delivered','transaction',$2,$3)",
+      [userId,txnId,{ supplierId:winner.supplierId,attempt:winner.attemptNo }]);
+    return true;
+  });
+  if (applied) await recordAffiliateCommission(userId,txnId,amount,CURRENCY).catch(() => {});
+}
+
+async function activationFor(winner: AttemptRecord) {
   const iccid = winner.token ?? null;
   let smdp = defaultSmdpAddress();
   let matchingId = iccid ?? "";
@@ -301,11 +292,44 @@ async function provisionEsim(
     }
   }
 
-  await query(
-    `INSERT INTO esims (user_id, txn_id, provider, plan_external_id, iccid, smdp_address, matching_id, activation_code, status, total_mb, expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'issued',$9,
-             CASE WHEN $10::int IS NULL THEN NULL ELSE now() + ($10::int || ' days')::interval END)
-     ON CONFLICT (txn_id) DO NOTHING`,
-    [userId, txnId, winner.supplierId, winner.supplierSku, iccid, smdp, matchingId, activationCode, totalMb, validityDays]
-  );
+  return { iccid,smdp,matchingId,activationCode };
+}
+
+export async function recoverSupplierOrders() {
+  const { rows } = await query(`SELECT a.*,t.user_id,t.amount_minor,t.recipient,t.currency
+    FROM purchase_attempts a JOIN transactions t ON t.id=a.txn_id JOIN reservations r ON r.txn_id=t.id
+    WHERE a.instruction_ref IS NOT NULL AND a.status IN ('submitted','unknown','pending')
+      AND a.checked_at < now()-interval '5 minutes' AND t.vendor=a.supplier_id AND t.type='esim'
+      AND t.status='pending_vendor' AND t.currency='NGN' AND r.status='held' AND r.user_id=t.user_id
+      AND r.amount_minor=t.amount_minor AND r.currency=t.currency AND t.recipient->>'planExternalId'=a.supplier_sku
+      AND t.recipient->>'catalogProductId'=a.catalog_product_id::text
+      AND t.recipient->>'supplierProductId'=a.supplier_product_id::text ORDER BY a.checked_at LIMIT 100`);
+  for (const a of rows) {
+    try {
+      const adapter = getAdapterById(a.supplier_id);
+      const proof = await adapter?.lookupOrder?.(a.instruction_ref);
+      const verified = proof && proof.reference === a.instruction_ref && proof.supplierId === a.supplier_id &&
+        proof.sku === a.supplier_sku && proof.amountMinor === Number(a.amount_minor) && proof.currency === a.currency &&
+        (!a.vendor_ref || proof.vendorRef === a.vendor_ref);
+      if (verified && proof.status === "failed" && proof.notAccepted === true && !a.vendor_ref && !proof.vendorRef) {
+        await withTransaction(async client => {
+          const claimed = await client.query("UPDATE purchase_attempts SET status='failed' WHERE id=$1 AND status IN ('unknown','submitted') AND vendor_ref IS NULL RETURNING id",[a.id]);
+          if (claimed.rowCount && !(await releaseReservation(a.txn_id,{ reason:"supplier_not_accepted" },client)).released)
+            throw new Error("Missing order hold");
+        });
+        continue;
+      }
+      if (verified && proof.status === "delivered" && proof.token && proof.vendorRef?.trim()) {
+        await complete(a.txn_id,a.user_id,{ supplierId:a.supplier_id,supplierSku:a.supplier_sku,
+          supplierProductId:a.supplier_product_id,attemptNo:a.attempt_no,status:"success",vendorRef:proof.vendorRef,token:proof.token },
+          a.recipient.dataMb,a.recipient.validityDays,Number(a.amount_minor));
+        continue;
+      }
+    } catch { /* Never infer rejection from an unavailable supplier or a posting failure. */ }
+    const changed = await query(`UPDATE purchase_attempts SET checked_at=now(),escalated_at=COALESCE(escalated_at,now())
+      WHERE id=$1 AND status IN ('submitted','pending','unknown') AND checked_at < now()-interval '5 minutes' RETURNING id`,[a.id]);
+    if (changed.rowCount && !a.escalated_at) await sendExternalAlert("provider_outage","Supplier order needs reconciliation",
+      { txnId:a.txn_id }).catch(() => {});
+  }
+  return rows.length;
 }

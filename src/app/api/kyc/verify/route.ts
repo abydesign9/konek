@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
@@ -15,6 +16,7 @@ import {
 // the tier. This replaces the BVN/NIN-specific endpoint for the global flow
 // (the legacy /api/kyc/identity + /liveness routes still work, delegating here).
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

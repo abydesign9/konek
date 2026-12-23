@@ -29,7 +29,7 @@ interface PendingKycApplication {
 }
 
 export async function GET() {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
 
   if (!admin) {
     return NextResponse.json(

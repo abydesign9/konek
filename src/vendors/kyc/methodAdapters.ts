@@ -1,3 +1,4 @@
+import { simulationAllowed, requireSimulation } from "@/lib/security/programmes";
 import crypto from "node:crypto";
 import type { MethodKycAdapter, MethodVerifyInput, MethodVerifyResult } from "./types";
 import { smileIdAdapter } from "./smileId";
@@ -65,6 +66,7 @@ function verifyGeneric(provider: string, input: MethodVerifyInput): MethodVerify
 const mockDojah: MethodKycAdapter = {
   key: "mock_dojah",
   async verify(input) {
+    requireSimulation();
     return verifyGeneric("mock_dojah", input);
   },
 };
@@ -72,6 +74,7 @@ const mockDojah: MethodKycAdapter = {
 const mockGlobal: MethodKycAdapter = {
   key: "mock_global",
   async verify(input) {
+    requireSimulation();
     return verifyGeneric("mock_global", input);
   },
 };
@@ -83,5 +86,6 @@ const ADAPTERS: Record<string, MethodKycAdapter> = {
 };
 
 export function getMethodAdapter(adapterKey: string): MethodKycAdapter | null {
+  if (!Object.hasOwn(ADAPTERS,adapterKey) || (adapterKey.startsWith("mock_") && !simulationAllowed())) return null;
   return ADAPTERS[adapterKey] ?? null;
 }

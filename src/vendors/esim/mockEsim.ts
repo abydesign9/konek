@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 import { EsimActivation, EsimProvider, EsimUsage } from "./types";
 import { defaultSmdpAddress, lpaQrPayload, lpaString } from "./lpa";
 
@@ -15,6 +16,7 @@ export function buildMockEsimProvider(id: string): EsimProvider {
     capabilities: { supportsUsage: true, supportsActivationFetch: true, provisioningMode: "sync" },
 
     async getUsage(iccid: string): Promise<EsimUsage> {
+      requireSimulation();
       // Deterministic "used" figure; total/expiry are reconciled against the
       // esims row (the allowance we actually sold) by the service layer.
       const usedMb = hash(iccid) % 5000;
@@ -30,6 +32,7 @@ export function buildMockEsimProvider(id: string): EsimProvider {
     },
 
     async getActivation(iccid: string): Promise<EsimActivation> {
+      requireSimulation();
       const smdpAddress = defaultSmdpAddress();
       const matchingId = iccid; // real providers return a distinct matching id
       return {

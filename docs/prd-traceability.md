@@ -1,0 +1,120 @@
+# Konek PRD traceability
+
+23 December 2026 · Phase 1 · Candidate cdb45456
+
+Status describes the existing implementation. Each evidence path identifies the relevant source or the closest existing integration point for a missing feature. Acceptance checks are planned unless the progress log records an observed result. Switches are proposed policy keys, default closed. No release is authorized.
+
+The brief retains Next.js, PostgreSQL and the PWA. The proposed Java migration and native rewrite are deliberately deferred. The existing own-bank rule stays separate from the proposed UK family remittance service. Business VTU batches cannot stand in for cash payroll. Preserve technical identifiers while product branding and legal entity are reviewed.
+
+| Section | ID | Status | Source evidence | Planned change | Acceptance check | Proposed switch | Dependency |
+|---|---|---|---|---|---|---|---|
+| 1 | UX-01 | Partial | `src/app/wallet/withdraw/page.tsx` | Show currency, expiry, fees and net receipt | Expire a quote and require confirmation | quotes | Price schedule |
+| 1 | UX-02 | Partial | `src/app/transactions/page.tsx` | Restore pending instructions by reference | Reopen after timeout with one reference | history | Stable status model |
+| 1 | UX-03 | Partial | `src/app/layout.tsx` | Audit keyboard, reader, low bandwidth and preview privacy | Complete unverified exploration without a debit or cross-workspace data | navigation | Device and accessibility review |
+| 2 | ID-01 | Partial | `src/app/signup/page.tsx` | Add residency, terms version, second factor and consent | Reject duplicates privately and prohibit identity rerouting on decline | identity | Policy and hosted verification |
+| 2 | ID-02 | Partial | `src/lib/business/businessService.ts` | Record ownership, authority and product-specific KYB | Expired approval blocks initiation while support and statements remain open | company | Partner KYB rules |
+| 2 | ID-03 | Partial | `src/lib/business/teamService.ts` | Bind invites to membership, revoke sessions and approvals | Replay an expired invitation, remove a member, test old sessions and closure with claims | team | Session revocation model |
+| 3 | REC-01 | Simulated | `src/lib/dollarAccount/dollarAccountService.ts` | Validate named receiving rights, owner, provider and currency | 500 USD gross less 4 fee gives 496 once. Hold cross-currency and retired-detail events | receiving | Issuer permission and settlement evidence |
+| 3 | REC-02 | Missing | `src/app/wallet/page.tsx` | Create scoped, expiring request links with decline | Open, revoke and decline without posting | requests | Approved funding route |
+| 4 | PAY-01 | Simulated | `src/lib/payout/provider.ts` | Add UK funding, confirmed quotes, bank delivery and returns | Change destination, drop acknowledgement and assert one payment | remittance | UK and NGN permissions |
+| 4 | FX-01 | Partial | `src/lib/dollarAccount/convertUsdToNgn.ts` | Record provider execution separately from ledger conversion | Reject expiry and retain converted NGN after payout failure | fx | Binding quote and treasury agreement |
+| 4 | WD-01 | Simulated | `src/lib/withdrawals/withdrawService.ts` | Verify ownership and preserve unknown holds | Block third-party withdrawal and reconcile late success | withdrawal | Approved payout connector |
+| 5 | CARD-01 | Simulated | `src/lib/cards/cardService.ts` | Use hosted reveal, holds, clearing, fees and closure states | Replay a purchase, reverse once, block pending reveal and offline loads | virtual-card | Issuer components and fee terms |
+| 5 | CARD-02 | Simulated | `src/lib/business/businessCardService.ts` | Scope employee controls and separate physical shipping | Revoke assignee, enforce limits, test replacement and failed issuance | expense-card | Issuer and fulfilment approval |
+| 6 | ESIM-01 | Partial | `src/vendors/esim/esimAccess.ts` | Protect activation, requery delayed orders and track cancellation | One delayed QR, usage, recovery, top-up, refund and UK/NG device trials | esim | Supplier approval and actual devices |
+| 6 | BILL-01 | Simulated | `src/vendors/registry.ts` | Add approved biller validation, delivery and token recovery | Verify meter, price change, failed delivery and refund | bills | Operator-specific contract |
+| 6 | BILL-02 | Partial | `src/lib/marketplace/purchase.ts` | Save favourites by consent and requery pending tokens | Repeat requires confirmation and never resubmits pending order | repeat-purchase | Provider status endpoint |
+| 7 | EDU-01 | Missing | `src/app/buy/exam-pin/page.tsx` | Add dated school directory and official routes | Expire stale instructions and enforce exact NGN amount | directory | Institution review |
+| 7 | EDU-02 | Missing | `src/app/page.tsx` | Provide scoped sponsor invitations and allocation locks | Revoke access and race two sponsors against remaining amount | sponsors | Consent policy |
+| 7 | EDU-03 | Missing | `src/lib/payments/index.ts` | Validate payee, reference, expiry and permitted splits | One payment where mandatory, separate requests where allowed | tuition | School-approved checkout |
+| 7 | EDU-04 | Missing | `src/lib/webhooks/webhookFramework.ts` | Store pledge, initiation, receipt, delivery and allocation independently | 3000 plus 2000 GBP pledged leaves zero paid until confirmation | tuition-status | Institution allocation evidence |
+| 7 | EDU-05 | Missing | `src/lib/ledger/refund.ts` | Track original-payer returns and confirmed FX differences | Process a partial refund with no duplicate or wrong payer | tuition-refund | School return policy |
+| 7 | EDU-06 | Missing | `src/app/page.tsx` | Date calculator content and capture lender-specific consent | Withdraw consent before handoff and ensure no debt is created | lender-referral | Legal and lender approval |
+| 7 | FAM-01 | Missing | `src/lib/notifications/send.ts` | Allow decline, blocking and cancellation of family reminders | Expired request cannot send a reminder or debit | family | Sponsor controls |
+| 8 | BIZ-01 | Missing | `src/lib/business/businessAccountService.ts` | Add secure guest checkout and receipt export | Verify payee visibility and settle one invoice once | collections | Merchant agreement |
+| 8 | BIZ-02 | Missing | `src/lib/business/feeStatementService.ts` | Version invoices and track partial payment, tax and overpayment | Stop reminders on payment or dispute, queue excess | invoice | Invoice model |
+| 8 | BIZ-03 | Missing | `src/lib/bulk/bulkBatchService.ts` | Separate cash payroll from VTU and validate CSV rows | Reject duplicates, mixed currencies, missing beneficiaries and insufficient funds | payroll | Approved business payout |
+| 8 | BIZ-04 | Missing | `src/lib/business/teamService.ts` | Require independent approval of immutable batch version | 18 successful, one failed, one unknown. Retry only confirmed failure. Block self-approval | batch-approval | Row-level reconciliation |
+| 8 | BIZ-05 | Missing | `src/lib/business/teamService.ts` | Scope education agent access to consented invoice status | Deny access to unrelated records after revocation | education-agent | Contracts and demand |
+| 9 | ADM-01 | Partial | `src/lib/admin/permissions.ts` | Add staff MFA, masking, sensitive audit and independent release approval | Test role boundaries, data timestamps and missing feeds | admin | Staff identity and audit policy |
+| 9 | ADM-02 | Partial | `src/lib/support/supportService.ts` | Track partner deadlines, priority, assignment and evidence | Move a case across all waiting and closure states | cases | Signed service levels |
+| 9 | ADM-03 | Partial | `src/lib/ledger/refund.ts` | Split proposal, independent approval, provider repayment and ledger correction | Reject self-approval, excess refund and duplicate replay | refund | Finance approval policy |
+| 10 | TECH-01 | Verified | `src/app/layout.tsx` | Retain Next App Router and typed modules, defer Java and native rewrite | Swap a contract fixture while preserving the client response | platform | Gap review overrides proposed rewrite |
+| 10 | TECH-02 | Partial | `src/lib/security/mockGuard.ts` | Enforce runtime separation, private configuration and reversible releases | Production-mode missing keys must disable initiation | environment | New capability policy |
+| 10 | TECH-03 | Partial | `src/lib/webhooks/webhookFramework.ts` | Use transactionally persisted work, stable keys and protected uploads | Crash after acceptance and resume by original reference | dispatch | Durable worker |
+| 11 | DATA-01 | Partial | `src/lib/ledger/types.ts` | Add workspace, currency scale, UTC, owner and precise quote records | Rebuild statements with consistent fees and scope | records | Finance-approved model |
+| 11 | DATA-02 | Partial | `src/lib/ledger/postJournal.ts` | Enforce atomic holds and linked balanced corrections | Two 80 USD requests against 100 reserve at most 80. Reconstruct balances and test 100/98/2 | ledger | Database concurrency proof |
+| 12 | PAY-02 | Partial | `src/lib/ledger/reservationRecovery.ts` | Track independent funding, FX, payout and return transitions | Late success, unknown, rejection and partial return preserve one outcome | settlement | Provider status evidence |
+| 12 | EVT-01 | Partial | `src/lib/webhooks/webhookFramework.ts` | Authenticate, durably deduplicate and sequence events | Reject invalid signatures and replay older callbacks without regression | webhooks | Partner verification contracts |
+| 12 | EVT-02 | Partial | `src/lib/payout/notices.ts`, `src/lib/payout/instructions.integration.test.ts` | Adjustment push retries tested in isolation. Extend independent delivery to other receipts and channels | One masked receipt for duplicate events despite email failure | notices | Approved delivery channel |
+| 12 | REC-03 | Partial | `scripts/reconcile.mjs` | Match provider and bank reports by reference and currency | Classify missing, late, duplicated and mismatched rows after outage | finance-close | Settlement fixtures |
+| 13 | PART-01 | External approval required | `src/vendors/registry.ts` | Track contracting entities, shared dependencies and permissions | Block unsupported residency and shared-bank backup assumptions | permissions | Contracts and counsel |
+| 14 | PART-02 | External approval required | `src/lib/config/financialConfig.ts` | Version fee terms and volume scenarios | Prevent publication of unapproved charges | pricing | Written cost examples |
+| 14 | PART-03 | Partial | `src/lib/partners/partnerService.ts` | Record route state, sponsor, review expiry and health | Pause unapproved alternatives with next update | routes | Partner escalation owners |
+| 15 | FAIL-01 | Partial | `src/lib/marketplace/failover.ts` | Distinguish rejection from unknown, pin issued assets and original orders | Drill outage, late delivery, rejected identity, no blind switch and approved restore | failover | Proof of non-acceptance |
+| 16 | SEC-01 | Partial | `src/lib/kyc/documentStorage.ts` | Document data handling, privileged access, retention, restore and incident ownership | Test isolation, upload controls, lost device and restore before reopening | security | Independent review and incident evidence |
+| 17 | API contracts | Partial | `src/app/api/v1` | Map existing handlers to versioned OpenAPI and workspace authorization | Verify 202, 403, 409, 422, 503, cursor history and stable IDs | api | Final schemas and error model |
+| 18 | API-01 | Missing | `src/lib/payout/provider.ts` | Add GBP funding, server quote and NGN delivery timeline | 500 GBP at 1950 gives 97500000 NGN minor units for zero-fee fixture | send | Remittance permission |
+| 18 | API-02 | Partial | `src/lib/idempotency.ts` | Scope request hashes to workspace and retain unknown instructions | Replay same body and return conflict for changed payload | idempotency | Durable operation identity |
+| 18 | T01 | Partial | `src/lib/webhooks/webhookFramework.test.ts` | Exercise end-to-end event ordering | Two taps, duplicate callbacks, older event, one transfer and balanced posting | payments | Integrated fixture |
+| 18 | T02 | Partial | `src/lib/ledger/reservationRecovery.test.ts` | Recover accepted orders after worker restart | No backup payment, original outcome reconciled | recovery | K-01 and K-02 |
+| 18 | T03 | Partial | `src/lib/security/mockGuard.test.ts` | Check every initiating API plus support continuity | Reject hidden service through old client while keeping cases and history | capabilities | K-03 |
+| 18 | T04 | Partial | `src/lib/business/teamService.test.ts` | Verify cross-tenant and personal resource scoping | Reject foreign batch read, approval and export | workspace | Membership lifecycle |
+| 18 | T05 | Partial | `src/lib/ledger/refund.test.ts` | Trace returns through clearing and delivery failures | Partial refund, chargeback, delayed clearing and failed eSIM settle once | returns | Issuer and provider evidence |
+| 19 | Build completeness | Partial | `docs/HANDOVER.md` | Inventory modules, lifecycle, tests, switch and rollback per slice | Fresh and upgrade rehearsals plus outage and restore drills | internal | All module evidence |
+| 20 | REL-01 | Partial | `src/lib/config/platformConfig.ts` | Default new services off and enforce route and cohort on server | Require 20 supervised successes, 10 users, seven clean days and failure drill before expansion | release | Two signatories per approved route |
+| 4 | K-01 | Simulated | `src/lib/payout/instructions.ts`, migration 0057 | Hold before dispatch, never resubmit, reconcile by reference | `instructions.integration.test.ts` and `browserRequest.test.ts` cover lost acknowledgement, module restart, delayed settlement and retries | withdrawal | Live provider approval, authenticated status adapter and operational reconciliation outstanding |
+| 6 | K-02 | Simulated | `src/lib/marketplace/purchase.ts`, migration 0058 | Atomic dispatch identity and hold, original-order recovery | `order.integration.test.ts` proves zero fallback after timeout, late success and unchanged quote | esim | Live provider lookup and independent receipt evidence pending |
+| 10 | K-03 | Verified locally | `src/lib/security/programmes.ts`, `next.config.mjs` | Deny unapproved activity, protect simulator calls and preserve support | `production.integration.test.ts` checks 34 route handlers, two schedulers, balances and authenticated support | environment | No live programme approved. Deployment and release evidence outstanding |
+
+## Cross-cutting decisions
+
+- Public pages need country-specific availability, illustrated sample balances, verified listing links, accurate fees, sellable destination counts and explicit QR versus activation states. Review `src/app/{landing,personal,business-solutions,pricing,connectivity}` against the same capability service as checkout. Test each disabled route from an old client.
+- Defer voice, betting, gift cards, spin, leaderboards, squads and complex campaigns behind controls. Keep history, refunds and necessary support available. Simple referral qualification needs a verified transaction. Preview routes require review before removal.
+- The central decision must cover employee and customer roles, company, product, identity scope, contract, limits, cohort, route and mode. Apply to API, queued work, webhooks and recurring distribution. Separate servicing existing claims from starting a new order.
+- Pilot candidates need route-specific legal, operational and commercial evidence. Directory content and travel data precede money routes, cards and bills, education and business expansion. Keep each opening independent. No pilot metrics have been recorded.
+- Unresolved assumptions include the approved custodial model, financial rounding and rate sources, beneficiary policy, staff MFA, sender and receiver eligibility, education splits, terms, limits and response deadlines. Product and finance owners must confirm them before activation.
+
+## Observed acceptance evidence and remaining gaps
+
+| IDs | What passed in the lab | Further proof needed |
+|---|---|---|
+| REC-01, DATA-02, T01 | Duplicate USD credit, synthetic GBP/EUR net credits, wrong-currency and closed details, wrong funding evidence and concurrent signed deliveries tested. | Partner evidence and finance-approved ledger mapping. |
+| ESIM-01, K-02 | Delayed delivery, mismatched SKU, concurrent recovery and explicit rejection tested. A thrown error now stops the chain. | Live provider status binding and profile evidence remain outstanding. |
+| DATA-02, T02, T05 | Concurrent USD 80 holds against USD 100, late success, linked payout return and reversal, full two-person refund and committed conversion replay tested. | External settlement, partial returns and chargebacks. |
+| EVT-01, T01, PART-02 | Encrypted signed delivery, exact duplicate deduplication, invalid signature, replay and late funding evidence tested. | Provider-specific event IDs, retention review, independent messaging and settlement drills. |
+| PART-03 | Provider dashboard returned a row with computed metrics and routing per test vendor. | Confirm real programme permissions and independent backup capacity. |
+| T03, T04, ID-03 | Closed production routes, support inbox access, revoked batch membership, company wallet isolation, admin role invalidation and refund independence tested. Ambiguous team membership now fails closed. | Workspace selection UX, export permissions, staff MFA and deployment verification. |
+
+The current business roles in `src/lib/business/teamService.ts` allow owners and admins to manage teams. Finance can also manage money. HR joins those three for distributions. Marketing and viewer lack those capabilities. This differs from the proposed preparer, approver and read-only finance model. Preserve existing records and add a reviewed compatibility mapping before enforcement changes.
+
+### Safeguard verification update
+
+| Requirement | Implemented and tested in the lab | Still required |
+|---|---|---|
+| ADM-01 | src/lib/admin/factor.ts and staff login, encrypted TOTP, concurrent use rejected | Managed enrollment, loss recovery, wider access and masking review |
+| ADM-03, T05 | src/lib/ledger/refund.ts and RefundPanel.tsx, partial wallet refunds, evidence match, external returns and chargebacks | Verified partner ingestion, mixed journal handling, delayed card clearing |
+| REC-03 | src/lib/ledger/settlementClose.ts, personal virtual account entries, fixture statements and persistent differences | Daily scheduling, approved statement imports, all remaining products and manual close sign-off |
+| EVT-01 | src/lib/webhooks/webhookFramework.ts, optional provider identity and conflicting signed delivery test | Confirm identifiers per provider and retention requirements |
+
+### Phase 3 A · eSIM marketplace only
+
+| Scope | Current evidence | Outstanding |
+|---|---|---|
+| Release service and staff console | src/lib/security/capabilities.ts, src/app/admin/releases, migration 0065. Isolated cohorts, grants, ceilings, pause and emergency tests in src/lib/marketplace/order.integration.test.ts. | Full country pair, business, funding, KYB, contract and two-signatory enablement controls across all products. No live sales. |
+| Customer availability | src/app/marketplace/StoreStatus.tsx, catalog filter and checkout enforcement. Guarded server-rendered states. | Mobile and browser journey verification, live supplier credentials, contractual coverage, margin and device evidence. |
+
+### Workspace and distribution checkpoint
+
+| Requirement | Local implementation and evidence | Remaining work |
+|---|---|---|
+| Phase 3 A | Migration 0067, capabilities.ts, bulkBatchService.ts and recurringDistributions.ts. Blocked amounts, stale grants and paused claims tested. | Independent enablement, live partner reviews, remaining service policies and operations alerts |
+| ID-02 | OverviewClient and VerificationStatus show pending, rejected and suspended business states. No false success rate on empty reports. | Approved jurisdiction and activity capture, director and beneficial owner verification, evidence and product-specific review |
+| ID-03 | WorkspaceSwitcher, requestTeam.ts, teamService.ts, workspaces.ts, 0066 and workspaces.integration.test.ts. Scoped company, expiry, acceptance, role transition and removal verified. | Mobile, concurrent tabs, upstream identity recovery, complete cross-product session revocation and invitation delivery channels |
+
+### Registration checkpoint
+
+| Requirement | Implemented in the lab | External or incomplete |
+|---|---|---|
+| ID-02 | Registration.tsx, application.ts, businessService.ts and migrations 0068 and 0069. Nigerian CAC form, encrypted ownership and authority fields, consent, exact expected volume and separate reviews for six product types. | Approved evidence ingestion, jurisdiction expansion, case reference provisioning, retention and consent approval, live decision review and customer notifications |
+| ID-03 and release policy | productReview.ts checks current proof and ownership for new applications. Business registration denial added to production.integration.test.ts. | Legacy account re-verification, full mobile and multi-tab review and verified product contracts |

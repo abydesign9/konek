@@ -61,6 +61,7 @@ const NAV_GROUPS = [
   {
     label: "Configuration",
     items: [
+      { label: "Release controls", href: "/admin/releases", icon: SettingsIcon },
       { label: "Financial config", href: "/admin/financial-config", icon: RatesIcon },
       { label: "Card products", href: "/admin/card-products", icon: RatesIcon },
       { label: "Settings", href: "/admin/settings", icon: SettingsIcon },

@@ -27,7 +27,7 @@ vi.mock("@/lib/db", () => ({
         if (text.includes("SUM(e.amount_minor)")) {
           return { rows: [{ account_id: "wallet-1", currency: "NGN", net: "5000" }] };
         }
-        if (text.includes("INSERT INTO transaction_events")) {
+        if (text.includes("INSERT INTO transaction_events") || text.includes("INSERT INTO audit_log")) {
           return { rows: [] };
         }
         throw new Error(`unexpected query: ${text}`);

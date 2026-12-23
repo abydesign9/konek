@@ -1,5 +1,7 @@
 "use client";
 
+import { postPayout } from "@/lib/payout/browserRequest";
+
 import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
 import { useEffect, useMemo, useState } from "react";
@@ -41,6 +43,7 @@ export default function WithdrawPage() {
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [checkingKyc, setCheckingKyc] = useState(true);
   const [kycAllowed, setKycAllowed] = useState(false);
@@ -105,19 +108,15 @@ export default function WithdrawPage() {
   async function submit(finalPin: string) {
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/withdrawals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bankAccountId: selectedId,
-        amountMinor: amount,
-        idempotencyKey: crypto.randomUUID(),
-        pin: finalPin,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const reply = await postPayout("/api/withdrawals", selectedId!, amount!, { bankAccountId: selectedId!, pin: finalPin }).catch(() => null);
     setLoading(false);
-
+    if (!reply) {
+      setError("Withdrawal unconfirmed. Check your wallet before trying again.");
+      setPin("");
+      setShowPin(false);
+      return;
+    }
+    const { res, data } = reply;
     if (res.status === 428) {
       router.push(`/settings/pin?next=${encodeURIComponent("/wallet/withdraw")}`);
       return;
@@ -135,6 +134,12 @@ export default function WithdrawPage() {
       setShowPin(false);
       return;
     }
+    if (["returned","reversed"].includes(data.status)) {
+      setError("The payout was returned to your wallet.");
+      setPin("");
+      setShowPin(false);
+      return;
+    }
     if (data.status === "failed") {
       setError("The bank declined this payout. Your funds were not deducted.");
       setPin("");
@@ -142,12 +147,13 @@ export default function WithdrawPage() {
       return;
     }
     const acct = accounts.find((a) => a.id === selectedId);
+    setPending(data.status === "pending");
     setSuccess(
       data.status === "pending"
-        ? `${naira(amount ?? 0)} withdrawal is processing to ${acct?.bank_name} ••••${acct?.account_number_last4}.`
+        ? `${naira(amount ?? 0)} withdrawal is processing. Please don’t send it again. Reference ${data.txnId}.`
         : `${naira(amount ?? 0)} sent to ${acct?.bank_name} ••••${acct?.account_number_last4}.`
     );
-    setTimeout(() => router.push("/wallet"), 1400);
+    if (data.status !== "pending") setTimeout(() => router.push("/wallet"), 1400);
   }
 
   if (checkingKyc) {
@@ -184,8 +190,9 @@ export default function WithdrawPage() {
   if (success) {
     return (
       <main className="min-h-screen bg-background px-6 py-8 flex flex-col items-center justify-center text-center">
-        <h1 className="font-heading text-xl font-bold text-indigo mb-1">Withdrawal sent 🎉</h1>
+        <h1 className="font-heading text-xl font-bold text-indigo mb-1">{pending ? "Withdrawal processing" : "Withdrawal sent 🎉"}</h1>
         <p className="text-indigo/60">{success}</p>
+        {pending && <button className="mt-4 font-semibold text-indigo" onClick={() => router.push("/wallet")}>Back to wallet</button>}
       </main>
     );
   }

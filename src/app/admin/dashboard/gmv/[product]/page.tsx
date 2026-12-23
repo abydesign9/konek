@@ -17,7 +17,7 @@ export default async function GmvByNetworkPage({
   params: { product: string };
   searchParams: { range?: string };
 }) {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const product = params.product;

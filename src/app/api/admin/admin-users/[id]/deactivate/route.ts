@@ -4,7 +4,7 @@ import { deactivateAdminUser } from "@/lib/admin/adminUsers";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {

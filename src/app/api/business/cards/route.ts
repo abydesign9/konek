@@ -1,6 +1,8 @@
+import {reviewAllows} from "@/lib/business/productReview";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import {
   listBusinessCards,
   issueBusinessCard,
@@ -21,12 +23,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   const gate = await requireVerifiedBusiness(userId);
   if (!gate.ok) return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
 
+  if (!await reviewAllows(gate.membership.businessAccountId,"cards")) return unavailable();
   try {
     assertCanManageMoney(gate.membership.role);
   } catch (err) {

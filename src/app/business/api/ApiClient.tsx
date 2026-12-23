@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -35,12 +36,12 @@ export function ApiClient() {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => {
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => {
       setBusinessName(d.business?.legal_name);
       setRole(d.role);
     });
-    fetch("/api/business/api-keys").then((r) => r.json()).then((d) => setKeys(d.keys ?? []));
-    fetch("/api/business/api-keys/requests").then((r) => r.json()).then((d) => setRequests(d.requests ?? []));
+    businessFetch("/api/business/api-keys").then((r) => r.json()).then((d) => setKeys(d.keys ?? []));
+    businessFetch("/api/business/api-keys/requests").then((r) => r.json()).then((d) => setRequests(d.requests ?? []));
   }
   useEffect(load, []);
 
@@ -50,7 +51,7 @@ export function ApiClient() {
     if (!label.trim()) return setError("Give the key a label");
     setError(null);
     setBusy(true);
-    const res = await fetch("/api/business/api-keys", {
+    const res = await businessFetch("/api/business/api-keys", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label, mode }),
@@ -69,7 +70,7 @@ export function ApiClient() {
 
   async function revoke(id: string) {
     if (!confirm("Revoke this key? Anything using it will stop working immediately.")) return;
-    await fetch(`/api/business/api-keys/${id}`, { method: "DELETE" });
+    await businessFetch(`/api/business/api-keys/${id}`, { method: "DELETE" });
     load();
   }
 

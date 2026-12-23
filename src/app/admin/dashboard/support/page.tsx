@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Customer support dashboard — queue health and SLA.
 export default async function SupportDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
   const s = await getSupportStats();

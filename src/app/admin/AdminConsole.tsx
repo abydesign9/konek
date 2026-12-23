@@ -1,5 +1,6 @@
 "use client";
 
+import RefundPanel from "./RefundPanel";
 import { useEffect, useState } from "react";
 
 interface Txn {
@@ -34,6 +35,7 @@ interface Agent {
 }
 
 interface Business {
+  needs_authority:boolean;
   id: string;
   legal_name: string;
   reg_number: string | null;
@@ -118,7 +120,6 @@ export function AdminConsole() {
   const [reconRuns, setReconRuns] = useState<ReconRun[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [refunding, setRefunding] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [supportMessages, setSupportMessages] = useState<SupportRow[]>([]);
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
@@ -272,22 +273,8 @@ export function AdminConsole() {
     loadBusinesses();
   }
 
-  async function refund(txnId: string) {
-    setRefunding(txnId);
-    setMessage(null);
-    const res = await fetch(`/api/admin/refund/${txnId}`, { method: "POST" });
-    setRefunding(null);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setMessage(`Refund failed: ${data.error}`);
-      return;
-    }
-    setMessage(`Refunded. Reversal journal ${data.journalId}`);
-    loadTxns(query);
-  }
-
   async function blockTxn(txnId: string) {
-    if (!confirm("Block this transaction as suspected fraud? If it is still open it will be failed before any value moves.")) return;
+    if (!confirm("Flag this transaction for fraud review? This will not cancel a payment already in progress.")) return;
     setMessage(null);
     const res = await fetch(`/api/admin/transactions/${txnId}/block`, { method: "POST" });
     const data = await res.json().catch(() => ({}));
@@ -474,7 +461,8 @@ export function AdminConsole() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {b.kyb_status !== "verified" && (
+                {b.needs_authority && <span className="text-xs font-semibold text-amber-800">Authority check pending</span>}
+                {!b.needs_authority && b.kyb_status !== "verified" && (
                   <button
                     onClick={() => approveBusiness(b.id)}
                     className="rounded-full bg-raviion-green/15 text-raviion-green text-xs font-semibold px-3 py-1.5"
@@ -572,19 +560,11 @@ export function AdminConsole() {
                 </span>
               </div>
               <p className="text-xs text-indigo/60 mb-1">
-                {t.phone} · ₦{(Number(t.amount_minor) / 100).toLocaleString()} · {t.vendor ?? "—"}
+                {t.phone} · {t.currency} {(Number(t.amount_minor) / 100).toLocaleString()} · {t.vendor ?? "—"}
               </p>
               <p className="text-[10px] text-indigo/40 font-mono mb-2">{t.id}</p>
-              <div className="flex gap-4">
-                {t.status === "delivered" && (
-                  <button
-                    onClick={() => refund(t.id)}
-                    disabled={refunding === t.id}
-                    className="text-xs font-semibold text-red-600 underline disabled:opacity-50"
-                  >
-                    {refunding === t.id ? "Refunding…" : "Refund"}
-                  </button>
-                )}
+              <div className="flex flex-wrap gap-3">
+                {t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);loadTxns(query);}}/>}
                 {t.status !== "refunded" && t.status !== "failed" && (
                   <button onClick={() => blockTxn(t.id)} className="text-xs font-semibold text-gold underline">
                     Block (fraud)

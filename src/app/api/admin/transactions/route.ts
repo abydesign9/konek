@@ -3,7 +3,7 @@ import { isAdminSession } from "@/lib/admin/session";
 import { query } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  if (!isAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const search = req.nextUrl.searchParams.get("q")?.trim();
 
