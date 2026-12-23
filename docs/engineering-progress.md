@@ -1,7 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 1**  
-The owner cleared the Phase 0 ZIP and konek-lab-01. Phase 1 results and the restart point appear below the historical recovery record. The final source passed TypeScript, lint, 235 unit tests and 16 integration tests. The standard offline production build remains blocked.
+**Current checkpoint · Phase 3B · 23 December 2026**
+
+Read [START-HERE.md](../START-HERE.md) first. The latest tested source is the registration checkpoint. Personal onboarding ID-01 is next. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -292,3 +293,12 @@ Final guarded characterization exited zero, with no TypeScript errors or lint wa
 The initial build session was lost during trace collection after generating 276 pages. Automatic review timed out on a verification invocation. The permitted retry passed startup and route checks. The lab-only build-record wrapper repeated the same guarded build and saved exit code 0 in tmp/registration-build.exit. Final build generated 276/276 pages with three cache warnings and four undefined-localhost revalidation URL errors. The separate lint and TypeScript runs passed. All 35 compiled denial checks passed on the repeat build, including registration. The release page and staff POST checks also passed.
 
 Next session should start with the registration archive checksum and work/phase2/validate-registration.py. Use work/phase2/registration-archive.py for this checkpoint only. Keep all execution inside the approved lab. Prioritize personal onboarding and recovery, authorized evidence provisioning, current identity status and expiry, mobile journey testing and review of remaining legacy product paths. No GitHub push, launch or deployment. Independent security recovery and launch requirements remain open.
+
+
+## 23 December 2026 · VS Code and GitHub handoff
+
+- Local editing branch `review/konek-phase-3` in the separate Konek folder. GitHub CLI reported push access to public `abydesign9/konek`. Read-only fetch of main matched the original ZIP revision `bbf67dfffb334ed25472a5970d50181c4bf6b3fe`. That tree still includes init. Do not switch to it or run it.
+- Used git read-tree for the index only. Extracted the verified registration ZIP into the empty work folder. Compared all 860 indexed Git blob IDs against the archive bytes before committing. Preserved the unchanged executable mode for scripts/sync.sh. Only init was deleted relative to main. The source checkpoint is `f006e0e23e5477b077ffb38070b9bb9a7f3b13ff`. This is a consolidated import, not a reconstruction of historical commits.
+- Added START-HERE.md and corrected this log's opening status. The previous archives, external evidence files and approved lab remain unchanged. Maintain this repository copy going forward. The portable export excludes Git history, private brief, lab, databases and credentials. Supply the matching brief separately.
+- No application execution, new functional tests, remote write or deployment during handoff. The numbers above refer to the previous lab run. Push access is an account permission, not approval to publish. Check public visibility, sensitive content, CI and deployment triggers before publication.
+- Rollback for this handoff only means reverting the documentation commit after preserving edits. Keep the repaired source checkpoint. Never roll back to the suspect parent. To resume use ID-01 in START-HERE.md. Revalidate the lab and source before running tests. The first test should prove unsupported users see restrictions before document collection and cannot transact.
