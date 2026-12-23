@@ -1,3 +1,5 @@
+import { eligible, type Intake } from "./intake";
+import { recoveryKey } from "./recovery";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { query, withTransaction } from "@/lib/db";
@@ -40,11 +42,14 @@ export async function signUpWithPassword(
   fullName: string,
   email: string,
   password: string,
+  intake: Intake,
   referralCode?: string | null
-): Promise<{ userId: string }> {
+) {
+  if (!eligible(intake)) throw new Error("Registration unavailable");
+  const backup = recoveryKey();
   const normalizedEmail = email.trim().toLowerCase();
   if (!EMAIL_RE.test(normalizedEmail)) throw new InvalidEmailError();
-  if (password.length < MIN_PASSWORD_LENGTH) throw new WeakPasswordError();
+  if (password.length < MIN_PASSWORD_LENGTH || Buffer.byteLength(password)>72) throw new WeakPasswordError();
 
   const { rows: existing } = await query<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [normalizedEmail]);
   if (existing[0]) throw new EmailAlreadyInUseError();
@@ -65,6 +70,10 @@ export async function signUpWithPassword(
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [id, normalizedEmail, fullName.trim(), passwordHash, newReferralCode, referredBy]
       );
+      await client.query(`INSERT INTO personal_access
+        (user_id,residence,intended_use,adult_confirmed,terms_version,privacy_version,marketing_opt_in,recovery_hash)
+        VALUES ($1,$2,$3,true,$4,$5,$6,$7)`,
+        [id,intake.residence,intake.intendedUse,intake.termsVersion,intake.privacyVersion,intake.marketing,backup.hash]);
       await client.query(`INSERT INTO referral_codes (code, user_id) VALUES ($1, $2)`, [newReferralCode, id]);
       if (referredBy && referralCode) {
         await client.query(
@@ -80,10 +89,10 @@ export async function signUpWithPassword(
     throw err;
   }
 
-  return { userId: id };
+  return { userId: id, key: backup.key };
 }
 
-export async function verifyPasswordLogin(email: string, password: string): Promise<{ userId: string }> {
+export async function verifyPasswordLogin(email: string, password: string) {
   const normalizedEmail = email.trim().toLowerCase();
   const { rows } = await query<{ id: string; password_hash: string | null }>(
     `SELECT id, password_hash FROM users WHERE email = $1`,
@@ -97,7 +106,7 @@ export async function verifyPasswordLogin(email: string, password: string): Prom
   const ok = await bcrypt.compare(password, user.password_hash);
   if (!ok) throw new InvalidCredentialsError();
 
-  return { userId: user.id };
+  return { userId: user.id, verifiedHash: user.password_hash };
 }
 
 // Self-service password change. Requires the current password (verified with a
@@ -108,7 +117,7 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string
 ): Promise<void> {
-  if (newPassword.length < MIN_PASSWORD_LENGTH) throw new WeakPasswordError();
+  if (newPassword.length < MIN_PASSWORD_LENGTH || Buffer.byteLength(newPassword)>72) throw new WeakPasswordError();
 
   const { rows } = await query<{ password_hash: string | null }>(
     `SELECT password_hash FROM users WHERE id = $1`,
@@ -120,5 +129,6 @@ export async function changePassword(
   }
 
   const newHash = await bcrypt.hash(newPassword, 10);
-  await query(`UPDATE users SET password_hash = $2 WHERE id = $1`, [userId, newHash]);
+  const changed = await query(`UPDATE users SET password_hash = $2 WHERE id = $1 AND password_hash=$3`, [userId, newHash,hash]);
+  if (!changed.rowCount) throw new InvalidCredentialsError();
 }

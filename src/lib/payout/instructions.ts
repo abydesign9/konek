@@ -71,6 +71,10 @@ export async function submitPayout(input: Request, destination: Destination, wal
   const reference = randomUUID();
   const personal = input.kind === "withdrawal";
   const created = await withTransaction(async client => {
+    const access = await client.query(`SELECT p.payout_hold_until>now() AS held,
+      u.kyc_status='verified' AND u.kyc_tier>=1 AS verified
+      FROM personal_access p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 FOR UPDATE OF p`,[input.actorId]);
+    if (access.rows[0]?.held || access.rows[0]?.verified === false) throw new Error("Payout restricted");
     if (!personal) {
       await financialAccess(input.ownerId,input.actorId,"pay",client);
       if (!await reviewAllows(input.ownerId,"vendor_payments",client)) throw new Error("Product review required");

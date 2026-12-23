@@ -1,3 +1,5 @@
+import { eligible } from "@/lib/auth/intake";
+import { simulationAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { signUpWithPassword, InvalidEmailError, WeakPasswordError, EmailAlreadyInUseError } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
@@ -8,6 +10,7 @@ import { grantSignupPromos } from "@/lib/promotions/promotionsService";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
+  if (!simulationAllowed() || !eligible(body?.intake)) return unavailable();
   const fullName = body?.fullName;
   const email = body?.email;
   const password = body?.password;
@@ -43,16 +46,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { userId } = await signUpWithPassword(fullName, email, password, referralCode);
+    const { userId, key } = await signUpWithPassword(fullName, email, password, body.intake, referralCode);
     await createSession(userId, { userAgent: req.headers.get("user-agent"), ip: clientIp(req) });
     await logAudit(userId, "signup", "user", userId, { method: "email_password" });
     // Grant any active signup promos. Never let a promo failure break signup.
     await grantSignupPromos(userId).catch(() => {});
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, key }, {headers:{"Cache-Control":"no-store"}});
   } catch (err) {
     if (err instanceof InvalidEmailError) return NextResponse.json({ error: err.message }, { status: 400 });
     if (err instanceof WeakPasswordError) return NextResponse.json({ error: err.message }, { status: 400 });
-    if (err instanceof EmailAlreadyInUseError) return NextResponse.json({ error: err.message }, { status: 409 });
+    if (err instanceof EmailAlreadyInUseError) return NextResponse.json({ error: "That code is incorrect or has expired" }, { status: 401 });
     throw err;
   }
 }

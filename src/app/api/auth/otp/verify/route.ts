@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidPhone, verifyOtp } from "@/lib/auth/otp";
-import { findOrCreateUserByPhone } from "@/lib/auth/users";
+
 import { createSession } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { query } from "@/lib/db";
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const phone = body?.phone;
   const code = body?.code;
-  const referralCode = typeof body?.referralCode === "string" ? body.referralCode : null;
+
 
   if (typeof phone !== "string" || !isValidPhone(phone)) {
     return NextResponse.json({ error: "invalid phone" }, { status: 400 });
@@ -35,7 +35,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid or expired code" }, { status: 401 });
   }
 
-  const userId = await findOrCreateUserByPhone(phone, referralCode);
+  // Retain legacy phone sign-in without bypassing intake or email step-up.
+  const legacy = await query(`SELECT id FROM users WHERE phone=$1 AND NOT EXISTS
+    (SELECT 1 FROM personal_access WHERE user_id=users.id)`,[phone]);
+  const userId = legacy.rows[0]?.id;
+  if (!userId) return NextResponse.json({error:"Sign in with email or register first."},{status:401});
 
   // A closed account's sessions are already revoked (see closeAccount()),
   // but that only matters once one exists — this is what actually stops
