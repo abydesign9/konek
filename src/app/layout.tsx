@@ -11,8 +11,17 @@ const sora = Sora({ subsets: ["latin"], variable: "--font-sora" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "raviion",
-  description: "A digital connectivity platform for Africans at home and abroad. Airtime, data, eSIM, bills and global payments in one place.",
+  title: "Raviion | International Payments & Travel eSIMs",
+  description: "Explore Raviion’s plans for international payments, virtual cards, tuition payments and travel data. Join the waitlist for updates in your country.",
+  openGraph: {
+    title: "Raviion | International Payments & Travel eSIMs",
+    description: "Explore Raviion’s plans for international payments, virtual cards, tuition payments and travel data. Join the waitlist for updates in your country.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Raviion | International Payments & Travel eSIMs",
+    description: "Explore Raviion’s plans for international payments, virtual cards, tuition payments and travel data. Join the waitlist for updates in your country.",
+  },
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -30,7 +39,7 @@ export const metadata: Metadata = {
     // doesn't reliably honor on its own.
     capable: true,
     statusBarStyle: "default",
-    title: "raviion",
+    title: "Raviion",
   },
 };
 
