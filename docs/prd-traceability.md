@@ -118,3 +118,12 @@ The current business roles in `src/lib/business/teamService.ts` allow owners and
 |---|---|---|
 | ID-02 | Registration.tsx, application.ts, businessService.ts and migrations 0068 and 0069. Nigerian CAC form, encrypted ownership and authority fields, consent, exact expected volume and separate reviews for six product types. | Approved evidence ingestion, jurisdiction expansion, case reference provisioning, retention and consent approval, live decision review and customer notifications |
 | ID-03 and release policy | productReview.ts checks current proof and ownership for new applications. Business registration denial added to production.integration.test.ts. | Legacy account re-verification, full mobile and multi-tab review and verified product contracts |
+
+### ID-01 · Personal access checkpoint · 23 December 2026
+
+| Requirement | Implementation and local test | Release gate or gap |
+|---|---|---|
+| Residence, purpose, age, consent | signup/PersonalAccess.tsx, signup/page.tsx, auth/intake.ts, signup and email code handlers, migration 0070. intake.test.ts and personal.integration.test.ts cover unsupported inputs, outdated versions, adult declaration and independent marketing choice. | Simulation only. NG and three interests are provisional. Confirm exact country/product policy, age assurance, accessible mobile flows and legal copy. |
+| Contact and repeat sign-in | New personal accounts require email OTP for signup and password login. emailOtp.ts atomically consumes the latest code. Session creation rechecks the password hash under lock. Existing phone-only sign-in remains for legacy users. | Test delivery via isolated doubles only. Require approved email service, stronger factor enrolment, phone migration and full legacy-session review. |
+| Recovery | /recover, api/auth/recover, auth/recovery.ts. Email proof and separate saved key, replacement key, password reset, audit, old session removal and 24-hour hold. Failed notices remain pending. Tests cover concurrent use, key replay and notification failure. | Simulation only. Review duration, verified identity escalation, lost-key support, durable delivery retry, admin sessions and payout denial across every route. |
+| Browse before approval | New accounts start at tier zero. checkLimits.ts rejects unverified accounts in covered flows. payout/instructions.ts checks identity and recovery holds before new submissions. | Check all old product paths and jobs. Hosted identity, expiry, decline persistence, per-product controls and mobile regression remain open. |

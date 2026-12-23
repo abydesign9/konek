@@ -50,3 +50,9 @@ Apply 0066 and 0067 in order with business distributions off. Old active team ro
 ### Business registration
 
 Apply 0068 and 0069 after 0067. Verify encryption key recovery before taking applications. The closed production route must return 503. Do not use sample evidence, manually approve partner products or grant authority based solely on a reference. A migration does not validate any existing account. Preserve original records and pending reviews during rollback. Pause writes and keep previously submitted applications and history available. A compatible forward fix must retain encrypted reads, consent and approval checks. Independent authorized proof and product decision imports remain required.
+
+### Personal access · migration 0070 · internal tests only
+
+Verify the source and guard manifests before execution. In the approved lab confirm network denial, socket-only synthetic PostgreSQL and the restricted fixture role. Apply 0070 additively, test a second run and compare a fresh install and logical restore. Run personal.integration.test.ts with fake mail, then the full suite. Check rejection before signup, consent persistence, two concurrent OTP submissions, exhausted codes, a password login without a second proof, session revocation, key rotation and the hold. Never record codes or recovery keys in logs or previews.
+
+Keep live registration and recovery closed. Before any expansion approve territory, eligibility, consent, factor strength and risk policy. Require independent verification of sensitive changes, retryable notices to established contacts, no payout bypass, tested lost-key handling and a mobile review. Preserve access to support and existing obligations. For rollback, disable new enrollment and recovery and keep 0070. Preserve proofs, pending notices and active holds. Do not downgrade to a password-only handler for enrolled users or restore revoked sessions.

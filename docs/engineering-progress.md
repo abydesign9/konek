@@ -2,7 +2,7 @@
 
 **Current checkpoint · Phase 3B · 23 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) first. The latest tested source is the registration checkpoint. Personal onboarding ID-01 is next. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
+Read [START-HERE.md](../START-HERE.md) first. The personal access checkpoint covers signup, email verification and recovery in the synthetic lab. Next is ID-01 identity decision persistence and expiry. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -302,3 +302,52 @@ Next session should start with the registration archive checksum and work/phase2
 - Added START-HERE.md and corrected this log's opening status. The previous archives, external evidence files and approved lab remain unchanged. Maintain this repository copy going forward. The portable export excludes Git history, private brief, lab, databases and credentials. Supply the matching brief separately.
 - No application execution, new functional tests, remote write or deployment during handoff. The numbers above refer to the previous lab run. Push access is an account permission, not approval to publish. Check public visibility, sensitive content, CI and deployment triggers before publication.
 - Rollback for this handoff only means reverting the documentation commit after preserving edits. Keep the repaired source checkpoint. Never roll back to the suspect parent. To resume use ID-01 in START-HERE.md. Revalidate the lab and source before running tests. The first test should prove unsupported users see restrictions before document collection and cannot transact.
+
+## 23 December 2026 · Phase 3B personal access in progress
+
+Started from clean local f5db176. Rechecked all 860 registration files and the lab security manifest with validate-registration.py. Signup had email OTP but no durable consent. Login used a password alone. Password change required an active session. The legacy phone path could create a separate user. Work in this folder is the editable source of truth. Mirror only reviewed source changes into the cleared lab. No live provider calls or publication.
+
+### Personal access implementation and tests
+
+The editable VS Code branch is the source of changes. work/personal/sync.py compared the registration archive and guard hashes and copied allowlisted changes into the lab. Synthetic fixture checks confirmed a restricted user and no TCP listener. The isolation probe denied external and loopback connections, outside socket access and reads of host evidence. The approved guard profiles did not change.
+
+Implemented eligibility before signup, separate opt-in, July 2026 terms and privacy identifiers, atomic account and consent creation, single-use purpose-specific email proof, new personal login challenge, recovery key issuance and rotation, password reset, session revocation, audit, attempted notice and a 24-hour payout hold. Nigeria-only intake and hold duration are provisional. The phone route now allows existing legacy phone users only. It cannot create an account outside the consent flow. Enrolled accounts must use email login. Existing users without a saved key need assisted recovery.
+
+Guarded personal-check rendered the four read-only states in outputs/Konek-personal-access.html. Checked the headings and inert markup. Browser automation refused file URLs. No interactive or real-device result is claimed. The first database run passed 57 tests. Adding two handler tests exposed a synchronous promotion test double. Changed that double to return a promise and reran unchanged assertions. Final personal-db passed 59 tests in 13 files, including the signup to login challenge, concurrent OTP redemption, expired OTP, unsupported signup, unverified spend, recovery replay and failed delivery. Guarded characterize passed 257 unit tests in 48 files, TypeScript and lint.
+
+No live email, documents, production access, push or deployment. The recovery key is a possession check. It does not establish identity approval. Hold enforcement is limited to covered payout submissions. No lost-key override, external identity decision, automated notice retry or approval for production. See release-runbook.md for rollback and prd-traceability.md for remaining coverage.
+
+### Personal access checkpoint results
+
+Tested application revision `70d5a5000801119bc11b804ee3ebf3c45f4910c5`. The lab-only personal-build ran the offline build and compiled-check. It exited zero, generated 278/278 pages including /recover and the recovery API, and denied all 35 compiled production actions. Three webpack cache snapshot warnings and four invalid localhost revalidation URL errors remain. No external release approval.
+
+work/personal/drill.py verified the source and guard manifests, backed up the synthetic upgrade, applied 70 migrations from empty, confirmed a repeat made no changes, and restored into a separate synthetic cluster. All 128 comparisons matched. Five ledger checks returned zero discrepancies across 960 journals. Evidence is in lab tmp/drill.iatm6F and db/drill-6j7q6p70. Servers stopped.
+
+Next session should compare HEAD and local edits, read START-HERE.md, and check the personal handoff checksum. In this workspace use the trusted external work/personal/verify.py to compare the checkpoint with the lab before changes. The older registration validator targets the previous snapshot. Do not overwrite the VS Code worktree from the lab. Start with a failing synthetic test for declined identity retried through another provider, then test approval expiry, preserved statements and support. Keep the lab guards and live restrictions intact.
+
+Files in this checkpoint
+
+- `START-HERE.md`
+- `db/migrations/0070_personal_access.sql`
+- `docs/engineering-progress.md`
+- `docs/prd-traceability.md`
+- `docs/provider-matrix.md`
+- `docs/release-runbook.md`
+- `src/app/api/auth/email-otp/request/route.ts`
+- `src/app/api/auth/login/route.ts`
+- `src/app/api/auth/otp/verify/route.ts`
+- `src/app/api/auth/recover/route.ts`
+- `src/app/api/auth/signup/route.ts`
+- `src/app/login/page.tsx`
+- `src/app/recover/page.tsx`
+- `src/app/signup/PersonalAccess.tsx`
+- `src/app/signup/page.tsx`
+- `src/lib/auth/emailOtp.ts`
+- `src/lib/auth/intake.test.ts`
+- `src/lib/auth/intake.ts`
+- `src/lib/auth/password.ts`
+- `src/lib/auth/personal.integration.test.ts`
+- `src/lib/auth/recovery.ts`
+- `src/lib/auth/session.ts`
+- `src/lib/limits/checkLimits.ts`
+- `src/lib/payout/instructions.ts`

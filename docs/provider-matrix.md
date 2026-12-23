@@ -34,3 +34,7 @@ The eSIM marketplace tests use synthetic suppliers and local eligibility records
 Workspace checkpoint. Business distributions are closed by default. Eligibility and role tests use synthetic companies and mock suppliers. The workspace invitation is in-app only. No identity provider, distribution contract or live message channel was enabled.
 
 Registration checkpoint. No authority or product verification vendor is connected. References are unverified customer input. The test suite supplies separate synthetic decisions directly to the isolated database. Real proof collection, review and expiry feeds remain blocked.
+
+### Personal access · 23 December 2026
+
+Signup, new-account email challenges and recovery use the existing email interface. Synthetic tests replace delivery and never contact a vendor. An email code proves contact control only. No hosted identity or live delivery approval exists. Recovery attempts a notice to the existing email and stores pending status on failure. A retry worker, verified destination history and delivery reconciliation remain outstanding. No secrets, real addresses or documents are needed for this checkpoint.
