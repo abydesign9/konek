@@ -26,6 +26,7 @@ export async function GET() {
 
   return NextResponse.json({
 
+    validUntil: kyc.validUntil,
     tier: kyc.tier,
 
     status: kyc.status,
@@ -38,7 +39,5 @@ export async function GET() {
 
     duplicateFlag: kyc.duplicateFlag,
 
-  });
-
-
+  }, {headers:{"Cache-Control":"private, no-store"}});
 }

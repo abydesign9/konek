@@ -27,7 +27,7 @@ export async function acceptInvitation(userId:string,invitation:string,role:stri
       FROM business_accounts b JOIN users owner ON owner.id=b.owner_user_id JOIN users u ON u.id=$1
       WHERE m.business_account_id=b.id AND m.user_id=u.id AND m.invitation_id=$2 AND m.role=$3
         AND m.status='invited' AND m.invite_expires_at>clock_timestamp()
-        AND b.kyb_status='verified' AND owner.status='active' AND u.status='active' AND u.kyc_tier>=1
+        AND b.kyb_status='verified' AND owner.status='active' AND u.status='active' AND identity_tier(u)>=1
         AND u.kyc_status='verified' AND (m.invited_by=b.owner_user_id OR EXISTS
           (SELECT 1 FROM business_team_members a JOIN users ua ON ua.id=a.user_id AND ua.status='active'
            WHERE a.business_account_id=b.id AND a.user_id=m.invited_by AND a.role='admin' AND a.status='active'))

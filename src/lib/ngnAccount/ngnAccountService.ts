@@ -43,7 +43,7 @@ export async function getNairaAccount(userId: string): Promise<NairaAccount | nu
 export async function createNairaAccount(userId: string): Promise<{ virtualAccountId: string }> {
   requireProgramme();
   const { rows: userRows } = await query<{ kyc_tier: number; full_name: string | null; email: string | null }>(
-    `SELECT kyc_tier, full_name, email FROM users WHERE id = $1`,
+    `SELECT kyc_tier, full_name, email FROM identity_access WHERE id = $1`,
     [userId]
   );
   const user = userRows[0];

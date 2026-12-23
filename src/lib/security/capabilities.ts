@@ -23,7 +23,7 @@ export async function checkMarketplace(userId:string,productId:string,supplierId
     JOIN users u ON u.id=e.user_id JOIN vendors v ON v.id=e.supplier_id
     WHERE s.service='esim_marketplace' AND e.product_id=$2 AND e.supplier_id=$3
     AND e.valid_until>clock_timestamp() AND e.max_ngn_minor>=$4 AND u.status='active'
-    AND u.kyc_tier>=1 AND u.kyc_status='verified' AND v.enabled AND v.healthy AND NOT v.maintenance
+    AND identity_tier(u)>=1 AND u.kyc_status='verified' AND v.enabled AND v.healthy AND NOT v.maintenance
     FOR SHARE OF s,e,u,v`;
   const args=[userId,productId,supplierId,amount];
   const {rows}=client?await client.query(sql,args):await query(sql,args);
@@ -54,7 +54,7 @@ export async function visiblePlans(userId:string) {
     JOIN service_controls s ON s.service='esim_marketplace'
     JOIN users u ON u.id=e.user_id JOIN vendors v ON v.id=e.supplier_id
     WHERE e.user_id=$1 AND e.valid_until>now() AND u.status='active' AND u.kyc_status='verified'
-      AND u.kyc_tier>=1 AND v.enabled AND v.healthy AND NOT v.maintenance`,[userId]);
+      AND identity_tier(u)>=1 AND v.enabled AND v.healthy AND NOT v.maintenance`,[userId]);
   return new Set<string>(rows.filter(r=>audienceAllows(r.mode,r.cohort)).map(r=>r.product_id));
 }
 

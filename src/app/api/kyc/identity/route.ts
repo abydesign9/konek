@@ -1,3 +1,4 @@
+import { recordCheckConsent } from "@/lib/kyc/consent";
 import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (!await recordCheckConsent(userId,body,"identity")) {
+      return NextResponse.json({error:"Confirm the identity check consent first."},{status:400});
+    }
     const status = await submitIdentity(userId, type, value.trim());
     return NextResponse.json(status);
   } catch (err) {

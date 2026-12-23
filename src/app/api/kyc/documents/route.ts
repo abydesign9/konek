@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -66,6 +67,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
 
   if (!userId) {
@@ -195,13 +197,15 @@ export async function POST(request: Request) {
     const documentId = crypto.randomUUID();
 
     await withTransaction(async client=>{
+      const owner = await client.query("SELECT identity_generation FROM users WHERE id=$1 AND identity_tier(users)>=1 FOR UPDATE",[userId]);
+      if (!owner.rowCount) throw new Error("Verification changed");
       await client.query(
       `WITH superseded AS (
          UPDATE kyc_documents
          SET status = 'superseded',
              updated_at = now()
          WHERE user_id = $1
-           AND status IN ('uploaded', 'rejected')
+           AND status='uploaded'
        )
        INSERT INTO kyc_documents (
          id,
@@ -213,6 +217,7 @@ export async function POST(request: Request) {
          back_original_name,
          front_mime_type,
          back_mime_type,
+         identity_generation,
          status
        )
        VALUES (
@@ -225,6 +230,7 @@ export async function POST(request: Request) {
          $7,
          $8,
          $9,
+         $10,
          'uploaded'
        )`,
       [
@@ -237,6 +243,7 @@ export async function POST(request: Request) {
         backOriginalName,
         storedFront.mimeType,
         storedBack?.mimeType ?? null,
+        owner.rows[0].identity_generation,
       ]
     );
 

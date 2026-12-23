@@ -6,7 +6,7 @@ export async function financialAccess(business:string,actor:string,action:"fund"
   const run:typeof query=client ? (sql,args)=>client.query(sql,args) : query;
   const {rows}=await run(`SELECT b.owner_user_id FROM business_accounts b JOIN users u ON u.id=$2
     JOIN users owner ON owner.id=b.owner_user_id
-    WHERE b.id=$1 AND b.kyb_status='verified' AND u.status='active' AND owner.status='active' FOR SHARE OF b,u,owner`,[business,actor]);
+    WHERE b.id=$1 AND b.kyb_status='verified' AND u.status='active' AND owner.status='active' AND identity_tier(u)>=1 AND identity_tier(owner)>=1 FOR SHARE OF b,u,owner`,[business,actor]);
   const owner=rows[0]?.owner_user_id;
   if (!actor || !owner) throw new ForbiddenRoleError(action,"inactive");
   if (owner === actor) return owner as string;

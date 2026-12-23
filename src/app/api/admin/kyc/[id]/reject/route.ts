@@ -5,7 +5,7 @@ import {
   ForbiddenError,
 } from "@/lib/admin/permissions";
 import { withTransaction } from "@/lib/db";
-import { KYC_TIER } from "@/lib/kyc/tiers";
+
 
 class ApplicationNotFoundError extends Error {}
 
@@ -69,18 +69,23 @@ export async function POST(
     const result =
       await withTransaction(
         async (client) => {
+          // Same lock order as renewal. An older submission cannot decide a new cycle.
+          const owner = await client.query(`SELECT u.id,u.identity_generation,identity_state(u) AS state
+            FROM users u JOIN kyc_documents d ON d.user_id=u.id WHERE d.id=$1 AND u.status='active'
+            FOR UPDATE OF u`,[params.id]);
           const { rows } =
             await client.query<{
               id: string;
               user_id: string;
               status: string;
               document_type: string;
+              identity_generation: number;
             }>(
               `SELECT
                  id,
                  user_id,
                  status,
-                 document_type
+                 document_type, identity_generation
                FROM kyc_documents
                WHERE id = $1
                FOR UPDATE`,
@@ -94,7 +99,8 @@ export async function POST(
           }
 
           if (
-            application.status !== "pending"
+            application.status !== "pending" || owner.rows[0]?.state !== "pending" ||
+            owner.rows[0]?.identity_generation !== application.identity_generation
           ) {
             throw new ApplicationAlreadyReviewedError();
           }
@@ -114,20 +120,10 @@ export async function POST(
             ]
           );
 
-          /*
-           * Do not downgrade an already-approved
-           * Tier 2 user because of a stale submission.
-           */
           await client.query(
-            `UPDATE users
-             SET kyc_status = 'rejected',
-                 updated_at = now()
-             WHERE id = $1
-               AND kyc_tier < $2`,
-            [
-              application.user_id,
-              KYC_TIER.FINANCE,
-            ]
+            `UPDATE users SET kyc_status='rejected',kyc_tier=0,bvn_verified=false,
+              nin_verified=false,liveness_verified=false,updated_at=now() WHERE id=$1`,
+            [application.user_id]
           );
 
           await client.query(

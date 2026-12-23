@@ -1,5 +1,7 @@
 "use client";
 
+import { IdentityCard, type Identity } from "./status/IdentityCard";
+import { CheckConsent } from "./CheckConsent";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -16,6 +18,7 @@ interface RequirementView {
   missingGroups: { methods: MethodOption[] }[];
 }
 interface Overview {
+  identity: Identity;
   country: string;
   tier: number;
   tierLabel: string;
@@ -31,6 +34,7 @@ const NUMBER_HINT: Record<string, string> = {
 };
 
 export default function KycPage() {
+  const [consent,setConsent] = useState(false);
   const [data, setData] = useState<Overview | null>(null);
   const [busyMethod, setBusyMethod] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -39,7 +43,7 @@ export default function KycPage() {
 
   function load() {
     fetch("/api/kyc/overview")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then(setData)
       .catch(() => setError("Could not load verification status"));
   }
@@ -47,24 +51,31 @@ export default function KycPage() {
 
   async function verifyNumber(method: string) {
     const value = (values[method] ?? "").trim();
-    if (!value) return;
+    if (!value || !consent) return;
     setBusyMethod(method);
     setError(null);
     setNotice(null);
-    const res = await fetch("/api/kyc/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ method, value }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setBusyMethod(null);
-    if (!res.ok) {
-      setError(d.error ?? "Verification failed");
-      return;
+    try {
+      const res = await fetch("/api/kyc/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method, value, consent, version:"identity-check-v1" }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(d.error ?? "Verification failed");
+        load();
+        return;
+      }
+      setNotice("Simulated check recorded. Review your current status below.");
+      setValues((v) => ({ ...v, [method]: "" }));
+      load();
+    } catch {
+      setError("Couldn’t confirm the result. Refresh your status before retrying.");
+    } finally {
+      setBusyMethod(null);
+      setConsent(false);
     }
-    setNotice(`Verified. You are now ${d.tier >= 2 ? "fully verified" : "verified"}.`);
-    setValues((v) => ({ ...v, [method]: "" }));
-    load();
   }
 
   if (!data) {
@@ -75,6 +86,12 @@ export default function KycPage() {
     );
   }
 
+  if (!["none","verified","renewing"].includes(data.identity.status)) {
+    return <main className="min-h-screen bg-background pb-28">
+      <PageHeader title="Verification" backHref="/home"/>
+      <div className="mx-auto max-w-lg px-5 py-6"><IdentityCard data={data.identity}/></div>
+    </main>;
+  }
   const maxTier = data.requirements.reduce((m, r) => Math.max(m, r.tier), 2);
   const progress = maxTier > 0 ? Math.round((data.tier / maxTier) * 100) : 0;
 
@@ -84,7 +101,7 @@ export default function KycPage() {
 
       <div className="mx-auto max-w-lg px-5 py-6">
         <div className="mb-6 rounded-3xl bg-indigo p-6 text-white">
-          <p className="text-sm text-white/60">Your raviion verification · {data.country}</p>
+          <p className="text-sm text-white/60">Konek verification · {data.country}</p>
           <h1 className="mt-2 text-2xl font-bold">{data.tierLabel}</h1>
           <div className="mt-5 h-3 overflow-hidden rounded-full bg-white/20">
             <div className="h-full bg-raviion-green transition-all" style={{ width: `${progress}%` }} />
@@ -92,13 +109,16 @@ export default function KycPage() {
           <p className="mt-2 text-xs text-white/70">{progress}% complete</p>
         </div>
 
+        <Link href="/kyc/status" className="mb-4 block font-semibold text-indigo underline">View status and expiry</Link>
+        <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">Internal test only. Use synthetic details. Never enter a real identity number or upload a real document.</p>
+        <CheckConsent checked={consent} change={setConsent}/>
         {notice && <p className="mb-4 rounded-xl bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">{notice}</p>}
         {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
 
         <div className="space-y-4">
           <div className="rounded-3xl border border-indigo/10 bg-white p-5">
             <h2 className="font-bold text-indigo">Tier 0 · Browse</h2>
-            <p className="mt-1 text-sm text-indigo/60">Explore raviion and manage your account. No verification needed.</p>
+            <p className="mt-1 text-sm text-indigo/60">Explore Konek and manage your account. No verification needed.</p>
           </div>
 
           {data.requirements
@@ -127,6 +147,7 @@ export default function KycPage() {
                               key={m.code}
                               method={m}
                               value={values[m.code] ?? ""}
+                              enabled={consent && !busyMethod}
                               busy={busyMethod === m.code}
                               onChange={(v) => setValues((s) => ({ ...s, [m.code]: v }))}
                               onSubmit={() => verifyNumber(m.code)}
@@ -144,8 +165,7 @@ export default function KycPage() {
         <div className="mt-6 rounded-3xl bg-indigo/5 p-5">
           <h3 className="font-bold text-indigo">Why we ask</h3>
           <p className="mt-1 text-sm text-indigo/60">
-            raviion operates across many countries. We only request the IDs your country&apos;s regulator requires, and only
-            when a feature needs them. Your details are encrypted.
+            Your identity checks help determine which services you may request. A test result never authorizes live financial activity.
           </p>
         </div>
       </div>
@@ -156,12 +176,14 @@ export default function KycPage() {
 function MethodRow({
   method,
   value,
+  enabled,
   busy,
   onChange,
   onSubmit,
 }: {
   method: MethodOption;
   value: string;
+  enabled: boolean;
   busy: boolean;
   onChange: (v: string) => void;
   onSubmit: () => void;
@@ -180,7 +202,7 @@ function MethodRow({
         />
         <button
           onClick={onSubmit}
-          disabled={busy || !value}
+          disabled={!enabled || busy || !value}
           className="shrink-0 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
         >
           {busy ? "…" : "Verify"}

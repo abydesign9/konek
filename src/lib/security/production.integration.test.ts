@@ -24,6 +24,10 @@ vi.mock("@/lib/auth/session", () => ({ getSessionUserId: async () => userId }));
 // Invoke the actual route exports directly, without edge middleware or HTTP.
 // A denied handler must return before it reads even the request body.
 const routes = {
+  "kyc/renew": () => import("@/app/api/kyc/renew/route"),
+  "kyc/documents": () => import("@/app/api/kyc/documents/route"),
+  "kyc/submit": () => import("@/app/api/kyc/submit/route"),
+  "admin/kyc/[id]/approve": () => import("@/app/api/admin/kyc/[id]/approve/route"),
   "admin/agents/[id]/pay-commissions": () => import("@/app/api/admin/agents/[id]/pay-commissions/route"),
   "bank-accounts": () => import("@/app/api/bank-accounts/route"),
   "business/apply": () => import("@/app/api/business/apply/route"),

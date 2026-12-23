@@ -27,7 +27,7 @@ export async function createGlobalAccount(
   currency: "USD" | "GBP" | "EUR"
 ): Promise<{ virtualAccountId: string }> {
   requireProgramme();
-  const { rows: userRows } = await query<{ kyc_tier: number }>(`SELECT kyc_tier FROM users WHERE id = $1`, [userId]);
+  const { rows: userRows } = await query<{ kyc_tier: number }>(`SELECT kyc_tier FROM identity_access WHERE id = $1`, [userId]);
   if ((userRows[0]?.kyc_tier ?? 0) < REQUIRED_KYC_TIER) throw new KycTierTooLowError();
 
   const { rows: existing } = await query<{ id: string }>(

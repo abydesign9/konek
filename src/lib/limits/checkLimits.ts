@@ -24,8 +24,7 @@ export async function checkVelocityLimits(
 ): Promise<void> {
   const { rows: userRows } = await query<{ kyc_tier: number; created_at: string; restricted: boolean }>(
     `SELECT kyc_tier, created_at,
-       (EXISTS (SELECT 1 FROM personal_access p WHERE p.user_id=users.id)
-        AND (kyc_tier<1 OR kyc_status<>'verified' OR status<>'active')) AS restricted
+       (identity_tier(users)<1) AS restricted
      FROM users WHERE id = $1`,
     [userId]
   );
