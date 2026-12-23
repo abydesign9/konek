@@ -38,3 +38,7 @@ Registration checkpoint. No authority or product verification vendor is connecte
 ### Personal access · 23 December 2026
 
 Signup, new-account email challenges and recovery use the existing email interface. Synthetic tests replace delivery and never contact a vendor. An email code proves contact control only. No hosted identity or live delivery approval exists. Recovery attempts a notice to the existing email and stores pending status on failure. A retry worker, verified destination history and delivery reconciliation remain outstanding. No secrets, real addresses or documents are needed for this checkpoint.
+
+### Identity decision checkpoint · internal only
+
+Only simulated method adapters may run. The liveness screen uses a synthetic reference and never captures a face. No hosted identity service is approved. A positive webhook cannot grant a tier, including with the old override. Do not switch providers on a decline. A live integration needs a named contracted programme, verified session creation and subject binding, supported status and expiry semantics, signed callbacks with authoritative requery, replay and stale-decision handling, consent/retention review, resolution for mismatches and tested appeals. The lab's 90-day deadline is a fixture policy only.

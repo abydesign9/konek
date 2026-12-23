@@ -2,7 +2,7 @@
 
 **Current checkpoint · Phase 3B · 23 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) first. The personal access checkpoint covers signup, email verification and recovery in the synthetic lab. Next is ID-01 identity decision persistence and expiry. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
+Read [START-HERE.md](../START-HERE.md) first. The identity checkpoint covers cross-provider decline, expiry and renewed checks in the synthetic lab. Next is ID-01 mismatch review and controlled requests for more information. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -351,3 +351,67 @@ Files in this checkpoint
 - `src/lib/auth/session.ts`
 - `src/lib/limits/checkLimits.ts`
 - `src/lib/payout/instructions.ts`
+
+## 23 December 2026 · Identity decisions in progress
+
+Started from clean deca4d2. Matched all 869 files and the lab guard fingerprint with work/personal/verify.py. Checked the personal ZIP checksum. Static review found that tier recomputation could retain old grants after rejection and ignored method expiry. First regression covers the same synthetic customer applying by NIN after a BVN decline from another provider.
+
+### Account-wide decisions and evidence
+
+The initial work/identity/test.py run reproduced the bug under the approved guards. 59 tests passed and one failed. After a synthetic BVN rejection from fixture_a, a second NIN check returned tier 1. The same test now passes. The first implementation passed 63 database tests. After adding consent, delayed-provider, staff and production denial coverage, 68 tests in 14 integration files passed. The unit suite passed 257 tests in 48 files. Staff session and permission dependencies were stubbed only in the identity decision tests. Those tests exercise decision handling, not authorization of a real reviewer.
+
+Migration 0071 adds generation identifiers, approval deadlines, renewal receipts, an effective status view and tier functions. Active negative results take precedence. Existing stored dates are honored at read time. New synthetic approvals use a provisional 90-day maximum, capped by earlier evidence expiry. Undated legacy approvals without a recorded expiry retain compatibility until a migration policy is approved. Never interpret that as live clearance. Renewal locks the user, increments the generation once, records consent and previous tier, supersedes unfinished documents and clears current grants. Earlier method rows cannot count toward a fresh tier. Customer record, checks, audit history and posted money records remain. Submitted reviews pause new restricted actions. Duplicate faces enter manual review. Fraud-specific suspension remains separate from ordinary decline.
+
+New actions check current identity in the shared tier, velocity, marketplace, company access, invitation, virtual account and payout paths. Statement download and support remained accessible after expiry in the synthetic tests. The status card now links to both. Positive callbacks remain disabled regardless of configuration. The existing liveness page used a timer to show success. It now needs a server-confirmed fixture result, versioned consent and an active identity step. No real document, biometric, network request to a vendor or production data was used.
+
+### Verification and handoff
+
+Application revision `b27aa8d1ffe3ad6b05fe8673eab8dd0612b536a6`. The guarded identity-build passed separate unit, TypeScript and lint checks, generated 279/279 pages and exited zero. All 39 compiled production denial checks passed, including renewal, upload, submission and staff approval. The build still emitted three webpack cache warnings and four invalid localhost revalidation URL errors. These remain release blockers.
+
+work/identity/drill.py verified the profile and source, backed up the synthetic upgrade, ran 71 migrations on an empty cluster, confirmed a second run did nothing, restored to another cluster and matched 129 comparisons. Zero currency mismatches, unbalanced groups, negative wallets, cache differences or duplicate settlements across 1,098 synthetic journals. Lab evidence is in tmp/drill.s8BV8q and db/drill-qj1j6q2a. All database servers used in the drill stopped. Network, outside file, outside socket and privileged role isolation checks remained in place.
+
+Guarded render-identity and render-identity-journey generated outputs/Konek-identity.html and outputs/Konek-identity-journey.html. Checked the static HTML for six decision states, account links, a single renewal button and three journey panels including consent. Journey uses a simplified header and static example result. No script or active forms. Browser and physical device acceptance remain open. No provider onboarding, real identity checks, GitHub push or deployment.
+
+Resume by confirming the local Git revision and checking for owner edits. Compare the handoff ZIP with the adjacent checksum and run the trusted external work/identity/verify.py in the original workspace before any lab execution. The previous work/personal/verify.py targets historical inputs. Preserve the verified application changes. Next test a name mismatch with a controlled information request, explicit reviewer permissions and no immediate grant. Check the release runbook for rollback restrictions.
+
+Changed files
+
+- `START-HERE.md`
+- `db/migrations/0071_identity_decisions.sql`
+- `docs/engineering-progress.md`
+- `docs/prd-traceability.md`
+- `docs/provider-matrix.md`
+- `docs/release-runbook.md`
+- `src/app/api/admin/kyc/[id]/approve/route.ts`
+- `src/app/api/admin/kyc/[id]/reject/route.ts`
+- `src/app/api/kyc/documents/route.ts`
+- `src/app/api/kyc/identity/route.ts`
+- `src/app/api/kyc/liveness/route.ts`
+- `src/app/api/kyc/overview/route.ts`
+- `src/app/api/kyc/renew/route.ts`
+- `src/app/api/kyc/submit/route.ts`
+- `src/app/api/kyc/verify/route.ts`
+- `src/app/api/verification/status/route.ts`
+- `src/app/kyc/CheckConsent.tsx`
+- `src/app/kyc/bvn/page.tsx`
+- `src/app/kyc/identity-checks/page.tsx`
+- `src/app/kyc/page.tsx`
+- `src/app/kyc/status/IdentityCard.tsx`
+- `src/app/kyc/status/page.tsx`
+- `src/lib/business/businessService.ts`
+- `src/lib/business/financialAccess.ts`
+- `src/lib/business/workspaces.ts`
+- `src/lib/dollarAccount/dollarAccountService.ts`
+- `src/lib/kyc/consent.ts`
+- `src/lib/kyc/identity.integration.test.ts`
+- `src/lib/kyc/kycService.test.ts`
+- `src/lib/kyc/kycService.ts`
+- `src/lib/kyc/renewal.ts`
+- `src/lib/kyc/tiers.ts`
+- `src/lib/kyc/verificationService.ts`
+- `src/lib/limits/checkLimits.ts`
+- `src/lib/ngnAccount/ngnAccountService.ts`
+- `src/lib/payout/instructions.ts`
+- `src/lib/profile/getProfile.ts`
+- `src/lib/security/capabilities.ts`
+- `src/lib/security/production.integration.test.ts`
