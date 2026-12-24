@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -30,13 +31,13 @@ export function EmployeesClient() {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => {
         setBusinessName(d.business?.legal_name);
         setCanManage(d.role === "owner" || d.role === "admin" || d.role === "hr");
       });
-    fetch("/api/business/employees")
+    businessFetch("/api/business/employees")
       .then((r) => r.json())
       .then((d) => setEmployees(d.employees ?? []));
   }
@@ -58,7 +59,7 @@ export function EmployeesClient() {
     }
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/business/employees", {
+    const res = await businessFetch("/api/business/employees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fullName, department: department || null, phone, network }),
@@ -88,7 +89,7 @@ export function EmployeesClient() {
     }
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/business/employees", {
+    const res = await businessFetch("/api/business/employees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rows }),
@@ -105,7 +106,7 @@ export function EmployeesClient() {
 
   async function toggleStatus(e: Employee) {
     const next = e.status === "active" ? "inactive" : "active";
-    await fetch(`/api/business/employees/${e.id}`, {
+    await businessFetch(`/api/business/employees/${e.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
@@ -115,7 +116,7 @@ export function EmployeesClient() {
 
   async function remove(id: string) {
     if (!confirm("Remove this employee from your directory?")) return;
-    await fetch(`/api/business/employees/${id}`, { method: "DELETE" });
+    await businessFetch(`/api/business/employees/${id}`, { method: "DELETE" });
     load();
   }
 
@@ -129,12 +130,11 @@ export function EmployeesClient() {
           </div>
           {canManage && (
             <div className="flex gap-2">
-              <a
-                href="/api/business/employees/export"
+              <button type="button" onClick={()=>downloadBusinessFile("/api/business/employees/export")}
                 className="rounded-lg border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint"
               >
                 Export
-              </a>
+              </button>
               <button
                 onClick={() => setShowAdd("bulk")}
                 className="rounded-lg border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint"

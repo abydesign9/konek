@@ -7,7 +7,7 @@ import { logAudit } from "@/lib/audit";
 // List promotions with a live report (claims, unlock rate, paid out), and create
 // new ones. Gated on promotions.manage.
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { rows } = await query(
     `SELECT p.*,
             (SELECT count(*) FROM promo_claims c WHERE c.promo_id = p.id) AS claims,
@@ -21,7 +21,7 @@ const PROMO_TYPES = ["signup", "first_deposit", "va_activation", "card_creation"
 const REWARD_TYPES = ["wallet_locked", "wallet_instant", "free_card", "card_fee_waiver", "cashback_percent", "va_upgrade", "fee_discount"];
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "promotions.manage");

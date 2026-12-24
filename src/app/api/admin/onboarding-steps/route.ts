@@ -6,12 +6,12 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 const VALID_STATUSES = ["draft", "active", "inactive"];
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ steps: await listAllTourSteps() });
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

@@ -6,7 +6,7 @@ import { getAgentProgram, setAgentProgram, type AgentProgram } from "@/lib/agent
 
 // Read the agent-programme settings + a few live stats; update the settings.
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const num = async (sql: string) => Number((await query<{ v: string }>(sql)).rows[0]?.v ?? 0);
   const [agents, unpaidMinor, paidMinor] = await Promise.all([
     num(`SELECT count(*) v FROM agents WHERE status='active'`),
@@ -20,7 +20,7 @@ const NUM: (keyof AgentProgram)[] = ["affiliateCommissionPct", "feeDiscountPct",
 const BOOL: (keyof AgentProgram)[] = ["enabled", "waiveCardCreationFee", "prioritySupport"];
 
 export async function PUT(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "agents.manage");

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { canDistribute, getMembership } from "@/lib/business/teamService";
+import { canDistribute, getMembership } from "@/lib/business/requestTeam";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -17,7 +17,9 @@ export async function GET() {
      FROM business_accounts WHERE id = $1`,
     [membership.businessAccountId]
   );
+  const reviews=await query("SELECT product,status FROM business_product_reviews WHERE business_id=$1 ORDER BY product",[membership.businessAccountId]);
   return NextResponse.json({
+    reviews:reviews.rows,
     business: rows[0] ?? null,
     role: membership.role,
     canDistribute: canDistribute(membership.role),

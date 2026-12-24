@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -6,6 +7,7 @@ import { getKycStatus } from "@/lib/kyc/kycService";
 import { KYC_TIER } from "@/lib/kyc/tiers";
 
 export async function POST() {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
 
   if (!userId) {
@@ -62,10 +64,13 @@ export async function POST() {
 
     const { rows } =
       await query<{ document_id: string }>(
-        `WITH selected_document AS (
+        `WITH eligible AS (
+           SELECT identity_generation FROM users WHERE id=$1 AND identity_tier(users)>=1 FOR UPDATE
+         ), selected_document AS (
            SELECT id
            FROM kyc_documents
            WHERE user_id = $1
+             AND identity_generation=(SELECT identity_generation FROM eligible)
              AND status = 'uploaded'
            ORDER BY created_at DESC
            LIMIT 1
@@ -80,7 +85,7 @@ export async function POST() {
              SELECT id
              FROM selected_document
            )
-           RETURNING id
+           AND status='uploaded' RETURNING id
          ),
          updated_user AS (
            UPDATE users

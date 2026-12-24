@@ -1,3 +1,4 @@
+import { simulationAllowed, requireProgramme } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { sendExternalAlert } from "@/lib/alerts/externalAlert";
 import { logAudit } from "@/lib/audit";
@@ -12,11 +13,10 @@ import { esimAccessAdapter, isEsimAccessConfigured } from "./esim/esimAccess";
 // Which one actually gets used for a given purchase is decided by
 // selectVendor() below, never by an inline choice at the call site.
 const ADAPTERS: Record<string, VendorAdapter> = {
-  [mockVtuAdapter.id]: mockVtuAdapter,
-  [mockVtuAdapter2.id]: mockVtuAdapter2,
+  ...(simulationAllowed() ? { [mockVtuAdapter.id]: mockVtuAdapter, [mockVtuAdapter2.id]: mockVtuAdapter2 } : {}),
   // eSIM Access (real) — registered only when credentials are set. Routing still
   // decides whether it wins: it needs an enabled `vendors` row (migration 0039).
-  ...(isEsimAccessConfigured() ? { [esimAccessAdapter.id]: esimAccessAdapter } : {}),
+  ...(!simulationAllowed() && isEsimAccessConfigured() ? { [esimAccessAdapter.id]: esimAccessAdapter } : {}),
 };
 
 const SERVICE_TYPE_TO_VENDOR_KIND: Record<VendorServiceType, string> = {
@@ -37,6 +37,7 @@ const SERVICE_TYPE_TO_VENDOR_KIND: Record<VendorServiceType, string> = {
 // the vendor that originally fulfilled it, in reservation recovery). Returns
 // undefined if that vendor isn't registered in this build.
 export function getAdapterById(id: string): VendorAdapter | undefined {
+  if (!Object.hasOwn(ADAPTERS,id) || (id.startsWith("mock_") && !simulationAllowed())) return undefined;
   return ADAPTERS[id];
 }
 
@@ -59,6 +60,7 @@ export class NoHealthyVendorError extends Error {
 // future purchases with no deploy. The decision itself is delegated to a pure,
 // tested function so no routing logic leaks into the business layer.
 export async function selectVendor(serviceType: VendorServiceType): Promise<VendorAdapter> {
+  requireProgramme();
   const kind = SERVICE_TYPE_TO_VENDOR_KIND[serviceType];
 
   const { rows } = await query<{

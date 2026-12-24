@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 import {
   PurchaseParams,
   PurchaseResult,
@@ -99,6 +100,8 @@ function randomToken(prefix: string, digits = 16): string {
 
 function buildMockAdapter(id: string): VendorAdapter {
   const failedRefs = new Set<string>();
+  const orders=new Map<string,PurchaseParams>();
+  const receipts = new Map<string, VerifyResult>();
 
   return {
     id,
@@ -127,7 +130,9 @@ function buildMockAdapter(id: string): VendorAdapter {
     },
 
     async purchase(params: PurchaseParams): Promise<PurchaseResult> {
+      requireSimulation();
       const vendorRef = `${id}_${params.reference}`;
+      if(!orders.has(params.reference)) orders.set(params.reference,{...params});
       const willFail = params.phone?.endsWith("0000") ?? false;
       // Simulates an async aggregator that acknowledges but hasn't confirmed
       // delivery yet — the reservation must stay held until verify() resolves it.
@@ -138,16 +143,16 @@ function buildMockAdapter(id: string): VendorAdapter {
         return { vendorRef, status: "failed", raw: { reason: "simulated vendor decline" } };
       }
 
-      if (willPend) {
-        return { vendorRef, status: "pending", raw: { reason: "awaiting vendor confirmation" } };
-      }
 
-      let token: string | undefined;
-      if (params.serviceType === "electricity") token = randomToken("", 20);
-      if (params.serviceType === "exam_pin") token = randomToken("PIN-", 12);
-      if (params.serviceType === "esim") token = randomToken("ICCID-", 18);
-      if (params.serviceType === "gift_card") token = randomToken("GC-", 16);
 
+      let token = receipts.get(vendorRef)?.token;
+      if (!token && params.serviceType === "electricity") token = randomToken("", 20);
+      if (!token && params.serviceType === "exam_pin") token = randomToken("PIN-", 12);
+      if (!token && params.serviceType === "esim") token = randomToken("ICCID-", 18);
+      if (!token && params.serviceType === "gift_card") token = randomToken("GC-", 16);
+
+      receipts.set(vendorRef,{status:"delivered",token,raw:{reconciled:true,network:params.network}});
+      if (willPend) return {vendorRef,status:"pending",raw:{reason:"awaiting vendor confirmation"}};
       return {
         vendorRef,
         status: "delivered",
@@ -161,19 +166,34 @@ function buildMockAdapter(id: string): VendorAdapter {
       };
     },
 
+    async lookupPayment(reference:string) {
+      requireSimulation();
+      const original=orders.get(reference);
+      if(!original) return null;
+      const vendorRef=id+"_"+reference;
+      return {...original,...await this.verify(vendorRef),supplierId:id,vendorRef};
+    },
+
     async verify(vendorRef: string): Promise<VerifyResult> {
-      return { status: failedRefs.has(vendorRef) ? "failed" : "delivered" };
+      requireSimulation();
+      if (failedRefs.has(vendorRef)) {
+        return { status: "failed", raw: { reason: "simulated vendor decline" } };
+      }
+      return receipts.get(vendorRef) ?? {status:"pending"};
     },
 
     async balance(): Promise<number> {
+      requireSimulation();
       return 500000000; // ₦5,000,000 mock float
     },
 
     async health(): Promise<boolean> {
+      requireSimulation();
       return true;
     },
 
     async listPlans(serviceType) {
+      requireSimulation();
       switch (serviceType) {
         case "data":
           return DATA_PLANS;

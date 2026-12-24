@@ -7,7 +7,7 @@ import { query } from "@/lib/db";
 // are the ones an admin cross-checks against Paystack when the gateway timed out
 // but the customer was charged.
 export async function GET() {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "funding.approve");

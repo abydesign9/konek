@@ -5,7 +5,7 @@ import { logAudit } from "@/lib/audit";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { rows } = await query(
     `SELECT id, name, min_cost_minor, max_cost_minor, markup_pct, category, country, supplier_id, priority, active
        FROM marketplace_pricing_rules ORDER BY priority DESC, min_cost_minor ASC`
@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

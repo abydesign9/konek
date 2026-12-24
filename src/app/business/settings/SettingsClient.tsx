@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -17,13 +18,14 @@ interface Business {
 }
 
 interface TeamMember {
+  status:string;
   id: string;
   phone: string;
   full_name: string | null;
   role: string;
 }
 
-const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer"];
+const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer", "preparer", "approver", "finance_viewer"];
 
 const KYB_LABEL: Record<string, { label: string; className: string }> = {
   verified: { label: "Verified", className: "bg-raviion-green/15 text-raviion-green" },
@@ -66,7 +68,7 @@ export function SettingsClient() {
   const [prefMsg, setPrefMsg] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => {
         setBusiness(d.business);
@@ -75,7 +77,7 @@ export function SettingsClient() {
           setThreshold((Number(d.business.low_balance_threshold_minor) / 100).toString());
         }
       });
-    fetch("/api/business/team")
+    businessFetch("/api/business/team")
       .then((r) => r.json())
       .then((d) => setTeam(d.team ?? []));
   }
@@ -85,13 +87,13 @@ export function SettingsClient() {
 
   async function invite() {
     setTeamMsg(null);
-    const res = await fetch("/api/business/team", {
+    const res = await businessFetch("/api/business/team", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: invitePhone, role: inviteRole }),
     });
     const data = await res.json().catch(() => ({}));
-    setTeamMsg(res.ok ? "Member added" : data.error ?? "Failed");
+    setTeamMsg(res.ok ? "Invitation sent. It expires in 48 hours." : data.error ?? "Failed");
     if (res.ok) {
       setInvitePhone("");
       load();
@@ -99,22 +101,24 @@ export function SettingsClient() {
   }
 
   async function remove(memberId: string) {
-    await fetch(`/api/business/team/${memberId}`, { method: "DELETE" });
+    await businessFetch(`/api/business/team/${memberId}`, { method: "DELETE" });
     load();
   }
 
   async function changeRole(memberId: string, newRole: string) {
-    await fetch(`/api/business/team/${memberId}`, {
+    if (!confirm("Changing a role pauses access and cancels outstanding distribution permissions. The member must accept the new role.")) return;
+    const result=await businessFetch(`/api/business/team/${memberId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role: newRole }),
     });
+    setTeamMsg(result.ok?"Role offered. Awaiting acceptance.":"Could not change this role.");
     load();
   }
 
   async function updatePrefs(patch: Record<string, unknown>) {
     setPrefMsg(null);
-    const res = await fetch("/api/business/settings", {
+    const res = await businessFetch("/api/business/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -160,12 +164,12 @@ export function SettingsClient() {
                 <div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-border-soft px-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-indigo">{m.full_name ?? m.phone}</p>
-                    <p className="truncate text-xs text-text-secondary">{m.phone}</p>
+                    <p className="truncate text-xs text-text-secondary">{m.phone}{m.status==="invited"?" · Awaiting acceptance":""}</p>
                   </div>
                   {canManageTeam ? (
                     <div className="flex shrink-0 items-center gap-2">
                       <select
-                        value={m.role}
+                        disabled={m.status==="invited"} value={m.role}
                         onChange={(e) => changeRole(m.id, e.target.value)}
                         className="rounded-lg border border-border-soft px-2 py-1.5 text-xs capitalize"
                       >

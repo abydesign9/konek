@@ -32,9 +32,14 @@ export function BalanceHero({
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 
   return (
-    <div className="raviion-hero raviion-card-shadow relative overflow-hidden rounded-3xl px-6 py-8 text-white">
+    <div className="raviion-hero relative overflow-hidden rounded-[2rem] px-6 py-7 text-white shadow-[0_24px_60px_-28px_rgba(34,49,92,.5)] sm:px-8 sm:py-8">
       <div className="relative z-10 flex items-center justify-between">
-        <button onClick={() => setHidden((h) => !h)} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/70">
+        <button
+          type="button"
+          onClick={() => setHidden((h) => !h)}
+          aria-label={hidden ? "Show balance" : "Hide balance"}
+          className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-white/75 transition hover:bg-white/15"
+        >
           {active?.currency} balance <span aria-hidden>{hidden ? "🙈" : "👁"}</span>
         </button>
         {streak > 0 && (
@@ -44,21 +49,21 @@ export function BalanceHero({
         )}
       </div>
 
-      <p className="relative z-10 mt-4 font-heading text-[2.6rem] font-bold leading-none tracking-tight">
+      <p className="relative z-10 mt-5 font-heading text-[2.7rem] font-bold leading-none tracking-tight sm:text-5xl">
         {hidden ? "••••••" : fmt(active?.minor ?? 0, active?.currency ?? "NGN")}
       </p>
 
-      <div className="relative z-10 mt-7 grid grid-cols-2 gap-3">
-        <Link href="/wallet/dollar-account" className="rounded-2xl bg-white/15 py-3.5 text-center text-sm font-semibold backdrop-blur">
-          🏦 Accounts
+      <div className="relative z-10 mt-8 grid grid-cols-2 gap-3">
+        <Link href="/wallet/dollar-account" className="rounded-2xl border border-white/20 bg-white/10 py-3.5 text-center text-sm font-semibold backdrop-blur transition hover:bg-white/15">
+          Accounts
         </Link>
-        <Link href={walletAllowed ? "/wallet/fund" : "/kyc"} className="rounded-2xl bg-white py-3.5 text-center text-sm font-semibold text-indigo">
-          {walletAllowed ? "＋ Add money" : "Verify to fund"}
+        <Link href={walletAllowed ? "/wallet/fund" : "/kyc"} className="rounded-2xl bg-[#b9f4d5] py-3.5 text-center text-sm font-bold text-indigo transition hover:bg-white">
+          {walletAllowed ? "＋  Add money" : "Verify to fund"}
         </Link>
       </div>
 
       {/* Wallet switcher — doubles as "My Wallets" */}
-      <div className="raviion-scrollbar-none relative z-10 -mx-1 mt-7 flex gap-2.5 overflow-x-auto px-1">
+      <div className="raviion-scrollbar-none relative z-10 -mx-1 mt-7 flex gap-2.5 overflow-x-auto px-1 pb-1">
         {balances.map((b) => {
           const on = b.currency === active?.currency;
           return (
@@ -66,7 +71,7 @@ export function BalanceHero({
               key={b.currency}
               onClick={() => setCurrency(b.currency)}
               className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
-                on ? "bg-white/25 ring-1 ring-white/40" : "bg-white/10"
+                on ? "bg-white/20 ring-1 ring-white/30" : "bg-white/[0.07] hover:bg-white/[0.12]"
               }`}
             >
               <span className="text-lg" aria-hidden>{b.flag}</span>

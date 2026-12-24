@@ -9,7 +9,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // across the whole catalogue. `dryRun` returns the preview without writing —
 // the console always previews before applying.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

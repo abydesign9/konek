@@ -1,0 +1,519 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek education lab",
+    "version": "3F.1"
+  },
+  "components": {
+    "schemas": {
+      "preview": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "preview"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "action",
+          "token"
+        ]
+      },
+      "create": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create"
+            ]
+          },
+          "school": {
+            "type": "string",
+            "enum": [
+              "north",
+              "vale"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "Tuition",
+              "Application",
+              "Exam",
+              "Credentials",
+              "Accommodation"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "GBP"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Exact minor units in the specified currency"
+          }
+        },
+        "required": [
+          "action",
+          "school",
+          "reference",
+          "purpose",
+          "currency",
+          "total"
+        ]
+      },
+      "invite": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "invite"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Exact minor units in the specified currency"
+          },
+          "self": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "family": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "amount"
+        ],
+        "description": "Use the invoice ID. Supply self=true or an eligible sponsor email. For other share actions use the share ID."
+      },
+      "pledge": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "pledge"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "decline": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "decline"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "block": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "block"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "remind": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "remind"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "cancel": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "cancel"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "revoke": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "revoke"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "refund": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "refund"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "quote": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "quote"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "One authorised payer",
+              "Separate requests"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "method"
+        ]
+      },
+      "initiate": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "initiate"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "One authorised payer",
+              "Separate requests"
+            ]
+          },
+          "request": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ngn": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Exact minor units in the specified currency"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "NGN"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "method",
+          "request",
+          "ngn",
+          "currency"
+        ]
+      },
+      "consent": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "consent"
+            ]
+          },
+          "agreed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "agreed"
+        ]
+      },
+      "refer": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "refer"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "withdraw": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "withdraw"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/education": {
+      "post": {
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ],
+        "description": "Only preview is public. All other actions require a session and Idempotency-Key. No status, proof or issuer submission endpoint.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{8,120}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Limited public preview or saved ID. The private invitation token is only returned once. Refresh after changes."
+          },
+          "400": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "Sign in"
+          },
+          "403": {
+            "description": "Origin rejected"
+          },
+          "409": {
+            "description": "Access, invoice, state or amount check failed"
+          },
+          "429": {
+            "description": "Wait before retrying"
+          },
+          "503": {
+            "description": "Service unavailable or uncertain. Check original request."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/preview"
+                  },
+                  {
+                    "$ref": "#/components/schemas/create"
+                  },
+                  {
+                    "$ref": "#/components/schemas/invite"
+                  },
+                  {
+                    "$ref": "#/components/schemas/pledge"
+                  },
+                  {
+                    "$ref": "#/components/schemas/decline"
+                  },
+                  {
+                    "$ref": "#/components/schemas/block"
+                  },
+                  {
+                    "$ref": "#/components/schemas/remind"
+                  },
+                  {
+                    "$ref": "#/components/schemas/cancel"
+                  },
+                  {
+                    "$ref": "#/components/schemas/revoke"
+                  },
+                  {
+                    "$ref": "#/components/schemas/refund"
+                  },
+                  {
+                    "$ref": "#/components/schemas/quote"
+                  },
+                  {
+                    "$ref": "#/components/schemas/initiate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/consent"
+                  },
+                  {
+                    "$ref": "#/components/schemas/refer"
+                  },
+                  {
+                    "$ref": "#/components/schemas/withdraw"
+                  }
+                ]
+              },
+              "examples": {
+                "tuition": {
+                  "value": {
+                    "action": "create",
+                    "school": "north",
+                    "purpose": "Tuition",
+                    "reference": "LAB-5000",
+                    "currency": "GBP",
+                    "total": 500000
+                  }
+                },
+                "family": {
+                  "value": {
+                    "action": "invite",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "email": "parent@example.invalid",
+                    "amount": 300000,
+                    "family": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private dashboard with current instructions, own obligations, scoped requests and consent."
+          },
+          "401": {
+            "description": "Sign in"
+          },
+          "503": {
+            "description": "Service unavailable or uncertain. Check original request."
+          }
+        }
+      }
+    }
+  }
+}

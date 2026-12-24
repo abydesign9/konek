@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { setBusinessCardFrozen } from "@/lib/business/businessCardService";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {

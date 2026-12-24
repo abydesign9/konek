@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {CardDesk} from "@/components/CardDesk";
 import { PageHeader } from "@/components/PageHeader";
 
 interface Card {
@@ -48,21 +49,9 @@ export default function CardsPage() {
       />
 
       <div className="mx-auto max-w-lg px-5 py-6">
-        {!data ? (
-          <div className="h-48 animate-pulse rounded-3xl bg-indigo/5" />
-        ) : cards.length === 0 ? (
-          <div className="overflow-hidden rounded-3xl bg-indigo text-white">
-            <div className="p-6">
-              <h2 className="text-xl font-bold">Multiple cards for every payment scenario</h2>
-              <p className="mt-1 text-sm text-white/70">Spend online worldwide or locally. Choose a card that fits.</p>
-            </div>
-            <div className="px-6 pb-6">
-              <Link href="/cards/new" className="block rounded-2xl bg-white py-3.5 text-center font-semibold text-indigo">
-                Get your cards →
-              </Link>
-            </div>
-          </div>
-        ) : (
+        <CardDesk/>
+        {cards.length>0&&<h2 className="mb-3 font-semibold text-indigo">Previous cards</h2>}
+        {cards.length>0&&(
           <div className="flex flex-col gap-4">
             {cards.map((c) => (
               <Link
@@ -73,7 +62,7 @@ export default function CardsPage() {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-heading text-lg font-bold">raviion</span>
+                  <span className="font-heading text-lg font-bold">Konek</span>
                   <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase">{c.currency}</span>
                 </div>
                 <p className="mt-10 text-lg tracking-widest">•••• •••• •••• {c.last4}</p>
@@ -95,7 +84,7 @@ export default function CardsPage() {
 
         {data && cards.length > 0 && (
           <p className="mt-4 text-center text-xs text-indigo/45">
-            Tap a card to view details, freeze, set limits or reveal the number.
+            Tap a card to view details, freeze, or set limits.
           </p>
         )}
 

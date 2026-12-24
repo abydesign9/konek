@@ -1,3 +1,4 @@
+import {simulationAllowed} from "@/lib/security/programmes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -47,7 +48,7 @@ const FINANCE = [
 ];
 
 const EARN = [
-  { key: "agent", label: "Become an Agent", sub: "Sell raviion services, earn commission", Icon: IconWallet, href: "/agent" },
+  { key: "agent", label: "Become an Agent", sub: "Sell Konek services, earn commission", Icon: IconWallet, href: "/agent" },
   { key: "invite", label: "Invite & Earn", sub: "Refer friends, get rewarded", Icon: IconGift, href: "/invite" },
 ];
 
@@ -104,6 +105,7 @@ export default async function ConnectPage() {
         <section className="mt-7 px-5">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Finance</p>
           <div className="flex flex-col gap-2.5">
+            {simulationAllowed() && <Row label="Education" sub="School fees, sponsors and study costs" Icon={IconExam} href="/education" tint={SERVICE_COLORS.wallet} />}
             {FINANCE.map((item) => (
               <Row key={item.key} label={item.label} sub={item.sub} Icon={item.Icon} href={item.href} tint={SERVICE_COLORS.wallet} />
             ))}

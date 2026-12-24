@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { listApiKeys, createApiKey } from "@/lib/business/apiKeyService";
 
 // Managing API keys is an admin-level action (same bar as inviting team

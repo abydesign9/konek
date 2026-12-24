@@ -7,7 +7,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // dispatch worker exists yet) also how an admin manually triggers a
 // scheduled/recurring campaign.
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {

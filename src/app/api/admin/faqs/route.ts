@@ -4,12 +4,12 @@ import { createFaq, listAllFaqs } from "@/lib/support/faqService";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ faqs: await listAllFaqs() });
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

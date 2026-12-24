@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { getMembership } from "@/lib/business/teamService";
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { getBusinessBalances, getBusinessOwner } from "@/lib/business/businessWallet";
 
 // The business's own wallet balances (separate ledger from the owner's personal
@@ -9,9 +9,10 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const membership = await getMembership(userId);
-  if (!membership) return NextResponse.json({ balances: [], isOwner: false });
+  const gate=await requireVerifiedBusiness(userId);
+  if (!gate.ok) return NextResponse.json({ balances: [], isOwner: false });
 
+  const membership=gate.membership;
   const [balances, ownerId] = await Promise.all([
     getBusinessBalances(membership.businessAccountId),
     getBusinessOwner(membership.businessAccountId),

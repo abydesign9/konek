@@ -30,7 +30,7 @@ export async function GET(
     };
   }
 ) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
 
   if (!admin) {
     return NextResponse.json(
@@ -118,6 +118,8 @@ export async function GET(
         storageKey,
       });
 
+    await query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'kyc_document_viewed','kyc_document',$2,$3)",
+      [admin.adminUserId,params.id,{side:params.side}]);
     const safeFilename =
       originalName.replace(
         /["\r\n]/g,
@@ -150,10 +152,7 @@ export async function GET(
       );
     }
 
-    console.error(
-      "ADMIN KYC DOCUMENT VIEW ERROR:",
-      error
-    );
+
 
     return NextResponse.json(
       {

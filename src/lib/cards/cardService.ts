@@ -1,3 +1,4 @@
+import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { getOrCreateAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
@@ -7,9 +8,9 @@ import { logAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications/send";
 import { cashbackOnCardSpend, recordSpend as recordPromoSpend } from "@/lib/promotions/promotionsService";
 import { getCardProduct } from "@/lib/cards/cardProducts";
-import { recordAffiliateCommission, agentAdjustedFeeMinor } from "@/lib/agents/agentProgram";
+import { recordAffiliateCommission } from "@/lib/agents/agentProgram";
 import { mockSudoAdapter } from "@/vendors/cards/mockSudo";
-import { CardIssuerAdapter, SensitiveCardDetails } from "@/vendors/cards/types";
+import { CardIssuerAdapter } from "@/vendors/cards/types";
 
 const CURRENCY = "USD";
 const DISPUTE_FEE_PCT = 0.2; // ~20% deterrent fee per spec, to discourage friendly fraud
@@ -77,62 +78,12 @@ export async function setCardControls(cardId: string, userId: string, controls: 
     sets.push(`merchant_lock = $${vals.length}`);
   }
   if (sets.length === 0) return;
-  await query(`UPDATE cards SET ${sets.join(", ")} WHERE id = $1 AND user_id = $2`, vals);
+  await query(`UPDATE cards SET ${sets.join(", ")} WHERE id = $1 AND user_id = $2 AND provider<>'konek_card_lab'`, vals);
   await logAudit(userId, "card_controls_updated", "card", cardId, controls as Record<string, unknown>);
 }
 
-// Reveal full card details. Fetched from the issuer on demand — never stored.
-export async function revealCardDetails(cardId: string, userId: string): Promise<SensitiveCardDetails> {
-  const { rows } = await query<{ provider_card_id: string; status: string }>(
-    `SELECT provider_card_id, status FROM cards WHERE id = $1 AND user_id = $2`,
-    [cardId, userId]
-  );
-  const card = rows[0];
-  if (!card) throw new CardNotActiveError();
-  const details = await adapter.getSensitiveDetails(card.provider_card_id);
-  await logAudit(userId, "card_details_revealed", "card", cardId);
-  return details;
-}
-
-export async function issueCard(userId: string, productId: string): Promise<{ cardId: string }> {
-  const product = await getCardProduct(productId);
-  if (!product || !product.active) throw new CardProductUnavailableError();
-
-  // No separate receiving account required. The card spends from the user's
-  // wallet in the card currency, which they top up by converting from their NGN
-  // wallet (a USD/EUR/GBP card is funded by conversion, not by opening a foreign
-  // receiving account). Ensure the wallet exists so it can hold a balance.
-  const walletAccountId = await getUserWalletAccount(userId, product.currency);
-
-  // Card creation fee from the product schedule, after any agent-programme waiver
-  // or discount, charged wallet -> platform revenue before issuing.
-  const feeMinor = await agentAdjustedFeeMinor(userId, product.creationFeeMinor);
-  if (feeMinor > 0) {
-    if ((await getBalance(walletAccountId)) < feeMinor) throw new CardCreationFeeUnpaidError(feeMinor);
-    const revenueAccountId = await getOrCreateAccount("platform", null, product.currency, "revenue");
-    await postJournal({
-      journalType: "purchase",
-      description: `Card creation fee (${product.name})`,
-      entries: [
-        { accountId: walletAccountId, amountMinor: -feeMinor, currency: product.currency },
-        { accountId: revenueAccountId, amountMinor: feeMinor, currency: product.currency },
-      ],
-    });
-  }
-
-  const issued = await adapter.issueCard(userId);
-
-  const { rows } = await query<{ id: string }>(
-    `INSERT INTO cards (user_id, provider, provider_card_id, card_type, brand, last4, currency, product_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [userId, adapter.id, issued.providerCardId, product.formFactor, product.brand, issued.last4, product.currency, product.id]
-  );
-  await logAudit(userId, "card_issued", "card", rows[0].id, { product: product.name, formFactor: product.formFactor });
-  return { cardId: rows[0].id };
-}
-
 export async function setCardFrozen(cardId: string, userId: string, frozen: boolean): Promise<void> {
-  await query(`UPDATE cards SET status = $3 WHERE id = $1 AND user_id = $2`, [
+  await query(`UPDATE cards SET status = $3 WHERE id = $1 AND user_id = $2 AND provider<>'konek_card_lab'`, [
     cardId,
     userId,
     frozen ? "frozen" : "active",
@@ -148,6 +99,7 @@ export async function authorizeCardPurchase(
   amountMinor: number,
   merchantName: string
 ): Promise<{ cardTransactionId: string; threeDsChallengeId: string }> {
+  requireProgramme();
   const { rows: cardRows } = await query<{
     provider_card_id: string;
     status: string;
@@ -156,7 +108,7 @@ export async function authorizeCardPurchase(
     merchant_lock: string | null;
   }>(
     `SELECT provider_card_id, status, single_txn_limit_minor, monthly_limit_minor, merchant_lock
-     FROM cards WHERE id = $1 AND user_id = $2`,
+     FROM cards WHERE id = $1 AND user_id = $2 AND provider<>'konek_card_lab'`,
     [cardId, userId]
   );
   const card = cardRows[0];
@@ -216,6 +168,7 @@ export async function completeThreeDsAndSettle(
   threeDsChallengeId: string,
   code: string
 ): Promise<{ status: "settled" | "declined"; declineReason?: string }> {
+  requireProgramme();
   // Ownership-scoped: a card transaction can only be settled by the user who
   // owns the card (fixes the IDOR where any user could settle any txn id).
   const { rows: txnRows } = await query<{

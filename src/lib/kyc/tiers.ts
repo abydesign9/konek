@@ -33,7 +33,7 @@ export class KycGateError extends Error {
 }
 
 export async function getUserTier(userId: string): Promise<number> {
-  const { rows } = await query<{ kyc_tier: number }>(`SELECT kyc_tier FROM users WHERE id = $1`, [userId]);
+  const { rows } = await query<{ kyc_tier: number }>(`SELECT kyc_tier FROM identity_access WHERE id = $1`, [userId]);
   return rows[0]?.kyc_tier ?? 0;
 }
 

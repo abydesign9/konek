@@ -1,6 +1,7 @@
-import { query } from "@/lib/db";
-import { logAudit } from "@/lib/audit";
-import { sendExternalAlert } from "@/lib/alerts/externalAlert";
+import { withTransaction } from "@/lib/db";
+import {encryptPii} from "@/lib/crypto/pii";
+import {parseApplication,InvalidApplication} from "./application";
+import {requireProgramme} from "@/lib/security/programmes";
 
 export class AlreadyHasBusinessError extends Error {
   constructor() {
@@ -9,30 +10,30 @@ export class AlreadyHasBusinessError extends Error {
   }
 }
 
-export async function applyAsBusiness(
-  ownerUserId: string,
-  legalName: string,
-  regNumber: string | null,
-  businessType: string
-): Promise<{ businessAccountId: string }> {
-  const { rows: existing } = await query<{ id: string }>(
-    `SELECT id FROM business_accounts WHERE owner_user_id = $1`,
-    [ownerUserId]
-  );
-  if (existing[0]) throw new AlreadyHasBusinessError();
-
-  const { rows } = await query<{ id: string }>(
-    `INSERT INTO business_accounts (owner_user_id, legal_name, reg_number, business_type) VALUES ($1, $2, $3, $4) RETURNING id`,
-    [ownerUserId, legalName, regNumber, businessType]
-  );
-  await logAudit(ownerUserId, "business_apply", "business_account", rows[0].id, { businessType });
-  await sendExternalAlert("kyc_pending", `New business (KYB) application: ${legalName}`, { businessAccountId: rows[0].id, businessType });
-  return { businessAccountId: rows[0].id };
+export async function applyAsBusiness(owner:string,body:unknown) {
+  requireProgramme();
+  const app=parseApplication(body);
+  return withTransaction(async client=>{
+    const active=await client.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND identity_tier(users)>=1 AND kyc_status='verified' FOR UPDATE",[owner]);
+    if (!active.rowCount) throw new InvalidApplication("Verify your personal account before registering a business.");
+    if ((await client.query("SELECT 1 FROM business_accounts WHERE owner_user_id=$1",[owner])).rowCount)
+      throw new AlreadyHasBusinessError();
+    const {rows:[{id}]}=await client.query(`INSERT INTO business_accounts(owner_user_id,legal_name,reg_number,business_type,reg_country,kyb_status)
+      VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,[owner,app.legalName,app.regNumber,app.businessType,app.jurisdiction]);
+    const envelope=encryptPii(JSON.stringify(app.details),"business-application:"+id+":"+owner);
+    await client.query(`INSERT INTO business_applications(business_id,applicant_id,details_envelope,consent_version)
+      VALUES ($1,$2,$3,'business-review-v1')`,[id,owner,envelope]);
+    for (const product of app.products)
+      await client.query("INSERT INTO business_product_reviews(business_id,product) VALUES ($1,$2)",[id,product]);
+    await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'business_apply','business_account',$2,$3)",
+      [owner,id,{products:app.products,consentVersion:"business-review-v1"}]);
+    return {businessAccountId:id};
+  });
 }
 
-export async function approveBusiness(businessAccountId: string, adminActor: string): Promise<void> {
-  await query(`UPDATE business_accounts SET kyb_status = 'verified' WHERE id = $1`, [businessAccountId]);
-  await logAudit(adminActor, "business_approved", "business_account", businessAccountId);
+export class AuthorityPending extends Error {}
+export async function approveBusiness(businessAccountId:string,adminActor:string) {
+  return setBusinessKybStatus(businessAccountId,"verified",adminActor);
 }
 
 const KYB_STATUSES = ["pending", "verified", "suspended", "rejected"] as const;
@@ -50,11 +51,18 @@ export async function setBusinessKybStatus(
   status: KybStatus,
   adminActor: string
 ): Promise<boolean> {
-  const { rowCount } = await query(
-    `UPDATE business_accounts SET kyb_status = $2 WHERE id = $1`,
-    [businessAccountId, status]
-  );
-  if (!rowCount) return false;
-  await logAudit(adminActor, "business_kyb_status_changed", "business_account", businessAccountId, { status });
-  return true;
+  return withTransaction(async client=>{
+    const {rows:[company]}=await client.query("SELECT owner_user_id FROM business_accounts WHERE id=$1 FOR UPDATE",[businessAccountId]);
+    if (!company) return false;
+    if (status==="verified") {
+      const {rows:[proof]}=await client.query(`SELECT applicant_id,
+        authority_verified_at<=now() AND authority_expires_at>now() AND authority_evidence_id IS NOT NULL AS verified
+        FROM business_applications WHERE business_id=$1 FOR SHARE`,[businessAccountId]);
+      if (proof && (!proof.verified || proof.applicant_id!==company.owner_user_id)) throw new AuthorityPending();
+    }
+    await client.query("UPDATE business_accounts SET kyb_status=$2 WHERE id=$1",[businessAccountId,status]);
+    await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'business_kyb_status_changed','business_account',$2,$3)",
+      [adminActor,businessAccountId,{status}]);
+    return true;
+  });
 }

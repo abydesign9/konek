@@ -1,3 +1,5 @@
+import { query } from "@/lib/db";
+import { requireSimulation } from "@/lib/security/programmes";
 import { CreateAccountResult, DollarAccountAdapter, InflowVerifyResult } from "./types";
 
 // In-memory store standing in for what the real Fincra API would tell us if
@@ -26,6 +28,7 @@ export const mockFincraAdapter: DollarAccountAdapter = {
   id: "mock_fincra",
 
   async createAccount(userId: string): Promise<CreateAccountResult> {
+    requireSimulation();
     return {
       providerRef: `fincra_${userId}_${randomDigits(6)}`,
       accountNumber: randomDigits(10),
@@ -35,6 +38,11 @@ export const mockFincraAdapter: DollarAccountAdapter = {
   },
 
   async verifyInflow(inflowRef: string): Promise<InflowVerifyResult> {
+    requireSimulation();
+    if (inflowRef.startsWith("lab_va_")) {
+      const row=(await query("SELECT receipt FROM money_lab_receipts WHERE reference=$1",[inflowRef])).rows[0];
+      if (row) return row.receipt;
+    }
     return (
       inflows.get(inflowRef) ?? {
         status: "not_found",

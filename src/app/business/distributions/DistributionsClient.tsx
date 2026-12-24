@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export function DistributionsClient() {
   const [uploadResult, setUploadResult] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => {
         setBusinessName(d.business?.legal_name);
@@ -46,10 +47,10 @@ export function DistributionsClient() {
         setRole(d.role);
         setMayDistribute(Boolean(d.canDistribute));
       });
-    fetch("/api/business/bulk-batches")
+    businessFetch("/api/business/bulk-batches")
       .then((r) => r.json())
       .then((d) => setBatches(d.batches ?? []));
-    fetch("/api/business/campaigns")
+    businessFetch("/api/business/campaigns")
       .then((r) => r.json())
       .then((d) => setCampaignOptions((d.campaigns ?? []).filter((c: { status: string }) => c.status === "active")));
   }
@@ -69,7 +70,7 @@ export function DistributionsClient() {
         return { serviceType, network, phone, amountMinor: Math.round(Number(amountNaira) * 100) };
       });
 
-    const res = await fetch("/api/business/bulk-batches", {
+    const res = await businessFetch("/api/business/bulk-batches", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ purpose: campaignName, items, campaignId: campaignId || undefined }),

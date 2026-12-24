@@ -32,7 +32,7 @@ export const paystackGateway: PaymentGateway = {
     });
     if (!res.ok) throw new Error(`Paystack verify failed: ${res.status}`);
     const data = await res.json();
-    const status = data.data.status === "success" ? "success" : "failed";
-    return { status, amountMinor: data.data.amount, currency: data.data.currency };
+    const status = data.data.status === "success" ? "success" : data.data.status === "failed" ? "failed" : "pending";
+    return { reference:data.data.reference, status, amountMinor: data.data.amount, currency: data.data.currency };
   },
 };

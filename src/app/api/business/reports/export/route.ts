@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { requireVerifiedBusiness } from "@/lib/business/teamService";
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 
 function csvCell(value: string | number): string {
   const s = String(value);

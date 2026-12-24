@@ -5,7 +5,7 @@ import type { SupplierOption } from "./selection";
 // the retry limit is hit — recording every attempt. Kept pure so the retry/stop
 // logic is unit-tested without a database or live provider.
 
-export type AttemptStatus = "success" | "pending" | "failed";
+export type AttemptStatus = "success" | "pending" | "failed" | "unknown";
 
 export interface AttemptOutcome {
   status: AttemptStatus;
@@ -31,8 +31,7 @@ export interface FailoverResult {
 }
 
 // `attempt` performs the real purchase against one supplier and returns its
-// outcome (it should not throw for a business failure — throwing is treated as a
-// failed attempt so the chain continues).
+// outcome (it should not throw for a business failure — throwing leaves acceptance unknown).
 export async function runFailover(
   chain: SupplierOption[],
   attempt: (supplier: SupplierOption, attemptNo: number) => Promise<AttemptOutcome>,
@@ -47,8 +46,8 @@ export async function runFailover(
     let outcome: AttemptOutcome;
     try {
       outcome = await attempt(supplier, attemptNo);
-    } catch (err) {
-      outcome = { status: "failed", errorMessage: err instanceof Error ? err.message : String(err) };
+    } catch {
+      outcome = { status: "unknown" };
     }
 
     const record: AttemptRecord = {
@@ -63,7 +62,7 @@ export async function runFailover(
     // Stop the moment a supplier delivers or accepts the order (pending). Money
     // stays held on pending; only a hard failure moves us to the next supplier.
     if (outcome.status === "success") return { outcome: "delivered", winner: record, attempts };
-    if (outcome.status === "pending") return { outcome: "pending", winner: record, attempts };
+    if (outcome.status !== "failed") return { outcome: "pending", winner: record, attempts };
   }
 
   return { outcome: "failed", winner: null, attempts };

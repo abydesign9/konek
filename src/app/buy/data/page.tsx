@@ -1,9 +1,10 @@
 "use client";
 
-import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
+import { Favourites } from "@/components/BillFavourites";
+import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 
@@ -39,7 +40,7 @@ return `₦${(minor/100).toLocaleString()}`;
 
 export default function DataPage(){
 
-const router = useRouter();
+const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
 
 const [plans,setPlans] =
@@ -60,14 +61,10 @@ useState("");
 const [showPin,setShowPin] =
 useState(false);
 
-const [loading,setLoading] =
-useState(false);
 
 const [error,setError] =
 useState("");
 
-const [success,setSuccess] =
-useState(false);
 
 
 
@@ -86,7 +83,7 @@ const visiblePlans =
 plans.filter(
 (plan)=>
 !network ||
-plan.network.toUpperCase()===network
+plan.network.toUpperCase()===network.toUpperCase()
 );
 
 
@@ -127,115 +124,18 @@ setShowPin(true);
 
 
 
-async function submit(finalPin:string){
+async function submit(finalPin:string) {
+    setPin("");
+    setError("");
+    await send({serviceType:"data",network:selected!.network,phone,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
+      setError(message);
+      setShowPin(false);
+    });
+  }
 
-setLoading(true);
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
-const res =
-await fetch("/api/purchases",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-
-serviceType:"data",
-
-network:selected!.network,
-
-phone,
-
-planExternalId:selected!.external_id,
-
-pin:finalPin,
-
-idempotencyKey:crypto.randomUUID()
-
-})
-
-});
-
-
-const data =
-await res.json().catch(()=>({}));
-
-setLoading(false);
-
-
-
-if(redirectIfKycGate(res,data))return;
-if(!res.ok){
-
-setError(data.error ?? "Purchase failed");
-
-setShowPin(false);
-
-return;
-
-}
-
-
-setSuccess(true);
-
-}
-
-
-
-
-
-if(success){
-
-return (
-
-<main className="min-h-screen bg-background flex items-center justify-center px-6">
-
-
-<div className="rounded-3xl bg-white border p-8 text-center max-w-sm">
-
-
-<div className="text-5xl mb-4">
-✅
-</div>
-
-
-<h1 className="text-xl font-bold text-indigo">
-Data Purchase Successful
-</h1>
-
-
-<p className="text-sm text-indigo/60 mt-3">
-{selected?.name} sent to {phone}
-</p>
-
-
-<button
-
-onClick={()=>router.push("/wallet")}
-
-className="mt-6 w-full rounded-xl bg-indigo text-white py-3 font-semibold"
-
->
-Done
-</button>
-
-
-</div>
-
-
-</main>
-
-);
-
-}
-
-
-
-
-
-if(showPin){
+  if(showPin){
 
 return (
 
@@ -251,7 +151,7 @@ Confirm Data Purchase
 
 
 <p className="text-center text-sm text-indigo/60 mb-6">
-{selected?.name}
+{selected?.name} · {phone} · {naira(Number(selected?.price_minor))}
 </p>
 
 
@@ -306,6 +206,7 @@ return (
 title="Buy Data"
 backHref="/home"
 />
+<Favourites kind="data" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 
 
 

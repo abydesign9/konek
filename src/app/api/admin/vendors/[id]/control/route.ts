@@ -10,7 +10,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // declares a maintenance window (state 'maintenance'). Both are honoured by the
 // routing policy immediately — no deploy.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

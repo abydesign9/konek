@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 import crypto from "node:crypto";
 import { IdentityVerifyResult, KycAdapter, LivenessVerifyResult } from "./types";
 
@@ -26,6 +27,7 @@ export const mockDojahAdapter: KycAdapter = {
   id: "mock_dojah",
 
   async verifyIdentity({ type, value, userId }): Promise<IdentityVerifyResult> {
+    requireSimulation();
     const vendorRef = `dojah_${type}_${crypto.randomUUID().slice(0, 8)}`;
     const pass = isElevenDigits(value);
     return {
@@ -37,6 +39,7 @@ export const mockDojahAdapter: KycAdapter = {
   },
 
   async verifyLiveness({ userId, imageRef }): Promise<LivenessVerifyResult> {
+    requireSimulation();
     const vendorRef = `dojah_liveness_${crypto.randomUUID().slice(0, 8)}`;
     const ref = imageRef ?? `selfie_${userId}`;
     const owner = seenFaces.get(ref);

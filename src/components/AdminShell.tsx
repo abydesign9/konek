@@ -43,6 +43,7 @@ const NAV_GROUPS = [
       { label: "Agents", href: "/admin/agents", icon: UsersIcon },
       { label: "Agent program", href: "/admin/agent-program", icon: ReferralsIcon },
       { label: "Referrals", href: "/admin/referrals", icon: ReferralsIcon },
+      { label: "Case management", href: "/admin/operations", icon: SupportIcon },
       { label: "Support", href: "/admin/support", icon: SupportIcon },
       { label: "Providers", href: "/admin/providers", icon: ProvidersIcon },
       { label: "Marketplace", href: "/admin/marketplace", icon: ProvidersIcon },
@@ -61,6 +62,7 @@ const NAV_GROUPS = [
   {
     label: "Configuration",
     items: [
+      { label: "Release controls", href: "/admin/releases", icon: SettingsIcon },
       { label: "Financial config", href: "/admin/financial-config", icon: RatesIcon },
       { label: "Card products", href: "/admin/card-products", icon: RatesIcon },
       { label: "Settings", href: "/admin/settings", icon: SettingsIcon },

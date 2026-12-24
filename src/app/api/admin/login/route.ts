@@ -4,7 +4,7 @@ import { checkRateLimit, clientIp, RateLimitExceededError } from "@/lib/rateLimi
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  const email = body?.email;
+  const email = typeof body?.email==="string" ? body.email.trim().toLowerCase() : "";
   // Accept either field name: "password" (per-admin) or legacy "secret".
   const credential = typeof body?.password === "string" ? body.password : body?.secret;
   if (typeof credential !== "string" || credential.length === 0) {
@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
     throw err;
   }
 
-  const ok = await createAdminSession(email, credential);
-  if (!ok) return NextResponse.json({ error: "invalid email or password" }, { status: 401 });
+  const ok = await createAdminSession(email, credential, body?.code);
+  if (!ok) return NextResponse.json({ error: "Invalid credentials or authenticator code" }, { status: 401 });
 
   return NextResponse.json({ ok: true });
 }

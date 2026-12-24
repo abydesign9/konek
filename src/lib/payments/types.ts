@@ -14,6 +14,7 @@ export interface InitializeResult {
 export type VerifyStatus = "success" | "failed" | "pending";
 
 export interface VerifyResult {
+  reference: string;
   status: VerifyStatus;
   amountMinor: number;
   currency: string;

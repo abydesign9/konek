@@ -22,7 +22,7 @@ function generateCode(): string {
 // configured yet (RESEND_API_KEY unset).
 export async function requestEmailOtp(
   email: string,
-  purpose: "signup" | "change_pin" | "change_password" = "signup"
+  purpose: EmailOtpPurpose = "signup"
 ): Promise<{ code: string }> {
   const normalized = email.trim().toLowerCase();
   const code = generateCode();
@@ -37,7 +37,7 @@ export async function requestEmailOtp(
   return { code };
 }
 
-export type EmailOtpPurpose = "signup" | "change_pin" | "change_password";
+export type EmailOtpPurpose = "signup" | "change_pin" | "change_password" | "recover" | "login_email" | "assisted_recovery";
 
 export async function verifyEmailOtp(
   email: string,
@@ -47,19 +47,17 @@ export async function verifyEmailOtp(
   const normalized = email.trim().toLowerCase();
   // Scope to the purpose so a code emailed for one action (e.g. signup) can't be
   // replayed to authorize another (e.g. changing a PIN).
-  const { rows } = await query<{ id: string; code_hash: string; attempt_count: number }>(
-    `SELECT id, code_hash, attempt_count FROM otp_codes
-     WHERE email = $1 AND purpose = $2 AND consumed_at IS NULL AND expires_at > now()
-     ORDER BY created_at DESC LIMIT 1`,
-    [normalized, purpose]
+  // Select the latest issuance even when spent, so earlier codes never revive.
+  // PostgreSQL rechecks the predicates after acquiring a concurrent row lock.
+  const { rows } = await query(
+    `UPDATE otp_codes SET
+       attempt_count = attempt_count + 1,
+       consumed_at = CASE WHEN code_hash=$3 THEN clock_timestamp() ELSE NULL END
+     WHERE id=(SELECT id FROM otp_codes WHERE email=$1 AND purpose=$2
+               ORDER BY created_at DESC,id DESC LIMIT 1)
+       AND consumed_at IS NULL AND expires_at>clock_timestamp() AND attempt_count<$4
+     RETURNING consumed_at IS NOT NULL AS accepted`,
+    [normalized,purpose,hashCode(code),MAX_ATTEMPTS]
   );
-  const otp = rows[0];
-  if (!otp || otp.attempt_count >= MAX_ATTEMPTS) return false;
-
-  if (otp.code_hash !== hashCode(code)) {
-    await query(`UPDATE otp_codes SET attempt_count = attempt_count + 1 WHERE id = $1`, [otp.id]);
-    return false;
-  }
-  await query(`UPDATE otp_codes SET consumed_at = now() WHERE id = $1`, [otp.id]);
-  return true;
+  return rows[0]?.accepted === true;
 }

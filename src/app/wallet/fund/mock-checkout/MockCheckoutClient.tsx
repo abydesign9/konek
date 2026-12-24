@@ -10,16 +10,17 @@ function MockCheckout() {
   const [loading, setLoading] = useState<"approve" | "fail" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function approve() {
+  async function approve(action:"approve"|"cancel") {
     if (!reference) return;
-    setLoading("approve");
+    setLoading(action==="approve"?"approve":"fail");
     setError(null);
     const res = await fetch("/api/payments/mock/complete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reference }),
-    });
+      body: JSON.stringify({ reference,action }),signal:AbortSignal.timeout(15000),
+    }).catch(()=>null);
     setLoading(null);
+    if (!res) return router.replace("/wallet/activity");
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error ?? "Something went wrong");
@@ -37,19 +38,20 @@ function MockCheckout() {
         signed webhook a real Paystack transaction would.
       </p>
       <button
-        onClick={approve}
+        onClick={()=>approve("approve")}
         disabled={loading !== null}
         className="w-full rounded-xl bg-raviion-green text-white py-3 font-semibold mb-3 disabled:opacity-50"
       >
         {loading === "approve" ? "Processing…" : "Approve payment"}
       </button>
       <button
-        onClick={() => router.push("/wallet/fund")}
+        onClick={() => approve("cancel")}
         disabled={loading !== null}
         className="w-full rounded-xl border border-indigo/20 text-indigo py-3 font-semibold disabled:opacity-50"
       >
         Cancel
       </button>
+      <a className="block py-3 underline" href="/wallet/activity">Check NGN activity</a>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
     </div>
   );
@@ -57,7 +59,7 @@ function MockCheckout() {
 
 export default function MockCheckoutClient() {
   return (
-    <main className="min-h-screen bg-background px-6 py-8 flex flex-col items-center justify-center">
+    <main className=" bg-background px-6 py-8 flex flex-col items-center justify-center">
       <Suspense>
         <MockCheckout />
       </Suspense>

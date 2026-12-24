@@ -1,9 +1,8 @@
+import { newOrdersAllowed, requireProgramme } from "@/lib/security/programmes";
 import { findBank } from "./banks";
 
 // Payout provider abstraction for withdrawals (money out to the user's own bank).
-// Real implementation is Paystack Transfers; it's wired only when PAYSTACK_SECRET_KEY
-// is set, otherwise a mock stands in so the whole flow is testable end to end —
-// the same "unset key = mock" posture as the VTU/email layers.
+// Only the simulator exists. A credential alone cannot enable a live adapter.
 export interface AccountResolution {
   accountName: string;
 }
@@ -25,10 +24,30 @@ export interface PayoutParams {
   currency: string;
 }
 
+export interface PayoutLookup {
+  reference: string;
+  provider: string;
+  ownerId: string;
+  destinationId: string;
+  currency: string;
+  amountMinor: number;
+  kind: "withdrawal" | "business";
+}
+
+export interface AdjustmentEvidence extends PayoutLookup {
+  status: "returned" | "reversed";
+  vendorRef: string;
+  eventRef: string;
+}
+
 export interface PayoutProvider {
+  lookupAdjustment?(reference: string): Promise<AdjustmentEvidence | null>;
   id: string;
   resolveAccount(bankCode: string, accountNumber: string): Promise<AccountResolution | null>;
   sendPayout(params: PayoutParams): Promise<PayoutResult>;
+  // Return independently verified fields from the original provider, or null
+  // when the outcome cannot be established. A lookup must never submit.
+  lookupPayout?(reference: string): Promise<(PayoutLookup & PayoutResult) | null>;
 }
 
 // Deterministic mock: resolves any 10-digit NUBAN to a placeholder name and
@@ -37,22 +56,22 @@ const mockPayoutProvider: PayoutProvider = {
   id: "mock_payout",
   async resolveAccount(bankCode, accountNumber) {
     if (!/^\d{10}$/.test(accountNumber) || !findBank(bankCode)) return null;
+    requireProgramme();
     return { accountName: "raviion TEST ACCOUNT" };
   },
   async sendPayout(params) {
+    requireProgramme();
     return { status: "paid", vendorRef: `mock_payout_${params.reference}` };
   },
 };
 
 export function isPayoutConfigured(): boolean {
-  return !!process.env.PAYSTACK_SECRET_KEY;
+  return false;
 }
 
-// TODO(payout): real Paystack Transfers provider — createTransferRecipient +
-// initiateTransfer, resolveAccount via GET /bank/resolve, confirmation via the
-// transfer.success / transfer.failed webhook. Gated on live credentials, same as
-// the VTU aggregators. Until then the mock provides a working, safe stand-in.
 export function getPayoutProvider(): PayoutProvider {
-  // if (isPayoutConfigured()) return paystackPayoutProvider;
+  if (!newOrdersAllowed()) {
+    throw new Error("No approved payout provider");
+  }
   return mockPayoutProvider;
 }

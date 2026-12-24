@@ -3,8 +3,8 @@ import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import { AgentProgramConsole } from "./AgentProgramConsole";
 
-export default function AgentProgramPage() {
-  const session = getAdminSession();
+export default async function AgentProgramPage() {
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
   return (
     <AdminShell adminEmail={session.email}>

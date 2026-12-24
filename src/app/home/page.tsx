@@ -1,3 +1,4 @@
+import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -326,20 +327,20 @@ export default async function HomeDashboard() {
 
   return (
 
-    <main className="min-h-screen bg-background pb-28">
+    <main className="min-h-screen bg-[#f7f8f6] pb-28">
 
-      <div className="mx-auto max-w-lg">
+      <div className="mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
 
-      <header className="flex items-center justify-between px-5 pb-3 pt-6">
+      <header className="flex items-center justify-between px-5 pb-4 pt-7 sm:px-2 lg:pb-6 lg:pt-10">
 
         <div>
 
-          <p className="font-body text-sm text-indigo/55">
+          <p className="font-body text-sm font-medium text-indigo/55">
             {greeting()},
           </p>
 
 
-          <h1 className="font-heading text-2xl font-bold capitalize text-indigo">
+          <h1 className="font-heading text-2xl font-bold capitalize tracking-tight text-indigo sm:text-3xl">
             {firstName} 👋
           </h1>
 
@@ -352,6 +353,7 @@ export default async function HomeDashboard() {
 
           <Link
             href="/notifications"
+            aria-label="Notifications"
             className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-white raviion-card-shadow"
           >
 
@@ -363,10 +365,11 @@ export default async function HomeDashboard() {
 
           <Link
             href="/rewards"
-            className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 raviion-card-shadow"
+            aria-label="Rewards"
+            className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-raviion-green/10 raviion-card-shadow"
           >
 
-            <IconGift className="h-5 w-5 text-gold" />
+            <IconGift className="h-5 w-5 text-raviion-green" />
 
           </Link>
 
@@ -375,6 +378,9 @@ export default async function HomeDashboard() {
 
 
       </header>
+      <div className="px-5 sm:px-2">
+        <WorkspaceSwitcher/>
+      </div>
 
 
 
@@ -382,7 +388,7 @@ export default async function HomeDashboard() {
 
       {!walletAllowed && (
 
-        <section className="mb-1 px-5">
+        <section className="mb-4 px-5 sm:px-2">
 
 
           <Link
@@ -415,7 +421,9 @@ export default async function HomeDashboard() {
 
 
 
-      <section className="mt-3 px-5">
+      <div className="grid gap-6 px-5 pt-4 sm:px-2 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,.96fr)] lg:items-start lg:gap-8">
+      <div className="space-y-5">
+      <section>
         <BalanceHero balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
       </section>
 
@@ -424,13 +432,13 @@ export default async function HomeDashboard() {
 
 
       {/* Complete your setup (hides itself at 100%) */}
-      <div className="mt-4">
+      <div>
         <SetupCard />
       </div>
 
       {carousel.length > 0 && (
 
-        <section className="mt-5 flex gap-3 overflow-x-auto px-5">
+        <section className="flex gap-3 overflow-x-auto">
 
 
           {carousel.map((m)=>(
@@ -441,7 +449,7 @@ export default async function HomeDashboard() {
 
               href={m.url && /^https?:\/\//i.test(m.url) ? m.url : "#"}
 
-              className="raviion-card-shadow w-64 shrink-0 rounded-2xl bg-indigo px-5 py-4 text-white"
+              className="raviion-tile w-64 shrink-0 rounded-2xl border border-indigo/5 bg-white px-5 py-4 text-indigo shadow-sm"
 
             >
 
@@ -450,7 +458,7 @@ export default async function HomeDashboard() {
               </p>
 
 
-              <p className="mt-1 text-xs text-white/70">
+              <p className="mt-1 text-xs text-indigo/60">
                 {m.message}
               </p>
 
@@ -463,14 +471,18 @@ export default async function HomeDashboard() {
         </section>
 
       )}
-      <section className="mt-7 px-5">
+      </div>
+      <div className="space-y-6">
+      <section className="rounded-3xl border border-indigo/[0.06] bg-white p-5 shadow-sm sm:p-6">
 
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo/45">
+        <div className="mb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">
           Go global
         </p>
+        <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">Around the world</h2>
+        </div>
 
-
-        <div className="grid grid-cols-4 gap-x-2 gap-y-2">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
 
           {GLOBAL_ACTIONS.map(({key,label,Icon,href})=>{
 
@@ -487,12 +499,12 @@ export default async function HomeDashboard() {
 
                 href={href}
 
-                className="raviion-tile flex flex-col items-center gap-1.5"
+                className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center transition-colors hover:bg-[#f7f8f6]"
 
               >
 
                 <div
-                  className="raviion-card-shadow flex h-12 w-12 items-center justify-center rounded-2xl"
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform group-hover:scale-105"
                   style={{
                     backgroundColor:c.bg
                   }}
@@ -508,7 +520,7 @@ export default async function HomeDashboard() {
                 </div>
 
 
-                <span className="text-center text-[11px] font-semibold leading-tight text-indigo">
+                <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo">
 
                   {label}
 
@@ -527,16 +539,19 @@ export default async function HomeDashboard() {
 
 
 
-        <p className="mb-3 mt-6 text-xs font-semibold uppercase tracking-wide text-indigo/45">
+        <div className="mb-5 mt-8 border-t border-indigo/10 pt-6">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">
 
           Bills &amp; top-ups
 
         </p>
+        <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">Everyday essentials</h2>
+        </div>
 
 
 
 
-        <div className="grid grid-cols-4 gap-x-2 gap-y-2">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
 
 
           {LOCAL_ACTIONS.map(({key,label,Icon,href})=>{
@@ -556,13 +571,13 @@ export default async function HomeDashboard() {
 
                 href={href}
 
-                className="raviion-tile flex flex-col items-center gap-1.5"
+                className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center transition-colors hover:bg-[#f7f8f6]"
 
               >
 
                 <div
 
-                  className="raviion-card-shadow flex h-12 w-12 items-center justify-center rounded-2xl"
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform group-hover:scale-105"
 
                   style={{
                     backgroundColor:c.bg
@@ -583,7 +598,7 @@ export default async function HomeDashboard() {
                 </div>
 
 
-                <span className="text-center text-[11px] font-semibold leading-tight text-indigo">
+                <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo">
 
                   {label}
 
@@ -602,18 +617,18 @@ export default async function HomeDashboard() {
 
             href="/connect"
 
-            className="raviion-tile flex flex-col items-center gap-1.5"
+            className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center"
 
           >
 
-            <div className="raviion-card-shadow flex h-12 w-12 items-center justify-center rounded-2xl bg-hover-tint">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-hover-tint">
 
               <IconChevronRight className="h-6 w-6 text-indigo/60"/>
 
             </div>
 
 
-            <span className="text-center text-[11px] font-semibold leading-tight text-indigo/60">
+            <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo/60">
 
               More
 
@@ -632,10 +647,12 @@ export default async function HomeDashboard() {
 
 
 
-      <div className="mt-6">
+      <div>
 
         <PromoCarousel />
 
+      </div>
+      </div>
       </div>
 
 
@@ -644,18 +661,24 @@ export default async function HomeDashboard() {
 
       {recent.length > 0 && (
 
-        <section className="mt-7 px-5">
+        <section className="mt-8 px-5 sm:px-2">
 
 
-          <p className="mb-3 text-sm font-semibold text-indigo">
+          <div className="mb-4 flex items-center justify-between">
+          <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Activity</p>
+          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
 
             Recent transactions
 
-          </p>
+          </h2>
+          </div>
+          <Link href="/transactions" className="text-sm font-semibold text-indigo/55 hover:text-indigo">See all →</Link>
+          </div>
 
 
 
-          <div className="flex gap-3 overflow-x-auto">
+          <div className="grid gap-3 sm:grid-cols-2">
 
 
             {recent.map((txn,i)=>(
@@ -667,7 +690,7 @@ export default async function HomeDashboard() {
 
                 href={repeatHref(txn)}
 
-                className="raviion-card-shadow flex items-center gap-3 rounded-2xl bg-white px-4 py-3"
+                className="raviion-tile flex min-w-0 items-center gap-3 rounded-2xl border border-indigo/[0.06] bg-white px-4 py-3.5 shadow-sm hover:shadow-md"
 
               >
 
@@ -721,14 +744,17 @@ export default async function HomeDashboard() {
 
       {beneficiaries.length > 0 && (
 
-        <section className="mt-7 px-5">
+        <section className="mt-8 px-5 sm:px-2">
 
 
-          <p className="mb-3 text-sm font-semibold text-indigo">
+          <div className="mb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">People</p>
+          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
 
             Family Hub
 
-          </p>
+          </h2>
+          </div>
 
 
 
@@ -744,7 +770,7 @@ export default async function HomeDashboard() {
 
                 href={beneficiaryHref(b)}
 
-                className="raviion-card-shadow flex shrink-0 items-center gap-3 rounded-2xl bg-white px-4 py-3"
+                className="raviion-tile flex shrink-0 items-center gap-3 rounded-2xl border border-indigo/[0.06] bg-white px-4 py-3 shadow-sm"
 
               >
 
@@ -798,14 +824,17 @@ export default async function HomeDashboard() {
 
       {business && (
 
-        <section className="mt-7 px-5">
+        <section className="mt-8 px-5 sm:px-2">
 
 
-          <p className="mb-3 text-sm font-semibold text-indigo">
+          <div className="mb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Workspace</p>
+          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
 
             Business
 
-          </p>
+          </h2>
+          </div>
 
 
 
@@ -813,7 +842,7 @@ export default async function HomeDashboard() {
 
             href="/business"
 
-            className="raviion-card-shadow block rounded-2xl bg-white px-4 py-3.5"
+            className="raviion-tile block rounded-2xl border border-indigo/[0.06] bg-white px-4 py-4 shadow-sm"
 
           >
 

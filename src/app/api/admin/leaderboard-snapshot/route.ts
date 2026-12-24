@@ -3,7 +3,7 @@ import { isAdminSession } from "@/lib/admin/session";
 import { computeLeaderboardSnapshot } from "@/lib/gamification/leaderboard";
 
 export async function POST(req: NextRequest) {
-  if (!isAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
   const periodStart = body?.periodStart;

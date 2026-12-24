@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -41,11 +42,11 @@ export function CampaignsClient() {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => {
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => {
       setBusinessName(d.business?.legal_name);
       setRole(d.role);
     });
-    fetch("/api/business/campaigns").then((r) => r.json()).then((d) => setCampaigns(d.campaigns ?? []));
+    businessFetch("/api/business/campaigns").then((r) => r.json()).then((d) => setCampaigns(d.campaigns ?? []));
   }
   useEffect(load, []);
 
@@ -55,7 +56,7 @@ export function CampaignsClient() {
     if (!name.trim()) return setError("Campaign name is required");
     setError(null);
     setBusy(true);
-    const res = await fetch("/api/business/campaigns", {
+    const res = await businessFetch("/api/business/campaigns", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -82,7 +83,7 @@ export function CampaignsClient() {
   }
 
   async function archive(id: string) {
-    await fetch(`/api/business/campaigns/${id}`, {
+    await businessFetch(`/api/business/campaigns/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "archived" }),

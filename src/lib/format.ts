@@ -1,13 +1,13 @@
 // Shared display helpers for money and transactions. Amounts are always
 // integers in minor units (kobo/cents); currency is always explicit.
 
-const SYMBOL: Record<string, string> = { NGN: "₦", USD: "$" };
+const SYMBOL: Record<string, string> = { NGN: "₦", USD: "$", GBP: "£", EUR: "€" };
 
 export function formatMoney(minor: number | string, currency: string): string {
   const value = Number(minor) / 100;
   const symbol = SYMBOL[currency] ?? "";
   const formatted = value.toLocaleString("en-NG", {
-    minimumFractionDigits: currency === "USD" ? 2 : 0,
+    minimumFractionDigits: ["USD","EUR","GBP"].includes(currency) ? 2 : 0,
     maximumFractionDigits: 2,
   });
   return `${symbol}${formatted}`;
@@ -26,11 +26,14 @@ export const TXN_TYPE_LABEL: Record<string, string> = {
   intl_topup: "International top-up",
   intl_data: "Data top-up",
   esim: "eSIM",
+  esim_topup: "eSIM data top-up",
   router_mifi: "Router & MiFi",
   fx_convert: "Currency conversion",
   reward_credit: "Reward credit",
   refund: "Refund",
-  dollar_inflow: "Dollar inflow",
+  dollar_inflow: "International deposit",
+  request_credit:"Payment received",
+  va_inflow:"Account deposit",
   withdrawal: "Withdrawal",
 };
 
@@ -39,7 +42,7 @@ export function txnTypeLabel(type: string): string {
 }
 
 // Money coming *into* the wallet vs going out — drives the +/- sign and colour.
-const CREDIT_TYPES = new Set(["fund_wallet", "reward_credit", "refund", "dollar_inflow"]);
+const CREDIT_TYPES = new Set(["fund_wallet", "reward_credit", "refund", "dollar_inflow","request_credit","va_inflow"]);
 
 export function isCredit(type: string): boolean {
   return CREDIT_TYPES.has(type);
@@ -51,6 +54,7 @@ export const TXN_STATUS_LABEL: Record<string, string> = {
   delivered: "Successful",
   failed: "Failed",
   refunded: "Refunded",
+  returned:"Returned",review:"Under review",
 };
 
 // Tailwind colour classes per status, for badges.

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { requireVerifiedBusiness } from "@/lib/business/teamService";
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 
 // M9 analytics: spend this month + all time, split by batch purpose and by
 // service type (from delivered batch items). Every role can view.

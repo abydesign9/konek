@@ -1,6 +1,8 @@
+import {reviewAllows} from "@/lib/business/productReview";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { getMembership } from "@/lib/business/teamService";
+import { getMembership } from "@/lib/business/requestTeam";
 import { fundBusinessFromOwner, getBusinessOwner, BusinessFundingError } from "@/lib/business/businessWallet";
 import { query } from "@/lib/db";
 import { isWalletInsufficientError } from "@/lib/ledger/reservations";
@@ -9,12 +11,14 @@ import { isWalletInsufficientError } from "@/lib/ledger/reservations";
 // double-entry transfer. Only the business owner can do this, and only once KYB
 // is verified.
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   const membership = await getMembership(userId);
   if (!membership) return NextResponse.json({ error: "No business account" }, { status: 403 });
 
+  if (!await reviewAllows(membership.businessAccountId,"funding")) return unavailable();
   const businessId = membership.businessAccountId;
   const ownerId = await getBusinessOwner(businessId);
   if (ownerId !== userId) {

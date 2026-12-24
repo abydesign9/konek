@@ -26,3 +26,12 @@ describe("fx", () => {
     expect(Number.isInteger(await usdMinorToNgnMinorUserRate(333))).toBe(true);
   });
 });
+
+it("rounds decimal rates once and rejects unsafe inputs", async () => {
+  const { quoteMinor } = await import("./fx");
+  expect(quoteMinor(100,1.005)).toBe(101);
+  expect(quoteMinor(100,1,0.07)).toBe(93);
+  expect(() => quoteMinor(Number.MAX_SAFE_INTEGER,2)).toThrow();
+  expect(() => quoteMinor(0.5,1)).toThrow();
+  expect(() => quoteMinor(50,1,1)).toThrow();
+});

@@ -1,7 +1,31 @@
 import withPWAInit from "next-pwa";
 
+// No production programme is approved at this checkpoint. Reject attempts
+// to start a live deployment with simulator overrides or an enabled route.
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV || process.env.APP_ENV === "production") {
+  if (process.env.ENABLE_MOCKS === "true" || process.env.KONEK_LIVE_ROUTES?.trim()) {
+    throw new Error("Unapproved production programme or simulation override");
+  }
+}
+
 const withPWA = withPWAInit({
   dest: "public",
+  // Only immutable build resources get runtime caching. Workbox otherwise
+  // falls back to a prior account's responses when a request times out.
+  cacheStartUrl: false,
+  dynamicStartUrl: false,
+  runtimeCaching: [
+    {
+      urlPattern: ({url}) => url.origin === self.location.origin && url.pathname.startsWith("/_next/static/"),
+      handler: "CacheFirst",
+      options: {cacheName:"konek-build-assets",expiration:{maxEntries:120,maxAgeSeconds:604800}},
+    },
+    {
+      urlPattern: ({url}) => url.origin === self.location.origin,
+      handler: "NetworkOnly",
+      method: "GET",
+    },
+  ],
   disable: process.env.NODE_ENV === "development",
   // Don't let the precache manifest enumerate the app's route map — especially
   // the admin console. Precaching those chunks both leaks the surface and serves
@@ -31,6 +55,18 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Restricted build environments cannot signal separate worker processes.
+  ...(process.env.KONEK_BUILD_THREADS === "1"
+    ? {
+        experimental: { workerThreads: true, cpus: 2 },
+        // Filesystem snapshots traverse directories outside the isolated lab.
+        // Keep compiler caching in memory without widening filesystem access.
+        webpack(config) {
+          config.cache = { type: "memory" };
+          return config;
+        },
+      }
+    : {}),
   poweredByHeader: false, // don't advertise the framework
   // Lint runs in CI/dev; don't let a cosmetic lint rule block a production deploy.
   eslint: { ignoreDuringBuilds: true },

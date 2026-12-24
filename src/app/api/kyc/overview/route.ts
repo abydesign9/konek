@@ -1,3 +1,4 @@
+import { getKycStatus } from "@/lib/kyc/kycService";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { getKycOverview } from "@/lib/kyc/verificationService";
@@ -9,5 +10,5 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   const overview = await getKycOverview(userId);
-  return NextResponse.json(overview);
+  return NextResponse.json({...overview,identity:await getKycStatus(userId)},{headers:{"Cache-Control":"private, no-store"}});
 }

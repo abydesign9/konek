@@ -1,3 +1,4 @@
+import { newOrdersAllowed } from "@/lib/security/programmes";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -39,15 +40,17 @@ export async function GET() {
       `SELECT 
         id,
         currency,
-        provider_ref,
+
         account_number,
         routing_number,
         bank_name,
         status
        FROM virtual_accounts
-       WHERE user_id = $1
+       WHERE user_id = $1 AND currency IN ('USD','EUR','GBP') AND provider='mock_fincra'
+       AND $2 AND status='active' AND receive_until>now() AND EXISTS
+       (SELECT 1 FROM users u WHERE u.id=$1 AND identity_tier(u)>=2 AND u.identity_generation=receive_generation)
        ORDER BY created_at ASC`,
-      [userId]
+      [userId,newOrdersAllowed()]
     );
 
 
@@ -129,6 +132,7 @@ export async function GET() {
 
 
     accounts: balances,
+    enabled:newOrdersAllowed(),
 
 
     fx,

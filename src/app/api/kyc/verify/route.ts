@@ -1,3 +1,5 @@
+import { recordCheckConsent } from "@/lib/kyc/consent";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
@@ -15,11 +17,13 @@ import {
 // the tier. This replaces the BVN/NIN-specific endpoint for the global flow
 // (the legacy /api/kyc/identity + /liveness routes still work, delegating here).
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   const b = await req.json().catch(() => null);
   const method = typeof b?.method === "string" ? b.method : "";
+  if (method==="selfie_liveness") return NextResponse.json({error:"Use the dedicated liveness check."},{status:409});
   if (!method) return NextResponse.json({ error: "method is required" }, { status: 400 });
 
   try {
@@ -33,6 +37,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (!await recordCheckConsent(userId,b,"verify")) {
+      return NextResponse.json({error:"Confirm the identity check consent first."},{status:400});
+    }
     const result = await verifyMethod({
       userId,
       method,

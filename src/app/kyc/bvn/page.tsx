@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckConsent } from "../CheckConsent";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -13,6 +14,7 @@ interface IdentityResponse {
 }
 
 export default function BvnVerificationPage() {
+  const [consent,setConsent] = useState(false);
   const [bvn, setBvn] = useState("");
   const [loading, setLoading] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -35,6 +37,7 @@ export default function BvnVerificationPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          consent, version:"identity-check-v1",
           type: "bvn",
           value: bvn,
         }),
@@ -100,16 +103,14 @@ export default function BvnVerificationPage() {
               </h1>
 
               <p className="text-sm text-indigo/60 mb-4">
-                Your Bank Verification Number helps us confirm your identity
-                and create your secure raviion wallet.
+                This internal check uses synthetic details only.
               </p>
 
               {/* CBN / fraud reassurance (Plug.ng-style) */}
               <div className="mb-6 flex items-start gap-2 rounded-xl border border-gold/30 bg-gold/10 px-3.5 py-3 text-xs text-indigo/70">
                 <span className="mt-0.5 shrink-0 text-sm">ⓘ</span>
                 <span>
-                  Submitting your BVN keeps your account secure against fraud and fully compliant with
-                  CBN regulations. We never see your bank password or PIN.
+                  Never enter a real BVN. Use a synthetic 11-digit test number.
                 </span>
               </div>
 
@@ -129,6 +130,8 @@ export default function BvnVerificationPage() {
                 className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-4 outline-none"
               />
 
+              <CheckConsent checked={consent} change={setConsent}/>
+              <Link href="/kyc/status" className="mb-4 block text-sm text-indigo underline">Check your status or renew</Link>
               {error && (
                 <p className="text-sm text-red-600 mb-4">
                   {error}
@@ -138,7 +141,7 @@ export default function BvnVerificationPage() {
               <button
                 type="button"
                 onClick={verifyBvn}
-                disabled={loading || bvn.length !== 11}
+                disabled={!consent || loading || bvn.length !== 11}
                 className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50"
               >
                 {loading ? "Verifying..." : "Verify BVN"}
@@ -155,8 +158,7 @@ export default function BvnVerificationPage() {
               </h1>
 
               <p className="text-sm text-indigo/60 mb-6">
-                Your banking identity has been confirmed. You can now access
-                your raviion wallet.
+                Test check complete. Each product has separate eligibility requirements.
               </p>
 
               <Link

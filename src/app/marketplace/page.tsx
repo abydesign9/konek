@@ -1,5 +1,6 @@
 "use client";
 
+import StoreStatus from "./StoreStatus";
 import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,6 +19,7 @@ interface Product {
   networkType: string | null;
   currency: string;
   priceMinor: number;
+  walletMinor: number;
   onPromo: boolean;
 }
 
@@ -45,6 +47,7 @@ function flagOf(cc: string | null) {
 
 export default function MarketplacePage() {
   const router = useRouter();
+  const [state,setState]=useState<"paused"|"available"|"loading"|"error">("loading");
   const [tab, setTab] = useState<TabType>("country");
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState("");
@@ -55,14 +58,19 @@ export default function MarketplacePage() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [earlier,setEarlier]=useState<{txnId:string;canRepeat:boolean}|null>(null);
+  const [repeatOf,setRepeatOf]=useState<string>();
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
+    let active=true;
     setProducts(null);
-    fetch(`/api/marketplace/catalog?type=${tab}`)
-      .then((r) => r.json())
-      .then((d) => setProducts(d.products ?? []))
-      .catch(() => setProducts([]));
+    setState("loading");
+    fetch(`/api/marketplace/catalog?type=${tab}`,{cache:"no-store"})
+      .then(r=>{if (!r.ok) throw new Error();return r.json();})
+      .then(d=>{if(active){setProducts(d.products??[]);setState(d.available===true?"available":"paused");}})
+      .catch(()=>{if(active) setState("error");});
+    return ()=>{active=false;};
   }, [tab]);
 
   const visible = useMemo(() => {
@@ -76,13 +84,36 @@ export default function MarketplacePage() {
     if (!selected) return;
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/marketplace/purchase", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ catalogProductId: selected.id, idempotencyKey: crypto.randomUUID(), pin: finalPin }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const slot = "marketplace:" + selected.id;
+    const reply = await (async () => {
+      const idempotencyKey = sessionStorage.getItem(slot) || crypto.randomUUID();
+      sessionStorage.setItem(slot,idempotencyKey);
+      const { priceMinor,currency,operator,dataAmount,validity } = selected;
+      const res = await fetch("/api/marketplace/purchase", {
+        method: "POST", headers: { "Content-Type":"application/json" }, signal:AbortSignal.timeout(30000),
+        body: JSON.stringify({ catalogProductId:selected.id,idempotencyKey,pin:finalPin,repeatOf,
+          quote:{ priceMinor,currency,operator,dataAmount,validity,walletMinor:selected.walletMinor } }),
+      });
+      const data = await res.json();
+      if (res.status===503 && data?.code==="programme_unavailable") return {res,data};
+      if (!data || res.status >= 500 || (res.ok && (!data.txnId || !["delivered","failed","pending"].includes(data.status)))) return null;
+      if (res.ok && data.status !== "pending" && sessionStorage.getItem(slot) === idempotencyKey) sessionStorage.removeItem(slot);
+      return { res,data };
+    })().catch(() => null);
     setBusy(false);
+    if (!reply) {
+      setPin("");
+      setShowPin(false);
+      setError("Order unconfirmed. Check your eSIMs before trying again.");
+      return;
+    }
+    const { res,data } = reply;
+    if(data.code==="existing_payment"){
+      setPin("");setShowPin(false);setEarlier(data);return;
+    }
+    if (data.code==="programme_unavailable") {
+      setPin(""); setShowPin(false); setState("paused"); return;
+    }
     if (res.status === 428) {
       router.push(`/settings/pin?next=${encodeURIComponent("/marketplace")}`);
       return;
@@ -92,8 +123,8 @@ export default function MarketplacePage() {
       return;
     }
     if (redirectIfKycGate(res, data)) return;
-    if (!res.ok) {
-      setError(data.error ?? "Something went wrong");
+    if (!res.ok || data.status === "failed") {
+      setError(data.error ?? "Order declined. Your funds have been released.");
       setPin("");
       setShowPin(false);
       return;
@@ -101,10 +132,16 @@ export default function MarketplacePage() {
     setDone(
       data.status === "delivered"
         ? "Your eSIM is ready. Find it in Connect, then eSIM."
-        : "Your order is processing. We'll notify you the moment it's ready."
+        : `Your order is processing. Please don’t order again. Reference ${data.txnId}.`
     );
   }
 
+  if(earlier) return <main className="mx-auto max-w-lg space-y-4 px-5 py-12 text-indigo">
+    <h1 className="font-heading text-xl font-bold">Check your earlier eSIM order</h1>
+    <p>{earlier.canRepeat?"A similar plan was delivered recently.":"Your order is still processing. Don’t order again."}</p>
+    <a className="block rounded-xl bg-indigo p-4 text-center text-white" href={"/esim/"+earlier.txnId}>View original order</a>
+    {earlier.canRepeat && <button className="min-h-12 underline" onClick={()=>{setRepeatOf(earlier.txnId);setEarlier(null);setShowPin(true);}}>Review a separate purchase</button>}
+  </main>;
   if (done) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
@@ -126,7 +163,13 @@ export default function MarketplacePage() {
             Buy {selected.name}
           </h1>
           <p className="mb-8 mt-1 text-center text-sm text-indigo/60">
-            {price(selected.priceMinor, selected.currency)} · enter your PIN to confirm.
+            {dataLabel(selected.dataAmount)} · {selected.validity} days · {selected.operator||"Network unconfirmed"}<br/>
+            Wallet total <strong>{price(selected.walletMinor,"NGN")}</strong>
+          </p>
+          <p className="mb-5 text-sm leading-relaxed text-indigo/80">
+            Simulation only. Use an unlocked eSIM-compatible phone. Test validity starts at issue.
+            Calls and hotspot support are unconfirmed. Request cancellation before revealing setup details.
+            Repayment requires supplier confirmation and finance approval.
           </p>
           <PinPad value={pin} onChange={setPin} onComplete={buy} />
           {busy && <p className="mt-4 text-center text-sm text-indigo/60">Processing…</p>}
@@ -150,7 +193,10 @@ export default function MarketplacePage() {
       <PageHeader title="eSIM Store" backHref="/connect" />
 
       <div className="mx-auto max-w-lg px-5 py-4">
-        <p className="mb-4 text-sm text-indigo/60">Travel data for 190+ countries. Activated in seconds, delivered instantly.</p>
+        <StoreStatus state={state}/>
+        <a className="block py-3 text-sm underline" href="/wallet/recovery">Find a previous payment</a>
+        {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
+        {state==="available" && <>
 
         <input
           value={search}
@@ -194,7 +240,7 @@ export default function MarketplacePage() {
             <button
               key={p.id}
               onClick={() => {
-                setSelected(p);
+                setRepeatOf(undefined);setSelected(p);
                 setError(null);
                 setShowPin(true);
               }}
@@ -216,6 +262,7 @@ export default function MarketplacePage() {
             </button>
           ))}
         </div>
+        </>}
       </div>
     </main>
   );

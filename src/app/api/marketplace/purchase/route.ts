@@ -1,9 +1,12 @@
+import {ExistingPayment} from "@/lib/purchases/recovery";
+import { ServiceClosed } from "@/lib/security/capabilities";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { IncorrectPinError, PinLockedError, PinNotSetError, verifyPin } from "@/lib/auth/pin";
 import { assertKycTier, KYC_TIER, KycGateError } from "@/lib/kyc/tiers";
 import { LimitExceededError } from "@/lib/limits/checkLimits";
-import { IdempotencyInProgressError } from "@/lib/idempotency";
+import { IdempotencyConflictError, IdempotencyInProgressError } from "@/lib/idempotency";
 import { InsufficientBalanceError } from "@/lib/ledger/reservations";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 import { marketplacePurchase, ProductNotFoundError, NoSupplierError } from "@/lib/marketplace/purchase";
@@ -11,6 +14,7 @@ import { marketplacePurchase, ProductNotFoundError, NoSupplierError } from "@/li
 // Buy a marketplace product. PIN-gated like every other spend; supplier selection
 // + failover happen entirely inside marketplacePurchase.
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -39,6 +43,8 @@ export async function POST(req: NextRequest) {
   if (typeof idempotencyKey !== "string" || idempotencyKey.length < 8) {
     return NextResponse.json({ error: "idempotencyKey is required" }, { status: 400 });
   }
+  if (!Number.isSafeInteger(b?.quote?.walletMinor)||b.quote.walletMinor<=0)
+    return NextResponse.json({error:"Refresh your quote and confirm the wallet total."},{status:409});
   if (typeof pin !== "string") return NextResponse.json({ error: "pin is required" }, { status: 400 });
 
   try {
@@ -53,11 +59,15 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await marketplacePurchase({ userId, catalogProductId, idempotencyKey });
+    const result = await marketplacePurchase({ userId, catalogProductId, idempotencyKey, quote: b.quote,repeatOf:typeof b.repeatOf==="string"?b.repeatOf:undefined });
     // Never leak the fulfilling supplier to the customer.
-    return NextResponse.json({ txnId: result.txnId, status: result.status });
+    return NextResponse.json({ txnId: result.txnId, status: result.status }, { status: result.status === "pending" ? 202 : 200 });
   } catch (err) {
-    if (err instanceof ProductNotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
+    if(err instanceof ExistingPayment) return NextResponse.json({code:"existing_payment",txnId:err.id,canRepeat:err.canRepeat},
+      {status:409,headers:{"Cache-Control":"private, no-store"}});
+    if (err instanceof ServiceClosed) return unavailable();
+    if (err instanceof IdempotencyConflictError) return NextResponse.json({ error: "Order details changed" }, { status: 409 });
+    if (err instanceof ProductNotFoundError) return NextResponse.json({ error: "Plan or price changed. Refresh the list and confirm the new total." }, { status: 409 });
     if (err instanceof NoSupplierError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof InsufficientBalanceError) return NextResponse.json({ error: err.message }, { status: 402 });
     if (err instanceof LimitExceededError) return NextResponse.json({ error: err.message }, { status: 429 });

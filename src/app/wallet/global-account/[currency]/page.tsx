@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
-import ShareAccountDetails from "@/components/ShareAccountDetails";
+
 import KycGate from "@/components/KycGate";
 
 type Currency = "USD" | "GBP" | "EUR";
@@ -28,6 +28,7 @@ interface Account {
 
 interface GlobalAccountData {
   accounts: Account[];
+  enabled:boolean;
 }
 
 
@@ -201,17 +202,17 @@ backHref="/wallet/dollar-account"
 
 
 <p className="text-xs uppercase text-white/60">
-raviion Global Account
+Konek · Test receiving
 </p>
 
 
 <h1 className="text-2xl font-bold mt-2">
-Receive {currency} worldwide 🌍
+Receive {currency}
 </h1>
 
 
 <p className="text-sm text-white/70 mt-3">
-Get paid by employers, clients and international businesses.
+{data.enabled?"Simulation only. Do not send real funds.":"New receiving details are unavailable."}
 </p>
 
 
@@ -232,12 +233,12 @@ Get paid by employers, clients and international businesses.
 
 
 <h2 className="font-heading text-xl font-bold text-indigo">
-Create your {currency} account
+{currency} receiving details
 </h2>
 
 
 <p className="text-sm text-indigo/60 mt-2 mb-6">
-Receive salary, freelance payments and global transfers using your personal account details.
+Test transfers from your own account only. Minimum 5.00, maximum 5,000.00, fee 4.00 {currency}. Usually confirmed within a minute.
 </p>
 
 
@@ -246,7 +247,7 @@ Receive salary, freelance payments and global transfers using your personal acco
 
 onClick={createAccount}
 
-disabled={creating}
+disabled={creating||!data.enabled}
 
 className="w-full rounded-xl bg-indigo text-white py-3 font-semibold"
 
@@ -256,7 +257,7 @@ className="w-full rounded-xl bg-indigo text-white py-3 font-semibold"
 ?
 "Creating..."
 :
-`Create ${currency} Account`
+`Create self-funded ${currency} test account`
 }
 
 
@@ -264,6 +265,7 @@ className="w-full rounded-xl bg-indigo text-white py-3 font-semibold"
 
 
 
+<Link href="/wallet/money" className="block py-4 underline">Choose payer type and see fees</Link>
 {error && (
 
 <p className="text-sm text-red-600 mt-3">
@@ -323,17 +325,7 @@ Account Details
 </h3>
 
 
-<ShareAccountDetails
-
-currency={currency}
-
-bankName={account.bank_name}
-
-accountNumber={account.account_number}
-
-routingNumber={account.routing_number}
-
-/>
+<Link className="block py-3 underline" href="/wallet/money">Review sender rules and current details before sharing</Link>
 
 
 </div>
@@ -353,19 +345,19 @@ Why use this account?
 <div className="space-y-3 text-sm text-indigo/70">
 
 <p>
-✓ Receive international payments
+Review the sender and payment method before sharing.
 </p>
 
 <p>
-✓ Get paid by clients and employers
+Use only the test network shown on the account.
 </p>
 
 <p>
-✓ Manage your global money from raviion
+Check your wallet for the confirmed net amount.
 </p>
 
 <p>
-✓ Spend through raviion services
+Expired details cannot receive new test deposits.
 </p>
 
 </div>

@@ -1,4 +1,6 @@
 "use client";
+import { parseNaira } from "@/lib/wallet/parseNaira";
+import { NgnQuote } from "@/components/NgnCards";
 
 import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
@@ -22,7 +24,7 @@ export default function FundWalletPage() {
 
   const selected =
     amountMinor ??
-    (customNaira ? Math.round(Number(customNaira) * 100) : null);
+    parseNaira(customNaira);
 
 
   useEffect(() => {
@@ -59,34 +61,29 @@ export default function FundWalletPage() {
     setError(null);
     setLoading(true);
 
-    const idempotencyKey = crypto.randomUUID();
-
-    const res = await fetch("/api/wallet/fund", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amountMinor: selected,
-        idempotencyKey,
-      }),
-    });
-
-
-    setLoading(false);
-
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      if (redirectIfKycGate(res, data)) return;
-      setError(data.error ?? "Something went wrong");
-      return;
+    try {
+      const slot="ngn-fund:"+selected;
+      const idempotencyKey=sessionStorage.getItem(slot)||crypto.randomUUID();
+      sessionStorage.setItem(slot,idempotencyKey);
+      const res=await fetch("/api/wallet/fund",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({amountMinor:selected,idempotencyKey}),signal:AbortSignal.timeout(30000),
+      });
+      const data=await res.json();
+      if (!res.ok) {
+        if (res.status<500) sessionStorage.removeItem(slot);
+        setLoading(false);
+        if (redirectIfKycGate(res,data)) return;
+        setError(data.error??"Check NGN activity.");
+        return;
+      }
+      if (![ "/wallet/fund/mock-checkout?reference="+data.txnId, "/wallet/fund/success?reference="+data.txnId ].includes(data.authorizationUrl)) throw new Error();
+      sessionStorage.removeItem(slot);
+      window.location.href=data.authorizationUrl;
+    } catch {
+      setLoading(false);
+      setError("Checkout unconfirmed. Check NGN activity before trying again.");
     }
-
-
-    const data = await res.json();
-
-    window.location.href = data.authorizationUrl;
   }
 
 
@@ -205,8 +202,9 @@ export default function FundWalletPage() {
 
 
 
+        {selected && <NgnQuote amount={selected}/>}
+        <Link className="block py-4 text-indigo underline" href="/wallet/activity">Check NGN activity</Link>
         <button
-
           onClick={fundWallet}
 
           disabled={loading || !selected}

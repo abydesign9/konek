@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { canDistribute, requireVerifiedBusiness } from "@/lib/business/teamService";
+import { canDistribute, requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { cancelRecurringDistribution, NotFoundError } from "@/lib/recurring/recurringDistributions";
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {

@@ -6,7 +6,7 @@ import { query } from "@/lib/db";
 // performance numbers ops needs to approve, tier up, or chase an agent.
 // Pending applications sort first so approvals never get buried.
 export async function GET() {
-  if (!isAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows } = await query(
     `SELECT a.id,

@@ -4,7 +4,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 import { listCustomers } from "@/lib/admin/customerAdmin";
 
 export async function GET(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "customers.manage");

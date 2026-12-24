@@ -1,7 +1,12 @@
-import { query } from "@/lib/db";
+import {guardPersonalOrder} from "./recovery";
+import {consumeCheck} from "./billCheck";
+import { checkDistribution, legacyEsimAllowed } from "@/lib/security/capabilities";
+import { financialAccess } from "@/lib/business/financialAccess";
+import { requireProgramme } from "@/lib/security/programmes";
+import { query, withTransaction } from "@/lib/db";
 import { withIdempotency } from "@/lib/idempotency";
 import { postJournal } from "@/lib/ledger/postJournal";
-import { getPlatformAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
+import { getBusinessWalletAccount, getPlatformAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
 import {
   InsufficientBalanceError,
@@ -33,7 +38,11 @@ const CURRENCY = "NGN";
 
 export interface PurchaseInput {
   userId: string;
+  business?: { id:string; actor:string };
   idempotencyKey: string;
+  personalCheckout?:boolean;
+  repeatOf?:string;
+  checkId?:string;
   serviceType: VendorServiceType;
   network: string;
   phone: string;
@@ -43,13 +52,17 @@ export interface PurchaseInput {
 }
 
 export async function purchaseVtu(input: PurchaseInput) {
+  requireProgramme();
+  // Legacy VTU identifiers do not bind a catalog product, supplier and audience.
+  if (input.serviceType==="esim" && !legacyEsimAllowed()) throw new Error("Use the controlled eSIM marketplace");
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("Invalid amount");
   return withIdempotency(
     `purchase:${input.userId}:${input.idempotencyKey}`,
     { ...input },
     async () => {
       await checkVelocityLimits(input.userId, input.amountMinor, CURRENCY);
 
-      const walletAccountId = await getUserWalletAccount(input.userId, CURRENCY);
+      const walletAccountId = input.business ? await getBusinessWalletAccount(input.business.id,CURRENCY) : await getUserWalletAccount(input.userId, CURRENCY);
       const reserveAccountId = await getPlatformAccount(CURRENCY, "reserve");
 
       // Cheap pre-check for the common insufficient case, so we don't create a
@@ -60,75 +73,67 @@ export async function purchaseVtu(input: PurchaseInput) {
         throw new InsufficientBalanceError();
       }
 
-      const txnResult = await query<{ id: string }>(
-        `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
-         VALUES ($1, $2, $3, 'initiated', $4, $5, $6)
-         RETURNING id`,
-        [
-          input.userId,
-          input.idempotencyKey,
-          input.serviceType,
-          CURRENCY,
-          input.amountMinor,
-          JSON.stringify({
-            phone: input.phone,
-            network: input.network,
-            planExternalId: input.planExternalId,
-            ...input.recipientExtra,
-          }),
-        ]
-      );
-      const txnId = txnResult.rows[0].id;
-
-      // RESERVE: debit wallet -> reserve BEFORE calling the vendor. This is the
-      // atomic point that serialises concurrent spends — the wallet_nonneg
-      // trigger fails any reservation that would overdraw the wallet, so at most
-      // one of N concurrent purchases can reserve the same funds.
-      let reservationJournalId: string;
-      try {
-        const reserved = await postJournal({
-          txnId,
-          journalType: "reservation",
-          description: `Reservation for ${input.serviceType}`,
-          entries: [
-            { accountId: walletAccountId, amountMinor: -input.amountMinor, currency: CURRENCY },
-            { accountId: reserveAccountId, amountMinor: input.amountMinor, currency: CURRENCY },
-          ],
-        });
-        reservationJournalId = reserved.journalId;
-      } catch (err) {
-        if (isWalletInsufficientError(err)) {
-          // Lost the concurrent balance race. Mark this transaction failed so it
-          // isn't left dangling, then surface the same error the pre-check does.
-          await query(
-            `UPDATE transactions SET status = 'failed', failure_reason = 'insufficient_balance', updated_at = now() WHERE id = $1`,
-            [txnId]
-          );
-          await query(
-            `INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, 'initiated', 'failed', $2)`,
-            [txnId, JSON.stringify({ reason: "insufficient_balance" })]
-          );
-          throw new InsufficientBalanceError();
-        }
-        throw err;
-      }
-
-      await query(
-        `INSERT INTO reservations (txn_id, user_id, wallet_account_id, reserve_account_id, amount_minor, currency, reservation_journal_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [txnId, input.userId, walletAccountId, reserveAccountId, input.amountMinor, CURRENCY, reservationJournalId]
-      );
-
       const adapter = await selectVendor(input.serviceType);
-
-      await query(
-        `UPDATE transactions SET vendor = $2, status = 'pending_vendor', updated_at = now() WHERE id = $1`,
-        [txnId, adapter.id]
-      );
-      await query(
-        `INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, 'initiated', 'pending_vendor', $2)`,
-        [txnId, JSON.stringify({ vendor: adapter.id })]
-      );
+      const txnId = await withTransaction(async client=>{
+        if (input.business && await financialAccess(input.business.id,input.business.actor,"distribute",client) !== input.userId)
+          throw new Error("Workspace owner mismatch");
+        if (input.business) await checkDistribution(input.business.id,input.business.actor,input.amountMinor,client);
+        if(!input.business && input.personalCheckout && ["electricity","cable","airtime","data"].includes(input.serviceType))
+          await guardPersonalOrder(client,input.userId,input.serviceType,input.phone,input.amountMinor,input.repeatOf);
+        const txnResult = await client.query<{ id: string }>(
+          `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
+           VALUES ($1, $2, $3, 'initiated', $4, $5, $6)
+           RETURNING id`,
+          [
+            input.userId,
+            input.idempotencyKey,
+            input.serviceType,
+            CURRENCY,
+            input.amountMinor,
+            JSON.stringify({
+              phone: input.phone,
+              network: input.network,
+              planExternalId: input.planExternalId,
+              ...input.recipientExtra,
+              businessAccountId: input.business?.id,
+            }),
+          ]
+        );
+        const txnId = txnResult.rows[0].id;
+  
+        if(input.serviceType==="electricity" || input.serviceType==="cable") {
+          await consumeCheck(client,input.userId,adapter.id,input.checkId,txnId,{
+            serviceType:input.serviceType,phone:input.phone,network:input.network,amountMinor:input.amountMinor,
+            planExternalId:input.planExternalId,meterType:input.recipientExtra?.meterType as string|undefined});
+        }
+        const reserved = await postJournal({
+          txnId, journalType:"reservation", description:"Reservation for "+input.serviceType,
+          entries:[{accountId:walletAccountId,amountMinor:-input.amountMinor,currency:CURRENCY},
+            {accountId:reserveAccountId,amountMinor:input.amountMinor,currency:CURRENCY}],
+        },client);
+        const reservationJournalId = reserved.journalId;
+        await client.query(
+          `INSERT INTO reservations (txn_id, user_id, wallet_account_id, reserve_account_id, amount_minor, currency, reservation_journal_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [txnId, input.userId, walletAccountId, reserveAccountId, input.amountMinor, CURRENCY, reservationJournalId]
+        );
+  
+  
+  
+        await client.query(
+          `UPDATE transactions SET vendor = $2, status = 'pending_vendor', updated_at = now() WHERE id = $1`,
+          [txnId, adapter.id]
+        );
+        await client.query(
+          `INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, 'initiated', 'pending_vendor', $2)`,
+          [txnId, JSON.stringify({ vendor: adapter.id })]
+        );
+  
+        return txnId;
+      }).catch(err=>{
+        if (isWalletInsufficientError(err)) throw new InsufficientBalanceError();
+        throw err;
+      });
 
       const result = await adapter.purchase({
         reference: txnId,
@@ -137,7 +142,12 @@ export async function purchaseVtu(input: PurchaseInput) {
         phone: input.phone,
         planExternalId: input.planExternalId,
         amountMinor: input.amountMinor,
-      });
+        currency: CURRENCY,
+      }).catch(()=>null);
+      if (!result || !result.vendorRef || !["failed","pending","delivered"].includes(result.status)) {
+        await query("INSERT INTO financial_reviews(provider,reference,reason) VALUES ($1,$2,'purchase_unknown') ON CONFLICT DO NOTHING",[adapter.id,txnId]);
+        return {txnId,status:"pending" as const};
+      }
 
       if (result.status === "failed") {
         // RELEASE: vendor declined outright — refund the reservation.
@@ -158,7 +168,8 @@ export async function purchaseVtu(input: PurchaseInput) {
         return { txnId, status: "failed" as const };
       }
 
-      if (result.status === "pending") {
+      if (result.status === "pending" || (input.serviceType==="electricity" &&
+          input.recipientExtra?.meterType==="prepaid" && !result.token?.trim())) {
         // Async vendor: delivery is NOT yet confirmed. Do NOT release — the
         // vendor may still deliver, and refunding now risks paying for goods the
         // user also received. Keep the funds reserved and the transaction in
@@ -189,6 +200,8 @@ export async function purchaseVtu(input: PurchaseInput) {
         vendor: adapter.id,
         amountMinor: input.amountMinor,
       });
+
+      if (input.business) return {txnId,status:"delivered" as const,token:result.token};
 
       // Post-delivery side effects are best-effort. The purchase is already
       // delivered and debited; a failure in rewards/gamification/notifications

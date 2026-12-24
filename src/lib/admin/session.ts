@@ -1,3 +1,4 @@
+import { issueStaffSession } from "./factor";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { query } from "@/lib/db";
@@ -12,6 +13,7 @@ interface AdminSessionPayload {
   email: string;
   role: string;
   exp: number;
+  sessionId: string;
 }
 
 function sign(payload: string): string {
@@ -26,7 +28,7 @@ function sign(payload: string): string {
 // also names the audit-log actor. So onboarding an admin is just: they have a
 // raviion account, then a super_admin approves/invites their email. ADMIN_SECRET
 // is used only as the cookie-signing key below, never as a login credential.
-export async function createAdminSession(email: string, password: string): Promise<boolean> {
+export async function createAdminSession(email: string, password: string, code: string): Promise<boolean> {
   // 1. Authenticate the raviion (customer) credentials.
   let userId: string;
   try {
@@ -45,11 +47,12 @@ export async function createAdminSession(email: string, password: string): Promi
   if (!admin) return false;
 
   const exp = Date.now() + ADMIN_TTL_HOURS * 60 * 60 * 1000;
-  const payload: AdminSessionPayload = { adminUserId: admin.id, email: admin.email, role: admin.role, exp };
+  const payload: AdminSessionPayload = { sessionId:crypto.randomUUID(), adminUserId: admin.id, email: admin.email, role: admin.role, exp };
   const payloadJson = JSON.stringify(payload);
   const payloadB64 = Buffer.from(payloadJson).toString("base64url");
   const signature = sign(payloadB64);
 
+  if (!await issueStaffSession(admin.id,userId,code,payload.sessionId,new Date(exp))) return false;
   cookies().set(ADMIN_COOKIE, `${payloadB64}.${signature}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -60,7 +63,7 @@ export async function createAdminSession(email: string, password: string): Promi
   return true;
 }
 
-export function getAdminSession(): AdminSessionPayload | null {
+export async function getAdminSession(): Promise<AdminSessionPayload | null> {
   const token = cookies().get(ADMIN_COOKIE)?.value;
   if (!token) return null;
 
@@ -79,17 +82,24 @@ export function getAdminSession(): AdminSessionPayload | null {
 
   try {
     const payload: AdminSessionPayload = JSON.parse(Buffer.from(payloadB64, "base64url").toString());
-    if (payload.exp < Date.now()) return null;
-    return payload;
+    if (!Number.isSafeInteger(payload.exp) || payload.exp <= Date.now() || !payload.adminUserId || !payload.email || !payload.role) return null;
+    if (!payload.sessionId) return null;
+    const result=await query(`SELECT 1 FROM admin_sessions s JOIN admin_factors f ON f.id=s.factor_id AND f.admin_id=s.admin_id AND f.disabled_at IS NULL JOIN admin_users a ON a.id=s.admin_id
+      JOIN users u ON u.id=s.user_id AND lower(u.email)=lower(a.email)
+      WHERE s.id=$1 AND s.admin_id=$2 AND a.email=$3 AND a.role=$4 AND a.active AND u.status='active'
+        AND s.revoked_at IS NULL AND s.expires_at>now()`,[payload.sessionId,payload.adminUserId,payload.email,payload.role]);
+    return result.rowCount === 1 ? payload : null;
   } catch {
     return null;
   }
 }
 
-export function isAdminSession(): boolean {
-  return getAdminSession() !== null;
+export async function isAdminSession(): Promise<boolean> {
+  return (await getAdminSession()) !== null;
 }
 
-export function clearAdminSession() {
+export async function clearAdminSession() {
+  const admin=await getAdminSession();
+  if (admin) await query("UPDATE admin_sessions SET revoked_at=now() WHERE id=$1",[admin.sessionId]);
   cookies().delete(ADMIN_COOKIE);
 }

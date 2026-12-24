@@ -1,3 +1,4 @@
+import { simulationAllowed } from "@/lib/security/programmes";
 import { EsimProvider } from "./types";
 import { mockEsimProvider, mockEsimProvider2 } from "./mockEsim";
 import { esimAccessProvider, isEsimAccessConfigured } from "./esimAccess";
@@ -11,9 +12,10 @@ const ESIM_PROVIDERS: Record<string, EsimProvider> = {
   [mockEsimProvider2.id]: mockEsimProvider2,
   // Real provider — only registered when credentials are present, so a missing
   // key can never silently swallow eSIM reads.
-  ...(isEsimAccessConfigured() ? { [esimAccessProvider.id]: esimAccessProvider } : {}),
+  ...(!simulationAllowed() && isEsimAccessConfigured() ? { [esimAccessProvider.id]: esimAccessProvider } : {}),
 };
 
 export function getEsimProvider(id: string): EsimProvider | undefined {
+  if (!Object.hasOwn(ESIM_PROVIDERS,id) || (id.startsWith("mock_") && !simulationAllowed())) return undefined;
   return ESIM_PROVIDERS[id];
 }

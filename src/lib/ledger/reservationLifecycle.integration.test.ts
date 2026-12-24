@@ -135,6 +135,14 @@ describe.skipIf(!HAS_DB)("reservation lifecycle + refund (integration)", () => {
 
     expect(await getBalance(walletId)).toBe(0); // reserved
 
+    // An unknown reference cannot establish delivery, even in simulation.
+    await recoverStaleReservations(5);
+    expect(await countJournals(txnId, "settlement")).toBe(0);
+    expect((await pool.query("SELECT status FROM reservations WHERE txn_id=$1",[txnId])).rows[0].status).toBe("held");
+    const {mockVtuAdapter}=await import("@/vendors/mockVtu");
+    const receipt=await mockVtuAdapter.purchase({reference:txnId,serviceType:"airtime",network:"mtn",amountMinor:AMOUNT});
+    expect(receipt.vendorRef).toBe("mock_vtu_"+txnId);
+    expect(receipt.status).toBe("delivered");
     const r1 = await recoverStaleReservations(5);
     expect(r1.settled).toBeGreaterThanOrEqual(1);
 

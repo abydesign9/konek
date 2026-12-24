@@ -9,7 +9,7 @@ import { logAudit } from "@/lib/audit";
 // triggered on demand. Gated behind vendors.manage since it's the same
 // capability as toggling a vendor's health by hand.
 export async function POST() {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {

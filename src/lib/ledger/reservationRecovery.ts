@@ -19,6 +19,11 @@ interface StaleRow {
   vendor: string | null;
   vendor_ref: string | null;
   txn_status: string;
+  needs_token?:boolean;
+  kind?:string;
+  recipient?:{phone?:string;network?:string;planExternalId?:string};
+  amount_minor?:string;
+  currency?:string;
 }
 
 // Reconciles reservations that are still 'held' past the timeout — the case
@@ -40,10 +45,13 @@ export async function recoverStaleReservations(
   timeoutMinutes: number = DEFAULT_TIMEOUT_MINUTES
 ): Promise<RecoveryResult> {
   const { rows } = await query<StaleRow>(
-    `SELECT r.txn_id, t.vendor, t.vendor_ref, t.status AS txn_status
+    `SELECT r.txn_id, t.vendor, t.vendor_ref, t.status AS txn_status,t.type AS kind,t.recipient,t.amount_minor,t.currency,
+       (t.type='electricity' AND t.recipient->>'meterType'='prepaid') AS needs_token
        FROM reservations r
        JOIN transactions t ON t.id = r.txn_id
-      WHERE r.status = 'held'
+      WHERE r.status = 'held' AND t.type <> 'withdrawal'
+        AND t.user_id=r.user_id AND t.amount_minor=r.amount_minor AND t.currency=r.currency
+        AND NOT EXISTS (SELECT 1 FROM purchase_attempts a WHERE a.txn_id=t.id AND a.instruction_ref IS NOT NULL)
         AND r.created_at < now() - ($1 || ' minutes')::interval
       ORDER BY r.created_at ASC
       LIMIT 200`,
@@ -64,6 +72,23 @@ export async function recoverStaleReservations(
 
       // pending_vendor but no ref: the purchase() call was in flight when we
       // crashed and we have no handle to verify. Conservatively leave it.
+      if (row.vendor && row.kind && ["electricity","cable","data","airtime"].includes(row.kind) &&
+          row.txn_status==="pending_vendor" && row.recipient?.phone) {
+        const original=getAdapterById(row.vendor);
+        if(original?.lookupPayment) {
+          const proof=await original.lookupPayment(row.txn_id);
+          if(!proof || proof.reference!==row.txn_id || proof.supplierId!==row.vendor ||
+            !proof.vendorRef || (row.vendor_ref && proof.vendorRef!==row.vendor_ref) ||
+            proof.serviceType!==row.kind || proof.network!==row.recipient.network || proof.phone!==row.recipient.phone ||
+            proof.planExternalId!==row.recipient.planExternalId || proof.amountMinor!==Number(row.amount_minor) ||
+            proof.currency!==row.currency || proof.status!=="delivered" || (row.needs_token && !proof.token?.trim())) {
+            result.inconclusive++;continue;
+          }
+          const settled=await settleReservation(row.txn_id,{vendorRef:proof.vendorRef,token:proof.token,raw:proof.raw});
+          if(settled.settled) result.settled++;
+          continue;
+        }
+      }
       if (!row.vendor_ref) {
         result.inconclusive += 1;
         continue;
@@ -80,8 +105,16 @@ export async function recoverStaleReservations(
       }
 
       const verified = await adapter.verify(row.vendor_ref);
+      if (verified.status==="delivered" && row.needs_token && !verified.token?.trim()) {
+        result.inconclusive+=1;
+        continue;
+      }
       if (verified.status === "delivered") {
-        const out = await settleReservation(row.txn_id, { vendorRef: row.vendor_ref, raw: verified.raw });
+        const out = await settleReservation(row.txn_id, {
+          vendorRef: row.vendor_ref,
+          token: verified.token,
+          raw: verified.raw,
+        });
         if (out.settled) result.settled += 1;
       } else if (verified.status === "failed") {
         const out = await releaseReservation(row.txn_id, {

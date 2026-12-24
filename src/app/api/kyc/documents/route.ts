@@ -1,8 +1,9 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { query } from "@/lib/db";
-import { logAudit } from "@/lib/audit";
+import { query, withTransaction } from "@/lib/db";
+
 import { getKycStatus } from "@/lib/kyc/kycService";
 import { KYC_TIER } from "@/lib/kyc/tiers";
 import {
@@ -66,6 +67,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
 
   if (!userId) {
@@ -194,13 +196,16 @@ export async function POST(request: Request) {
 
     const documentId = crypto.randomUUID();
 
-    await query(
+    await withTransaction(async client=>{
+      const owner = await client.query("SELECT identity_generation FROM users WHERE id=$1 AND identity_tier(users)>=1 FOR UPDATE",[userId]);
+      if (!owner.rowCount) throw new Error("Verification changed");
+      await client.query(
       `WITH superseded AS (
          UPDATE kyc_documents
          SET status = 'superseded',
              updated_at = now()
          WHERE user_id = $1
-           AND status IN ('uploaded', 'rejected')
+           AND status='uploaded'
        )
        INSERT INTO kyc_documents (
          id,
@@ -212,6 +217,7 @@ export async function POST(request: Request) {
          back_original_name,
          front_mime_type,
          back_mime_type,
+         identity_generation,
          status
        )
        VALUES (
@@ -224,6 +230,7 @@ export async function POST(request: Request) {
          $7,
          $8,
          $9,
+         $10,
          'uploaded'
        )`,
       [
@@ -236,20 +243,15 @@ export async function POST(request: Request) {
         backOriginalName,
         storedFront.mimeType,
         storedBack?.mimeType ?? null,
+        owner.rows[0].identity_generation,
       ]
     );
 
-    await logAudit(
-      userId,
-      "kyc_documents_uploaded",
-      "user",
-      userId,
-      {
-        documentId,
-        documentType,
-        hasBackDocument: storedBack !== null,
-      }
-    );
+      await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'kyc_documents_uploaded','user',$1,$2)",
+        [userId,{ documentId, documentType, hasBackDocument: storedBack !== null }]);
+    });
+    frontStorageKey = null;
+    backStorageKey = null;
 
     return NextResponse.json(
       {
@@ -259,7 +261,7 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
+  } catch {
     if (frontStorageKey) {
       await deletePrivateDocument(
         frontStorageKey
@@ -272,24 +274,6 @@ export async function POST(request: Request) {
       ).catch(() => undefined);
     }
 
-    console.error(
-      "KYC DOCUMENT UPLOAD ERROR:",
-      error
-    );
-
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Could not upload the document";
-
-    return NextResponse.json(
-      {
-        error:
-          process.env.NODE_ENV === "development"
-            ? message
-            : "Could not upload the document",
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({error:"Could not upload the document"},{status:500});
   }
 }

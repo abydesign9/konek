@@ -6,7 +6,7 @@ import { sendNotification } from "@/lib/notifications/send";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { deleteEmployee, NotFoundError, setEmployeeStatus } from "@/lib/business/employeeService";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {

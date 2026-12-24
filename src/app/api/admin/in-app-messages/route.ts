@@ -7,12 +7,12 @@ const VALID_TYPES: InAppMessageType[] = ["image", "video", "survey"];
 const VALID_DIMENSIONS: InAppMessageDimension[] = ["small", "medium", "large"];
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ messages: await listAllInAppMessages() });
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

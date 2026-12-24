@@ -6,7 +6,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // Rotating the shared admin secret affects every admin's ability to log in
 // — restricted to the same permission that gates admin-user management.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
