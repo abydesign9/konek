@@ -90,3 +90,7 @@ Internal USD invoice and NGN payroll routes use simulated decisions only. The de
 ## 24 December 2026 · Phase 4 build and recovery · `aa4f86f`
 
 The disabled-provider exercise used local flags and a synthetic receipt. Verified denial of new charges while keeping prior receipt recovery and support available. No new provider, commercial authorization, signed callback, production settlement report or launch approval was added.
+
+## 24 December 2026 · Phase 4 isolated Chrome · `c4b8b2b`
+
+Browser tests used local fixture responses only. No live partner route, contract or evidence status changed. Receipt recovery and CSV checks have no settlement or approval effect.

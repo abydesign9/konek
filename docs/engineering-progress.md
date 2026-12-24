@@ -701,3 +701,30 @@ Only execute in the approved isolated lab after reviewing the guard and source h
 If the build regresses, preserve the failing logs and stop promotion. Compare with d1aa0be in a separate isolated copy. Do not remove sandbox restrictions, enable live routes or restore the older export behaviour on a shared system. Pause new orders, keep support and receipts available and retain migration 0085. Reconcile open items before any rollback decision.
 
 **Resume** with the live-session test plan in the release runbook using synthetic identities only. The previous release decision table remains in force. All releases stay closed.
+
+## 24 December 2026 · Phase 4 isolated Chrome · `c4b8b2b`
+
+The owner approved the offline companion after a blank DOM probe. Rechecked the private brief hash and all 990 source hashes against the original guarded lab. The installed Chrome application passed deep Google signature verification. Strict verification rejected extra Finder or resource-fork metadata. Chrome uses a new temporary profile, mock keychain, a private debugging pipe and a separate macOS sandbox. Chrome’s nested sandbox is disabled in this approved fixture only because macOS denied nested initialization. Do not reuse this configuration for browsing sites. Network probes rejected IPv4, IPv6, localhost and an outside socket. File probes rejected the original guard, database files and external document. The browser receives selected UI modules, local React, compiled CSS, local fonts and synthetic responses. It has no production or database connection.
+
+**Fix.** The first long merchant name and reference expanded the invoice to 674 CSS pixels at 320 pixels. Updated `src/app/pay-invoice/page.tsx` to constrain the grid and wrap notices. Updated `src/components/CommerceViews.tsx` to let the summary shrink and wrap long text. No business rules or balances changed.
+
+Chrome 159 passed 16 invoice layouts at 320, 360, 390 and 430 CSS pixels, keyboard and touch activation, 200% pinch zoom, retry, reload and separate browser storage checks. Chrome saved one authorized fixture CSV with exact expected bytes. Three invalid attempts created no file. The guarded build generated 300 pages and preserved all 369 compared route paths and rendering modes. All 278 unit tests, TypeScript, lint, 192 component checks, 13 private-cache paths and 52 production handler denials passed. The previous 128 PostgreSQL checks and restore are prior evidence. No database code changed or ran in Chrome.
+
+| Journey | Browser evidence | Outstanding |
+|---|---|---|
+| T01 retry | Dropped confirmation, same request key and amount on keyboard retry. Refreshing the partially paid invoice sent only a view request | Real checkout interruption and partner callbacks |
+| T03 closed | Late view and payment results ignored after fragment change. Paused, expired and returned states remove the payment form | Live session revocation and all legacy clients |
+| T04 scope | Two Chrome contexts showed distinct invoices and isolated local and session storage. Actual export helper dropped switched company, different user and revoked permission responses. Authorized CSV matched expected data | Authenticated staff sessions, real role transitions, founder statement and complete payroll exports through middleware |
+| T05 returns | Refunded amount and net paid visible. Prior ledger and card tests remain separate | Independent supplier and settlement evidence |
+| Accessibility | Accessibility tree exposed labeled amount, submit button and status. Tab and Enter exercised reminder opt-in, opt-out and retry. Touch emulation activated a reminder. Verified 2x visual viewport scale, 44px controls and no horizontal scroll | Screen reader announcements, desktop 200% text reflow, physical iOS and Android |
+
+**Failures and recovery.** A missing Enter character in the test driver prevented initial activation. Chrome cancelled the first file save until its temporary staging and quarantine handling were available. A concurrent build failed when the minifier attempted to signal a worker. The standalone retry succeeded without changing the original lab guard, cache warnings or invalid revalidation URLs. The preview generator emitted a Tailwind no-utility diagnostic for inline-only fixtures. Chrome reported host service denials and a debugging pipe shutdown diagnostic. The build log was checked separately.
+
+Use only the reviewed parent workspace runners, after verifying clearance and hashes. The restricted browser is an offline component harness. It does not start a web server or authenticate a real session. Never expose its debug pipe or attach a normal browser profile.
+
+1. Check `work/review/verify.py` with isolated Python. Confirm the reviewed browser policy, Chrome signature, temporary directories and denied access probes before any new run.
+2. The lab canary ran `regress-phase4`, then `build-phase4` separately and `browser-pack` against the final build. Keep the pack offline. Review `work/review/browser/run.py`, `browser.sb` and `start.js` before running `work/review/browser/retry.sh`. The guard permits temporary Chrome staging filenames and quarantine checks. Stop on unexpected access. Never disable the outer sandbox.
+3. Verify the completed download and exact bytes, all 16 layout assertions and both browser contexts in the local check log. The screenshot gallery comes from `work/review/browser/publish.py`. Runners, temporary profiles and raw logs stay outside the source ZIP. Do not reuse any temporary profile.
+4. For a regression compare the two UI files with a824e28 in a separate isolated copy. Preserve scope checks, settlement records and existing holds. No migration or data rollback is required. Keep all releases closed.
+
+**Next** — test two authenticated staff sessions through the full app in a separately cleared setup that enforces the same network and data restrictions. Revoke a grant during approval and use a screen reader to check status changes. The current harness uses fixture responses and cannot certify those paths. All existing release decisions remain closed.

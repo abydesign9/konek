@@ -240,3 +240,15 @@ BIZ-01–05 and ADM-01–03 remain partially accepted. See the commerce, governa
 | T05 | Partial refund, chargeback, delayed clearing, failed eSIM and return evidence suites passed | Independent settlement evidence and contracted provider exercises |
 
 Coverage is synthetic. See the engineering log for files, commands and remaining dependencies. All release switches remain closed for launch.
+
+## 24 December 2026 · Phase 4 isolated Chrome · `c4b8b2b`
+
+| Journey | Browser evidence | Outstanding |
+|---|---|---|
+| T01 retry | Dropped confirmation, same request key and amount on keyboard retry. Refreshing the partially paid invoice sent only a view request | Real checkout interruption and partner callbacks |
+| T03 closed | Late view and payment results ignored after fragment change. Paused, expired and returned states remove the payment form | Live session revocation and all legacy clients |
+| T04 scope | Two Chrome contexts showed distinct invoices and isolated local and session storage. Actual export helper dropped switched company, different user and revoked permission responses. Authorized CSV matched expected data | Authenticated staff sessions, real role transitions, founder statement and complete payroll exports through middleware |
+| T05 returns | Refunded amount and net paid visible. Prior ledger and card tests remain separate | Independent supplier and settlement evidence |
+| Accessibility | Accessibility tree exposed labeled amount, submit button and status. Tab and Enter exercised reminder opt-in, opt-out and retry. Touch emulation activated a reminder. Verified 2x visual viewport scale, 44px controls and no horizontal scroll | Screen reader announcements, desktop 200% text reflow, physical iOS and Android |
+
+T02 remains covered by the earlier separate-process drill. No additional provider or launch approval.
