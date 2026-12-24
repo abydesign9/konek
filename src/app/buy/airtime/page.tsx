@@ -17,7 +17,7 @@ function naira(minor: number) {
 }
 
 export default function AirtimePage() {
-  const {send,loading,uncertain}=usePurchaseReceipt();
+  const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
   const [network, setNetwork] = useState("");
   const [phone, setPhone] = useState("");
@@ -43,7 +43,7 @@ export default function AirtimePage() {
     });
   }
 
-  if (uncertain) return <CheckPurchase/>;
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
   if (showPin) {
     return (

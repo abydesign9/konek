@@ -1,3 +1,4 @@
+import {ExistingPayment} from "@/lib/purchases/recovery";
 import { ServiceClosed } from "@/lib/security/capabilities";
 import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
@@ -58,10 +59,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await marketplacePurchase({ userId, catalogProductId, idempotencyKey, quote: b.quote });
+    const result = await marketplacePurchase({ userId, catalogProductId, idempotencyKey, quote: b.quote,repeatOf:typeof b.repeatOf==="string"?b.repeatOf:undefined });
     // Never leak the fulfilling supplier to the customer.
     return NextResponse.json({ txnId: result.txnId, status: result.status }, { status: result.status === "pending" ? 202 : 200 });
   } catch (err) {
+    if(err instanceof ExistingPayment) return NextResponse.json({code:"existing_payment",txnId:err.id,canRepeat:err.canRepeat},
+      {status:409,headers:{"Cache-Control":"private, no-store"}});
     if (err instanceof ServiceClosed) return unavailable();
     if (err instanceof IdempotencyConflictError) return NextResponse.json({ error: "Order details changed" }, { status: 409 });
     if (err instanceof ProductNotFoundError) return NextResponse.json({ error: "Plan or price changed. Refresh the list and confirm the new total." }, { status: 409 });

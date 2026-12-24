@@ -1,3 +1,4 @@
+import {SupplierQueue} from "@/components/PaymentRecovery";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
@@ -51,6 +52,7 @@ export default async function FinanceDashboardPage() {
           <StatCard label="FX conversions" value={usd(m.fxConversionsMtd.usdMinor)} sub={`${m.fxConversionsMtd.count.toLocaleString()} USD→NGN conversions`} />
         </Section>
 
+        <SupplierQueue/>
         <Section title="Tools">
           <TableCard
             title="Finance tools"

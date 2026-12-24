@@ -100,6 +100,7 @@ function randomToken(prefix: string, digits = 16): string {
 
 function buildMockAdapter(id: string): VendorAdapter {
   const failedRefs = new Set<string>();
+  const orders=new Map<string,PurchaseParams>();
   const receipts = new Map<string, VerifyResult>();
 
   return {
@@ -131,6 +132,7 @@ function buildMockAdapter(id: string): VendorAdapter {
     async purchase(params: PurchaseParams): Promise<PurchaseResult> {
       requireSimulation();
       const vendorRef = `${id}_${params.reference}`;
+      if(!orders.has(params.reference)) orders.set(params.reference,{...params});
       const willFail = params.phone?.endsWith("0000") ?? false;
       // Simulates an async aggregator that acknowledges but hasn't confirmed
       // delivery yet — the reservation must stay held until verify() resolves it.
@@ -162,6 +164,14 @@ function buildMockAdapter(id: string): VendorAdapter {
           vendor: id,
         },
       };
+    },
+
+    async lookupPayment(reference:string) {
+      requireSimulation();
+      const original=orders.get(reference);
+      if(!original) return null;
+      const vendorRef=id+"_"+reference;
+      return {...original,...await this.verify(vendorRef),supplierId:id,vendorRef};
     },
 
     async verify(vendorRef: string): Promise<VerifyResult> {

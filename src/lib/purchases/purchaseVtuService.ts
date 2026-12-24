@@ -1,3 +1,5 @@
+import {guardPersonalOrder} from "./recovery";
+import {consumeCheck} from "./billCheck";
 import { checkDistribution, legacyEsimAllowed } from "@/lib/security/capabilities";
 import { financialAccess } from "@/lib/business/financialAccess";
 import { requireProgramme } from "@/lib/security/programmes";
@@ -38,6 +40,9 @@ export interface PurchaseInput {
   userId: string;
   business?: { id:string; actor:string };
   idempotencyKey: string;
+  personalCheckout?:boolean;
+  repeatOf?:string;
+  checkId?:string;
   serviceType: VendorServiceType;
   network: string;
   phone: string;
@@ -73,6 +78,8 @@ export async function purchaseVtu(input: PurchaseInput) {
         if (input.business && await financialAccess(input.business.id,input.business.actor,"distribute",client) !== input.userId)
           throw new Error("Workspace owner mismatch");
         if (input.business) await checkDistribution(input.business.id,input.business.actor,input.amountMinor,client);
+        if(!input.business && input.personalCheckout && ["electricity","cable","airtime","data"].includes(input.serviceType))
+          await guardPersonalOrder(client,input.userId,input.serviceType,input.phone,input.amountMinor,input.repeatOf);
         const txnResult = await client.query<{ id: string }>(
           `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
            VALUES ($1, $2, $3, 'initiated', $4, $5, $6)
@@ -94,6 +101,11 @@ export async function purchaseVtu(input: PurchaseInput) {
         );
         const txnId = txnResult.rows[0].id;
   
+        if(input.serviceType==="electricity" || input.serviceType==="cable") {
+          await consumeCheck(client,input.userId,adapter.id,input.checkId,txnId,{
+            serviceType:input.serviceType,phone:input.phone,network:input.network,amountMinor:input.amountMinor,
+            planExternalId:input.planExternalId,meterType:input.recipientExtra?.meterType as string|undefined});
+        }
         const reserved = await postJournal({
           txnId, journalType:"reservation", description:"Reservation for "+input.serviceType,
           entries:[{accountId:walletAccountId,amountMinor:-input.amountMinor,currency:CURRENCY},
@@ -156,7 +168,8 @@ export async function purchaseVtu(input: PurchaseInput) {
         return { txnId, status: "failed" as const };
       }
 
-      if (result.status === "pending") {
+      if (result.status === "pending" || (input.serviceType==="electricity" &&
+          input.recipientExtra?.meterType==="prepaid" && !result.token?.trim())) {
         // Async vendor: delivery is NOT yet confirmed. Do NOT release — the
         // vendor may still deliver, and refunding now risks paying for goods the
         // user also received. Keep the funds reserved and the transaction in

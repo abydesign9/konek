@@ -1,5 +1,7 @@
 "use client";
 
+import {BillSummary,type Check} from "@/components/RecoveryCards";
+import {BillLookup} from "@/components/BillLookup";
 import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
@@ -38,7 +40,7 @@ function naira(minor:number){
 
 export default function CablePage(){
 
-const {send,loading,uncertain}=usePurchaseReceipt();
+const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
 const [plans,setPlans] = useState<Plan[]>([]);
 
@@ -80,49 +82,22 @@ plan.network.toUpperCase()===provider
 
 
 
-function proceed(){
-
-if(!provider){
-
-setError("Select provider");
-return;
-
-}
-
-if(!smartcard){
-
-setError("Enter smartcard number");
-return;
-
-}
-
-if(!selected){
-
-setError("Choose package");
-return;
-
-}
-
-setError("");
-setShowPin(true);
-
-}
-
-
-
+const [check,setCheck]=useState<Check|null>(null);
+const lookup={serviceType:"cable",network:selected?.network,phone:smartcard.trim(),
+  planExternalId:selected?.external_id,amountMinor:Number(selected?.price_minor)};
 
 async function submit(finalPin:string) {
     setPin("");
     setError("");
-    await send({serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
+    await send({checkId:check?.checkId,serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
       setError(message);
       setShowPin(false);
     });
   }
 
-  if (uncertain) return <CheckPurchase/>;
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
-  if(showPin){
+  if(showPin && check){
 
 return (
 
@@ -144,7 +119,8 @@ Confirm Cable Payment
 </p>
 
 
-<PinPad
+<div className="mb-4"><BillSummary check={check}/></div>
+    <PinPad
 
 value={pin}
 
@@ -155,6 +131,7 @@ onComplete={submit}
 />
 
 
+<button disabled={loading} className="min-h-12 w-full underline" onClick={()=>{setPin("");setShowPin(false);}}>Go back</button>
 {loading && (
 
 <p className="mt-4 text-center text-sm text-indigo/50">
@@ -311,18 +288,7 @@ selected?.id===plan.id
 
 
 
-<button
-
-onClick={proceed}
-
-className="mt-6 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold"
-
->
-Continue
-</button>
-
-
-
+<BillLookup key={JSON.stringify(lookup)} input={lookup} confirmed={result=>{setCheck(result);setError("");setShowPin(true);}}/>
 {error && (
 
 <p className="mt-4 text-sm text-red-600">

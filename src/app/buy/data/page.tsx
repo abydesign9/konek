@@ -40,7 +40,7 @@ return `₦${(minor/100).toLocaleString()}`;
 
 export default function DataPage(){
 
-const {send,loading,uncertain}=usePurchaseReceipt();
+const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
 
 const [plans,setPlans] =
@@ -133,7 +133,7 @@ async function submit(finalPin:string) {
     });
   }
 
-  if (uncertain) return <CheckPurchase/>;
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
   if(showPin){
 

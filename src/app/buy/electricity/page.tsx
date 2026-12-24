@@ -1,9 +1,11 @@
 "use client";
 
+import {BillSummary,type Check} from "@/components/RecoveryCards";
+import {BillLookup} from "@/components/BillLookup";
 import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
-import { useRef,useState } from "react";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
@@ -12,12 +14,8 @@ import { CustomAmountField } from "@/components/CustomAmountField";
 const PROVIDERS = ["IKEDC", "EKEDC", "AEDC", "PHED", "IBEDC"];
 const AMOUNTS = [100000, 200000, 500000, 1000000];
 
-function money(minor: number) {
-  return `₦${(minor / 100).toLocaleString()}`;
-}
-
 export default function ElectricityPage() {
-  const {send,loading,uncertain}=usePurchaseReceipt();
+  const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
   const [provider, setProvider] = useState("");
   const [meter, setMeter] = useState("");
@@ -27,70 +25,31 @@ export default function ElectricityPage() {
   const [showPin, setShowPin] = useState(false);
     const [error, setError] = useState("");
 
-  // Meter verification: confirm the registered customer before paying.
-  const [verifying, setVerifying] = useState(false);
-  const [customerName, setCustomerName] = useState<string | null>(null);
-
-  const lookup=useRef(0);
-  async function verifyMeter() {
-    const ticket=++lookup.current;
-    if (!provider) return setError("Select electricity provider first");
-    if (!meter) return setError("Enter meter number");
-    setVerifying(true);
-    setError("");
-    setCustomerName(null);
-    try {
-    const res = await fetch("/api/verify/meter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disco: provider, meterNo: meter, meterType }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if(ticket!==lookup.current) return;
-    if (!res.ok || !data.verified) {
-      setError(data.error ?? "Could not verify this meter");
-      return;
-    }
-    setCustomerName(data.customerName);
-    } catch {if(ticket===lookup.current) setError("Meter lookup unavailable.");}
-    finally {if(ticket===lookup.current) setVerifying(false);}
-  }
-
-  // Re-verification is required whenever the meter/provider changes.
-  function resetVerification() {
-    lookup.current++;setVerifying(false);
-    setCustomerName(null);
-  }
-
-  function proceed() {
-    if (!provider) return setError("Select electricity provider");
-    if (!meter) return setError("Enter meter number");
-    if (!customerName) return setError("Verify the meter number first");
-    if (!amount) return setError("Select an amount");
-    setError("");
-    setShowPin(true);
-  }
+  const [check,setCheck]=useState<Check|null>(null);
+  function resetVerification(){setCheck(null);setError("");}
+  const lookup={serviceType:"electricity",network:provider,phone:meter.trim(),meterType,amountMinor:amount};
 
   async function submit(finalPin:string) {
     setPin("");
     setError("");
-    await send({serviceType:"electricity",network:provider,phone:meter,amountMinor:amount,recipientExtra:{meterType},pin:finalPin},message=>{
+    await send({checkId:check?.checkId,serviceType:"electricity",network:provider,phone:meter,amountMinor:amount,recipientExtra:{meterType},pin:finalPin},message=>{
       setError(message);
       setShowPin(false);
     });
   }
 
-  if (uncertain) return <CheckPurchase/>;
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
-  if (showPin) {
+  if(showPin && check){
     return (
       <main className="min-h-screen bg-background flex items-center justify-center px-6">
         <div className="max-w-xs w-full">
           <h1 className="text-center text-lg font-bold text-indigo mb-2">Confirm Electricity Payment</h1>
           <p className="text-center text-sm text-indigo/60 mb-6">
-            {provider} · {meterType} · {meter}<br/>{customerName} · {money(amount ?? 0)}
+            {provider} · {meterType} · {meter}
           </p>
-          <PinPad value={pin} onChange={setPin} onComplete={submit} />
+          <div className="mb-4"><BillSummary check={check}/></div>
+    <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="text-center text-sm text-indigo/50 mt-4">Processing…</p>}
           {error && <p className="text-center text-sm text-red-600 mt-4">{error}</p>}
           <button
@@ -150,25 +109,9 @@ export default function ElectricityPage() {
             onChange={(e) => { setMeter(e.target.value); resetVerification(); }}
             placeholder="Meter number"
             inputMode="numeric"
-            className="flex-1 rounded-xl border border-indigo/20 px-4 py-3"
+            className="w-full min-w-0 rounded-xl border border-indigo/20 px-4 py-3"
           />
-          <button
-            onClick={verifyMeter}
-            disabled={verifying || !meter || !provider}
-            className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
-          >
-            {verifying ? "…" : "Verify"}
-          </button>
         </div>
-        {customerName ? (
-          <div className="mb-6 flex items-center gap-2 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm">
-            <span className="text-raviion-green">✓</span>
-            <span className="font-semibold text-indigo">{customerName}</span>
-          </div>
-        ) : (
-          <p className="mb-6 text-xs text-indigo/50">Verify the meter to confirm the customer name before paying.</p>
-        )}
-
         <label className="mb-2 block text-sm font-semibold text-indigo">Amount</label>
         <div className="grid grid-cols-2 gap-3">
           {AMOUNTS.map((item) => (
@@ -179,15 +122,13 @@ export default function ElectricityPage() {
                 amount === item ? "border-raviion-green bg-raviion-green/10 text-indigo" : "border-indigo/20 text-indigo"
               }`}
             >
-              {money(item)}
+              {"₦"+(item/100).toLocaleString()}
             </button>
           ))}
         </div>
         <CustomAmountField value={amount} onChange={setAmount} presets={AMOUNTS} minMinor={10000} />
 
-        <button onClick={proceed} className="mt-8 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold">
-          Continue
-        </button>
+        <BillLookup key={JSON.stringify(lookup)} input={lookup} confirmed={result=>{setCheck(result);setError("");setShowPin(true);}}/>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </div>
     </main>

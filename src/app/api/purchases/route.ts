@@ -1,3 +1,5 @@
+import {ExistingPayment} from "@/lib/purchases/recovery";
+import {BillCheckError} from "@/lib/purchases/billCheck";
 import { legacyEsimAllowed } from "@/lib/security/capabilities";
 import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
@@ -150,10 +152,16 @@ export async function POST(req: NextRequest) {
       amountMinor: chargeAmountMinor,
       planExternalId,
       recipientExtra,
+      personalCheckout:true,
+      repeatOf:typeof body.repeatOf==="string"?body.repeatOf:undefined,
+      checkId:typeof body.checkId==="string"?body.checkId:undefined,
     });
     if (serviceType==="electricity" || serviceType==="esim") return NextResponse.json({txnId:result.txnId,status:result.status},{headers:{"Cache-Control":"private, no-store"}});
     return NextResponse.json(result,{headers:{"Cache-Control":"private, no-store"}});
   } catch (err) {
+    if(err instanceof BillCheckError) return NextResponse.json({error:err.message},{status:400});
+    if(err instanceof ExistingPayment) return NextResponse.json({code:"existing_payment",txnId:err.id,canRepeat:err.canRepeat},
+      {status:409,headers:{"Cache-Control":"private, no-store"}});
     if (err instanceof InsufficientBalanceError) {
       return NextResponse.json({ error: err.message }, { status: 402 });
     }

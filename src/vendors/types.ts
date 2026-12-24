@@ -66,6 +66,7 @@ export interface VendorAdapter {
   capabilities: ProviderCapabilities;
   purchase(params: PurchaseParams): Promise<PurchaseResult>;
   lookupOrder?(reference: string): Promise<(PurchaseResult & { reference: string; supplierId: string; sku: string; amountMinor: number; currency: string }) | null>;
+  lookupPayment?(reference:string):Promise<(PurchaseParams & VerifyResult & {vendorRef:string;supplierId:string})|null>;
   verify(vendorRef: string): Promise<VerifyResult>;
   balance(): Promise<number>;
   health(): Promise<boolean>;

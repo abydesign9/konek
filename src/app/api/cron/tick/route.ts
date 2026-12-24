@@ -1,3 +1,5 @@
+import {query} from "@/lib/db";
+import {simulationAllowed} from "@/lib/security/programmes";
 import { reconcileCancellations } from "@/lib/esim/service";
 import { dispatchRecoveryNotice } from "@/lib/auth/recovery";
 import { NextRequest, NextResponse } from "next/server";
@@ -24,6 +26,7 @@ import "@/lib/webhooks/registerHandlers"; // side-effect: register webhook handl
 // /api/admin/catalog-sync.
 async function runTick() {
   await dispatchRecoveryNotice().catch(()=>false);
+  if(simulationAllowed()) await query("DELETE FROM bill_checks WHERE txn_id IS NULL AND valid_until<now()").catch(()=>null);
   const cancellations=await reconcileCancellations().catch(()=>null);
   const supplierOrdersChecked = await recoverSupplierOrders();
   const payoutsChecked = await recoverPayouts();

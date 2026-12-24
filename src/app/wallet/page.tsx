@@ -41,6 +41,7 @@ export default async function WalletPage() {
     return (
 
       <main className="min-h-screen bg-background pb-28">
+      <Link href="/wallet/recovery" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">Find a bill or eSIM payment</Link>
 
         <div className="mx-auto max-w-lg">
 
@@ -160,6 +161,7 @@ export default async function WalletPage() {
   return (
 
     <main className="min-h-screen bg-background pb-28">
+      <Link href="/wallet/recovery" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">Find a bill or eSIM payment</Link>
 
       <div className="mx-auto max-w-lg">
 

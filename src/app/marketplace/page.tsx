@@ -58,6 +58,8 @@ export default function MarketplacePage() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [earlier,setEarlier]=useState<{txnId:string;canRepeat:boolean}|null>(null);
+  const [repeatOf,setRepeatOf]=useState<string>();
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export default function MarketplacePage() {
       const { priceMinor,currency,operator,dataAmount,validity } = selected;
       const res = await fetch("/api/marketplace/purchase", {
         method: "POST", headers: { "Content-Type":"application/json" }, signal:AbortSignal.timeout(30000),
-        body: JSON.stringify({ catalogProductId:selected.id,idempotencyKey,pin:finalPin,
+        body: JSON.stringify({ catalogProductId:selected.id,idempotencyKey,pin:finalPin,repeatOf,
           quote:{ priceMinor,currency,operator,dataAmount,validity,walletMinor:selected.walletMinor } }),
       });
       const data = await res.json();
@@ -106,6 +108,9 @@ export default function MarketplacePage() {
       return;
     }
     const { res,data } = reply;
+    if(data.code==="existing_payment"){
+      setPin("");setShowPin(false);setEarlier(data);return;
+    }
     if (data.code==="programme_unavailable") {
       setPin(""); setShowPin(false); setState("paused"); return;
     }
@@ -131,6 +136,12 @@ export default function MarketplacePage() {
     );
   }
 
+  if(earlier) return <main className="mx-auto max-w-lg space-y-4 px-5 py-12 text-indigo">
+    <h1 className="font-heading text-xl font-bold">Check your earlier eSIM order</h1>
+    <p>{earlier.canRepeat?"A similar plan was delivered recently.":"Your order is still processing. Don’t order again."}</p>
+    <a className="block rounded-xl bg-indigo p-4 text-center text-white" href={"/esim/"+earlier.txnId}>View original order</a>
+    {earlier.canRepeat && <button className="min-h-12 underline" onClick={()=>{setRepeatOf(earlier.txnId);setEarlier(null);setShowPin(true);}}>Review a separate purchase</button>}
+  </main>;
   if (done) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
@@ -183,6 +194,7 @@ export default function MarketplacePage() {
 
       <div className="mx-auto max-w-lg px-5 py-4">
         <StoreStatus state={state}/>
+        <a className="block py-3 text-sm underline" href="/wallet/recovery">Find a previous payment</a>
         {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
         {state==="available" && <>
 
@@ -228,7 +240,7 @@ export default function MarketplacePage() {
             <button
               key={p.id}
               onClick={() => {
-                setSelected(p);
+                setRepeatOf(undefined);setSelected(p);
                 setError(null);
                 setShowPin(true);
               }}

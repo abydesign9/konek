@@ -10,6 +10,22 @@ if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV || process.e
 
 const withPWA = withPWAInit({
   dest: "public",
+  // Only immutable build resources get runtime caching. Workbox otherwise
+  // falls back to a prior account's responses when a request times out.
+  cacheStartUrl: false,
+  dynamicStartUrl: false,
+  runtimeCaching: [
+    {
+      urlPattern: ({url}) => url.origin === self.location.origin && url.pathname.startsWith("/_next/static/"),
+      handler: "CacheFirst",
+      options: {cacheName:"konek-build-assets",expiration:{maxEntries:120,maxAgeSeconds:604800}},
+    },
+    {
+      urlPattern: ({url}) => url.origin === self.location.origin,
+      handler: "NetworkOnly",
+      method: "GET",
+    },
+  ],
   disable: process.env.NODE_ENV === "development",
   // Don't let the precache manifest enumerate the app's route map — especially
   // the admin console. Precaching those chunks both leaks the surface and serves

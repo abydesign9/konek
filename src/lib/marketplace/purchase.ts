@@ -1,3 +1,4 @@
+import {guardPersonalOrder} from "@/lib/purchases/recovery";
 import { checkMarketplace, ServiceClosed } from "@/lib/security/capabilities";
 import { requireProgramme } from "@/lib/security/programmes";
 import type { Pool } from "pg";
@@ -42,6 +43,7 @@ export class NoSupplierError extends Error {
 export interface MarketplacePurchaseInput {
   userId: string;
   catalogProductId: string;
+  repeatOf?:string;
   idempotencyKey: string;
   quote?: { walletMinor?:number; priceMinor: number; currency: string; operator: string | null; dataAmount: number; validity: number };
 }
@@ -181,6 +183,7 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
     };
 
     const txnId = await withTransaction(async client => {
+      if(input.quote) await guardPersonalOrder(client,input.userId,"esim",input.catalogProductId,chargeMinorNgn,input.repeatOf);
       const { rows } = await client.query(
         `INSERT INTO transactions (user_id,idempotency_key,type,status,currency,amount_minor,recipient)
          VALUES ($1,$2,'esim','pending_vendor',$3,$4,$5) RETURNING id`,
