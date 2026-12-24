@@ -178,3 +178,11 @@ WD-01 personal ownership, lost payout acknowledgement, single settlement, reject
 | PAY-01 and WD-01 | GB wallet fixture, owner-scoped directory, saved payee consent, changed details, dispatch, receipt, rejection and NGN return | UK onboarding and funding, sponsor authorization, bank confirmation, risk and evidence checks, complaints and real delivery | Blocked |
 
 Evidence is in src/lib/money/money.integration.test.ts, ledger/financialControls.integration.test.ts, settlementClose.test.ts, wallet/ngn.integration.test.ts and payout/instructions.integration.test.ts. The lab uses one action endpoint and one owner snapshot rather than the illustrative provider wire formats. The original USD conversion POST now requires the reviewed quote flow. No direct NGN transfer route was enabled.
+
+### 24 December 2026 · Phase 3E · 7bfaefb
+
+| Release | Implemented | Evidence in konek-lab-01 | External or outstanding | Launch |
+| --- | --- | --- | --- | --- |
+| CARD-01 personal | Reviewed pricing, reservation, controls, load, spend, reversal, refund, claim and close | Synthetic USD and NGN, duplicate and delayed events, unavailable issuer, expiry, suspension | Approved terms and issuer, verified events, hosted reveal and 3DS, reports, notification delivery and devices | No |
+| CARD-02 business | Owner assignment to verified staff, company funding, limits, delivery states and replacement | Synthetic company, holder activation, scope and revoked membership | Issuer programme, address and shipping partner, complete business journey and independent close | No |
+| Servicing | Masked history, original order checks, local block and finance queue | Recovery, dispute credit, rejected load, frozen clearing and denied finance access | Positive staff UI acceptance, provider comparisons, unresolved-case ownership, failure drill and signatories | No |

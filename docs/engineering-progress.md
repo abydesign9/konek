@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 3D · 24 December 2026**
+**Current checkpoint · Phase 3E · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the international money checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
+Read [START-HERE.md](../START-HERE.md) and the card checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -548,3 +548,28 @@ Host actions were static inspection, editing, manifest comparison, local Git and
 The isolated checks passed 269 unit tests, 97 database tests, TypeScript and lint. The offline build generated 289 pages with 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 45 compiled production denial checks and private-cache checks passed. The fresh, repeat and restore drill covered 78 migrations. All 150 restore comparisons matched. Five ledger checks found no discrepancies across 2,018 synthetic journals. The six new components passed 24 mobile layout checks. Physical devices, full browser journeys and live provider acceptance remain open.
 
 The source snapshot includes four pre-existing interface and five documentation changes outside the feature commits. No push, deployment, account creation with an external service or real funds. Keep all new routes closed outside simulation. Preserve prior identifiers and journals, stop new orders first and use the release runbook for forward servicing. The next independent engineering slice is Phase 3E card controls. The next 3D acceptance steps need isolated browser and physical device evidence, approved provider contracts and independent reports.
+
+## 24 December 2026 · Phase 3E card lifecycle
+
+Start at 3aea5ae. Verified 934 source files, guard manifest and private brief hash. Preserve nine prior local edits. Existing issuance, wallet settlement, direct mock detail responses and business role handling require separate controls for each programme. No production approval, issuer component or external shipping service is available. Work is confined to the authorized synthetic lab.
+
+
+Application checkpoint `7bfaefb` on review/konek-phase-3. The exact 28-file application list is available with `git show --name-only 7bfaefb`. Migration 0079 adds linked profiles, instructions, outcomes, purchases, claims and append-only records. The original card tables and wallet references remain. Managed cards use src/lib/cards and CardDesk/CardViews in both workspaces. Legacy listings exclude managed IDs. Direct reveal is unavailable. No customer API accepts issuer outcomes. See [four route contracts](cards.openapi.json).
+
+The cardholder reviews current fees and controls before confirmation. Business owners choose eligible staff. Test address confirmation and simulated delivery precede activation. Personal and business programmes can stop separately by form and currency. Catalogue suspension blocks new purchases and loading on existing cards. Freeze and loss immediately block locally in simulation. A missing confirmation stays unresolved. The recovery tick looks up the original instruction. Finance staff with refunds.issue can inspect up to 50 oldest outstanding references and the full count. No manual settlement button. Keep fee events separate and review open claims before closure. Late refunds on closed cards return to the original wallet.
+
+Synthetic journey covered by lifecycle.integration.test.ts includes issue, confirm, load, reserve purchase, partial captures, reversal, closure and late refund. Test cases also exercise price mismatch, duplicate instructions, pending detail denial, lost acknowledgements, unknown status, dispute credit, control changes, delayed clearing and access removal. The issuer evidence adapter is internal. Its authenticated flag simulates a verified result. No real authentication challenge or issuer report was exercised.
+
+The isolated checks passed 269 unit tests and 106 database tests, including nine managed-card scenarios. TypeScript and lint passed. The offline build generated 291 pages with 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 47 compiled production denial checks and private-cache checks passed. Fresh installation, repeat application and restore covered 79 migrations. All 158 comparisons matched. Five ledger checks found no discrepancies across 2,412 synthetic journals. Six component previews passed 24 layout checks at 320, 360, 390 and 430 pixels. Interactive browser and physical device acceptance remain open.
+
+Only guarded personal-db, render-cards, cards-build and drill-cards checks ran against application code. The guard denied external and loopback traffic, foreign sockets and files. Initial layout overflow and a TypeScript field error were corrected before final verification. Previews in outputs/Konek-cards.html and .png use fixture data. Five older documentation edits and four UI edits remain outside the commits and are included in the handoff snapshot.
+
+### 24 December 2026 · Phase 3E · 7bfaefb
+
+| Release | Implemented | Evidence in konek-lab-01 | External or outstanding | Launch |
+| --- | --- | --- | --- | --- |
+| CARD-01 personal | Reviewed pricing, reservation, controls, load, spend, reversal, refund, claim and close | Synthetic USD and NGN, duplicate and delayed events, unavailable issuer, expiry, suspension | Approved terms and issuer, verified events, hosted reveal and 3DS, reports, notification delivery and devices | No |
+| CARD-02 business | Owner assignment to verified staff, company funding, limits, delivery states and replacement | Synthetic company, holder activation, scope and revoked membership | Issuer programme, address and shipping partner, complete business journey and independent close | No |
+| Servicing | Masked history, original order checks, local block and finance queue | Recovery, dispute credit, rejected load, frozen clearing and denied finance access | Positive staff UI acceptance, provider comparisons, unresolved-case ownership, failure drill and signatories | No |
+
+Follow the [rollback instructions](release-runbook.md). Next card test is an authorized staff queue and full interactive browser journey, followed by device and contracted issuer evidence. The next independent module is Phase 3F EDU-01. No remote publication, deployment or real transactions.

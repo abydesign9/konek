@@ -70,3 +70,7 @@ Only the synthetic Paystack-style checkout and mock payout directory passed here
 | PAY-01 and WD-01 | GB wallet fixture, owner-scoped directory, saved payee consent, changed details, dispatch, receipt, rejection and NGN return | UK onboarding and funding, sponsor authorization, bank confirmation, risk and evidence checks, complaints and real delivery | Blocked |
 
 No candidate was contacted or approved. The Konek Lab rates, fee, recipient directory, outcome rows and settlement batches are fixtures. The simulator accepts wallet funding only for the UK route. It does not connect UK bank collection, public UK onboarding or retail checkout to remittance. Current Nigerian registration rules are unchanged. Keep prior candidate alternatives unapproved until their individual product scopes, permissions and settlement evidence are recorded.
+
+### Card programmes · 24 December · 7bfaefb
+
+Personal and business virtual and physical programmes are simulation only. The catalogue can further restrict currency and form. Issuance, fee, load, delivery, clearing and dispute evidence comes from local fixtures. No live issuer, shipping service or failover is approved. Test minimums, replacement charges, zero maintenance and disabled ATM access are illustrative. Never substitute domestic pricing for USD. Require separate signed rates, hosted details, 3DS, event authentication, settlement reports, dispute terms, delivery proof, support ownership and approval for each programme.
