@@ -2,7 +2,7 @@
 
 **Current checkpoint · Phase 3C · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the latest entry below. Phase 3C includes synthetic cancellation, supplier credit, two-person repayment, compatible mock top-ups and personal bill favourites. Continue with stuck cases and external evidence in START-HERE. No launch clearance. Earlier checkpoints are historical.
+Read [START-HERE.md](../START-HERE.md) and the latest entry below. Phase 3C includes synthetic cancellation, supplier credit, two-person repayment, compatible mock top-ups and personal bill favourites. Payment recovery, staff ownership, single-use synthetic bill checks and component-size tests are recorded below. Continue with the remaining device and supplier evidence in START-HERE. No launch clearance. Earlier checkpoints are historical.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -471,3 +471,29 @@ Feature commit 9609cae on review/konek-phase-3, plus the same four existing loca
 The final isolated run passed 269 unit tests and 79 database tests. TypeScript and lint passed. The build generated 283 pages and logged 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 43 compiled production denial checks passed. The fresh, repeat and restore drill covered 74 migrations. All 134 restore comparisons matched. Five ledger checks found no discrepancies across 1,436 synthetic journals. Browser, device and live supplier acceptance remain open.
 
 The lab steps were a guard fingerprint and source comparison, canary render-service, test.py with restricted synthetic PostgreSQL, canary service-build and drill-c.py. The checks denied external traffic, local TCP database access and unrelated file reads. The separate synthetic restore reproduced the before-state row counts and ledger checks. The same cache and revalidation issues remain unresolved. No external deployment, push, supplier programme activation or customer funds. Record further evidence before any release.
+
+### 24 December · Phase 3C payment recovery work started
+
+Rechecked 903 source files and the approved lab guard. Four local home and navigation files remain unchanged. Building a personal order lookup, supplier case ownership and bill verification in migration 0075. A new device must see an unresolved order before another debit can be reserved. Supplier status stays tied to the original instruction. The lab disallows ordinary browser execution, so mobile layout checks will be recorded separately from physical device acceptance.
+
+### Payment recovery and exception handling · 24 December
+
+Migration 0075 adds bill_checks, supplier_case_owners, an owner history index and a view of unresolved orders. Staff with refunds.issue can claim a current case from the finance dashboard. Only the underlying payment event can remove a case. No staff button settles a reservation. The view includes stalled personal and company connectivity orders, missing prepaid tokens, cancellation and supplier credit delays, and refunds awaiting independent review. No raw recipient, token or PIN is included in the queue.
+
+The signed-in personal recovery page is /wallet/recovery. It lists up to 50 orders with outstanding ones first. Current recipients are masked. The payment guard serializes personal service attempts per customer and service before the reservation. It blocks unresolved payments to the same number or eSIM product regardless of key. A recent equal-value delivery requires an explicit repeat decision and a fresh PIN. The ten-minute repeat warning, five-minute stall threshold and five-minute lookup validity are local assumptions. They are not approved live terms. Wallet and store entry points work without the original device's storage. Business and partner payment instructions retain their separate controls.
+
+Electricity and TV require a single-use check bound to customer, chosen supplier, service, recipient, network, plan or meter type, NGN amount and the fixture fee. Billing verification and the receipt requery are simulations. An unmatched account, unavailable lookup, changed price or expired check cannot post a hold. Personal callers of /api/purchases must send checkId with matching details. The old meter-only request without an amount cannot authorize a payment. A 409 existing_payment response returns the original txnId and canRepeat. Only a separate confirmed purchase should send repeatOf. The account query is read-only and cannot trigger vendor submission.
+
+First integration run passed 81 of 82. The eleventh purchase attempt was correctly throttled in a shared fixture. The TV scenario now uses a separately funded synthetic account. No rate limit was changed. Added a wrong supplier reference followed by a lost reference. Only matched delivery from lookup of the original instruction settled the hold. Unknown results stay open. The mock adapter keeps confirmations in memory. A process restart can leave a case unresolved pending independent evidence.
+
+The mobile harness rendered the React verification, payment lookup and staff cards at 320, 360, 390 and 430 px using the bundled Satori layout engine with a local font. All 24 layouts stayed inside their horizontal bounds. The 16 rendered action boxes met a 44 by 44 px minimum. The PNG preview was visually inspected. These checks exclude browser text scaling, input focus, touch, PWA upgrades, full-page scrolling and native device behaviour. The HTML and PNG use read-only synthetic examples.
+
+### Recovery checkpoint · 24 December 2026
+
+Source commit eb55d6e on review/konek-phase-3. The 914-file lab manifest and portable snapshot include the four pre-existing uncommitted home and navigation edits. The previous service checkpoint remains available separately. Konek-phase-3C-recovery.zip and Konek-AI-handoff.zip have matching SHA-256 sidecars. The private brief and execution clearance remain outside the archive.
+
+The isolated checks passed 269 unit tests, 82 database tests, TypeScript and lint. The build generated 286 pages and logged 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 44 compiled production denial checks passed. The fresh, repeat and restore drill covered 75 migrations. All 136 restore comparisons matched. Five ledger checks found no discrepancies across 1,559 synthetic journals. The mobile layout harness passed 24 component checks. Browser, device and live supplier acceptance remain open.
+
+The approved lab ran test.py, canary recovery-build, drill-d.py and the mobile renderer. The separate offline private-build reran unit, type, lint, production-like build and compiled denial checks after a service worker change. The previous runtime cache policy allowed sensitive GET responses to be replayed. The revised configuration restricts runtime caching to same-origin immutable build paths, disables automatic start-page caching and retires five earlier runtime response caches on activation. A mocked worker activation and 13 network-only path checks passed. Inspected the generated worker for the new rules. Full service-worker lifecycle tests on actual devices remain required. No changes to database code after the successful restore drill.
+
+No production credentials, partner APIs, publication or deployment. Operator lookup, names and zero fee are fixtures only. The progress matrix and release runbook describe the next checks and rollback. The previews in outputs/Konek-payment-recovery.html and .png are synthetic component renders, not phone screenshots.

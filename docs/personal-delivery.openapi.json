@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Konek personal delivery · isolated contract",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "components": {
     "securitySchemes": {
@@ -10,6 +10,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "raviion_session"
+      },
+      "staff": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_admin"
       }
     }
   },
@@ -516,6 +521,232 @@
                     }
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/recovery": {
+      "get": {
+        "summary": "Find personal orders on this account",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          }
+        }
+      }
+    },
+    "/api/verify/meter": {
+      "post": {
+        "summary": "Check a synthetic electricity or cable account for one payment",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "verified": true,
+                  "customerName": "Test account · 9999",
+                  "feeMinor": 0,
+                  "totalMinor": 500000,
+                  "simulation": true,
+                  "checkId": "a71e5b42-4051-47c0-83be-ddb8e279940a",
+                  "expiresAt": "2026-12-24T09:15:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          },
+          "400": {
+            "description": "Invalid or unavailable request"
+          },
+          "429": {
+            "description": "Lookup rate limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "serviceType",
+                      "network",
+                      "phone",
+                      "amountMinor",
+                      "meterType"
+                    ],
+                    "properties": {
+                      "serviceType": {
+                        "type": "string",
+                        "enum": [
+                          "electricity"
+                        ]
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "amountMinor": {
+                        "type": "integer",
+                        "minimum": 10000
+                      },
+                      "meterType": {
+                        "type": "string",
+                        "enum": [
+                          "prepaid",
+                          "postpaid"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "serviceType",
+                      "network",
+                      "phone",
+                      "amountMinor",
+                      "planExternalId"
+                    ],
+                    "properties": {
+                      "serviceType": {
+                        "type": "string",
+                        "enum": [
+                          "cable"
+                        ]
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "amountMinor": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "planExternalId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/supplier-cases": {
+      "get": {
+        "summary": "List unresolved supplier cases",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Current finance permission required"
+          },
+          "409": {
+            "description": "Refresh case assignment"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Assign an open case to the current finance user",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Current finance permission required"
+          },
+          "409": {
+            "description": "Refresh case assignment"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          },
+          "400": {
+            "description": "Invalid or unavailable request"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
