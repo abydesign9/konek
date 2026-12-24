@@ -1,6 +1,6 @@
 import type {CSSProperties} from "react";
 export const money=(n:number|string,c="USD")=>c+" "+(Number(n)/100).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
-const box:CSSProperties={display:"flex",flexDirection:"column",backgroundColor:"white",color:"#22315c",padding:18,borderRadius:18,width:"100%",fontSize:14};
+const box:CSSProperties={display:"flex",flexDirection:"column",backgroundColor:"white",color:"#22315c",padding:18,borderRadius:18,minWidth:0,overflowWrap:"anywhere",width:"100%",fontSize:14};
 const line:CSSProperties={display:"flex",justifyContent:"space-between",flexWrap:"wrap",marginTop:13};
 const tag:CSSProperties={display:"flex",fontWeight:700,color:"#08765f",fontSize:12,letterSpacing:1,marginBottom:12};
 const note:CSSProperties={display:"flex",fontSize:13,color:"#53647c",lineHeight:1.5,marginTop:14};
