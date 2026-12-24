@@ -1,3 +1,4 @@
+import {recoverCards} from "@/lib/cards/lifecycle";
 import {runCloses} from "@/lib/money/lab";
 import { recoverTransfers } from "@/lib/money/transfers";
 import { recoverReceipts } from "@/lib/money/service";
@@ -37,6 +38,7 @@ async function runTick() {
   await recoverTransfers();
   await recoverReceipts();
   await runCloses();
+  await recoverCards();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
   const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));

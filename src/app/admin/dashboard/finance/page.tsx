@@ -1,3 +1,4 @@
+import {cardCases} from "@/lib/cards/finance";
 import {SupplierQueue} from "@/components/PaymentRecovery";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -13,6 +14,7 @@ export default async function FinanceDashboardPage() {
   if (!session) redirect("/admin/login");
 
   const m = await financeMetrics();
+  const cases = await cardCases(session.adminUserId);
 
   return (
     <AdminShell adminEmail={session.email}>
@@ -53,6 +55,14 @@ export default async function FinanceDashboardPage() {
         </Section>
 
         <SupplierQueue/>
+        {cases && <section className="my-6 rounded-xl border border-indigo/10 bg-white p-5">
+          <h2 className="font-heading text-lg font-bold">Card cases · simulation</h2>
+          <p className="mb-3 text-sm text-indigo/60">{cases[0]?.total ?? 0} open · Oldest 50 shown. Match the original reference before taking action.</p>
+          {cases.map(item => <div key={item.id} className="border-t py-3 text-sm">
+            <strong>{item.kind} · {item.state}</strong> · {item.currency} {(Number(item.amount)/100).toFixed(2)}
+            <p className="break-all text-xs">{item.id} · {new Date(item.created_at).toISOString()}</p>
+          </div>)}
+        </section>}
         <Section title="Tools">
           <TableCard
             title="Finance tools"
