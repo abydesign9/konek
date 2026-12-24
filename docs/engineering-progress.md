@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phases 3G and 3H · 24 December 2026**
+**Current checkpoint · Phase 4 · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the business and operations checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
+Read [START-HERE.md](../START-HERE.md) and the Phase 4 checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -639,3 +639,40 @@ Ten read-only comparisons checked receipt totals, uncredited overpayments, cumul
 | ADM-03 | Original invoice receipt, return ceiling, evidence, separate checker, balanced USD posting and bounded payroll fee correction | Self and support denied, replay, partial and excess requests, full refund and concurrent fee correction | Original-source external proof, wider manual corrections, independent close and live support exercise | No |
 
 **Restart.** Begin with the outstanding internal work in START-HERE.md. Reconcile open exceptions before any programme review. The [release runbook](release-runbook.md) covers local rollback. Preserve the master brief and independent Phase 0 gate.
+
+## 24 December 2026 · 3G and 3H follow-up and Phase 4
+
+Resuming ae879ed. Matched 981 files, guard manifest and the private brief SHA-256. Existing nine working-tree changes remain separate. The approved lab is still the only execution environment. Remaining internal work includes bound review evidence, reminder delivery, risk decisions and programme changes. Real providers, browser sessions outside the lab and launch remain closed.
+
+### Verified application checkpoint `e355b16` · Phase 4 in progress
+
+**3G.** Bound the CSV, supporting memo, evidence reference, calculated fees, policy version and recipient details to the reviewed batch. Release and retry require independent review within 15 minutes. A repriced batch fails before reservation. Legacy batches lacking this evidence require manual reconciliation. Never recreate an uncertain row. Signed-in guests can opt into Konek inbox reminders. Unsubscribe, cancellation, link rotation, dispute and payment stop delivery. Original receipt lookup precedes new-payment gating.
+
+**3H.** Added company holds with review deadlines and independent release. Overdue holds remain effective. Only internal invoice and payroll policies can be proposed, then independently approved against a version. Staff can request routing review without switching instructions. Reports show freshness, contract state and liquidity. Unmatched cost evidence leaves contribution unknown. These are synthetic data interfaces. Supporting text is limited to 12–2,000 characters. Binary uploads, provider communications and provider ingestion are outside this checkpoint.
+
+**Changed application files** — `db/migrations/0085_acceptance.sql`, `src/app/admin/operations/Console.tsx`, `src/app/api/pay-invoice/route.ts`, `src/app/business/commerce/Desk.tsx`, `src/app/pay-invoice/page.tsx`, `src/components/Assurance.tsx`, `src/lib/admin/governance.integration.test.ts`, `src/lib/admin/governance.ts`, `src/lib/admin/operations.ts`, `src/lib/commerce/access.ts`, `src/lib/commerce/business.integration.test.ts`, `src/lib/commerce/policy.ts`, `src/lib/commerce/reminders.integration.test.ts`, `src/lib/commerce/rules.ts`, `src/lib/commerce/service.ts`, `src/lib/money/money.integration.test.ts`, `src/lib/payout/restart.integration.test.ts`.
+
+**Execution boundary.** Only the previously cleared konek-lab-01 received application code. Verified guard manifest and file hashes, synthetic role, local socket and denied network and outside-file probes. Preserved the nine concurrent edits. No external provider, publication, production access or real funds. Only the money integration test changed after the compiled route checks. The test runner first exposed two untyped callbacks and one unused import. Corrected both issues and reran the checks.
+
+**Reviewed external runners** — from the parent workspace, Python with `-I -S` ran `work/review/verify.py`, `work/review/test.py`, `work/review/accept/audit.py`, `work/review/drill-accept.py` and `work/recovery/canary.py` with `render-regression` and `biz-build` separately. These wrappers depend on the approved environment and are deliberately excluded from the handoff.
+
+All 273 unit tests and 127 PostgreSQL tests passed. TypeScript and lint passed. The offline build generated 300 pages with 3 cache warnings and 4 invalid localhost revalidation errors. Private cache rules and 52 compiled handler denials passed. The lab upgraded through migration 0085, installed all 85 on an empty database and reapplied them without changes. A separate restore matched 184 comparisons. Five ledger checks found no differences or violations across 4,874 synthetic journals. All 13 business and governance audit queries returned zero exceptions. Seven sets of component previews passed 168 checks across 320, 360, 390 and 430 pixels. Browser and physical device acceptance remain open.
+
+| Test | Observed evidence | Remaining acceptance |
+|---|---|---|
+| T01 | One GBP 500 quote received simultaneous taps, a changed-body conflict, duplicate simulated dispatch confirmations and a delayed earlier rejection. One balanced reservation, conversion and settlement remained | Repeat at the signed partner webhook boundary when available |
+| T02 | In a fresh database one process recorded synthetic provider acceptance, lost the response and ended. A different process looked up that exact reference, raced two recovery calls and made zero sends. One reservation and one settlement remained | Repeat with contracted provider and abrupt interruption before local result persistence |
+| T03 | Production-mode denials, restricted payroll, readable workspace history and original payout recovery | Verify each older client, receipt and case journey during a pause |
+| T04 | A second synthetic company denied an unrelated approver access to the desk, memo, approval and export. Revoked membership and changed fees prevented release. A forged statement owner in the URL still returned the signed-in account’s CSV | Exercise actual CSV downloads, founder statements and account switching in separate browser sessions |
+| T05 | Separate simulated invoice refunds, card events and eSIM failures with posting and evidence checks | Obtain independent chargeback, clearing and supplier files and reconcile the whole chain |
+
+| Release | Implemented and exercised with synthetic data | Evidence still required | Launch |
+|---|---|---|---|
+| Travel and tools | Directory, calculators, eSIM delivery and return cases | Content owner review, real installation, cancellation, refund and margin | Closed |
+| Send and receive | Quotes, receiving, withdrawals, lookup after lost acknowledgement | UK to Nigeria transfer and USD accounts require separate signed terms, settlement files and supervised pilots | Closed |
+| Spending | Card servicing, bill and airtime controls | Issuer, 3DS, operator and delivery tests for each product | Closed |
+| Education | Pledges, allocation, refunds and referrals | Institution approval, settlement evidence and independent lender consent review | Closed |
+| Business | Invoice, receipt, batch, API scope, agent consent and staff decisions | Approved rails, signed limits, independent close, evidence intake and company device sessions | Closed |
+| Shared operations | Controlled holds, policy reviews, route telemetry and corrections | Legacy coverage, accessibility, retention, privacy and incident response sign-off | Closed |
+
+**Resume** with T03 and the two-role browser exercises in START-HERE.md. Use the release runbook for rollback. Pilot metrics, service contracts, personal-data handling and independent approvals remain outstanding. No product is approved.

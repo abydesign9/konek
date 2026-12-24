@@ -135,3 +135,21 @@ Scope is the reviewed synthetic lab. No outbound integrations are enabled. Reten
 3. Check long invoice and vendor names, screen reader status announcements, form error focus, 200% zoom, touch targets and offline private-cache behaviour on actual devices.
 4. Verify refund and correction approvals using two enrolled staff accounts, then revoke the first grant before the second decision. Compare exported timestamps with the original report and inspect for sensitive fields.
 5. Reconcile unresolved invoice disputes and rejected return requests with finance. A rejected proposal leaves the disputed invoice paused until review. No automatic release of the disputed invoice is implemented.
+
+## Phase 4 drill · 24 December 2026 · `e355b16`
+
+All 273 unit tests and 127 PostgreSQL tests passed. TypeScript and lint passed. The offline build generated 300 pages with 3 cache warnings and 4 invalid localhost revalidation errors. Private cache rules and 52 compiled handler denials passed. The lab upgraded through migration 0085, installed all 85 on an empty database and reapplied them without changes. A separate restore matched 184 comparisons. Five ledger checks found no differences or violations across 4,874 synthetic journals. All 13 business and governance audit queries returned zero exceptions. Seven sets of component previews passed 168 checks across 320, 360, 390 and 430 pixels. Browser and physical device acceptance remain open.
+
+1. On a duplicate, unexplained balance, loss of permission or incident, pause new activity. Preserve original reference lookup, support, history and authorized returns. Escalate to finance and engineering. Never switch an uncertain payout.
+2. Preserve migration 0085 and immutable financial history. Keep new writes off during rollback. An older build may bypass holds or ignore review evidence. Use it only for isolated read-only diagnosis. Reconcile any older submitted run against its original attempts before any further action.
+3. Restore into a separate empty isolated database. Compare every table fingerprint, balances, currencies, settlements and outstanding references before considering a cutover. Keep the original intact.
+4. Require independent security, finance and operations review. Record owner, entity, limits, service hours, expiry and rollback owner per route. No launch authorization exists.
+
+| Release | Implemented and exercised with synthetic data | Evidence still required | Launch |
+|---|---|---|---|
+| Travel and tools | Directory, calculators, eSIM delivery and return cases | Content owner review, real installation, cancellation, refund and margin | Closed |
+| Send and receive | Quotes, receiving, withdrawals, lookup after lost acknowledgement | UK to Nigeria transfer and USD accounts require separate signed terms, settlement files and supervised pilots | Closed |
+| Spending | Card servicing, bill and airtime controls | Issuer, 3DS, operator and delivery tests for each product | Closed |
+| Education | Pledges, allocation, refunds and referrals | Institution approval, settlement evidence and independent lender consent review | Closed |
+| Business | Invoice, receipt, batch, API scope, agent consent and staff decisions | Approved rails, signed limits, independent close, evidence intake and company device sessions | Closed |
+| Shared operations | Controlled holds, policy reviews, route telemetry and corrections | Legacy coverage, accessibility, retention, privacy and incident response sign-off | Closed |

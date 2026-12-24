@@ -208,3 +208,24 @@ Evidence is in src/lib/money/money.integration.test.ts, ledger/financialControls
 | ADM-01 | Existing second factor, permission checks, redacted access history, dashboard timestamps and filtered finance export | Finance and support separation, immutable new audit trail | Complete legacy access review, device accessibility, legal retention, independent review | No |
 | ADM-02 | Five queues, masked lookup, assignment, urgent escalation, inbox reissue, deadlines, evidence and versioned transitions | Stale decision and premature close rejected, waiting, closure and inbox deduplication tested | Partner SLA sign-off, escalation and communication delivery, full risk and route feeds | No |
 | ADM-03 | Original invoice receipt, return ceiling, evidence, separate checker, balanced USD posting and bounded payroll fee correction | Self and support denied, replay, partial and excess requests, full refund and concurrent fee correction | Original-source external proof, wider manual corrections, independent close and live support exercise | No |
+
+## Phase 4 · 24 December 2026 · `e355b16`
+
+BIZ-01–05 and ADM-01–03 remain partially accepted. See the commerce, governance and restart integration tests for scope. Report cost matching relies on synthetic entries. Route requests have no financial effect.
+
+| Test | Observed evidence | Remaining acceptance |
+|---|---|---|
+| T01 | One GBP 500 quote received simultaneous taps, a changed-body conflict, duplicate simulated dispatch confirmations and a delayed earlier rejection. One balanced reservation, conversion and settlement remained | Repeat at the signed partner webhook boundary when available |
+| T02 | In a fresh database one process recorded synthetic provider acceptance, lost the response and ended. A different process looked up that exact reference, raced two recovery calls and made zero sends. One reservation and one settlement remained | Repeat with contracted provider and abrupt interruption before local result persistence |
+| T03 | Production-mode denials, restricted payroll, readable workspace history and original payout recovery | Verify each older client, receipt and case journey during a pause |
+| T04 | A second synthetic company denied an unrelated approver access to the desk, memo, approval and export. Revoked membership and changed fees prevented release. A forged statement owner in the URL still returned the signed-in account’s CSV | Exercise actual CSV downloads, founder statements and account switching in separate browser sessions |
+| T05 | Separate simulated invoice refunds, card events and eSIM failures with posting and evidence checks | Obtain independent chargeback, clearing and supplier files and reconcile the whole chain |
+
+| Release | Implemented and exercised with synthetic data | Evidence still required | Launch |
+|---|---|---|---|
+| Travel and tools | Directory, calculators, eSIM delivery and return cases | Content owner review, real installation, cancellation, refund and margin | Closed |
+| Send and receive | Quotes, receiving, withdrawals, lookup after lost acknowledgement | UK to Nigeria transfer and USD accounts require separate signed terms, settlement files and supervised pilots | Closed |
+| Spending | Card servicing, bill and airtime controls | Issuer, 3DS, operator and delivery tests for each product | Closed |
+| Education | Pledges, allocation, refunds and referrals | Institution approval, settlement evidence and independent lender consent review | Closed |
+| Business | Invoice, receipt, batch, API scope, agent consent and staff decisions | Approved rails, signed limits, independent close, evidence intake and company device sessions | Closed |
+| Shared operations | Controlled holds, policy reviews, route telemetry and corrections | Legacy coverage, accessibility, retention, privacy and incident response sign-off | Closed |

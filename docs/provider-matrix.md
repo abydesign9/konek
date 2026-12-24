@@ -82,3 +82,7 @@ School payments use a local synthetic invoice registry and internal report fixtu
 ### Business and staff · 7ad9537
 
 USD checkout uses a synthetic clearing account. NGN contractor and payroll processing uses internal fixture reports against existing vendor IDs. Company identity and product approval are mandatory. API reads require an active scoped sandbox key. Education agents require a separate internal programme, test contract and demand flags, and unexpired student consent. No live external route, candidate backup, bank, sponsor, payroll provider or messaging service is approved. Missing cost, loss and liquidity reports prevent contribution and settlement sign-off. Never move an unknown row to another provider.
+
+## Phase 4 · 24 December 2026
+
+Internal USD invoice and NGN payroll routes use simulated decisions only. The default payroll fee is fixture data. No commercial terms are implied. Match report amount, currency, route and transaction before using cost evidence. Missing or mismatched values stay unknown. Route requests do not authorize fallback. Obtain signed report formats, dispute and response deadlines, permitted cohorts, pricing, limits, support contacts and test credentials through approved channels before integration. No provider is newly approved.

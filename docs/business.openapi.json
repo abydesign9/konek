@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Konek business and operations simulation",
-    "version": "3GH.1"
+    "version": "3GH.2"
   },
   "paths": {
     "/api/business/commerce": {
@@ -12,7 +12,7 @@
             "session": []
           }
         ],
-        "description": "Writes require a unique Idempotency-Key except agent status. Use exact version for invoice and payroll decisions. PIN required for grant, limit, approve and retry. Money uses minor units. The only exposed invoice token is returned on issue or rotation.",
+        "description": "Writes require a unique Idempotency-Key except agent status. Use exact version for invoice and payroll decisions. PIN required for grant, limit, approve and retry. Money uses minor units. The only exposed invoice token is returned on issue or rotation. Batch requires a supporting memo. An independent reviewer uses readMemo with id and version within 15 minutes before approval or retry.",
         "parameters": [
           {
             "name": "x-konek-workspace",
@@ -56,7 +56,8 @@
                       "reject",
                       "retry",
                       "export",
-                      "agent"
+                      "agent",
+                      "readMemo"
                     ]
                   },
                   "id": {
@@ -146,6 +147,11 @@
                   "key": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "memo": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 2000
                   }
                 }
               },
@@ -212,7 +218,7 @@
     "/api/pay-invoice": {
       "post": {
         "security": [],
-        "description": "Fragment token exchanged via POST only. Pay requires the reviewed version, amount, lab method, USD and Idempotency-Key.",
+        "description": "Fragment token exchanged via POST only. Pay requires the reviewed version, amount, lab method, USD and Idempotency-Key. Reminders require a signed-in customer, current token and enabled boolean.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -237,7 +243,8 @@
                     "type": "string",
                     "enum": [
                       "view",
-                      "pay"
+                      "pay",
+                      "reminders"
                     ]
                   },
                   "token": {
@@ -263,6 +270,9 @@
                   },
                   "version": {
                     "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
                   }
                 }
               },
@@ -350,7 +360,7 @@
             "staff": []
           }
         ],
-        "description": "Second-factor staff session and area permission required. Decisions require reasons. Refunds bind the original settled receipt. Case changes require matching version.",
+        "description": "Second-factor staff session and area permission required. Decisions require reasons. Refunds bind the original settled receipt. Case changes require matching version. Governance requires reason and evidence. Hold release and policy decisions require a different authorized staff member. Proposals supply base version. Only internal fixture routes are supported.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -380,7 +390,13 @@
                       "escalate",
                       "receipt",
                       "correct",
-                      "postCorrection"
+                      "postCorrection",
+                      "requestRoute",
+                      "restrict",
+                      "releaseHold",
+                      "proposePolicy",
+                      "approvePolicy",
+                      "rejectPolicy"
                     ]
                   },
                   "area": {
@@ -467,8 +483,69 @@
                     "type": "string",
                     "enum": [
                       "first",
-                      "repeat"
+                      "repeat",
+                      "internal"
                     ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "ownership",
+                      "sanctions",
+                      "identity",
+                      "velocity",
+                      "limits"
+                    ]
+                  },
+                  "restriction": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "invoices",
+                      "payroll"
+                    ]
+                  },
+                  "service": {
+                    "type": "string",
+                    "enum": [
+                      "payroll",
+                      "invoices"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "suspend",
+                      "alternative"
+                    ]
+                  },
+                  "company": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720
+                  },
+                  "base": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ceiling": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "fee": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "notice": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
                   }
                 }
               },
