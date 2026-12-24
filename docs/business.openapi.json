@@ -1,0 +1,534 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek business and operations simulation",
+    "version": "3GH.1"
+  },
+  "paths": {
+    "/api/business/commerce": {
+      "post": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "description": "Writes require a unique Idempotency-Key except agent status. Use exact version for invoice and payroll decisions. PIN required for grant, limit, approve and retry. Money uses minor units. The only exposed invoice token is returned on issue or rotation.",
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "issue",
+                      "rotate",
+                      "cancel",
+                      "dispute",
+                      "limit",
+                      "grant",
+                      "batch",
+                      "approve",
+                      "reject",
+                      "retry",
+                      "export",
+                      "agent"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD"
+                    ]
+                  },
+                  "reference": {
+                    "type": "string"
+                  },
+                  "due": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000000
+                        },
+                        "unit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000000
+                        }
+                      }
+                    }
+                  },
+                  "tax": {
+                    "type": "integer"
+                  },
+                  "discount": {
+                    "type": "integer"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "payroll",
+                      "contractors"
+                    ]
+                  },
+                  "csv": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "row": {
+                    "type": "string"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "key": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "examples": {
+                "draft": {
+                  "value": {
+                    "action": "draft",
+                    "reference": "LAB-01",
+                    "currency": "USD",
+                    "due": "2027-01-31T23:59:59Z",
+                    "lines": [
+                      {
+                        "name": "Design",
+                        "quantity": 1,
+                        "unit": 5000
+                      }
+                    ],
+                    "tax": 0,
+                    "discount": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation response. Refresh the original record after a write."
+          },
+          "403": {
+            "description": "Workspace or origin denied"
+          },
+          "409": {
+            "description": "Check access, version, approval and amount"
+          },
+          "503": {
+            "description": "Unavailable or unknown. Do not resubmit under a new key."
+          }
+        }
+      },
+      "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private scoped workspace summary, masked vendor IDs, batches and invoice receipts."
+          }
+        }
+      }
+    },
+    "/api/pay-invoice": {
+      "post": {
+        "security": [],
+        "description": "Fragment token exchanged via POST only. Pay requires the reviewed version, amount, lab method, USD and Idempotency-Key.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "pay"
+                    ]
+                  },
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD"
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "lab"
+                    ]
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              },
+              "examples": {
+                "preview": {
+                  "value": {
+                    "action": "view",
+                    "token": "REDACTED"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation response. Refresh the original record after a write."
+          },
+          "403": {
+            "description": "Workspace or origin denied"
+          },
+          "409": {
+            "description": "Check access, version, approval and amount"
+          },
+          "503": {
+            "description": "Unavailable or unknown. Do not resubmit under a new key."
+          }
+        }
+      }
+    },
+    "/api/v1/business/invoices": {
+      "post": {
+        "security": [
+          {
+            "sandbox": []
+          }
+        ],
+        "description": "Read-only invoice status. Requires an explicitly granted active sandbox key and independent internal programme approval.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reference"
+                ],
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              },
+              "examples": {
+                "lookup": {
+                  "value": {
+                    "reference": "LAB-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation response. Refresh the original record after a write."
+          },
+          "403": {
+            "description": "Workspace or origin denied"
+          },
+          "409": {
+            "description": "Check access, version, approval and amount"
+          },
+          "503": {
+            "description": "Unavailable or unknown. Do not resubmit under a new key."
+          }
+        }
+      }
+    },
+    "/api/admin/operations": {
+      "post": {
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "description": "Second-factor staff session and area permission required. Decisions require reasons. Refunds bind the original settled receipt. Case changes require matching version.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "view",
+                      "export",
+                      "find",
+                      "open",
+                      "assigned",
+                      "customer",
+                      "partner",
+                      "resolved",
+                      "closed",
+                      "propose",
+                      "approve",
+                      "reject",
+                      "escalate",
+                      "receipt",
+                      "correct",
+                      "postCorrection"
+                    ]
+                  },
+                  "area": {
+                    "type": "string",
+                    "enum": [
+                      "finance",
+                      "risk",
+                      "support",
+                      "partners",
+                      "controls"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "destination": {
+                    "type": "string",
+                    "enum": [
+                      "original"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000000
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "urgent"
+                    ]
+                  },
+                  "partner": {
+                    "type": "string",
+                    "enum": [
+                      "school",
+                      "issuer",
+                      "payout",
+                      "internal"
+                    ]
+                  },
+                  "jurisdiction": {
+                    "type": "string",
+                    "enum": [
+                      "NG",
+                      "GB"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      7,
+                      30,
+                      90
+                    ]
+                  },
+                  "search": {
+                    "type": "string"
+                  },
+                  "product": {
+                    "type": "string"
+                  },
+                  "route": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "cohort": {
+                    "type": "string",
+                    "enum": [
+                      "first",
+                      "repeat"
+                    ]
+                  }
+                }
+              },
+              "examples": {
+                "report": {
+                  "value": {
+                    "action": "view",
+                    "area": "finance",
+                    "days": 30
+                  }
+                },
+                "case": {
+                  "value": {
+                    "action": "open",
+                    "area": "support",
+                    "priority": "urgent",
+                    "reason": "Duplicate",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "evidence": "LAB-1",
+                    "partner": "payout",
+                    "jurisdiction": "NG"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Simulation response. Refresh the original record after a write."
+          },
+          "403": {
+            "description": "Workspace or origin denied"
+          },
+          "409": {
+            "description": "Check access, version, approval and amount"
+          },
+          "503": {
+            "description": "Unavailable or unknown. Do not resubmit under a new key."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      },
+      "staff": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_admin"
+      },
+      "sandbox": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

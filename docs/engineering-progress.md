@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 3F · 24 December 2026**
+**Current checkpoint · Phases 3G and 3H · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the education checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
+Read [START-HERE.md](../START-HERE.md) and the business and operations checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -600,3 +600,42 @@ The isolated checks passed 271 unit tests and 113 database tests, including seve
 | EDU-06 | Calculator, revocable consent, independently disabled simulated referral | Refuses missing consent and approvals, withdrawal closes local referral | Named lender, consent text and legal, privacy and partner review | No |
 
 The handoff preserves the prior five documentation and four interface edits outside these commits. No push, deployment, real school checkout, lender contact, customer data or real funds. Remaining education checks begin with interactive student and two-sponsor accounts, browser refresh, revocation and device accessibility, followed by authorized reports. Phase 3G starts at BIZ-01 independently.
+
+## 24 December 2026 · Phase 3G business
+
+Start at e269d49. Confirmed 959 matching files, guard manifest and private brief hash. Preserve nine local changes. Reuse verified workspaces, vendor IDs, staff roles and balanced journals. No live collection, agent, API or payroll mandate. Exercise only synthetic providers in konek-lab-01.
+
+Phase 3G application checkpoint 83c4775. The lab passed 273 unit tests, 117 integration tests, TypeScript and lint. Fixed duplicate receipt type mismatch. The twenty-row exercise left one unknown reserved, retried one rejection once and posted no duplicate successes. All six preview components passed 24 width checks. Invoice return approval is shared with ADM-03 below. New batch approval and servicing remain simulation only.
+
+## 24 December 2026 · Phase 3H operations
+
+Building on the existing second-factor session, role grants, finance dashboard and transaction refund controls. Scope includes invoice returns, case ownership and deadlines, filtered reporting and append-only staff access evidence. No external communications or live switches.
+
+
+Business commit 83c4775 and operations commit 7ad9537. Use `git show --name-only` on each revision for exact files. Migration 0082 adds commerce policy, invoices, receipts, immutable run versions, row instructions, attempts, consent and history. Migration 0083 adds cases, staff audit history and receipt returns. Migration 0084 binds fee corrections to original settled payroll attempts. No historical migrations were edited. Application routes are /business/commerce, /pay-invoice and /admin/operations. See the [API contract](business.openapi.json). Education POST also accepts agentAllow and agentRevoke with company and obligation ID after signed-in student validation.
+
+**Business.** Existing verified workspaces retain legacy distribution roles. The new preparer, approver and finance_viewer roles are offered through team settings. The owner sets an NGN ceiling with a PIN. Preparer and owner can create a file. Approval locks current membership, the file version and vendor details. A change requires a new submission. No self-release, including a one-person company. The synthetic batch fee is NGN 50 per row. The CSV header is row_id,beneficiary_id,currency,amount,reference. Amounts are decimal naira, simple unquoted fields only, maximum 200 rows and 100 KB. Document references are recorded, no document binary is accepted. Only the lab worker consumes committed attempts. WAIT- references stay unknown and FAIL- references simulate rejection. The NGN and USD journals use separate clearing accounts. No payroll is routed to bulk VTU.
+
+**Acceptance journey.** Simulated guest checkout on a USD 100 invoice posts USD 30 once under concurrent replay and USD 70 on completion. The API replay response type was corrected after the first run. A separate overpayment creates review without a credit. The payroll exercise posts 18 successes, one rejection and one unknown. Only the rejection can reserve a new attempt. Late success on the outstanding original causes no further wallet debit. A second test checks changed beneficiary details and revoked approval. The agent and sandbox invoice API switches return to off after their tests.
+
+**Staff.** Operations uses the existing checked staff session and database permissions. Distinct support, finance, risk, provider and control records include priority, deadlines, evidence codes and before/after history. Finance reports separate currencies and expose missing external data. Staff proposals require settled receipt, evidence, amount and original destination. A second authorised person reviews the request. The synthetic return debits the company and offsets invoice clearing. It does not prove receipt by a real customer. The public business page now lists availability restrictions. Existing support, provider, transaction and fraud views gained permission and audit checks. Support reissues a safe in-app notice only to the original user with a one-hour duplicate guard. Urgent case escalation shortens review time. Risk staff can see open flags and upcoming identity expiry. A separate two-person correction can return only the recorded fee for a settled payroll attempt to its original company.
+
+**Verification.** Reviewed lab helpers personal-db, characterize, render-biz, biz-build, drill-biz and read-only biz-audit ran behind the approved isolation guard. Network, loopback, foreign socket and outside-file denials were checked. The preview uses six React component fixtures, with no interactive form coverage. The final build includes the sandbox API, changed-beneficiary, in-app receipt and payroll correction tests.
+
+The isolated checks passed 273 unit tests and 122 database tests, including six business and three operations scenarios. TypeScript and lint passed. The offline build generated 300 pages with 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 52 compiled production denial checks and private-cache checks passed. Fresh installation, repeat application and restore covered 84 migrations. All 176 comparisons matched. Five ledger checks found no discrepancies across 3,930 synthetic journals. Six component previews passed 24 layout checks at 320, 360, 390 and 430 pixels. Interactive browser and physical device acceptance remain open.
+
+Ten read-only comparisons checked receipt totals, uncredited overpayments, cumulative returns, independent approvals, no self-release, posting status, retry history, hold balances, reservation journals and closed external controls. No discrepancies. Five earlier documentation edits and four interface edits remain outside feature commits and are included in the archive. No real data, funds, publication or partner access.
+
+### Business and operations · 24 December 2026 · 83c4775 and 7ad9537
+
+| Release | Implemented | Tested in konek-lab-01 | Outstanding or external dependency | Launch |
+| --- | --- | --- | --- | --- |
+| BIZ-01/02 | USD invoice lines, discount, merchant tax, expiry, private links, partial payments, overpayment review, receipt and settlement CSV, returns | Immutable issue, token rotation, duplicate payments, partial and final returns | Approved checkout, authenticated callbacks, delivered reminders, provider close and interactive receipt export | No |
+| BIZ-03/04 | Separate NGN cash and contractor batches, owner limit, immutable file, row-level holds and reports | 20 rows, one safe retry, late confirmation, invalid files, changed account, revoked reviewer, insufficient funds | Live beneficiary and transfer contracts, document viewing, individual payment policy, devices and independent reports | No |
+| BIZ-05 | Owner requests allocation status. Student approves or revokes per obligation. Access expires after seven days | Denied by default, consent, limited status and revocation | Contract, customer demand, secure sending and actual school route | No |
+| Business API | Explicit sandbox key grant for invoice lookup only | Closed switch, other key denied, granted read and subsequent revocation | Approved external scope, partner security and limits | No |
+| ADM-01 | Existing second factor, permission checks, redacted access history, dashboard timestamps and filtered finance export | Finance and support separation, immutable new audit trail | Complete legacy access review, device accessibility, legal retention, independent review | No |
+| ADM-02 | Five queues, masked lookup, assignment, urgent escalation, inbox reissue, deadlines, evidence and versioned transitions | Stale decision and premature close rejected, waiting, closure and inbox deduplication tested | Partner SLA sign-off, escalation and communication delivery, full risk and route feeds | No |
+| ADM-03 | Original invoice receipt, return ceiling, evidence, separate checker, balanced USD posting and bounded payroll fee correction | Self and support denied, replay, partial and excess requests, full refund and concurrent fee correction | Original-source external proof, wider manual corrections, independent close and live support exercise | No |
+
+**Restart.** Begin with the outstanding internal work in START-HERE.md. Reconcile open exceptions before any programme review. The [release runbook](release-runbook.md) covers local rollback. Preserve the master brief and independent Phase 0 gate.

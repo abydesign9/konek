@@ -78,3 +78,7 @@ Personal and business virtual and physical programmes are simulation only. The c
 ### Phase 3F · 4e87076
 
 School payments use a local synthetic invoice registry and internal report fixtures. No live Flywire, Convera, Radius, school portal or lender integration is approved. Both sample institutions, all rates, sources, instructions and approvals are fictional. Never treat a fixture name, receipt or school reference as independent evidence. Require a school-listed route, current official source and reviewer, signed payer and split rules, exact NGN instructions and expiry, authenticated payment and allocation reports, refund evidence and finance close. Do not switch a payee or lender automatically. No personal data leaves Konek for referrals.
+
+### Business and staff · 7ad9537
+
+USD checkout uses a synthetic clearing account. NGN contractor and payroll processing uses internal fixture reports against existing vendor IDs. Company identity and product approval are mandatory. API reads require an active scoped sandbox key. Education agents require a separate internal programme, test contract and demand flags, and unexpired student consent. No live external route, candidate backup, bank, sponsor, payroll provider or messaging service is approved. Missing cost, loss and liquidity reports prevent contribution and settlement sign-off. Never move an unknown row to another provider.

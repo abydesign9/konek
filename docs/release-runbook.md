@@ -105,3 +105,33 @@ Keep new funding, linking, mock completion and payout initiation off in producti
 2. Pause education or education_referrals separately in Admin Releases. KONEK_EDUCATION_DISABLED=true stops new education activity across both. Retest invitation, quote and initiation denial. Preserve revocation, withdrawal, cancellation, refund review and evidence handling. Do not reopen a paused policy without independent review.
 3. In Finance, compare request, payer, amount, payee, reference and exact payment evidence against the provider. Require separate school confirmation before allocation. Keep uncertain payments pending. Never create a second payment to resolve a timeout. Accept only original-payer, original-request cumulative returns and confirmed FX differences. Escalate differences to finance and the institution.
 4. Roll forward with compatible readers. Preserve both migrations, event history and pending obligations. Restore only to a separate synthetic database. Before release require an approved school, verified directory and checkout, event and refund drills, independent close, device and accessibility checks, consent review, complaint owner and two signatories.
+
+### Business and operations · 7ad9537
+
+1. Keep external routes off. Only the named synthetic laboratory role on the local socket receives internal invoice and payroll policies through 0082. Apply 0083 and 0084 before serving the console. Never copy synthetic settings into a live environment. Existing distribution controls remain separate. Check the original paid attempt and recorded fee before any correction. The second reviewer must verify the evidence and company, and retry only the same correction ID. No arbitrary journal or customer destination is accepted.
+2. Pause invoices, payroll, invoice_api or education_agents independently in Admin Releases. Preserve receipt history and reconciliation. Do not release reserves after a timeout. Check the exact attempt, company, currency, reference, amount and vendor before accepting a report. Only confirmed rejection permits a new attempt. Require a fresh approval for changed files. Never reset a prior journal.
+3. Review invoice exceptions and unknown payroll attempts before close. Check original USD receipt, previous confirmed returns, company funds, destination and two current finance grants. Preserve pending disputes and honour existing reservations during rollback. Use a compatible forward servicing build and restore only into a separate synthetic database.
+4. For every release require current legal entity, audience, authorised limits, independent reports, complaint owner, drill results, monitoring, rollback owner and two signatories. No access expansion or live payout through this implementation.
+
+**Data handling.** Private invoice links use a fragment and a hashed database verifier. Guest checkout only returns invoice scope. Vendor account details remain in existing encrypted storage. Batch rows persist masked details, identifiers, references, amounts and a binding digest. Staff see only queues permitted by their active grant. Cases and reports store evidence references, no raw documents. Finance exports contain sensitive identifiers and require private handling. Audit records are append-only for the new actions. Retention, erasure, encryption and sharing terms need jurisdiction-specific review before real use.
+
+### Business and operations data map · 24 December 2026
+
+Scope is the reviewed synthetic lab. No outbound integrations are enabled. Retention periods and deletion rights require jurisdiction-specific review before onboarding a real company. Do not apply a blanket purge to settled transactions or audit records.
+
+| Data and purpose | Storage and read scope | Sharing and removal |
+| --- | --- | --- |
+| USD invoice, merchant reference, tax and due date | commerce_invoices. Verified company finance roles can review immutable terms. The fragment bearer receives a limited payee and totals view. | Link verifier stored as a hash. Rotate before replacing a lost link. Cancel unpaid invoices. Keep the financial trail after a return. |
+| Payer settlement and returned amounts | commerce_receipts and ops_returns. Invoice workspace and independent finance reviewers. No payment credentials. | Only the original source is eligible. Review evidence before release. Record corrections separately. |
+| Payroll and contractor instructions | commerce_runs, commerce_rows and commerce_attempts. Vendor ID, masked ending, binding digest, row amount and evidence reference. | No original CSV upload storage or personal account number export. Supplied references must be non-sensitive. Keep unknown attempts reserved pending independent evidence. |
+| School allocation consent | commerce_agent_access. Owner requests access to one obligation. Only the student controls approval. | Limited allocation flag and a fixed in-app path. Seven-day expiry. Revoke from My fees. No automatic forwarding or student details. |
+| Staff cases and queries | ops_cases, ops_history and audit_log. Staff grants checked against active records. | Record evidence IDs and approved reason codes only. No raw files or sensitive free text. No deletion of operations history through the app. |
+| Finance report download | Local JSON snapshot with references, audit and exception records. Restricted to authorised finance users. | Keep reports in controlled storage, log each export, and apply the organisation’s approved disposal policy. No onward sharing in the lab. |
+
+### Acceptance still requiring a browser or device
+
+1. With two separate accounts, verify private invoice rotation in an already-open guest tab, refresh after partial payment, expiry at confirmation and keyboard-only receipt review.
+2. Confirm that changing workspaces clears prepared files and PIN inputs. Retry a connection loss without replacing the original key. Do not approve a batch containing a changed payee.
+3. Check long invoice and vendor names, screen reader status announcements, form error focus, 200% zoom, touch targets and offline private-cache behaviour on actual devices.
+4. Verify refund and correction approvals using two enrolled staff accounts, then revoke the first grant before the second decision. Compare exported timestamps with the original report and inspect for sensitive fields.
+5. Reconcile unresolved invoice disputes and rejected return requests with finance. A rejected proposal leaves the disputed invoice paused until review. No automatic release of the disputed invoice is implemented.
