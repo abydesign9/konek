@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 
 interface EsimRow {
   id: string;
-  token: string | null;
+  status:string;
   recipient: {
     network?: string;
     planExternalId?: string;
@@ -38,7 +38,7 @@ await query<EsimRow>(
 
 `SELECT 
  t.id,
- t.token,
+ t.status,
  t.recipient,
  t.created_at,
  c.meta AS plan_meta
@@ -47,11 +47,11 @@ await query<EsimRow>(
 
  LEFT JOIN catalog_items c
  ON c.service_type='esim'
- AND c.external_id=t.recipient->>'planExternalId'
+ AND c.vendor=t.vendor AND c.external_id=t.recipient->>'planExternalId'
 
  WHERE t.user_id=$1
  AND t.type='esim'
- AND t.status='delivered'
+ AND t.status IN ('delivered','pending_vendor','initiated') AND t.recipient->>'businessAccountId' IS NULL
 
  ORDER BY t.created_at DESC`,
 
@@ -125,7 +125,7 @@ Manage your travel data packs from one place.
 
 
 <h2 className="font-bold text-indigo">
-No active eSIM
+No eSIM orders
 </h2>
 
 
@@ -200,7 +200,7 @@ item.recipient?.network ??
 
 <p className="text-xs text-indigo/50">
 
-Activated {formatDateTime(item.created_at)}
+{item.status==="delivered"?"Delivered":"Processing"} · {formatDateTime(item.created_at)}
 
 </p>
 
@@ -295,7 +295,7 @@ Need more data?
 
 
 <p className="text-sm text-indigo/60 mt-1 mb-4">
-Get another travel pack instantly.
+Check available plans. A new eSIM is separate from your current plan.
 </p>
 
 

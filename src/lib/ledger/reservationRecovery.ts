@@ -82,7 +82,11 @@ export async function recoverStaleReservations(
 
       const verified = await adapter.verify(row.vendor_ref);
       if (verified.status === "delivered") {
-        const out = await settleReservation(row.txn_id, { vendorRef: row.vendor_ref, raw: verified.raw });
+        const out = await settleReservation(row.txn_id, {
+          vendorRef: row.vendor_ref,
+          token: verified.token,
+          raw: verified.raw,
+        });
         if (out.settled) result.settled += 1;
       } else if (verified.status === "failed") {
         const out = await releaseReservation(row.txn_id, {

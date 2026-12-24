@@ -17,8 +17,8 @@ import { checkVelocityLimits } from "@/lib/limits/checkLimits";
 import { usdMinorToNgnMinor } from "@/lib/fx";
 import { isCircuitOpen } from "@/lib/http/resilientHttp";
 import { getAdapterById } from "@/vendors/registry";
-import { getEsimProvider } from "@/vendors/esim/registry";
-import { defaultSmdpAddress } from "@/vendors/esim/lpa";
+
+
 
 import { recordAffiliateCommission } from "@/lib/agents/agentProgram";
 import { selectSuppliers, type SupplierOption } from "./selection";
@@ -256,43 +256,22 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
 }
 
 async function complete(txnId:string,userId:string,winner:AttemptRecord,mb:number,days:number,amount:number) {
-  const activation = await activationFor(winner);
+
   const applied = await withTransaction(async client => {
     const claimed = await client.query(`UPDATE purchase_attempts SET status='success', vendor_ref=$2, checked_at=now()
       WHERE instruction_ref=$1 AND status IN ('submitted','unknown','pending') AND (vendor_ref IS NULL OR vendor_ref=$2)
         AND supplier_id=$3 AND supplier_sku=$4 RETURNING id`,[txnId+":"+winner.attemptNo,winner.vendorRef,winner.supplierId,winner.supplierSku]);
     if (!claimed.rowCount) return false;
     if (!(await settleReservation(txnId,winner,client)).settled) throw new Error("Missing order hold");
-    const { iccid,smdp,matchingId,activationCode } = activation;
+    const iccid=winner.token;
     await client.query(`INSERT INTO esims (user_id,txn_id,provider,plan_external_id,iccid,smdp_address,matching_id,activation_code,status,total_mb,expires_at)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'issued',$9,now()+$10::int*interval '1 day')`,
-      [userId,txnId,winner.supplierId,winner.supplierSku,iccid,smdp,matchingId,activationCode,mb,days]);
+      [userId,txnId,winner.supplierId,winner.supplierSku,iccid,null,null,null,mb,days]);
     await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'marketplace_purchase_delivered','transaction',$2,$3)",
       [userId,txnId,{ supplierId:winner.supplierId,attempt:winner.attemptNo }]);
     return true;
   });
   if (applied) await recordAffiliateCommission(userId,txnId,amount,CURRENCY).catch(() => {});
-}
-
-async function activationFor(winner: AttemptRecord) {
-  const iccid = winner.token ?? null;
-  let smdp = defaultSmdpAddress();
-  let matchingId = iccid ?? "";
-  let activationCode = winner.token ?? null;
-
-  const provider = getEsimProvider(winner.supplierId);
-  if (iccid && provider?.capabilities.supportsActivationFetch) {
-    try {
-      const act = await provider.getActivation(iccid);
-      smdp = act.smdpAddress || smdp;
-      matchingId = act.matchingId || matchingId;
-      activationCode = act.lpaString || activationCode;
-    } catch {
-      // keep what we have
-    }
-  }
-
-  return { iccid,smdp,matchingId,activationCode };
 }
 
 export async function recoverSupplierOrders() {

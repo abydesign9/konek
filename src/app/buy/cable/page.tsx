@@ -1,9 +1,9 @@
 "use client";
 
-import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
+import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 
@@ -37,7 +37,7 @@ function naira(minor:number){
 
 export default function CablePage(){
 
-const router = useRouter();
+const {send,loading,uncertain}=usePurchaseReceipt();
 
 const [plans,setPlans] = useState<Plan[]>([]);
 
@@ -51,11 +51,9 @@ const [pin,setPin] = useState("");
 
 const [showPin,setShowPin] = useState(false);
 
-const [loading,setLoading] = useState(false);
 
 const [error,setError] = useState("");
 
-const [success,setSuccess] = useState(false);
 
 
 
@@ -112,116 +110,18 @@ setShowPin(true);
 
 
 
-async function submit(finalPin:string){
+async function submit(finalPin:string) {
+    setPin("");
+    setError("");
+    await send({serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,pin:finalPin},message=>{
+      setError(message);
+      setShowPin(false);
+    });
+  }
 
-setLoading(true);
+  if (uncertain) return <CheckPurchase/>;
 
-const res =
-await fetch("/api/purchases",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-
-serviceType:"cable",
-
-network:selected!.network,
-
-phone:smartcard,
-
-planExternalId:selected!.external_id,
-
-pin:finalPin,
-
-idempotencyKey:crypto.randomUUID()
-
-})
-
-});
-
-
-
-const data =
-await res.json().catch(()=>({}));
-
-
-setLoading(false);
-
-
-
-if(redirectIfKycGate(res,data))return;
-if(!res.ok){
-
-setError(data.error ?? "Purchase failed");
-
-setShowPin(false);
-
-return;
-
-}
-
-
-setSuccess(true);
-
-}
-
-
-
-
-
-if(success){
-
-return (
-
-<main className="min-h-screen bg-background flex items-center justify-center px-6">
-
-
-<div className="rounded-3xl bg-white border p-8 text-center max-w-sm">
-
-
-<div className="text-5xl mb-4">
-✅
-</div>
-
-
-<h1 className="text-xl font-bold text-indigo">
-Cable Payment Successful
-</h1>
-
-
-<p className="text-sm text-indigo/60 mt-3">
-{provider} subscription completed.
-</p>
-
-
-<button
-
-onClick={()=>router.push("/wallet")}
-
-className="mt-6 w-full rounded-xl bg-indigo text-white py-3 font-semibold"
-
->
-Done
-</button>
-
-
-</div>
-
-
-</main>
-
-);
-
-}
-
-
-
-
-if(showPin){
+  if(showPin){
 
 return (
 

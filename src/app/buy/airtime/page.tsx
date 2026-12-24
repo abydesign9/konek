@@ -1,9 +1,9 @@
 "use client";
 
-import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
+import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 import { CustomAmountField } from "@/components/CustomAmountField";
@@ -16,16 +16,14 @@ function naira(minor: number) {
 }
 
 export default function AirtimePage() {
-  const router = useRouter();
+  const {send,loading,uncertain}=usePurchaseReceipt();
 
   const [network, setNetwork] = useState("");
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState<number | null>(null);
   const [showPin, setShowPin] = useState(false);
   const [pin, setPin] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+    const [error, setError] = useState("");
 
   function continuePurchase() {
     if (!network) return setError("Select a network");
@@ -35,51 +33,16 @@ export default function AirtimePage() {
     setShowPin(true);
   }
 
-  async function submit(finalPin: string) {
-    setLoading(true);
+  async function submit(finalPin:string) {
+    setPin("");
     setError("");
-    const res = await fetch("/api/purchases", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        serviceType: "airtime",
-        network,
-        phone,
-        amountMinor: amount,
-        pin: finalPin,
-        idempotencyKey: crypto.randomUUID(),
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setLoading(false);
-    if (redirectIfKycGate(res, data)) return;
-    if (!res.ok) {
-      setError(data.error ?? "Purchase failed");
+    await send({serviceType:"airtime",network,phone,amountMinor:amount,pin:finalPin},message=>{
+      setError(message);
       setShowPin(false);
-      return;
-    }
-    setSuccess(true);
+    });
   }
 
-  if (success) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="rounded-3xl bg-white border border-indigo/10 p-8 text-center max-w-sm">
-          <div className="text-5xl mb-4">✅</div>
-          <h1 className="text-xl font-bold text-indigo">Airtime Successful</h1>
-          <p className="text-sm text-indigo/60 mt-3">
-            {network} airtime sent to {phone}
-          </p>
-          <button
-            onClick={() => router.push("/wallet")}
-            className="mt-6 w-full rounded-xl bg-indigo text-white py-3 font-semibold"
-          >
-            Done
-          </button>
-        </div>
-      </main>
-    );
-  }
+  if (uncertain) return <CheckPurchase/>;
 
   if (showPin) {
     return (

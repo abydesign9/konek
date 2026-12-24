@@ -100,6 +100,7 @@ function randomToken(prefix: string, digits = 16): string {
 
 function buildMockAdapter(id: string): VendorAdapter {
   const failedRefs = new Set<string>();
+  const receipts = new Map<string, VerifyResult>();
 
   return {
     id,
@@ -140,16 +141,16 @@ function buildMockAdapter(id: string): VendorAdapter {
         return { vendorRef, status: "failed", raw: { reason: "simulated vendor decline" } };
       }
 
-      if (willPend) {
-        return { vendorRef, status: "pending", raw: { reason: "awaiting vendor confirmation" } };
-      }
 
-      let token: string | undefined;
-      if (params.serviceType === "electricity") token = randomToken("", 20);
-      if (params.serviceType === "exam_pin") token = randomToken("PIN-", 12);
-      if (params.serviceType === "esim") token = randomToken("ICCID-", 18);
-      if (params.serviceType === "gift_card") token = randomToken("GC-", 16);
 
+      let token = receipts.get(vendorRef)?.token;
+      if (!token && params.serviceType === "electricity") token = randomToken("", 20);
+      if (!token && params.serviceType === "exam_pin") token = randomToken("PIN-", 12);
+      if (!token && params.serviceType === "esim") token = randomToken("ICCID-", 18);
+      if (!token && params.serviceType === "gift_card") token = randomToken("GC-", 16);
+
+      receipts.set(vendorRef,{status:"delivered",token,raw:{reconciled:true,network:params.network}});
+      if (willPend) return {vendorRef,status:"pending",raw:{reason:"awaiting vendor confirmation"}};
       return {
         vendorRef,
         status: "delivered",
@@ -165,7 +166,10 @@ function buildMockAdapter(id: string): VendorAdapter {
 
     async verify(vendorRef: string): Promise<VerifyResult> {
       requireSimulation();
-      return { status: failedRefs.has(vendorRef) ? "failed" : "delivered" };
+      if (failedRefs.has(vendorRef)) {
+        return { status: "failed", raw: { reason: "simulated vendor decline" } };
+      }
+      return receipts.get(vendorRef) ?? {status:"pending"};
     },
 
     async balance(): Promise<number> {

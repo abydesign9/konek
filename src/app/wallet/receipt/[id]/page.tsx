@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { DeliveryAccess } from "@/components/DeliveryAccess";
 import { notFound, redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -93,7 +95,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
 
   const { rows } = await query<Txn>(
     `SELECT id, type, status, currency, amount_minor, fee_minor, recipient, vendor, vendor_ref,
-            token, failure_reason, created_at
+            CASE WHEN type IN ('electricity','esim') THEN NULL ELSE token END AS token, failure_reason, created_at
      FROM transactions WHERE id = $1 AND user_id = $2`,
     [params.id, userId]
   );
@@ -133,10 +135,10 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         backLabel="Transactions"
         right={
           <ShareReceiptButton
-            title="raviion receipt"
+            title="Konek receipt"
             text={`${txnTypeLabel(txn.type)} · ${credit ? "+" : "−"}${formatMoney(txn.amount_minor, txn.currency)} · ${
               TXN_STATUS_LABEL[txn.status] ?? txn.status
-            } · raviion`}
+            } · Konek`}
           />
         }
       />
@@ -161,6 +163,10 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
           )}
         </div>
 
+        {txn.type==="electricity" && txn.recipient?.meterType!=="postpaid" && txn.status==="delivered" && !txn.recipient?.businessAccountId && <DeliveryAccess key={txn.id} id={txn.id} kind="electricity"/>}
+        {txn.type==="esim" && !txn.recipient?.businessAccountId && <Link href={`/esim/${txn.id}`} className="mb-5 block rounded-xl bg-indigo p-4 text-center font-semibold text-white">View eSIM delivery</Link>}
+        {["electricity","esim","data","airtime","cable"].includes(txn.type) && ["initiated","pending_vendor","pending"].includes(txn.status) &&
+          <p role="status" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-indigo">We’re checking this order. Keep this reference and don’t pay again.</p>}
         {/* Delivered token (electricity units / exam pin) */}
         {txn.token && (
           <div className="rounded-2xl bg-gold/10 border border-gold/30 p-4 mb-5 text-center">
@@ -210,7 +216,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         )}
 
         <p className="text-center text-xs text-indigo/40 mt-8">
-          raviion · support@raviion.app · Keep this receipt for your records
+          Konek · <Link href="/support" className="underline">Support</Link> · Keep this receipt for your records
         </p>
       </div>
     </main>

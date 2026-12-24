@@ -33,6 +33,7 @@ export interface PurchaseResult {
 
 export interface VerifyResult {
   status: VendorTxnStatus;
+  token?: string;
   raw?: unknown;
 }
 
