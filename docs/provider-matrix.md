@@ -74,3 +74,7 @@ No candidate was contacted or approved. The Konek Lab rates, fee, recipient dire
 ### Card programmes · 24 December · 7bfaefb
 
 Personal and business virtual and physical programmes are simulation only. The catalogue can further restrict currency and form. Issuance, fee, load, delivery, clearing and dispute evidence comes from local fixtures. No live issuer, shipping service or failover is approved. Test minimums, replacement charges, zero maintenance and disabled ATM access are illustrative. Never substitute domestic pricing for USD. Require separate signed rates, hosted details, 3DS, event authentication, settlement reports, dispute terms, delivery proof, support ownership and approval for each programme.
+
+### Phase 3F · 4e87076
+
+School payments use a local synthetic invoice registry and internal report fixtures. No live Flywire, Convera, Radius, school portal or lender integration is approved. Both sample institutions, all rates, sources, instructions and approvals are fictional. Never treat a fixture name, receipt or school reference as independent evidence. Require a school-listed route, current official source and reviewer, signed payer and split rules, exact NGN instructions and expiry, authenticated payment and allocation reports, refund evidence and finance close. Do not switch a payee or lender automatically. No personal data leaves Konek for referrals.

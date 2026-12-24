@@ -186,3 +186,13 @@ Evidence is in src/lib/money/money.integration.test.ts, ledger/financialControls
 | CARD-01 personal | Reviewed pricing, reservation, controls, load, spend, reversal, refund, claim and close | Synthetic USD and NGN, duplicate and delayed events, unavailable issuer, expiry, suspension | Approved terms and issuer, verified events, hosted reveal and 3DS, reports, notification delivery and devices | No |
 | CARD-02 business | Owner assignment to verified staff, company funding, limits, delivery states and replacement | Synthetic company, holder activation, scope and revoked membership | Issuer programme, address and shipping partner, complete business journey and independent close | No |
 | Servicing | Masked history, original order checks, local block and finance queue | Recovery, dispute credit, rejected load, frozen clearing and denied finance access | Positive staff UI acceptance, provider comparisons, unresolved-case ownership, failure drill and signatories | No |
+
+### Phase 3F education · 24 December 2026 · 4e87076
+
+| Release | Implemented | Synthetic evidence | Outstanding | Approved for launch |
+| --- | --- | --- | --- | --- |
+| EDU-01 directory and tools | Five purposes, two UK fixtures, source dates, expiry and budgets | Expired and unknown instructions rejected, calculator bounds and zero interest | Reviewed destinations, official links, legal sign-off and device tests | No |
+| EDU-02 and FAM-01 | Limited invitation, pledge, decline, block, revoke, daily in-app reminders and cancellation | Two payers, expiry, retries, concurrency, block and reminder deduplication | Interactive account and link tests, notification delivery, approved family uses beyond school invoices | No |
+| EDU-03 and EDU-04 | Exact NGN quotes, external checkout simulation, separate provider and school evidence | One-payer restrictions, original request scope, conflicting and duplicate events, school allocation | Institution and payment contracts, authenticated partner reports and independent close | No |
+| EDU-05 | Payer-only review and cumulative partial or full returns with FX differences | Wrong payer, duplicate and excess return checks | School approval workflow, real return evidence and complaint owner | No |
+| EDU-06 | Calculator, revocable consent, independently disabled simulated referral | Refuses missing consent and approvals, withdrawal closes local referral | Named lender, consent text and legal, privacy and partner review | No |

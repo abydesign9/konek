@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 3E · 24 December 2026**
+**Current checkpoint · Phase 3F · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the card checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
+Read [START-HERE.md](../START-HERE.md) and the education checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -573,3 +573,30 @@ Only guarded personal-db, render-cards, cards-build and drill-cards checks ran a
 | Servicing | Masked history, original order checks, local block and finance queue | Recovery, dispute credit, rejected load, frozen clearing and denied finance access | Positive staff UI acceptance, provider comparisons, unresolved-case ownership, failure drill and signatories | No |
 
 Follow the [rollback instructions](release-runbook.md). Next card test is an authorized staff queue and full interactive browser journey, followed by device and contracted issuer evidence. The next independent module is Phase 3F EDU-01. No remote publication, deployment or real transactions.
+
+## 24 December 2026 · Phase 3F education
+
+Starting at 58e897a. Verified 947 source files against konek-lab-01, the isolation manifest and the private brief digest. Preserve all nine pre-existing modifications and the exam PIN journey. No school, sponsor payment route or lender is approved for external use. Start with EDU-01 to EDU-06 and FAM-01 in simulation.
+
+
+Application checkpoint `4e87076` on review/konek-phase-3. Inspect the 18 application files with `git show --name-only 4e87076`. Migration 0080 adds obligations, sponsor shares, blocks, consent and event history. Migration 0081 adds independent release controls and local referrals. The original exam PIN flow remains. Both migrations are additive. The UI lives in src/app/education and src/components/EducationViews.tsx. Connect links to the module only in simulation. The [API contract](education.openapi.json) covers GET and 15 POST actions on /api/education, including redacted examples.
+
+**Worked journey.** Use the synthetic Northbridge tuition invoice LAB-5000. The student assigns GBP 3,000 and GBP 2,000 to separate verified fixture accounts. Both pledges leave payment at zero. A quote is a separate 15-minute request for the exact NGN amount. Initiation remains unconfirmed. The test delivers the first share through provider receipt and delivery, leaving the other pledge untouched. Only a school report can allocate the first GBP 3,000. The original payer requests a return. Matching school reports establish GBP 1,000 and later GBP 3,000 returned cumulatively. A replay creates no extra credit. There is no wallet pooling, automatic debit or financial posting for these external fixtures.
+
+**Boundaries.** src/vendors/education/directory.ts supplies synthetic UK school and invoice rules. All source addresses end in .invalid and cannot direct a real payment. src/lib/education/service.ts serializes invoice allocation, enforces scope and saves only the invitation token hash. The seven-day link uses a fragment and a limited public POST preview. Withdrawal removes access to the invitation. Payers keep their own initiated payment and refund history. Daily reminders appear inside Requests through the existing tick. src/lib/education/evidence.ts accepts only internal fixture reports. There is no public status setter, uploaded proof settlement or outbound partner call. Admin releases can stop new requests. Finance can review up to 50 outstanding request references. See the [runbook](release-runbook.md).
+
+**Execution.** Ran reviewed personal-db, render-edu, characterize, edu-build and drill-edu helpers only inside the approved lab for application execution. The guard denied external and loopback network, unrelated sockets and outside files. The fixture role used only the local synthetic database. Fixed an optional invitation response type and unused import before final verification. The read-only edu-audit runner initially produced no results. Running the same SQL from a lab file passed eight checks covering allocation, single-payer splits, exact requests, school evidence, original returns, invitation hash format, consent and referral closure. The preview files outputs/Konek-education.html and .png show six individual components with sample data. They do not exercise full interactive screens.
+
+The isolated checks passed 271 unit tests and 113 database tests, including seven education scenarios. TypeScript and lint passed. The offline build generated 293 pages with 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 48 compiled production denial checks and private-cache checks passed. Fresh installation, repeat application and restore covered 81 migrations. All 164 comparisons matched. Five ledger checks found no discrepancies across 2,826 synthetic journals. Six component previews passed 24 layout checks at 320, 360, 390 and 430 pixels. Interactive browser and physical device acceptance remain open.
+
+### Phase 3F education · 24 December 2026 · 4e87076
+
+| Release | Implemented | Synthetic evidence | Outstanding | Approved for launch |
+| --- | --- | --- | --- | --- |
+| EDU-01 directory and tools | Five purposes, two UK fixtures, source dates, expiry and budgets | Expired and unknown instructions rejected, calculator bounds and zero interest | Reviewed destinations, official links, legal sign-off and device tests | No |
+| EDU-02 and FAM-01 | Limited invitation, pledge, decline, block, revoke, daily in-app reminders and cancellation | Two payers, expiry, retries, concurrency, block and reminder deduplication | Interactive account and link tests, notification delivery, approved family uses beyond school invoices | No |
+| EDU-03 and EDU-04 | Exact NGN quotes, external checkout simulation, separate provider and school evidence | One-payer restrictions, original request scope, conflicting and duplicate events, school allocation | Institution and payment contracts, authenticated partner reports and independent close | No |
+| EDU-05 | Payer-only review and cumulative partial or full returns with FX differences | Wrong payer, duplicate and excess return checks | School approval workflow, real return evidence and complaint owner | No |
+| EDU-06 | Calculator, revocable consent, independently disabled simulated referral | Refuses missing consent and approvals, withdrawal closes local referral | Named lender, consent text and legal, privacy and partner review | No |
+
+The handoff preserves the prior five documentation and four interface edits outside these commits. No push, deployment, real school checkout, lender contact, customer data or real funds. Remaining education checks begin with interactive student and two-sponsor accounts, browser refresh, revocation and device accessibility, followed by authorized reports. Phase 3G starts at BIZ-01 independently.
