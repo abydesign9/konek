@@ -2,7 +2,7 @@
 
 **Current checkpoint · Phase 3C · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the latest entry below. Identity review and personal delivery have synthetic coverage. Next test supplier cancellation, supplier credit and independent customer repayment. No launch clearance. Earlier checkpoints are historical.
+Read [START-HERE.md](../START-HERE.md) and the latest entry below. Phase 3C includes synthetic cancellation, supplier credit, two-person repayment, compatible mock top-ups and personal bill favourites. Continue with stuck cases and external evidence in START-HERE. No launch clearance. Earlier checkpoints are historical.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -453,3 +453,21 @@ The guarded test.py run verified the restricted synthetic PostgreSQL role, fixtu
 The final isolated run passed 268 unit tests, 75 database tests, TypeScript and lint. The build generated 282 pages and exited zero with three cache warnings and four invalid localhost revalidation URLs. All 41 compiled denial checks passed. The drill covered 73 migrations and matched 130 restore comparisons. Five ledger checks found no discrepancies across 1,328 synthetic journals. The static previews do not establish browser or mobile acceptance.
 
 The invalid URL stack points to Next server IPC revalidateTag with an undefined localhost port. Root cause and route impact remain open. No production approval, push or deployment. No live provider or customer data was used. Follow the 24 December release runbook before rollback. The prior insecure GET activation client must migrate to PIN-confirmed POST. Keep Phase 3B independent evidence gates closed and resume at ESIM-01 cancellation and repayment, then top-ups and BILL-02. The source ZIP excludes Git history, the private brief, lab dependencies, data and backups. Verify its matching SHA-256 sidecar before transfer.
+
+## 24 December 2026 · Phase 3C servicing in progress
+
+Verified 896 files against the previous lab manifest and preserved four unrelated local edits. Added migration 0074 for opt-in saved recipients, explicit simulated profiles, separate cancellation and supplier credit events, refund journal linkage and additions to an existing allowance. Reused the existing restricted marketplace, ledger reservations and two-person refund process. No live activation or supplier access. Testing the new paths in konek-lab-01.
+
+### Phase 3C implementation and first tests
+
+The first guarded run applied 0074 and passed 78 database and 268 unit tests. TypeScript identified a missing response-type check in the new finance test. Added the check, unknown-stock and stale wallet quote regressions, maintenance checks, and exact NGN confirmation. Confirmed the four checkout forms clear stale selections and require fresh confirmation when using a saved recipient by source inspection. The six static states in outputs/Konek-service.html are rendered from the components with synthetic values. They do not prove browser interactions.
+
+Follow [the servicing matrix](prd-traceability.md), [provider restrictions](provider-matrix.md) and [rollback instructions](release-runbook.md). The two new API paths and four operations are documented in [the delivery contract](personal-delivery.openapi.json). The quoted fee and stock checks use local configuration and catalogue records. No supplier was contacted. Keep guest checkout, live cancellation terms, wholesale cash reconciliation, remote top-up requery, operator verification and real device acceptance open.
+
+### Phase 3C servicing checkpoint · 24 December 2026
+
+Feature commit 9609cae on review/konek-phase-3, plus the same four existing local UI files left outside the commit. The protected delivery snapshot 98ae8da61b6706c51a4fc3f7a07f0e5365116fa457524c43e191b641be4e6436 remains available separately. New snapshot Konek-phase-3C-service.zip and matching Konek-AI-handoff.zip use external SHA-256 sidecars. Verify the 903 manifest files before resuming. The private brief is outside this repository.
+
+The final isolated run passed 269 unit tests and 79 database tests. TypeScript and lint passed. The build generated 283 pages and logged 3 webpack cache warnings and 4 invalid localhost revalidation URLs. All 43 compiled production denial checks passed. The fresh, repeat and restore drill covered 74 migrations. All 134 restore comparisons matched. Five ledger checks found no discrepancies across 1,436 synthetic journals. Browser, device and live supplier acceptance remain open.
+
+The lab steps were a guard fingerprint and source comparison, canary render-service, test.py with restricted synthetic PostgreSQL, canary service-build and drill-c.py. The checks denied external traffic, local TCP database access and unrelated file reads. The separate synthetic restore reproduced the before-state row counts and ledger checks. The same cache and revalidation issues remain unresolved. No external deployment, push, supplier programme activation or customer funds. Record further evidence before any release.

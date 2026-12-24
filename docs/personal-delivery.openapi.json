@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Konek personal delivery · isolated contract",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "components": {
     "securitySchemes": {
@@ -234,6 +234,290 @@
           },
           "404": {
             "description": "Unavailable to this account"
+          }
+        }
+      }
+    },
+    "/api/esim/{txnId}/service": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Check plan or cancellation state",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "stage": "available",
+                  "price": 125000,
+                  "mb": 1024,
+                  "beforeMb": 2048,
+                  "expiresAt": "2027-01-12T09:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "409": {
+            "description": "Order, profile or offer unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Request cancellation or confirm an unchanged top-up offer",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "stage": "requested"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "PIN or rate limit"
+          },
+          "409": {
+            "description": "Order, profile or offer unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "pin"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "cancel"
+                        ]
+                      },
+                      "pin": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "pattern": "^[0-9]{4}$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "pin",
+                      "key",
+                      "price",
+                      "mb",
+                      "beforeMb",
+                      "expiresAt"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "topup"
+                        ]
+                      },
+                      "pin": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "pattern": "^[0-9]{4}$"
+                      },
+                      "key": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "price": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "mb": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "beforeMb": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/favourites": {
+      "get": {
+        "summary": "List personal saved recipients",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Unknown service"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "airtime",
+                "electricity",
+                "data",
+                "cable"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Save from a delivered receipt or remove by favourite ID",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "e84e27c6-6218-461e-a533-6b9f23fc3795"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "429": {
+            "description": "Rate limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id",
+                      "consent"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "consent": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "remove"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       }

@@ -48,3 +48,9 @@ Only simulated method adapters may run. The liveness screen uses a synthetic ref
 Recovery notice retries are bound to the original contact digest. Delivery and independent recovery evidence remain unverified outside the lab. Two identity reviewers can authorize another verification attempt only. The staff policy is provisional.
 
 Only mock VTU and mock eSIM fixtures were exercised for delivery. Unknown references remain pending. A missing provider cannot manufacture an activation code. No supplier or biller is cleared for live use. Obtain programme approval, supplier-specific stock, usage, installation, cancellation, refund and top-up contracts and independent reconciliation evidence. Confirm meter or customer names with the approved operator before payment. Keep issued assets with the original provider.
+
+### 24 December · Restrictions on simulated eSIM servicing
+
+Only newly created mock_vtu and mock_vtu_2 marketplace profile records qualify. No historical or real supplier profiles are enrolled. The local rule treats successful installation-detail reveal as ending automatic cancellation eligibility. This is a conservative fixture assumption, not evidence of installation or a live refund policy. Two worker passes simulate cancellation and credit against the original order. The simulated credit is a reference for the refund case and does not constitute a supplier cash posting. A finance requester and a different current finance approver must act before the wallet receives funds.
+
+An active or depleted mock profile can add an in-stock identical NGN package with unchanged expiry, subject to release checks. This is an atomic laboratory transaction. No external supplier call occurs. Before live use require supplier-specific compatibility and cost evidence, durable instructions before dispatch, requery after uncertainty, downstream reconciliation, support ownership and real device testing. No biller or guest checkout has been activated.
