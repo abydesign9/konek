@@ -162,3 +162,7 @@ The current business roles in `src/lib/business/teamService.ts` allow owners and
 | BILL-02 and ESIM-01 | /wallet/recovery and guardPersonalOrder. Two real synthetic session records with separate cookie stores created one order and one hold. A different account could not see it. A repeated payment required confirmation. | Browser and physical devices, connection loss, high-volume pagination and long-running cases. |
 | Supplier exceptions | 0075, original-payment lookup, reservationRecovery.ts, /admin/dashboard/finance. Tests cover concurrent claims, a wrong reference, original confirmation after a lost reference, and one settlement. | Provider-backed durable lookup after restart, escalation deadlines, staff operations, independent reconciliation and close. |
 | Mobile | RecoveryCards and PaymentRecovery. Six static states at four widths passed component geometry checks. | Real iOS and Android, browser assistive technology, complete PIN flows, PWA upgrade and offline testing. |
+
+### 24 December · Phase 3D · Tested NGN slice at 7286522
+
+WD-01 personal ownership, lost payout acknowledgement, single settlement, rejection and return checks passed in the simulator. Funding covered exact kobo, shared request keys, foreign account denial, signed approval, cancellation and interrupted credit recovery. See ngn.integration.test.ts, instructions.integration.test.ts and financialControls.integration.test.ts. Physical mobile, settlement files, late funding returns, real ownership, live evidence and non-personal transfer routes remain open.

@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 3C · 24 December 2026**
+**Current checkpoint · Phase 3D · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) and the latest entry below. Phase 3C includes synthetic cancellation, supplier credit, two-person repayment, compatible mock top-ups and personal bill favourites. Payment recovery, staff ownership, single-use synthetic bill checks and component-size tests are recorded below. Continue with the remaining device and supplier evidence in START-HERE. No launch clearance. Earlier checkpoints are historical.
+Read [START-HERE.md](../START-HERE.md) and the personal NGN lab checkpoint at the end. Earlier entries are historical. No product is cleared for launch.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -497,3 +497,27 @@ The isolated checks passed 269 unit tests, 82 database tests, TypeScript and lin
 The approved lab ran test.py, canary recovery-build, drill-d.py and the mobile renderer. The separate offline private-build reran unit, type, lint, production-like build and compiled denial checks after a service worker change. The previous runtime cache policy allowed sensitive GET responses to be replayed. The revised configuration restricts runtime caching to same-origin immutable build paths, disables automatic start-page caching and retires five earlier runtime response caches on activation. A mocked worker activation and 13 network-only path checks passed. Inspected the generated worker for the new rules. Full service-worker lifecycle tests on actual devices remain required. No changes to database code after the successful restore drill.
 
 No production credentials, partner APIs, publication or deployment. Operator lookup, names and zero fee are fixtures only. The progress matrix and release runbook describe the next checks and rollback. The previews in outputs/Konek-payment-recovery.html and .png are synthetic component renders, not phone screenshots.
+
+## 24 December 2026 · Phase 3D · Personal NGN lab checkpoint
+
+Application commit 7286522 on review/konek-phase-3. This entry supersedes the earlier static-only assessment for the approved lab. The four owner UI files were unchanged by this work. Five documentation files changed during testing. Their earlier static notes were preserved separately from this checkpoint. No live services, real banking details, production records, remote Git writes or deployment.
+
+### Implementation
+
+- Migration 0076 adds funding intents, the test account directory, masked-destination proof bindings and a current-ownership view. Existing account flags confer no ownership. No existing bank or transaction record was promoted.
+- Funding locks the personal user, checks current transact access and records the original reference before calling the simulator. The same key reads that instruction. A second key for an open equal amount gets 409. Missing acknowledgements stay pending with a finance review. The tick queues submissions left unanswered for five minutes and retries verification of confirmed receipts. It never submits a new payment.
+- Simulated checkout checks session, personal owner, intent, currency, transaction, amount, active identity and state. Approval and cancellation serialize. Approval passes a signed in-process event to the shared receiver. The credit path independently checks the receipt and posts a balanced journal. A cancelled checkout cannot be approved.
+- Personal withdrawals use a synthetic directory assignment, valid for 24 hours per ownership verification. The issuer, destination snapshot, identity generation, wallet, actor and owner must agree before reservation. A fresh test link can renew expired evidence after identity verification. Revoked or changed evidence stays blocked. Pending payout attempts block another request key to that account. PIN, velocity, return and reconciliation paths remain in place.
+- /wallet/activity shows spendable NGN, pending deposits, personal reservation holds and up to 50 personal movements with unresolved items first. Users can resume a ready checkout or inspect the original receipt. Amount entry accepts up to two decimal places. The lab fee is zero. It is not a production price. API coverage lives in ngn-wallet.openapi.json.
+
+### Evidence and restart point
+
+The original repair and lab approvals apply only in their recorded scope. Guard manifest and lab source comparison passed. Network probes, alternate socket, external file and privileged database checks denied access. PostgreSQL reported konek_synthetic, konek_fixture, Unix socket only. Only synthetic identities and generated test secrets were used.
+
+The first database pass caught a test import of JSX under the existing Vitest configuration. Moving the decimal parser into a plain TypeScript module fixed collection. The repeat passed 89 tests across 19 integration files, including six NGN scenarios and changed payout evidence. Unit tests passed 269 across 50 files. TypeScript and lint passed. The mobile renderer checked six real components at 320, 360, 390 and 430 px, including overflow and action size. The HTML and PNG are synthetic snapshots, not browser or device runs. The renderer logged no utility classes for the inline-styled components.
+
+The offline build generated 287 pages and included dynamic /wallet/activity. Three webpack cache snapshot warnings and four invalid localhost revalidation URLs remain open. All 44 compiled production denial checks and the private-cache checks passed. Migration 0076 upgraded the previous 75-migration lab. Fresh installation, repeat application and backup restoration passed. Restored fingerprints matched on 140 rows of comparison output. The 1,687 synthetic journals showed zero currency mismatches, unbalanced groups, negative wallets, cache differences or duplicate settlements. Lab database processes stopped.
+
+Reproduction records on this machine are work/review/verify.py, test.py, work/recovery/canary.py with render-ngn and private-build, and work/review/drill-ngn.py. Recheck the environment first. The initial 914 files became 921 with application changes, then 922 with the API contract. The static notes added concurrently to five documents were captured under work/review/ngn-concurrent. The newest handoff supersedes their test status.
+
+Next cover synthetic deposit reconciliation against settlement statements and late funding returns, including short balances. Then handle currency-specific overseas receiving and expiring, customer-approved FX quotes. Bank proof, fees, settlement, provider approvals, physical mobile and live acceptance remain open. Disable initiation on uncertainty, preserve all evidence, use original references and keep 0076. See release-runbook.md. No remote release.
