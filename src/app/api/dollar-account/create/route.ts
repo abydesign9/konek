@@ -11,11 +11,9 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
 
-    const currency =
-      body.currency === "GBP" || body.currency === "EUR"
-        ? body.currency
-        : "USD";
-
+    const currency=body?.currency??"USD";
+    if(!["USD","GBP","EUR"].includes(currency)|| (body?.payer && body.payer!=="self"))
+      return NextResponse.json({error:"Review permitted payers at /wallet/money"},{status:422});
     const result = await createGlobalAccount(userId, currency);
     return NextResponse.json(result);
   } catch (err) {

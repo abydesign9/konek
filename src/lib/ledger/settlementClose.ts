@@ -44,17 +44,19 @@ export function compareSettlement(ledger:Movement[],provider:Movement[],bank:Mov
 export async function closePersonalInflows(vendor:string,start:Date,end:Date,provider:Movement[],bank:Movement[]) {
   if (!vendor || !(start<end)) throw new Error("Invalid reporting scope");
   return withTransaction(async client=>{
-    const {rows}=await client.query(`SELECT t.vendor_ref AS reference,t.currency,t.created_at,
+    const {rows}=await client.query(`SELECT t.vendor_ref AS reference,t.currency,j.created_at,
       -sum(e.amount_minor) FILTER (WHERE a.kind='gateway') AS gross,
       coalesce(sum(e.amount_minor) FILTER (WHERE a.kind='fee_clearing'),0) AS fee,
       sum(e.amount_minor) FILTER (WHERE a.kind='wallet' AND a.owner_type='user' AND a.owner_id=t.user_id) AS net
-      FROM transactions t JOIN virtual_account_inflows v ON v.txn_id=t.id
+      FROM transactions t LEFT JOIN virtual_account_inflows v ON v.txn_id=t.id
       LEFT JOIN journals j ON j.id=t.journal_id AND j.txn_id=t.id AND j.journal_type='funding'
       LEFT JOIN ledger_entries e ON e.journal_id=j.id AND e.currency=t.currency
       LEFT JOIN ledger_accounts a ON a.id=e.account_id AND a.currency=t.currency
-      WHERE t.vendor=$1 AND t.created_at>=$2 AND t.created_at<$3 GROUP BY t.id,v.id`,[vendor,start,end]);
+      WHERE t.vendor=$1 AND (v.id IS NOT NULL OR ((t.type='request_credit' OR (t.type='fund_wallet' AND t.currency='NGN'))
+        AND t.recipient->>'businessAccountId' IS NULL AND t.journal_id IS NOT NULL))
+      AND coalesce(j.created_at,t.created_at)>=$2 AND coalesce(j.created_at,t.created_at)<$3 GROUP BY t.id,v.id,j.id`,[vendor,start,end]);
     const result=compareSettlement(rows.map(r=>({reference:r.reference,currency:r.currency,gross:Number(r.gross),
-      fee:Number(r.fee),net:Number(r.net),occurredAt:r.created_at.getTime()})),provider,bank,end.getTime());
+      fee:Number(r.fee),net:Number(r.net),occurredAt:r.created_at?.getTime()??0})),provider,bank,end.getTime());
     for(const item of result.exceptions) {
       await client.query(`INSERT INTO financial_reviews(provider,reference,reason)
         VALUES ($1,$2,$3) ON CONFLICT(provider,reference,reason) DO UPDATE SET resolved_at=NULL`,

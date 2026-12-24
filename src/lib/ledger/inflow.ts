@@ -11,6 +11,8 @@ interface Receipt {
   senderName: string;
   senderBank: string;
   feeMinor?: number;
+  payerClass?: string;
+  ownerId?: string;
 }
 
 // Only provider-verification callers supply these fields. A reference is shared
@@ -28,12 +30,16 @@ export async function postVerifiedInflow(provider: string, reference: string, re
         fee < 0 || amount <= 0 || !(provider === "mock_fincra" ? ["USD","GBP","EUR"].includes(currency) :
           ["monnify","mock_monnify"].includes(provider) && currency === "NGN")) return review("invalid_receipt");
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["inflow:"+reference]);
-    const personal = await client.query("SELECT id,user_id AS owner,currency,status FROM virtual_accounts WHERE provider=$1 AND provider_ref=$2 FOR SHARE",[provider,accountProviderRef]);
+    const personal = await client.query(`SELECT id,user_id AS owner,currency,status,payer_class,receive_until IS NOT NULL AS enrolled,
+      (receive_until>clock_timestamp() AND EXISTS(SELECT 1 FROM users u WHERE u.id=user_id AND identity_tier(u)>=2 AND u.identity_generation=receive_generation)) AS current
+      FROM virtual_accounts WHERE provider=$1 AND provider_ref=$2 FOR SHARE`,[provider,accountProviderRef]);
     const business = await client.query("SELECT id,business_account_id AS owner,currency,status FROM business_virtual_accounts WHERE provider=$1 AND provider_ref=$2 FOR SHARE",[provider,accountProviderRef]);
     const accounts = [...personal.rows,...business.rows];
     if (accounts.length !== 1) return review("unknown_or_ambiguous_account");
     const account = accounts[0];
     if (account.currency !== currency || account.status !== "active") return review("currency_or_status_mismatch");
+    if (account.enrolled && (!account.current || receipt.payerClass!==account.payer_class ||
+      receipt.ownerId!==account.owner || gross<500 || gross>500000 || fee!==400)) return review("receiving_restricted");
     const company = business.rows.length === 1;
     const prior = await client.query(`SELECT virtual_account_id AS id,currency,amount_minor,false AS company FROM virtual_account_inflows WHERE provider_ref=$1
       UNION ALL SELECT business_virtual_account_id,currency,amount_minor,true FROM business_virtual_account_inflows WHERE provider_ref=$1`,[reference]);

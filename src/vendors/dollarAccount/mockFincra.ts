@@ -1,3 +1,4 @@
+import { query } from "@/lib/db";
 import { requireSimulation } from "@/lib/security/programmes";
 import { CreateAccountResult, DollarAccountAdapter, InflowVerifyResult } from "./types";
 
@@ -38,6 +39,10 @@ export const mockFincraAdapter: DollarAccountAdapter = {
 
   async verifyInflow(inflowRef: string): Promise<InflowVerifyResult> {
     requireSimulation();
+    if (inflowRef.startsWith("lab_va_")) {
+      const row=(await query("SELECT receipt FROM money_lab_receipts WHERE reference=$1",[inflowRef])).rows[0];
+      if (row) return row.receipt;
+    }
     return (
       inflows.get(inflowRef) ?? {
         status: "not_found",

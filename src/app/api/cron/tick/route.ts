@@ -1,3 +1,6 @@
+import {runCloses} from "@/lib/money/lab";
+import { recoverTransfers } from "@/lib/money/transfers";
+import { recoverReceipts } from "@/lib/money/service";
 import { recoverNgnFunding } from "@/lib/wallet/ngn";
 import {query} from "@/lib/db";
 import {simulationAllowed} from "@/lib/security/programmes";
@@ -31,6 +34,9 @@ async function runTick() {
   const cancellations=await reconcileCancellations().catch(()=>null);
   const supplierOrdersChecked = await recoverSupplierOrders();
   await recoverNgnFunding();
+  await recoverTransfers();
+  await recoverReceipts();
+  await runCloses();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
   const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));

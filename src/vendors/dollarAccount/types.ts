@@ -10,6 +10,8 @@ export interface InflowVerifyResult {
   accountProviderRef: string;
   amountMinor: number;
   feeMinor?: number;
+  payerClass?: string;
+  ownerId?: string;
   currency: string;
   senderName: string;
   senderBank: string;

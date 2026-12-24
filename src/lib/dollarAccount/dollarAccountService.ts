@@ -24,9 +24,10 @@ export class AlreadyHasAccountError extends Error {
 
 export async function createGlobalAccount(
   userId: string,
-  currency: "USD" | "GBP" | "EUR"
+  currency: "USD" | "GBP" | "EUR", payer="self"
 ): Promise<{ virtualAccountId: string }> {
   requireProgramme();
+  if (!["USD","EUR","GBP"].includes(currency) || (payer!=="self" && !(currency==="USD" && ["salary","client","freelance"].includes(payer)))) throw new Error("Unsupported payer");
   const { rows: userRows } = await query<{ kyc_tier: number }>(`SELECT kyc_tier FROM identity_access WHERE id = $1`, [userId]);
   if ((userRows[0]?.kyc_tier ?? 0) < REQUIRED_KYC_TIER) throw new KycTierTooLowError();
 
@@ -39,19 +40,21 @@ export async function createGlobalAccount(
   const account = await adapter.createAccount(userId);
 
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO virtual_accounts (user_id, provider, provider_ref, currency, account_number, routing_number, bank_name, kyc_tier_required)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    `INSERT INTO virtual_accounts (user_id, provider, provider_ref, currency, account_number, routing_number, bank_name, kyc_tier_required,receive_until,receive_generation,payer_class)
+     SELECT $1,$2,$3,$4,$5,$6,$7,$8,now()+interval '30 days',identity_generation,$9
+       FROM users u WHERE id=$1 AND identity_tier(u)>=2 AND country_code IN ('NG','GB','UK') RETURNING id`,
     [
       userId,
       adapter.id,
       account.providerRef,
       currency,
-      account.accountNumber,
-      account.routingNumber,
-      account.bankName,
-      REQUIRED_KYC_TIER
+      "TEST-"+currency+"-"+account.accountNumber,
+      "LAB-"+currency,
+      "Konek test bank",
+      REQUIRED_KYC_TIER,payer
     ]
   );
+  if (!rows.length) throw new KycTierTooLowError();
   await logAudit(userId, "dollar_account_created", "virtual_account", rows[0].id);
   return { virtualAccountId: rows[0].id };
 }

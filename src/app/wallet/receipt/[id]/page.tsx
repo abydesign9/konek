@@ -95,7 +95,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
   if (!userId) redirect("/login");
 
   const { rows } = await query<Txn>(
-    `SELECT id, type, status, currency, amount_minor, fee_minor, recipient, vendor, vendor_ref,
+    `SELECT id, type, coalesce((SELECT state FROM money_returns WHERE txn=transactions.id),status) AS status, currency, amount_minor, fee_minor, recipient, vendor, vendor_ref,
             CASE WHEN type IN ('electricity','esim') THEN NULL ELSE token END AS token, failure_reason, created_at
      FROM transactions WHERE id = $1 AND user_id = $2`,
     [params.id, userId]
@@ -180,6 +180,11 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
 
         {/* Details */}
         <div className="rounded-2xl bg-white border border-indigo/10 px-5 py-2 mb-5">
+          {txn.type==="dollar_inflow"&&<>
+            <DetailRow label="Gross" value={formatMoney(String(txn.recipient?.grossMinor??txn.amount_minor),txn.currency)}/>
+            <DetailRow label="Provider fee" value={formatMoney(String(txn.recipient?.feeMinor??0),txn.currency)}/>
+            <DetailRow label="Net" value={formatMoney(txn.amount_minor,txn.currency)}/>
+          </>}
           {recipientEntries.map(([label, value]) => (
             <DetailRow key={label} label={label} value={value} />
           ))}
