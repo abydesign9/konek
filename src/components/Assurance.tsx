@@ -29,3 +29,10 @@ export function Contribution({fees,cost,loss,net,currency}:{fees:string;cost:str
  const fmt=(n:string|null)=>n===null?"Unavailable":currency+" "+(Number(n)/100).toLocaleString("en-GB",{minimumFractionDigits:2});
  return <Checkpoint section="FINANCE" title="Net contribution" rows={[["Fees",fmt(fees)],["Provider cost",fmt(cost)],["Losses",fmt(loss)],["Net",fmt(net)]]} detail={net===null?"Missing or mismatched provider evidence. Reconcile before signing off.":"Costs and losses match the selected synthetic transactions."} warning={net===null}/>;
 }
+
+export function InvoicePause({onStop}:{onStop:()=>void}){
+ return <Checkpoint warning section="PAYMENTS PAUSED" title="Keep your original invoice"
+  rows={[["New payments","Unavailable"],["Payment history","Available"]]}
+  detail="You can still check amounts paid and refunded. If you already tried to pay, keep your receipt and contact the business before trying again."
+  action="Stop reminders" onClick={onStop}/>;
+}

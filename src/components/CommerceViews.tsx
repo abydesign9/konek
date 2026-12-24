@@ -12,9 +12,11 @@ export function Summary({label,title,amount,rows,detail,dark=false}:{label:strin
  {rows.map(([k,v])=><div key={k} style={line}><span>{k}</span><strong>{v}</strong></div>)}
  <div style={{...note,color:dark?"#d9e1f8":"#53647c"}}>{detail}</div></section>;
 }
-export type Bill={payee:string;reference:string;state:string;due:string;paid:string;total:string;version:string};
+export type Bill={payee:string;reference:string;state:string;due:string;paid:string;total:string;version:string;returned?:string};
 export function Invoice({bill:b}:{bill:Bill}){
- return <Summary dark label={"USD INVOICE · "+b.reference} title={b.payee} amount={money(Number(b.total)-Number(b.paid))} rows={[["Total",money(b.total)],["Paid",money(b.paid)],["Status",b.state]]} detail={"Due "+b.due.slice(0,10)+" · Simulation only. No real funds will move."}/>;
+ const refunded=Number(b.returned)>0;
+ const amount=refunded?money(Number(b.returned)):money(Number(b.total)-Number(b.paid));
+ return <Summary dark label={(refunded?"REFUND · ":"USD INVOICE · ")+b.reference} title={b.payee} amount={amount} rows={[["Total",money(b.total)],["Paid",money(b.paid)],...(refunded?[["Net paid",money(Number(b.paid)-Number(b.returned))]]:[]),["Status",b.state]]} detail={(refunded?"Refund recorded against the original payment. No further payment is due on this link.":"Due "+b.due.slice(0,10))+" · Simulation only. No real funds will move."}/>;
 }
 export function Run({kind,total,states}:{kind:string;total:string;states:string[]}){
  const count=(s:string)=>states.filter(x=>x===s).length;

@@ -57,7 +57,15 @@ const securityHeaders = [
 const nextConfig = {
   // Restricted build environments cannot signal separate worker processes.
   ...(process.env.KONEK_BUILD_THREADS === "1"
-    ? { experimental: { workerThreads: true, cpus: 2 } }
+    ? {
+        experimental: { workerThreads: true, cpus: 2 },
+        // Filesystem snapshots traverse directories outside the isolated lab.
+        // Keep compiler caching in memory without widening filesystem access.
+        webpack(config) {
+          config.cache = { type: "memory" };
+          return config;
+        },
+      }
     : {}),
   poweredByHeader: false, // don't advertise the framework
   // Lint runs in CI/dev; don't let a cosmetic lint rule block a production deploy.

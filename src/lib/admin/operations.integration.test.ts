@@ -1,5 +1,7 @@
 import {randomUUID} from "node:crypto";
-import {describe,beforeAll,it,expect} from "vitest";
+import {describe,beforeAll,it,expect,vi} from "vitest";
+import {POST as guest} from "@/app/api/pay-invoice/route";
+import {subscribe} from "@/lib/commerce/service";
 import {query} from "@/lib/db";
 import {operations} from "./operations";
 import {command,checkout,desk} from "@/lib/commerce/service";
@@ -38,10 +40,48 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
   await expect(op(support,"receipt",{area:"support",id})).rejects.toThrow();
   expect((await query("SELECT 1 FROM notifications WHERE user_id=$1 AND channel='in_app' AND body LIKE $2",[actor,"%"+id])).rowCount).toBe(1);
  });
+ it("keeps original receipts, opt-out and active cases accessible while a stale client cannot pay",async()=>{
+  const s={actor,company};
+  const {id}=await command(s,{action:"draft",reference:"PAUSE",lines:[{name:"Design",quantity:1,unit:20000}],currency:"USD",tax:0,discount:0,due:new Date(Date.now()+86400000).toISOString()},randomUUID());
+  const version=(await desk(s)).invoices.find(x=>x.id===id)!.version;
+  const {token}=await command(s,{action:"issue",id,version},randomUUID());
+  const call=(action:string,key:string)=>guest(new Request("https://fixture.invalid/api/pay-invoice",{
+   method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action,token,version,method:"lab",amount:5000,currency:"USD"})}));
+  const key=randomUUID();
+  const original=await (await call("pay",key)).json();
+  expect(original.outcome).toBe("settled");
+  await subscribe(token!,actor,true);
+  const opened=await op(support,"open",{area:"support",id:original.receipt,priority:"urgent",partner:"internal",jurisdiction:"NG"});
+  if(!("id" in opened))throw Error("Missing case");
+  try{
+   for(const control of ["KONEK_PROVIDER_DISABLED","KONEK_PROGRAMME_REVOKED"]){
+    vi.stubEnv(control,"true");
+    const view=await call("view",key);
+    expect(view.headers.get("cache-control")).toContain("no-store");
+    expect(await view.json()).toMatchObject({closed:true,paused:true,paid:"5000"});
+    expect((await call("pay",randomUUID())).status).toBe(503);
+    expect(await (await call("pay",key)).json()).toMatchObject({receipt:original.receipt,outcome:"settled"});
+    await expect(subscribe(token!,actor,true)).rejects.toThrow();
+    await subscribe(token!,actor,false);
+    const invoice=(await desk(s)).invoices.find(x=>x.id===id)!;
+    expect(invoice.receipts).toHaveLength(1);
+    const report=await op(support,"view",{area:"support"});
+    if(!("cases" in report))throw Error("Missing case list");
+    expect(report.cases).toContainEqual(expect.objectContaining({id:opened.id,state:"open"}));
+    vi.unstubAllEnvs();
+   }
+  }finally{vi.unstubAllEnvs();}
+  expect(await (await call("view",key)).json()).toMatchObject({closed:false,paused:false});
+  await op(support,"assigned",{area:"support",id:opened.id,version:1});
+  const proposal=await op(maker,"propose",{id:original.receipt,amount:5000,destination:"original",evidence:randomUUID()});
+  if(!("id" in proposal))throw Error("Missing refund");
+  await op(checker,"approve",{id:proposal.id});
+  expect(await (await call("view",key)).json()).toMatchObject({returned:"5000"});
+ });
  it("prevents support, self approval, duplicate evidence, excess and concurrent second return",async()=>{
   const s={actor,company};
   const {id}=await command(s,{action:"draft",reference:"TEST",lines:[{name:"Service",quantity:1,unit:20000}],currency:"USD",tax:0,discount:0,due:new Date(Date.now()+86400000).toISOString()},randomUUID());
-  const version=(await desk(s)).invoices[0].version;
+  const version=(await desk(s)).invoices.find(x=>x.id===id)!.version;
   const {token}=await command(s,{action:"issue",id,version},randomUUID());
   const payment=await checkout(token!,{amount:20000,key:randomUUID(),version});
   const receipt="receipt" in payment?payment.receipt:null;
@@ -57,6 +97,6 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
   await expect(op(maker,"propose",{...b,amount:15001,evidence:randomUUID()})).rejects.toThrow();
   const last=await op(maker,"propose",{...b,amount:15000,evidence:randomUUID()});
   await op(checker,"approve",{id:"id" in last?last.id:null});
-  expect((await desk(s)).invoices[0].state).toBe("refunded");
+  expect((await desk(s)).invoices.find(x=>x.id===id)!.state).toBe("refunded");
  });
 });

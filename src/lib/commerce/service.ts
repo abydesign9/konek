@@ -4,7 +4,7 @@ import {withTransaction,query} from "@/lib/db";
 import {requireSimulation,simulationAllowed} from "@/lib/security/programmes";
 import {verifyPin} from "@/lib/auth/pin";
 import {access,gate,digest,wallet,move,type Scope,type Client} from "./access";
-import {price,parsePayroll,label,positive,ensure,type Line} from "./rules";
+import {CommerceError,price,parsePayroll,label,positive,ensure,type Line} from "./rules";
 
 type Input=Record<string,unknown>;
 const vendors=(c:Client,company:string)=>c.query("SELECT id,name,bank_code,account_number_last4,account_number_encrypted FROM business_vendors WHERE business_account_id=$1 FOR SHARE",[company]);
@@ -182,7 +182,18 @@ export async function checkout(token:string,payment?:{key:string;amount:number;v
   await c.query("SELECT pg_advisory_xact_lock_shared(hashtextextended($1,0))",["scope:"+i.company]);
   const policy=await terms(c,i.company,"invoices");
   const view={notice:policy.notice,returned:i.returned,payee:i.payee,reference:i.reference,due:i.due,total:i.total,paid:i.paid,state:i.state,version:i.version,currency:"USD"};
-  if(!payment)return {...view,closed:!policy.enabled||i.disputed||Date.parse(i.due)<=Date.now()||!["issued","partial"].includes(i.state)};
+  if(!payment){
+   const closed=i.disputed||Date.parse(i.due)<=Date.now()||!["issued","partial"].includes(i.state);
+   let paused=false;
+   if(!closed){
+    try{await gate(c,i.company,"invoices");paused=Number(i.total)>policy.ceiling;}
+    catch(error){
+     if(!(error instanceof CommerceError))throw error;
+     paused=true;
+    }
+   }
+   return {...view,closed:closed||paused,paused};
+  }
   ensure(positive(payment.amount)&&payment.version===i.version&&/^[a-zA-Z0-9_-]{8,120}$/.test(payment.key));
   const key=digest(token+":"+payment.key);
   const old=(await c.query("SELECT * FROM commerce_receipts WHERE source=$1",[key])).rows[0];
@@ -204,6 +215,7 @@ export async function subscribe(token:string,actor:string,enabled:boolean){
   const i=(await c.query("SELECT id,company,state,disputed,due FROM commerce_invoices WHERE token=$1 FOR UPDATE",[digest(token)])).rows[0];
   ensure(i,"Invitation unavailable");
   if(enabled){
+   await gate(c,i.company,"invoices");
    ensure(!i.disputed&&["partial","issued"].includes(i.state)&&Date.parse(i.due)>Date.now()&&(await c.query("SELECT 1 FROM users WHERE id=$1 AND status='active'",[actor])).rowCount);
    await c.query("INSERT INTO commerce_reminders(invoice,subscriber,token_hash) VALUES($1,$2,$3) ON CONFLICT(invoice,subscriber) DO UPDATE SET token_hash=excluded.token_hash",[i.id,actor,digest(token)]);
   }else await c.query("DELETE FROM commerce_reminders WHERE invoice=$1 AND subscriber=$2",[i.id,actor]);
