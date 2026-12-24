@@ -1,3 +1,5 @@
+import { decryptPii } from "@/lib/crypto/pii";
+export class WithdrawalConflict extends Error {}
 import {reviewAllows} from "@/lib/business/productReview";
 import { financialAccess } from "@/lib/business/financialAccess";
 import { randomUUID } from "node:crypto";
@@ -75,7 +77,20 @@ export async function submitPayout(input: Request, destination: Destination, wal
       identity_tier(u)>=1 AS verified
       FROM users u LEFT JOIN personal_access p ON u.id=p.user_id WHERE u.id=$1 FOR UPDATE OF u`,[input.actorId]);
     if (access.rows[0]?.held || !access.rows[0]?.verified) throw new Error("Payout restricted");
-    if (!personal) {
+    if (personal) {
+      if (input.ownerId!==input.actorId) throw new WithdrawalConflict("Owner mismatch");
+      const proof=(await client.query(`SELECT b.* FROM ngn_owned_banks b JOIN ledger_accounts a ON a.owner_id=b.user_id
+        WHERE b.id=$1 AND b.user_id=$2 AND b.provider=$3 AND a.id=$4 AND a.owner_type='user'
+        AND a.kind='wallet' AND a.currency='NGN' FOR UPDATE`,[input.destinationId,input.ownerId,provider.id,wallet])).rows[0];
+      if (!proof || proof.bank_code!==destination.bankCode || proof.bank_name!==destination.bankName ||
+          proof.account_name!==destination.accountName || proof.account_number_last4!==destination.accountNumberLast4 ||
+          decryptPii(proof.account_number_encrypted,"bank_account:"+input.ownerId)!==destination.accountNumber)
+        throw new WithdrawalConflict("Verify your bank account again.");
+      const open=await client.query(`SELECT 1 FROM payout_attempts WHERE kind='withdrawal' AND owner_id=$1
+        AND destination_id=$2 AND state IN ('submitted','pending','unknown') AND request_key<>$3`,
+        [input.ownerId,input.destinationId,input.requestKey]);
+      if (open.rowCount) throw new WithdrawalConflict("A withdrawal to this account is processing. Check wallet activity.");
+    } else {
       await financialAccess(input.ownerId,input.actorId,"pay",client);
       if (!await reviewAllows(input.ownerId,"vendor_payments",client)) throw new Error("Product review required");
     }

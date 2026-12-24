@@ -1,4 +1,6 @@
 "use client";
+import { parseNaira } from "@/lib/wallet/parseNaira";
+import { NgnQuote } from "@/components/NgnCards";
 
 import { postPayout } from "@/lib/payout/browserRequest";
 
@@ -8,10 +10,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
-import { BANKS } from "@/lib/payout/banks";
+
 import Link from "next/link";
 
 interface BankAccount {
+  verified:boolean;
   id: string;
   bank_code: string;
   bank_name: string;
@@ -35,8 +38,8 @@ export default function WithdrawPage() {
 
   // Add-bank form
   const [adding, setAdding] = useState(false);
-  const [bankCode, setBankCode] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
+  const [fixture,setFixture]=useState(false);
+
   const [addBusy, setAddBusy] = useState(false);
 
   const [showPin, setShowPin] = useState(false);
@@ -51,9 +54,10 @@ export default function WithdrawPage() {
     fetch("/api/bank-accounts")
       .then((r) => r.json())
       .then((d) => {
-        const list: BankAccount[] = d.accounts ?? [];
+        setFixture(d.fixture===true);
+        const list: BankAccount[] = (d.accounts ?? []).filter((a:BankAccount)=>a.verified);
         setAccounts(list);
-        setSelectedId((cur) => cur ?? list[0]?.id ?? null);
+        setSelectedId((cur) => list.find(a=>a.id===cur)?.id ?? list[0]?.id ?? null);
         setAdding(list.length === 0);
         setLoaded(true);
       })
@@ -71,31 +75,29 @@ export default function WithdrawPage() {
       .catch(() => setCheckingKyc(false));
   }, []);
   const amount = useMemo(
-    () => amountMinor ?? (customNaira ? Math.round(Number(customNaira) * 100) : null),
+    () => amountMinor ?? parseNaira(customNaira),
     [amountMinor, customNaira]
   );
 
   async function addBank() {
-    if (!bankCode) return setError("Choose your bank");
-    if (!/^\d{10}$/.test(accountNumber)) return setError("Enter a valid 10-digit account number");
     setAddBusy(true);
     setError(null);
     const res = await fetch("/api/bank-accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bankCode, accountNumber }),
-    });
+      body: JSON.stringify({ fixture:true }),
+    }).catch(()=>null);
     setAddBusy(false);
+    if (!res) return setError("Could not confirm the link. Refresh to check.");
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.error ?? "Could not add that account");
       return;
     }
-    setAccounts((prev) => [data, ...prev]);
+    setAccounts((prev) => [data, ...prev.filter(a=>a.id!==data.id)]);
     setSelectedId(data.id);
     setAdding(false);
-    setBankCode("");
-    setAccountNumber("");
+
   }
 
   function proceed() {
@@ -153,7 +155,7 @@ export default function WithdrawPage() {
         ? `${naira(amount ?? 0)} withdrawal is processing. Please don’t send it again. Reference ${data.txnId}.`
         : `${naira(amount ?? 0)} sent to ${acct?.bank_name} ••••${acct?.account_number_last4}.`
     );
-    if (data.status !== "pending") setTimeout(() => router.push("/wallet"), 1400);
+
   }
 
   if (checkingKyc) {
@@ -192,6 +194,7 @@ export default function WithdrawPage() {
       <main className="min-h-screen bg-background px-6 py-8 flex flex-col items-center justify-center text-center">
         <h1 className="font-heading text-xl font-bold text-indigo mb-1">{pending ? "Withdrawal processing" : "Withdrawal sent 🎉"}</h1>
         <p className="text-indigo/60">{success}</p>
+        <Link href="/wallet/activity" className="block py-4 underline">Check NGN activity</Link>
         {pending && <button className="mt-4 font-semibold text-indigo" onClick={() => router.push("/wallet")}>Back to wallet</button>}
       </main>
     );
@@ -205,6 +208,7 @@ export default function WithdrawPage() {
             Confirm {naira(amount ?? 0)} withdrawal
           </h1>
           <p className="text-sm text-indigo/60 mb-8 text-center">Enter your PIN to authorize.</p>
+          <NgnQuote amount={amount!} destination={accounts.filter(a=>a.id===selectedId).map(a=>a.bank_name+" •••• "+a.account_number_last4).join("")||"Account unavailable"}/>
           <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="mt-4 text-sm text-indigo/60 text-center">Processing…</p>}
           {error && <p className="mt-4 text-sm text-red-600 text-center">{error}</p>}
@@ -257,33 +261,13 @@ export default function WithdrawPage() {
 
             {adding ? (
               <div className="rounded-2xl border border-indigo/15 bg-white px-4 py-4">
-                <label className="mb-1 block text-xs font-semibold text-indigo/50">Bank</label>
-                <select
-                  value={bankCode}
-                  onChange={(e) => setBankCode(e.target.value)}
-                  className="mb-3 w-full rounded-xl border border-indigo/20 bg-white px-3 py-2.5 text-sm"
-                >
-                  <option value="">Select your bank</option>
-                  {BANKS.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-                <label className="mb-1 block text-xs font-semibold text-indigo/50">Account number</label>
-                <input
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
-                  inputMode="numeric"
-                  placeholder="0123456789"
-                  className="mb-3 w-full rounded-xl border border-indigo/20 px-3 py-2.5 text-sm"
-                />
+                <p className="mb-3 text-sm">{fixture?"Use your assigned test account. No real bank details are needed.":"Bank linking is unavailable. Existing details need current ownership verification."}</p>
                 <button
                   onClick={addBank}
-                  disabled={addBusy}
+                  disabled={addBusy||!fixture}
                   className="w-full rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {addBusy ? "Verifying…" : "Verify & add account"}
+                  {addBusy ? "Verifying…" : "Link my test account"}
                 </button>
                 {accounts.length > 0 && (
                   <button onClick={() => setAdding(false)} className="mt-2 w-full text-center text-xs text-indigo/50">
@@ -325,15 +309,16 @@ export default function WithdrawPage() {
           <input
             value={customNaira}
             onChange={(e) => {
-              setCustomNaira(e.target.value.replace(/[^\d]/g, ""));
+              setCustomNaira(e.target.value);
               setAmountMinor(null);
             }}
-            inputMode="numeric"
+            inputMode="decimal"
             placeholder="Other amount"
             className="w-full bg-transparent font-heading text-lg font-bold text-indigo placeholder:text-sm placeholder:font-medium placeholder:text-indigo/40 focus:outline-none"
           />
         </div>
 
+        <Link href="/wallet/activity" className="block py-4 underline">Check NGN activity</Link>
         <button
           onClick={proceed}
           disabled={!selectedId || !amount}

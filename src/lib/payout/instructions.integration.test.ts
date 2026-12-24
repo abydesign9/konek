@@ -40,6 +40,9 @@ describe.skipIf(!process.env.DATABASE_URL)("payout recovery on synthetic Postgre
       VALUES ($1,$2,'Payout fixture',5,'verified',$3)`, [userId, userId + "@example.invalid", userId.slice(0, 8)]);
     await query(`INSERT INTO bank_accounts (id,user_id,bank_code,bank_name,account_name,account_number_encrypted,account_number_last4,verified)
       VALUES ($1,$2,'001','Fixture','Synthetic',$3,'0000',true)`, [bankAccountId,userId,encryptPii("0000000000","bank_account:" + userId)]);
+    await query(`INSERT INTO ngn_bank_proofs(bank_id,user_id,generation,provider,bank_code,bank_name,account_name,encrypted,last4,valid_until)
+      SELECT id,user_id,0,'test_payout',bank_code,bank_name,account_name,account_number_encrypted,account_number_last4,now()+interval '1 hour'
+      FROM bank_accounts WHERE id=$1`,[bankAccountId]);
     await query(`INSERT INTO business_accounts (id,owner_user_id,legal_name,business_type,kyb_status)
       VALUES ($1,$2,'Fixture','sme','verified')`, [business,userId]);
     await query(`INSERT INTO business_vendors (id,business_account_id,created_by,name,bank_code,bank_name,account_name,account_number_encrypted,account_number_last4)
@@ -63,6 +66,7 @@ describe.skipIf(!process.env.DATABASE_URL)("payout recovery on synthetic Postgre
     provider.sendPayout.mockRejectedValueOnce(new Error("acknowledgement lost"));
     const [a,b] = await Promise.all([requestWithdrawal(input),requestWithdrawal(input)]);
     expect(a).toEqual(b);
+    await expect(requestWithdrawal({...input,idempotencyKey:randomUUID()})).rejects.toThrow("processing");
     expect(a.status).toBe("pending");
     expect(provider.sendPayout).toHaveBeenCalledTimes(1);
     expect(await getBalance(wallet)).toBe(20000);
@@ -89,6 +93,16 @@ describe.skipIf(!process.env.DATABASE_URL)("payout recovery on synthetic Postgre
     expect(await getBalance(wallet)).toBe(20000);
     const journals = await query("SELECT journal_type FROM journals WHERE txn_id=$1 ORDER BY journal_type", [a.txnId]);
     expect(journals.rows.map(j => j.journal_type)).toEqual(["reservation","settlement"]);
+  });
+
+  it("blocks revoked, expired and altered ownership evidence before debiting",async()=>{
+    const before=await getBalance(wallet);
+    for (const change of ["revoked_at=now()","revoked_at=NULL,valid_until=now()","valid_until=now()+interval '1 hour',last4='1234'"]) {
+      await query("UPDATE ngn_bank_proofs SET "+change+" WHERE bank_id=$1",[bankAccountId]);
+      await expect(requestWithdrawal({...input,idempotencyKey:randomUUID()})).rejects.toThrow("Verify your bank");
+    }
+    await query("UPDATE ngn_bank_proofs SET last4='0000' WHERE bank_id=$1",[bankAccountId]);
+    expect(await getBalance(wallet)).toBe(before);
   });
 
   it("releases exactly once on a definitive rejection", async () => {

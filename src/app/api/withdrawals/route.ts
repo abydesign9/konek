@@ -1,3 +1,4 @@
+import { WithdrawalConflict } from "@/lib/payout/instructions";
 import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { bankAccountId, amountMinor, idempotencyKey, pin } = body ?? {};
 
-  if (typeof bankAccountId !== "string" || !bankAccountId) {
+  if (typeof bankAccountId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bankAccountId)) {
     return NextResponse.json({ error: "bankAccountId is required" }, { status: 400 });
   }
   if (!Number.isSafeInteger(amountMinor) || amountMinor < MIN_WITHDRAW_MINOR) {
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
     const result = await requestWithdrawal({ userId, idempotencyKey, bankAccountId, amountMinor });
     return NextResponse.json(result, { status: result.status === "pending" ? 202 : 200 });
   } catch (err) {
+    if (err instanceof WithdrawalConflict) return NextResponse.json({error:err.message},{status:409});
     if (err instanceof IdempotencyConflictError) {
       return NextResponse.json({ error: "Request key already used for different details" }, { status: 409 });
     }

@@ -21,11 +21,14 @@ export const mockPaymentGateway: PaymentGateway = {
     // Re-fetch from our own record of what was authorized — never trust the
     // webhook payload's amount. A real adapter calls GET /transaction/verify/:reference.
     const { rows } = await query<{ amount_minor: string; currency: string; vendor_response: { mock_completed?: boolean } | null }>(
-      `SELECT amount_minor, currency, vendor_response FROM transactions WHERE id = $1`,
+      `SELECT t.amount_minor,t.currency,t.vendor_response FROM transactions t
+       LEFT JOIN ngn_funding_intents i ON i.txn_id=t.id WHERE t.id=$1 AND
+       (i.txn_id IS NULL OR (i.state='confirmed' AND i.user_id=t.user_id AND i.amount_minor=t.amount_minor
+        AND t.recipient->>'businessAccountId' IS NULL))`,
       [reference]
     );
     const txn = rows[0];
-    if (!txn) return { reference, status: "failed", amountMinor: 0, currency: "NGN" };
+    if (!txn) return { reference, status: "pending", amountMinor: 0, currency: "NGN" };
 
     const completed = txn.vendor_response?.mock_completed === true;
     return {

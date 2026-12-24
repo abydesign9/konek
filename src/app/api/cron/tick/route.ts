@@ -1,3 +1,4 @@
+import { recoverNgnFunding } from "@/lib/wallet/ngn";
 import {query} from "@/lib/db";
 import {simulationAllowed} from "@/lib/security/programmes";
 import { reconcileCancellations } from "@/lib/esim/service";
@@ -29,6 +30,7 @@ async function runTick() {
   if(simulationAllowed()) await query("DELETE FROM bill_checks WHERE txn_id IS NULL AND valid_until<now()").catch(()=>null);
   const cancellations=await reconcileCancellations().catch(()=>null);
   const supplierOrdersChecked = await recoverSupplierOrders();
+  await recoverNgnFunding();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
   const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));
