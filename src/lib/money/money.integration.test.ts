@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import {beforeAll,afterAll,describe,it,expect,vi} from "vitest";
 import {query} from "@/lib/db";
 import {setPin} from "@/lib/auth/pin";
-import {POST} from "@/app/api/money/route";
+import {POST,GET} from "@/app/api/money/route";
 import {advance,directory} from "./transfers";
 import {execute,openRequest,settleRequest} from "./service";
 import {dashboard,statement} from "./read";
@@ -14,7 +14,8 @@ import {beginFunding} from "@/lib/wallet/ngn";
 import {POST as complete} from "@/app/api/payments/mock/complete/route";
 import {NextRequest} from "next/server";
 const user=randomUUID(),other=randomUUID();
-vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>user}));
+let sessionOwner:string|undefined;
+vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>sessionOwner??user}));
 vi.mock("@/lib/notifications/send",()=>({sendNotification:async()=>{}}));
 vi.mock("@/lib/promotions/promotionsService",()=>({recordDeposit:async()=>{}}));
 const run=(body:Record<string,unknown>,owner=user,key:string=randomUUID())=>execute(owner,body,key);
@@ -68,8 +69,11 @@ describe.skipIf(!process.env.DATABASE_URL)("global money fixtures",()=>{
  it("requires fresh PIN, reserves once, preserves unknown, distinguishes sent and received, returns NGN once",async()=>{
   const id=(await quote((await bank()).id)).id,key=randomUUID();
   expect((await accept(id,key,"1234")).status).toBe(401);
-  expect((await accept(id,key)).status).toBe(202);
-  expect((await accept(id,key)).status).toBe(202);
+  const taps=await Promise.all([accept(id,key),accept(id,key)]);
+  expect(taps.map(x=>x.status)).toEqual([202,202]);
+  const responses=await Promise.all(taps.map(x=>x.json()));
+  expect(responses[0]).toEqual(responses[1]);
+  expect((await accept(randomUUID(),key)).status).toBe(409);
   expect((await accept(id)).status).toBe(409);
   expect(await balance("GBP")).toBe(200000);
   await query("UPDATE money_lab_outcomes SET terms=NULL WHERE quote_id=$1",[id]);
@@ -77,7 +81,29 @@ describe.skipIf(!process.env.DATABASE_URL)("global money fixtures",()=>{
   await query("UPDATE money_lab_outcomes SET terms=(SELECT terms FROM money_quotes WHERE id=$1) WHERE quote_id=$1",[id]);
   await outcome(id,"reserved","unknown");await advance(id);expect(await state(id)).toBe("reserved");
   await outcome(id,"reserved","confirmed");
-  for(const next of ["converted","sent","received"]){await advance(id);expect(await state(id)).toBe(next);}
+  await advance(id);expect(await state(id)).toBe("converted");
+  // Hold the next stage open so the duplicate dispatch signals race on one instruction.
+  await outcome(id,"sent","unknown");
+  const signal=async(stage:string,result:string)=>{await outcome(id,stage,result);await advance(id);};
+  await Promise.all([signal("converted","confirmed"),signal("converted","confirmed")]);
+  expect(await state(id)).toBe("sent");
+  await signal("sent","confirmed");
+  await signal("reserved","rejected");
+  expect(await state(id)).toBe("received");
+  const entries=await query(`SELECT e.stage,l.currency,sum(l.amount_minor)::text AS total,
+    count(DISTINCT l.journal_id)::int AS postings FROM money_events e JOIN ledger_entries l ON l.journal_id=e.journal_id
+    WHERE e.quote_id=$1 GROUP BY e.stage,l.currency ORDER BY e.stage,l.currency`,[id]);
+  expect(entries.rows.map(x=>[x.stage,x.currency,x.total,x.postings])).toEqual([
+    ["converted","GBP","0",1],["converted","NGN","0",1],["reserved","GBP","0",1],["sent","NGN","0",1]]);
+  expect(await balance("GBP")).toBe(200000);
+  expect(await statement(user)).toContain(id);
+  sessionOwner=other;
+  try{
+   const response=await GET(new Request("https://fixture.invalid/api/money?statement=1&owner="+user+"&userId="+user));
+   expect(response.status).toBe(200);
+   expect(await response.text()).toBe(await statement(other));
+   expect(await statement(other)).not.toContain(id);
+  }finally{sessionOwner=undefined;}
   expect(await balance("NGN")).toBe(0);
   await outcome(id,"received","returned");
   await Promise.all([advance(id),advance(id)]);

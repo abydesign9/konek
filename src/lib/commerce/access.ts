@@ -1,3 +1,4 @@
+import {checkScope} from "./policy";
 import {createHash} from "node:crypto";
 import type {Pool} from "pg";
 import {requireSimulation,newOrdersAllowed} from "@/lib/security/programmes";
@@ -20,6 +21,7 @@ export async function access(c:Client,{actor,company}:Scope){
 }
 export async function gate(c:Client,company:string,service:string){
  requireSimulation();
+ await checkScope(c,company,service);
  ensure(newOrdersAllowed()&&(await c.query("SELECT 1 FROM service_controls WHERE service=$1 AND mode='internal' FOR SHARE",[service])).rowCount,"Programme paused");
  ensure(await reviewAllows(company,service==="payroll"?"vendor_payments":"collections",c),"Product approval required");
 }

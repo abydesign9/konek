@@ -1,8 +1,9 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
+import {Reminder} from "@/components/Assurance";
 import {Invoice,type Bill} from "@/components/CommerceViews";
 export default function Guest(){
- const [bill,set]=useState<Bill&{closed:boolean}>(),[msg,say]=useState("Checking the private link…"),[busy,lock]=useState(false);
+ const [bill,set]=useState<Bill&{closed:boolean;notice:string}>(),[msg,say]=useState("Checking the private link…"),[busy,lock]=useState(false);
  const key=useRef("");
  useEffect(()=>{
   const load=()=>{set(undefined);key.current="";
@@ -12,8 +13,14 @@ export default function Guest(){
     .catch(()=>say("Link unavailable. Request a current invoice from the business."));};
   load();window.addEventListener("hashchange",load);return ()=>window.removeEventListener("hashchange",load);
  },[]);
+ const reminders=async(enabled:boolean)=>{
+  const response=await fetch("/api/pay-invoice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reminders",enabled,token:location.hash.slice(1)})}).catch(()=>null);
+  say(response?.ok?(enabled?"Daily in-app reminders enabled.":"Reminders stopped."):"Sign in and check the original invoice link.");
+ };
  return <main className="mx-auto grid max-w-md gap-4 p-5 text-indigo"><h1 className="font-heading text-2xl font-bold">Konek · Review invoice</h1>
  {bill&&<Invoice bill={bill}/>}<p role="status" className="break-all">{msg}</p>
+ {bill&&<p>{bill.notice}</p>}
+ {bill&&!bill.closed&&<div className="grid gap-2"><Reminder onClick={()=>reminders(true)}/><button className="min-h-12 rounded-xl bg-emerald-50" onClick={()=>reminders(false)}>Stop reminders</button></div>}
  {bill&&!bill.closed&&<form className="grid gap-4" onSubmit={async e=>{
   e.preventDefault();if(busy)return;lock(true);
   const amount=Math.round(Number(new FormData(e.currentTarget).get("amount"))*100);

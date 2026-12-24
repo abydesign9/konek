@@ -17,7 +17,7 @@ export function price(lines:Line[],discount:number,tax:number){
  return total;
 }
 export const header="row_id,beneficiary_id,currency,amount,reference";
-export function parsePayroll(csv:string,accounts:string[]){
+export function parsePayroll(csv:string,accounts:string[],fee=5000){
  ensure(typeof csv==="string"&&csv.length<=100000,"Choose a smaller CSV");
  const [head,...lines]=csv.trim().split(/\r?\n/);
  ensure(head===header&&lines.length&&lines.length<=200,"Use the template with 1–200 rows");
@@ -29,7 +29,7 @@ export function parsePayroll(csv:string,accounts:string[]){
    ids.has(id)||refs.has(reference)?"Duplicate row or reference":currency!=="NGN"?"NGN only":
    !accounts.includes(recipient)?"Unknown beneficiary":!/^\d{1,8}(\.\d{1,2})?$/.test(amount)||!positive(minor)?"Invalid amount":"";
   ids.add(id);refs.add(reference);
-  return {line:i+2,id,recipient,reference,minor,fee:5000,error};
+  return {line:i+2,id,recipient,reference,minor,fee,error};
  });
  return {rows,total:rows.reduce((n,r)=>n+(r.error?0:r.minor+r.fee),0),errors:rows.filter(r=>r.error)};
 }

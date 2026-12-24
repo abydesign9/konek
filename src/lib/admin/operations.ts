@@ -1,14 +1,9 @@
 import {withTransaction} from "@/lib/db";
 import {ensure,label,positive} from "@/lib/commerce/rules";
-import {wallet,move,type Client} from "@/lib/commerce/access";
+import {wallet,move} from "@/lib/commerce/access";
 import {requireSimulation} from "@/lib/security/programmes";
-const permissions:Record<string,string>={support:"support.reply",risk:"fraud.review",finance:"reconciliation.view",partners:"vendors.manage",controls:"release.pause"};
+import {allowed,permissions,govern,reports} from "./governance";
 const transitions:Record<string,string[]>={open:["assigned"],assigned:["customer","partner","resolved"],customer:["assigned","resolved"],partner:["assigned","resolved"],resolved:["closed","assigned"]};
-async function allowed(c:Client,id:string){
- const a=await c.query(`SELECT p.permission_key,u.id FROM admin_users a JOIN users u ON lower(a.email)=lower(u.email)
- JOIN admin_role_permissions p ON a.role=p.role_name WHERE a.id=$1 AND a.active AND u.status='active' FOR SHARE OF a,u,p`,[id]);
- return {user:a.rows[0]?.id,grants:a.rows.map(r=>r.permission_key)};
-}
 export async function operations(admin:string,b:Record<string,unknown>){
  requireSimulation();
  const area=String(b.area),action=String(b.action);
@@ -19,6 +14,7 @@ export async function operations(admin:string,b:Record<string,unknown>){
   const log=async(subject:string,before:unknown,after:unknown,reason:string)=>{
    await c.query("INSERT INTO ops_history(actor,area,subject,action,reason,before_value,after_value) VALUES($1,$2,$3,$4,$5,$6,$7)",[admin,area,subject,action,reason,before,after]);
   };
+  if(["restrict","releaseHold","proposePolicy","approvePolicy","rejectPolicy","requestRoute"].includes(action))return govern(c,admin,b,log);
   if(action==="view"||action==="export"){
    ensure(action!=="export"||grants.includes("reconciliation.view")&&area==="finance"&&label(b.reason));
    const cases=(await c.query("SELECT *,owner=$2 AS mine FROM ops_cases WHERE area=$1 ORDER BY (state='closed'),due LIMIT 100",[area,admin])).rows;
@@ -27,14 +23,18 @@ export async function operations(admin:string,b:Record<string,unknown>){
     JOIN commerce_attempts a ON a.id=f.attempt JOIN commerce_rows r USING(run,row_id) WHERE f.posting IS NULL ORDER BY f.created_at LIMIT 100`,[admin])).rows:[];
    const risks=area==="risk"?(await c.query(`SELECT id,flag,created_at FROM risk_flags WHERE NOT resolved ORDER BY created_at LIMIT 100`)).rows:[];
    const expiries=area==="risk"?(await c.query(`SELECT id,identity_valid_until FROM users WHERE identity_valid_until<now()+interval '30 days' ORDER BY identity_valid_until LIMIT 100`)).rows:[];
-   const refunds=area==="finance"?(await c.query(`SELECT r.*,maker<>$1 AS independent FROM ops_returns r ORDER BY created_at DESC LIMIT 100`,[admin])).rows:[];
+   const refunds=area==="finance"?(await c.query(`SELECT r.*,maker<>$1 AS independent,
+    (SELECT amount FROM commerce_receipts WHERE id=r.receipt)-(SELECT coalesce(sum(amount),0) FROM ops_returns x WHERE x.receipt=r.receipt AND x.state='approved') AS remaining FROM ops_returns r ORDER BY created_at DESC LIMIT 100`,[admin])).rows:[];
    const unsettled=area==="finance"?(await c.query(`SELECT a.id,r.amount+r.fee AS amount,a.created_at FROM commerce_attempts a JOIN commerce_rows r USING(run,row_id)
     WHERE a.state='unknown' ORDER BY a.created_at LIMIT 100`)).rows:[];
    const reviews=area==="finance"?(await c.query("SELECT id,invoice,amount,created_at FROM commerce_receipts WHERE state='review' ORDER BY created_at LIMIT 100")).rows:[];
    const days=[1,7,30,90].includes(Number(b.days))?Number(b.days):30;
    const metrics=area==="finance"?(await c.query(`WITH activity AS (
-    SELECT t.*,row_number() OVER (PARTITION BY user_id ORDER BY created_at,id) AS sequence FROM transactions t WHERE status='delivered')
-    SELECT type,currency,coalesce(vendor,'internal') route,count(*) AS successful,sum(amount_minor) AS volume,sum(fee_minor) AS fees,
+    SELECT t.*,p.cost,p.loss,p.txn AS matched,row_number() OVER (PARTITION BY t.user_id ORDER BY t.created_at,t.id) AS sequence FROM transactions t LEFT JOIN ops_report_lines p ON p.txn=t.id AND p.currency=t.currency AND p.amount=t.amount_minor AND p.route=coalesce(t.vendor,'internal') AND p.reported_at<=now() WHERE status='delivered')
+    SELECT type,currency,coalesce(vendor,'internal') route,count(*) AS successful,sum(amount_minor) AS volume,sum(fee_minor) AS fees,count(*)-count(matched) AS missing_reports,
+    CASE WHEN count(*)=count(matched) THEN sum(cost) END AS provider_cost,
+    CASE WHEN count(*)=count(matched) THEN sum(loss) END AS loss,
+    CASE WHEN count(*)=count(matched) THEN sum(fee_minor-cost-loss) END AS net_contribution,
     count(DISTINCT user_id) FILTER(WHERE sequence=1) AS first_users,count(DISTINCT user_id) FILTER(WHERE sequence>1) AS repeat_users
     FROM activity WHERE created_at>=now()-$1::int*interval '1 day' AND ($2::text IS NULL OR type=$2)
     AND ($3::text IS NULL OR currency=$3) AND ($4::text IS NULL OR coalesce(vendor,'internal')=$4)
@@ -45,11 +45,12 @@ export async function operations(admin:string,b:Record<string,unknown>){
     sum(e.amount_minor) AS closing FROM ledger_entries e JOIN journals j ON j.id=e.journal_id JOIN ledger_accounts a ON a.id=e.account_id
     WHERE a.kind='wallet' AND a.owner_type IN ('user','business') GROUP BY a.currency`,[days])).rows:[];
    const routes=area==="partners"?(await c.query(`SELECT coalesce(vendor,'internal') AS route,currency,count(*) AS attempts,
-    count(*) FILTER(WHERE status='delivered') AS delivered,min(created_at) FILTER(WHERE status IN ('initiated','pending_vendor')) AS oldest,
+    count(*) FILTER(WHERE status='delivered') AS delivered,round(100.0*count(*) FILTER(WHERE status='delivered')/count(*),2) AS success_percent,
+    round(extract(epoch FROM now()-min(created_at) FILTER(WHERE status IN ('initiated','pending_vendor')))/60) AS pending_minutes,min(created_at) FILTER(WHERE status IN ('initiated','pending_vendor')) AS oldest,
     round(avg(extract(epoch FROM updated_at-created_at)) FILTER(WHERE status='delivered')) AS seconds FROM transactions
     WHERE created_at>=now()-interval '30 days' GROUP BY 1,2 ORDER BY 1,2`)).rows:[];
    await log(admin,null,{count:cases.length,days,scope:area},action==="export"?String(b.reason):"Queue review");
-   return {at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Provider balances, costs, losses, contract expiry and settlement feeds unavailable. Net contribution unknown."};
+   return {...await reports(c,area,admin),at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Simulation only. Live partner feeds unavailable. Missing or mismatched evidence leaves contribution unknown."};
   }
   ensure(label(b.reason),"Enter a short reason without customer details");
   if(action==="receipt"){
