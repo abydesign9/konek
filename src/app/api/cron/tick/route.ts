@@ -1,3 +1,4 @@
+import {remindSponsors} from "@/lib/education/evidence";
 import {recoverCards} from "@/lib/cards/lifecycle";
 import {runCloses} from "@/lib/money/lab";
 import { recoverTransfers } from "@/lib/money/transfers";
@@ -39,6 +40,7 @@ async function runTick() {
   await recoverReceipts();
   await runCloses();
   await recoverCards();
+  await remindSponsors();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
   const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));

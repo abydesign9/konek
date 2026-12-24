@@ -1,3 +1,4 @@
+import {educationCases} from "@/lib/education/evidence";
 import {cardCases} from "@/lib/cards/finance";
 import {SupplierQueue} from "@/components/PaymentRecovery";
 import { redirect } from "next/navigation";
@@ -14,6 +15,7 @@ export default async function FinanceDashboardPage() {
   if (!session) redirect("/admin/login");
 
   const m = await financeMetrics();
+  const education = await educationCases(session.adminUserId);
   const cases = await cardCases(session.adminUserId);
 
   return (
@@ -55,6 +57,11 @@ export default async function FinanceDashboardPage() {
         </Section>
 
         <SupplierQueue/>
+        {education.length>0 && <section className="my-5 rounded-xl bg-white p-5">
+          <h2 className="font-heading font-bold">Education · Awaiting confirmation</h2>
+          <p>Oldest 50 requests. Check provider delivery and school allocation independently.</p>
+          {education.map(e=><p key={e.request_id} className="break-all py-2 text-sm">{e.request_id} · {e.state} {e.refund_id && " · Check return "+e.refund_id}</p>)}
+        </section>}
         {cases && <section className="my-6 rounded-xl border border-indigo/10 bg-white p-5">
           <h2 className="font-heading text-lg font-bold">Card cases · simulation</h2>
           <p className="mb-3 text-sm text-indigo/60">{cases[0]?.total ?? 0} open · Oldest 50 shown. Match the original reference before taking action.</p>
