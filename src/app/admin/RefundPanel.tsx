@@ -2,6 +2,7 @@
 import { useState } from "react";
 
 type Summary = {
+  creditRef?:string;
   remainingMinor:number; totalMinor:number; currency:string; business:boolean;
   pending:null | {id:string; amountMinor:number; destination:string; reason:string; evidence:string; canApprove:boolean; nextUpdate:string};
 };
@@ -33,6 +34,10 @@ export function RefundReview({summary,busy,submit,close}:{summary:Summary;busy:b
         className="w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
         {pending.destination==="wallet"?"Approve wallet credit":"Record confirmed return without wallet credit"}</button>
         : <p>A different finance administrator must approve this request.</p>}
+    </div> : summary.creditRef ? <div className="mt-4 space-y-3 text-sm">
+      <p>Cancelled eSIM · supplier credit confirmed</p><p className="break-all">{summary.creditRef}</p>
+      <button disabled={busy} className="w-full rounded-xl bg-indigo p-3 text-white" onClick={()=>submit({action:"request",
+        amountMinor:remainingMinor,destination:"wallet",reason:"provider_return",evidence:summary.creditRef})}>Request full wallet refund</button>
     </div> : <form className="mt-4 space-y-3 text-sm" onSubmit={event=>{
       event.preventDefault();
       const data=new FormData(event.currentTarget);

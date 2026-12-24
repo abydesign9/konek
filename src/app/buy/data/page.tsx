@@ -1,5 +1,6 @@
 "use client";
 
+import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useEffect, useState } from "react";
@@ -82,7 +83,7 @@ const visiblePlans =
 plans.filter(
 (plan)=>
 !network ||
-plan.network.toUpperCase()===network
+plan.network.toUpperCase()===network.toUpperCase()
 );
 
 
@@ -126,7 +127,7 @@ setShowPin(true);
 async function submit(finalPin:string) {
     setPin("");
     setError("");
-    await send({serviceType:"data",network:selected!.network,phone,planExternalId:selected!.external_id,pin:finalPin},message=>{
+    await send({serviceType:"data",network:selected!.network,phone,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
       setError(message);
       setShowPin(false);
     });
@@ -150,7 +151,7 @@ Confirm Data Purchase
 
 
 <p className="text-center text-sm text-indigo/60 mb-6">
-{selected?.name}
+{selected?.name} · {phone} · {naira(Number(selected?.price_minor))}
 </p>
 
 
@@ -205,6 +206,7 @@ return (
 title="Buy Data"
 backHref="/home"
 />
+<Favourites kind="data" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 
 
 

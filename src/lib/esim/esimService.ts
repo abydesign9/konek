@@ -134,6 +134,12 @@ export async function refreshEsimUsage(row: EsimRow): Promise<EsimUsageView> {
 
 export async function getEsimUsage(txnId: string, userId: string): Promise<EsimUsageView> {
   const row = await ensureEsimForTxn(txnId, userId);
+  const lab=await query("SELECT revealed_at FROM esim_lab_profiles WHERE txn_id=$1 AND provider=$2",[txnId,row.provider]);
+  if(lab.rowCount && !lab.rows[0].revealed_at && row.status==="issued") {
+    const total=row.total_mb===null?null:Number(row.total_mb);
+    return {iccid:null,status:row.expires_at && new Date(row.expires_at).getTime()<=Date.now()?"expired":"issued",
+      totalMb:total,usedMb:0,remainingMb:total,expiresAt:row.expires_at,syncedAt:null};
+  }
   return refreshEsimUsage(row);
 }
 

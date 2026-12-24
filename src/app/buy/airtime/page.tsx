@@ -1,5 +1,6 @@
 "use client";
 
+import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useState } from "react";
@@ -50,7 +51,7 @@ export default function AirtimePage() {
         <div className="max-w-xs w-full">
           <h1 className="text-lg font-bold text-indigo text-center mb-2">Confirm Airtime</h1>
           <p className="text-sm text-indigo/60 text-center mb-6">
-            {network} · {naira(amount ?? 0)}
+            {network} · {phone} · {naira(amount ?? 0)}
           </p>
           <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="text-center text-sm text-indigo/50 mt-4">Processing…</p>}
@@ -72,6 +73,7 @@ export default function AirtimePage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Buy Airtime" backHref="/home" />
+<Favourites kind="airtime" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setAmount(null);setPin("");setError("");}}/>
       <div className="max-w-lg mx-auto px-5 py-6">
         <p className="text-sm text-indigo/60 mb-6">Instant mobile recharge from your raviion wallet.</p>
 

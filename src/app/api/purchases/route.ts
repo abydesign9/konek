@@ -95,6 +95,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "selected plan does not belong to the chosen network" }, { status: 400 });
     }
     const priceMinor = Number(plan.price_minor);
+    if (["data","cable"].includes(serviceType) && (plan.currency!=="NGN" ||
+      (body.walletMinor!==undefined && body.walletMinor!==priceMinor) ||
+      rows.some(p=>p.currency!==plan.currency || p.price_minor!==plan.price_minor || p.network!==plan.network))) {
+      return NextResponse.json({error:"Plan details changed. Refresh the catalogue and confirm the current price."},{status:400});
+    }
     if (rows[0].currency === "USD") {
       chargeAmountMinor = await usdMinorToNgnMinor(priceMinor);
       recipientExtra = { ...recipientExtra, displayCurrency: "USD", displayAmountMinor: priceMinor };

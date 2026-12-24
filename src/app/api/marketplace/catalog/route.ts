@@ -1,3 +1,4 @@
+import { getFxRateConfig,quoteMinor } from "@/lib/fx";
 import { visiblePlans } from "@/lib/security/capabilities";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -34,6 +35,7 @@ export async function GET(req: NextRequest) {
     params
   );
 
+  const rate=rows.some(row=>row.currency==="USD")?(await getFxRateConfig()).ngnPerUsd:1;
   return NextResponse.json({
     available:true,
     products: rows.map((r) => ({
@@ -47,6 +49,7 @@ export async function GET(req: NextRequest) {
       networkType: r.network_type,
       currency: r.currency,
       priceMinor: Number(r.display_price_minor),
+      walletMinor:r.currency==="USD"?quoteMinor(Number(r.display_price_minor),rate):Number(r.display_price_minor),
       onPromo: r.promo_price_minor != null,
     })),
   },{headers:{"Cache-Control":"private, no-store"}});

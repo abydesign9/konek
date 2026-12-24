@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EsimServicePanel } from "@/components/EsimServicePanel";
 import { DeliveryAccess } from "@/components/DeliveryAccess";
 import type { EsimUsageView } from "@/lib/esim/esimService";
 
@@ -8,6 +9,8 @@ type Usage=Omit<EsimUsageView,"iccid">;
 export function OrderDetails({id,place,status,initialUsage}:{id:string;place:string;status:string;initialUsage?:Usage}) {
   const [usage,setUsage]=useState(initialUsage);
   const [refresh,setRefresh]=useState(0);
+  const [stage,setStage]=useState("");
+  const cancelling=["requested","cancelled","credited","refunded"].includes(stage);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
   const delivered=status==="delivered";
@@ -27,7 +30,7 @@ export function OrderDetails({id,place,status,initialUsage}:{id:string;place:str
   const synced=usage?.syncedAt;
   return <>
     <section className="mb-5 rounded-3xl bg-indigo p-5 text-white">
-      <p className="text-xs font-semibold uppercase tracking-widest text-white/75">{delivered?usage?.status||"Delivered":closed?status:"Processing"}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-white/75">{cancelling?(stage==="refunded"?"Refunded":"Cancellation in progress"):delivered?usage?.status||"Delivered":closed?status:"Processing"}</p>
       <h1 className="mt-2 font-heading text-2xl font-bold">{place} eSIM</h1>
       {delivered && usage && synced ? <>
         <p className="mt-5 text-xl font-bold">{usage.remainingMb===null?usage.usedMb+" MB used":usage.remainingMb+" MB left"}</p>
@@ -41,7 +44,9 @@ export function OrderDetails({id,place,status,initialUsage}:{id:string;place:str
       {error && <p role="alert" className="mt-2 text-sm">Update unavailable. Check your connection or contact support.</p>}
       {delivered?<button disabled={busy} className="mt-4 rounded-xl border border-white/40 px-4 py-2 text-sm" onClick={()=>setRefresh(n=>n+1)}>{busy?"Updating…":"Refresh usage"}</button>:!closed && <a className="mt-4 block underline" href={"/esim/"+id}>Check delivery</a>}
     </section>
-    {delivered && usable && !error && !busy ? <>
+    {(delivered || status==="refunded") && <EsimServicePanel id={id} refresh={refresh} onStage={setStage}/>}
+    {stage==="added" && <p className="mb-4 text-sm">Refresh usage to see your updated allowance.</p>}
+    {delivered && !cancelling && usable && !error && !busy ? <>
       <p className="mb-4 text-sm">Connect to Wi-Fi. In mobile settings, choose Add eSIM and scan the QR from another screen or enter the details manually. Keep your installed profile until support confirms it can be reinstalled.</p>
       <DeliveryAccess key={id} id={id} kind="esim"/>
     </>:<a className="mb-4 block underline" href="/support">Get help with this order</a>}

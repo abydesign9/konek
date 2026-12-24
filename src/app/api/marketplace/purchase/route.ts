@@ -42,6 +42,8 @@ export async function POST(req: NextRequest) {
   if (typeof idempotencyKey !== "string" || idempotencyKey.length < 8) {
     return NextResponse.json({ error: "idempotencyKey is required" }, { status: 400 });
   }
+  if (!Number.isSafeInteger(b?.quote?.walletMinor)||b.quote.walletMinor<=0)
+    return NextResponse.json({error:"Refresh your quote and confirm the wallet total."},{status:409});
   if (typeof pin !== "string") return NextResponse.json({ error: "pin is required" }, { status: 400 });
 
   try {
@@ -62,7 +64,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     if (err instanceof ServiceClosed) return unavailable();
     if (err instanceof IdempotencyConflictError) return NextResponse.json({ error: "Order details changed" }, { status: 409 });
-    if (err instanceof ProductNotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
+    if (err instanceof ProductNotFoundError) return NextResponse.json({ error: "Plan or price changed. Refresh the list and confirm the new total." }, { status: 409 });
     if (err instanceof NoSupplierError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof InsufficientBalanceError) return NextResponse.json({ error: err.message }, { status: 402 });
     if (err instanceof LimitExceededError) return NextResponse.json({ error: err.message }, { status: 429 });

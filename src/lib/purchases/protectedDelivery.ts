@@ -3,7 +3,7 @@ import { getSessionUserId } from "@/lib/auth/session";
 import { verifyPin } from "@/lib/auth/pin";
 import { checkRateLimit,RateLimitExceededError } from "@/lib/rateLimit";
 import { getEsimActivation } from "@/lib/esim/esimService";
-import { query } from "@/lib/db";
+import { query,withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 
 export function privateResponse(body:object,status=200) {
@@ -36,6 +36,13 @@ export async function reveal(req:NextRequest,id:string,kind:"esim"|"electricity"
     try {
       const activation=await getEsimActivation(id,user);
       if (activation.iccid!==row.token) return pending();
+      const allowed=await withTransaction(async c=>{
+        await c.query("SELECT id FROM transactions WHERE id=$1 FOR UPDATE",[id]);
+        if((await c.query("SELECT 1 FROM esim_cancellations WHERE txn_id=$1",[id])).rowCount) return false;
+        await c.query("UPDATE esim_lab_profiles SET revealed_at=COALESCE(revealed_at,now()) WHERE txn_id=$1",[id]);
+        return true;
+      });
+      if(!allowed) return pending();
       result={qrPayload:activation.qrPayload,smdpAddress:activation.smdpAddress,matchingId:activation.matchingId};
     } catch {return pending();}
   } else result={token:row.token};

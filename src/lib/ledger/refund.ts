@@ -145,7 +145,13 @@ export async function reviewRefund(txnId:string,adminId:string,input:RefundActio
         entries.some(e=>e.currency!==txn.currency) || Number(wallet.net)!==-outstanding ||
         Number(source.net)!==outstanding) return fail("unmatched debit");
     const pending=(await client.query("SELECT * FROM refund_cases WHERE txn_id=$1 AND approved_by IS NULL FOR UPDATE",[txnId])).rows[0];
-    const summary={currency:txn.currency,remainingMinor:remaining,totalMinor:total,business:!!business};
+    const cancel=txn.type==="esim"?(await client.query("SELECT * FROM esim_cancellations WHERE txn_id=$1 FOR UPDATE",[txnId])).rows[0]:null;
+    if(cancel && (!cancel.credit_ref || cancel.refund_journal || cancel.original_journal!==txn.journal_id ||
+        cancel.order_ref!==txn.vendor_ref || cancel.provider!==txn.vendor || cancel.amount_minor!==txn.amount_minor ||
+        cancel.currency!==txn.currency || remaining!==total || business ||
+        !(await client.query("SELECT 1 FROM esims WHERE txn_id=$1 AND user_id=$2 AND status='revoked' AND provider=$3 AND iccid=$4 FOR SHARE",
+          [txnId,txn.user_id,txn.vendor,txn.token])).rowCount)) return fail("await matched supplier cancellation credit");
+    const summary={creditRef:cancel?.credit_ref,currency:txn.currency,remainingMinor:remaining,totalMinor:total,business:!!business};
     if (input.action==="inspect") return {...summary,pending:pending ? {
       id:pending.id,amountMinor:Number(pending.amount_minor),destination:pending.destination,reason:pending.reason,
       evidence:pending.evidence,canApprove:pending.requested_by!==adminId,
@@ -157,6 +163,8 @@ export async function reviewRefund(txnId:string,adminId:string,input:RefundActio
     const destination=input.action==="request"?input.destination:pending.destination;
     const evidence=input.action==="request"?input.evidence:pending.evidence;
     if (!Number.isSafeInteger(amount) || amount<=0 || amount>remaining) return fail("invalid or excessive amount");
+    if(cancel && (destination!=="wallet" || amount!==total || evidence!==cancel.credit_ref ||
+        (input.action==="request"?input.reason:pending.reason)!=="provider_return")) return fail("use the exact cancellation credit");
     const {rows:proofs}=await client.query(`SELECT c.* FROM confirmed_returns c WHERE c.txn_id=$1 AND NOT EXISTS
       (SELECT 1 FROM refund_cases f WHERE f.confirmation_id=c.id AND f.approved_by IS NOT NULL) FOR SHARE`,[txnId]);
     const proof=proofs.find(p=>p.event_ref===evidence && p.kind===destination && p.provider===txn.vendor &&
@@ -185,6 +193,7 @@ export async function reviewRefund(txnId:string,adminId:string,input:RefundActio
       entries:[{accountId:source.id,currency:txn.currency,amountMinor:-amount},
         {accountId:wallet.id,currency:txn.currency,amountMinor:amount}]},client)).journalId : null;
     await client.query("UPDATE refund_cases SET approved_by=$2,approved_at=now(),journal_id=$3 WHERE id=$1",[pending.id,adminId,journalId]);
+    if(cancel) await client.query("UPDATE esim_cancellations SET refund_journal=$2 WHERE txn_id=$1",[txnId,journalId]);
     if (legacy) await client.query("UPDATE refund_requests SET approved_by=$2,approved_at=now() WHERE txn_id=$1",[txnId,adminId]);
     const status=remaining===amount?"refunded":"delivered";
     await client.query("UPDATE transactions SET status=$2,updated_at=now() WHERE id=$1",[txnId,status]);

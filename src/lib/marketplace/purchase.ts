@@ -43,7 +43,7 @@ export interface MarketplacePurchaseInput {
   userId: string;
   catalogProductId: string;
   idempotencyKey: string;
-  quote?: { priceMinor: number; currency: string; operator: string | null; dataAmount: number; validity: number };
+  quote?: { walletMinor?:number; priceMinor: number; currency: string; operator: string | null; dataAmount: number; validity: number };
 }
 
 export interface MarketplacePurchaseResult {
@@ -163,6 +163,7 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
     const priceMinorUsd = Number(product.display_price_minor);
     const chargeMinorNgn = product.currency === "USD" ? await usdMinorToNgnMinor(priceMinorUsd) : priceMinorUsd;
 
+    if(q?.walletMinor!==undefined && q.walletMinor!==chargeMinorNgn) throw new ProductNotFoundError();
     await checkMarketplace(input.userId,input.catalogProductId,chain[0].supplierId,chargeMinorNgn);
     await checkVelocityLimits(input.userId, chargeMinorNgn, CURRENCY);
 
@@ -200,9 +201,10 @@ export async function marketplacePurchase(input: MarketplacePurchaseInput): Prom
         JOIN vendors v ON v.id=s.supplier_id WHERE c.id=$1 AND c.active AND c.fingerprint=$2 AND c.operator IS NOT DISTINCT FROM $3
         AND c.display_price_minor=$4 AND c.currency=$5 AND c.data_amount=$6 AND c.validity=$7
         AND s.id=$8 AND s.supplier_id=$9 AND s.supplier_sku=$10 AND s.active AND v.enabled AND v.healthy AND NOT v.maintenance
-        AND s.api_status <> 'down' AND s.stock_status <> 'out_of_stock' FOR SHARE`,
+        AND s.api_status <> 'down' AND s.stock_status='in_stock' AND s.supplier_cost_minor=$11
+        AND s.currency=$12 AND s.currency=c.currency AND s.supplier_cost_minor>0 AND s.supplier_cost_minor<=c.display_price_minor FOR SHARE`,
         [input.catalogProductId,product.fingerprint,product.operator,priceMinorUsd,product.currency,product.data_amount,
-          product.validity,supplier.supplierProductId,supplier.supplierId,supplier.supplierSku]);
+          product.validity,supplier.supplierProductId,supplier.supplierId,supplier.supplierSku,supplier.costMinor,supplier.currency]);
       if (!valid.rowCount) throw new NoSupplierError();
       await client.query(`INSERT INTO purchase_attempts(txn_id,catalog_product_id,supplier_id,attempt_no,status,instruction_ref,
         supplier_product_id,supplier_sku,checked_at) VALUES ($1,$2,$3,$4,'submitted',$5,$6,$7,now())`,
@@ -267,6 +269,9 @@ async function complete(txnId:string,userId:string,winner:AttemptRecord,mb:numbe
     await client.query(`INSERT INTO esims (user_id,txn_id,provider,plan_external_id,iccid,smdp_address,matching_id,activation_code,status,total_mb,expires_at)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'issued',$9,now()+$10::int*interval '1 day')`,
       [userId,txnId,winner.supplierId,winner.supplierSku,iccid,null,null,null,mb,days]);
+    if (["mock_vtu","mock_vtu_2"].includes(winner.supplierId)) {
+      await client.query("INSERT INTO esim_lab_profiles(txn_id,provider,order_ref) VALUES ($1,$2,$3)",[txnId,winner.supplierId,winner.vendorRef]);
+    }
     await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'marketplace_purchase_delivered','transaction',$2,$3)",
       [userId,txnId,{ supplierId:winner.supplierId,attempt:winner.attemptNo }]);
     return true;

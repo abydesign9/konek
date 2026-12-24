@@ -1,3 +1,4 @@
+import { reconcileCancellations } from "@/lib/esim/service";
 import { dispatchRecoveryNotice } from "@/lib/auth/recovery";
 import { NextRequest, NextResponse } from "next/server";
 import { refreshVendorHealth } from "@/vendors/registry";
@@ -23,6 +24,7 @@ import "@/lib/webhooks/registerHandlers"; // side-effect: register webhook handl
 // /api/admin/catalog-sync.
 async function runTick() {
   await dispatchRecoveryNotice().catch(()=>false);
+  const cancellations=await reconcileCancellations().catch(()=>null);
   const supplierOrdersChecked = await recoverSupplierOrders();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
@@ -35,6 +37,7 @@ async function runTick() {
   const { dispatched: recurringTopupsDispatched } = await dispatchDueRecurringTopups();
   const { dispatched: recurringDistributionsDispatched } = await dispatchDueRecurringDistributions();
   return {
+    cancellations,
     reservationRecovery,
     payoutsChecked,
     adjustmentsChecked,

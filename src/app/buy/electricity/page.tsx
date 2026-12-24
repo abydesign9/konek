@@ -1,8 +1,9 @@
 "use client";
 
+import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
-import { useState } from "react";
+import { useRef,useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
@@ -30,28 +31,34 @@ export default function ElectricityPage() {
   const [verifying, setVerifying] = useState(false);
   const [customerName, setCustomerName] = useState<string | null>(null);
 
+  const lookup=useRef(0);
   async function verifyMeter() {
+    const ticket=++lookup.current;
     if (!provider) return setError("Select electricity provider first");
     if (!meter) return setError("Enter meter number");
     setVerifying(true);
     setError("");
     setCustomerName(null);
+    try {
     const res = await fetch("/api/verify/meter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ disco: provider, meterNo: meter, meterType }),
     });
     const data = await res.json().catch(() => ({}));
-    setVerifying(false);
+    if(ticket!==lookup.current) return;
     if (!res.ok || !data.verified) {
       setError(data.error ?? "Could not verify this meter");
       return;
     }
     setCustomerName(data.customerName);
+    } catch {if(ticket===lookup.current) setError("Meter lookup unavailable.");}
+    finally {if(ticket===lookup.current) setVerifying(false);}
   }
 
   // Re-verification is required whenever the meter/provider changes.
   function resetVerification() {
+    lookup.current++;setVerifying(false);
     setCustomerName(null);
   }
 
@@ -81,7 +88,7 @@ export default function ElectricityPage() {
         <div className="max-w-xs w-full">
           <h1 className="text-center text-lg font-bold text-indigo mb-2">Confirm Electricity Payment</h1>
           <p className="text-center text-sm text-indigo/60 mb-6">
-            {provider} · {money(amount ?? 0)}
+            {provider} · {meterType} · {meter}<br/>{customerName} · {money(amount ?? 0)}
           </p>
           <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="text-center text-sm text-indigo/50 mt-4">Processing…</p>}
@@ -103,6 +110,7 @@ export default function ElectricityPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Electricity" backHref="/home" />
+<Favourites kind="electricity" choose={item=>{setProvider(item.network.toUpperCase());setMeter(item.subscriber);setMeterType(item.meter||"prepaid");resetVerification();setAmount(null);setPin("");setError("");}}/>
       <div className="max-w-lg mx-auto px-5 py-6">
         <p className="text-sm text-indigo/60 mb-6">Pay electricity bills instantly from your raviion wallet.</p>
 

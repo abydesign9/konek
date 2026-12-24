@@ -19,6 +19,7 @@ interface Product {
   networkType: string | null;
   currency: string;
   priceMinor: number;
+  walletMinor: number;
   onPromo: boolean;
 }
 
@@ -89,7 +90,7 @@ export default function MarketplacePage() {
       const res = await fetch("/api/marketplace/purchase", {
         method: "POST", headers: { "Content-Type":"application/json" }, signal:AbortSignal.timeout(30000),
         body: JSON.stringify({ catalogProductId:selected.id,idempotencyKey,pin:finalPin,
-          quote:{ priceMinor,currency,operator,dataAmount,validity } }),
+          quote:{ priceMinor,currency,operator,dataAmount,validity,walletMinor:selected.walletMinor } }),
       });
       const data = await res.json();
       if (res.status===503 && data?.code==="programme_unavailable") return {res,data};
@@ -151,7 +152,13 @@ export default function MarketplacePage() {
             Buy {selected.name}
           </h1>
           <p className="mb-8 mt-1 text-center text-sm text-indigo/60">
-            {price(selected.priceMinor, selected.currency)} · enter your PIN to confirm.
+            {dataLabel(selected.dataAmount)} · {selected.validity} days · {selected.operator||"Network unconfirmed"}<br/>
+            Wallet total <strong>{price(selected.walletMinor,"NGN")}</strong>
+          </p>
+          <p className="mb-5 text-sm leading-relaxed text-indigo/80">
+            Simulation only. Use an unlocked eSIM-compatible phone. Test validity starts at issue.
+            Calls and hotspot support are unconfirmed. Request cancellation before revealing setup details.
+            Repayment requires supplier confirmation and finance approval.
           </p>
           <PinPad value={pin} onChange={setPin} onComplete={buy} />
           {busy && <p className="mt-4 text-center text-sm text-indigo/60">Processing…</p>}

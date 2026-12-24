@@ -51,7 +51,7 @@ await query<EsimRow>(
 
  WHERE t.user_id=$1
  AND t.type='esim'
- AND t.status IN ('delivered','pending_vendor','initiated') AND t.recipient->>'businessAccountId' IS NULL
+ AND t.status IN ('delivered','pending_vendor','initiated','refunded') AND t.recipient->>'businessAccountId' IS NULL
 
  ORDER BY t.created_at DESC`,
 
@@ -200,7 +200,7 @@ item.recipient?.network ??
 
 <p className="text-xs text-indigo/50">
 
-{item.status==="delivered"?"Delivered":"Processing"} · {formatDateTime(item.created_at)}
+{item.status==="delivered"?"Delivered":item.status==="refunded"?"Refunded":"Processing"} · {formatDateTime(item.created_at)}
 
 </p>
 

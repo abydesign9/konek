@@ -158,6 +158,10 @@ describe("supplier selection + failover", () => {
     expect(res.ineligible).toHaveLength(5);
   });
 
+  it("never dispatches against unknown stock",()=>{
+    expect(selectSuppliers([opt({stockStatus:"unknown"})]).chain).toHaveLength(0);
+  });
+
   it("breaks cost ties by success rate then latency", () => {
     const res = selectSuppliers([
       opt({ supplierId: "slow", costMinor: 300, successRate: 0.9, averageResponseMs: 2000 }),

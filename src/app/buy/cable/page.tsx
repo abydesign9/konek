@@ -1,5 +1,6 @@
 "use client";
 
+import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useEffect, useState } from "react";
@@ -113,7 +114,7 @@ setShowPin(true);
 async function submit(finalPin:string) {
     setPin("");
     setError("");
-    await send({serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,pin:finalPin},message=>{
+    await send({serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
       setError(message);
       setShowPin(false);
     });
@@ -138,7 +139,7 @@ Confirm Cable Payment
 
 <p className="text-sm text-indigo/60 text-center mb-6">
 
-{selected?.name}
+{selected?.name} · {smartcard} · {naira(Number(selected?.price_minor))}
 
 </p>
 
@@ -194,6 +195,7 @@ return (
 title="Cable TV"
 backHref="/home"
 />
+<Favourites kind="cable" choose={item=>{setProvider(item.network.toUpperCase());setSmartcard(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 
 
 

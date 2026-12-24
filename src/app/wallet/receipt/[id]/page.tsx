@@ -1,3 +1,4 @@
+import { SaveFavourite } from "@/components/BillFavourites";
 import Link from "next/link";
 import { DeliveryAccess } from "@/components/DeliveryAccess";
 import { notFound, redirect } from "next/navigation";
@@ -167,6 +168,8 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         {txn.type==="esim" && !txn.recipient?.businessAccountId && <Link href={`/esim/${txn.id}`} className="mb-5 block rounded-xl bg-indigo p-4 text-center font-semibold text-white">View eSIM delivery</Link>}
         {["electricity","esim","data","airtime","cable"].includes(txn.type) && ["initiated","pending_vendor","pending"].includes(txn.status) &&
           <p role="status" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-indigo">We’re checking this order. Keep this reference and don’t pay again.</p>}
+        {["airtime","data","electricity","cable"].includes(txn.type) && txn.status==="delivered" && !txn.recipient?.businessAccountId &&
+          <SaveFavourite key={txn.id} id={txn.id}/>}
         {/* Delivered token (electricity units / exam pin) */}
         {txn.token && (
           <div className="rounded-2xl bg-gold/10 border border-gold/30 p-4 mb-5 text-center">
