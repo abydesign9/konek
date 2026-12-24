@@ -229,3 +229,14 @@ BIZ-01–05 and ADM-01–03 remain partially accepted. See the commerce, governa
 | Education | Pledges, allocation, refunds and referrals | Institution approval, settlement evidence and independent lender consent review | Closed |
 | Business | Invoice, receipt, batch, API scope, agent consent and staff decisions | Approved rails, signed limits, independent close, evidence intake and company device sessions | Closed |
 | Shared operations | Controlled holds, policy reviews, route telemetry and corrections | Legacy coverage, accessibility, retention, privacy and incident response sign-off | Closed |
+
+## 24 December 2026 · Phase 4 build and recovery · `aa4f86f`
+
+| Scope | Evidence | Remaining |
+|---|---|---|
+| T01 and T02 | Duplicate GBP transfer signals, delayed rejection and separate payout recovery process passed again | Independently signed provider callbacks and abrupt crash at the provider boundary |
+| T03 | Disabled provider and revoked programme both hid checkout, denied a fresh payment and new reminder, preserved receipt replay, business history, support case and opt-out. Reopening and a separately approved refund were verified | Extend to other legacy clients and actual offline sessions |
+| T04 | Signed-in CSV owner and wrong-company checks passed. Five client tests verify the workspace header and discard pending exports on user, workspace, remount or sign-out changes | Separate browser profiles, real downloads, revocation mid-session and screen readers |
+| T05 | Partial refund, chargeback, delayed clearing, failed eSIM and return evidence suites passed | Independent settlement evidence and contracted provider exercises |
+
+Coverage is synthetic. See the engineering log for files, commands and remaining dependencies. All release switches remain closed for launch.

@@ -86,3 +86,7 @@ USD checkout uses a synthetic clearing account. NGN contractor and payroll proce
 ## Phase 4 · 24 December 2026
 
 Internal USD invoice and NGN payroll routes use simulated decisions only. The default payroll fee is fixture data. No commercial terms are implied. Match report amount, currency, route and transaction before using cost evidence. Missing or mismatched values stay unknown. Route requests do not authorize fallback. Obtain signed report formats, dispute and response deadlines, permitted cohorts, pricing, limits, support contacts and test credentials through approved channels before integration. No provider is newly approved.
+
+## 24 December 2026 · Phase 4 build and recovery · `aa4f86f`
+
+The disabled-provider exercise used local flags and a synthetic receipt. Verified denial of new charges while keeping prior receipt recovery and support available. No new provider, commercial authorization, signed callback, production settlement report or launch approval was added.

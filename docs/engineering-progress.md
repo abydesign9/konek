@@ -676,3 +676,28 @@ All 273 unit tests and 127 PostgreSQL tests passed. TypeScript and lint passed. 
 | Shared operations | Controlled holds, policy reviews, route telemetry and corrections | Legacy coverage, accessibility, retention, privacy and incident response sign-off | Closed |
 
 **Resume** with T03 and the two-role browser exercises in START-HERE.md. Use the release runbook for rollback. Pilot metrics, service contracts, personal-data handling and independent approvals remain outstanding. No product is approved.
+
+## 24 December 2026 · Phase 4 build and recovery · `aa4f86f`
+
+Started at d1aa0be with 988 matching files and the approved guard manifest. Rechecked the private brief hash. The updated snapshot contains 990 files. Preserved all nine pre-existing local edits separately. The guard denied outbound TCP, external sockets and outside-file probes. Synthetic PostgreSQL only. No publication, real credentials, partner access or real funds.
+
+**Application changes** — `next.config.mjs`, `scripts/thread-cache.cjs`, `src/app/business/commerce/Desk.tsx`, `src/app/pay-invoice/page.tsx`, `src/components/Assurance.tsx`, `src/components/CommerceViews.tsx`, `src/lib/admin/operations.integration.test.ts`, `src/lib/business/scopedFetch.test.ts`, `src/lib/business/scopedFetch.ts`, `src/lib/commerce/service.ts`.
+
+The guest invoice now checks the same programme restrictions as payment. A paused checkout retains the original receipt and opt-out. A refund shows the returned amount and net paid. Stale responses from a different invoice fragment cannot replace the current payment result. Pending business exports require the same workspace element, account and company after the access check. The browser-facing tests use simulated document and request objects.
+
+**Execution record.** Reviewed Python runners with -I -S under work/review included verify.py, test.py, accept/audit.py and drill-accept.py. The guarded work/recovery/canary.py runner exercised build-phase4, regress-phase4 and phase4-worker-test. The latter verified four worker configurations. Database tests and restore preceded the final UI-only export and display edits. Repeated unit tests, types, lint, previews and compiled handlers after those edits. No browser runtime was installed inside the approved lab. Browser, device, screen reader and partner checks remain open.
+
+All 278 unit tests and 128 PostgreSQL tests passed. TypeScript and lint passed. The offline build generated 300 pages with 0 cache warnings and 0 invalid localhost revalidation errors. Private cache rules and 52 compiled handler denials passed. The lab upgraded through migration 0085, installed all 85 on an empty database and reapplied them without changes. A separate restore matched 184 comparisons. Five ledger checks found no differences or violations across 5,066 synthetic journals. All 13 business and governance audit queries returned zero exceptions. Eight sets of component previews passed 192 checks across 320, 360, 390 and 430 pixels. Browser and physical device acceptance remain open. All 369 comparable route paths and rendering modes matched the previous build. Verified generated robots exclusions, favicon and 20 public sitemap entries offline.
+
+| Scope | Evidence | Remaining |
+|---|---|---|
+| T01 and T02 | Duplicate GBP transfer signals, delayed rejection and separate payout recovery process passed again | Independently signed provider callbacks and abrupt crash at the provider boundary |
+| T03 | Disabled provider and revoked programme both hid checkout, denied a fresh payment and new reminder, preserved receipt replay, business history, support case and opt-out. Reopening and a separately approved refund were verified | Extend to other legacy clients and actual offline sessions |
+| T04 | Signed-in CSV owner and wrong-company checks passed. Five client tests verify the workspace header and discard pending exports on user, workspace, remount or sign-out changes | Separate browser profiles, real downloads, revocation mid-session and screen readers |
+| T05 | Partial refund, chargeback, delayed clearing, failed eSIM and return evidence suites passed | Independent settlement evidence and contracted provider exercises |
+
+Only execute in the approved isolated lab after reviewing the guard and source hashes. Use the guarded build-phase4 runner in place of build-real for threaded builds. It sets KONEK_BUILD_THREADS=1 and runs `node --require ./scripts/thread-cache.cjs node_modules/next/dist/bin/next build` inside the existing isolation boundary. The preload removes only the two literal undefined IPC values together on worker threads. It preserves configured pairs and partial settings. Webpack uses memory for this restricted build because filesystem snapshots cannot traverse host directories. Runtime response caching, CSP and the production programme gate remain intact. Ordinary builds outside this lab were not exercised.
+
+If the build regresses, preserve the failing logs and stop promotion. Compare with d1aa0be in a separate isolated copy. Do not remove sandbox restrictions, enable live routes or restore the older export behaviour on a shared system. Pause new orders, keep support and receipts available and retain migration 0085. Reconcile open items before any rollback decision.
+
+**Resume** with the live-session test plan in the release runbook using synthetic identities only. The previous release decision table remains in force. All releases stay closed.
