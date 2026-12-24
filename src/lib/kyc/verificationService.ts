@@ -1,3 +1,4 @@
+import { openCase } from "./cases";
 import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
@@ -78,6 +79,8 @@ async function decline(userId:string,method:string,provider:string|null,referenc
   await withTransaction(async client=>{
     await client.query(`UPDATE users SET kyc_status='rejected',kyc_tier=0,
       bvn_verified=false,nin_verified=false,liveness_verified=false,updated_at=now() WHERE id=$1`,[userId]);
+    await client.query(`UPDATE identity_cases SET state='submitted',version=version+1,proposer=NULL,answer=NULL,question=NULL,updated_at=now()
+      WHERE user_id=$1 AND kind='appeal' AND state IN ('answered','second_review')`,[userId]);
     await client.query(`INSERT INTO user_verifications(user_id,method,status,provider,vendor_ref,identity_generation)
       SELECT id,$2,'rejected',$3,$4,identity_generation FROM users WHERE id=$1
       ON CONFLICT(user_id,method) DO UPDATE SET status='rejected',provider=EXCLUDED.provider,
@@ -154,6 +157,10 @@ export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMeth
     ]
   );
 
+  if (check.nameMismatch && !check.fraud && !check.duplicate) {
+    await openCase(userId,"mismatch",attempt.identity_generation);
+    throw new MethodVerificationFailedError("Your details need review. Check your verification status.");
+  }
   if (check.duplicate) {
     const { rows } = await query<{ id: string }>(
       `INSERT INTO risk_flags (user_id, flag, detail) VALUES ($1, 'duplicate_photo', $2) RETURNING id`,

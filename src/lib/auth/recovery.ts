@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { query, withTransaction } from "@/lib/db";
 import { emailSender } from "@/lib/email";
-import { requireSimulation } from "@/lib/security/programmes";
+import { requireSimulation, simulationAllowed } from "@/lib/security/programmes";
 import { verifyEmailOtp } from "./emailOtp";
 
 function digest(key: string) {
@@ -33,16 +33,28 @@ export async function recover(email: string, code: string, key: string, password
     await client.query("DELETE FROM sessions WHERE user_id=$1", [id]);
     await client.query("UPDATE otp_codes SET consumed_at=now() WHERE email=$1 AND consumed_at IS NULL", [email]);
     await client.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES ($1,'account_recovered','user',$1)",[id]);
-    const notice = await client.query("INSERT INTO recovery_notifications(user_id) VALUES ($1) RETURNING id", [id]);
+    await client.query("UPDATE admin_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL",[id]);
+    const notice = await client.query("INSERT INTO recovery_notifications(user_id,contact_hash) VALUES ($1,$2) RETURNING id", [id,digest(email)]);
     return notice.rows[0].id;
   });
   if (!notice) return null;
-  const message = "Your password was reset. Previous sessions ended and new payouts are paused for 24 hours. Contact support immediately if you did not request this.";
-  try {
-    await emailSender.send(email, "Account recovery", "<p>"+message+"</p>", message);
-    await query("UPDATE recovery_notifications SET sent_at=now() WHERE id=$1", [notice]);
-  } catch {
-    // Preserve the pending notice. Never repeat the reset on a delivery failure.
-  }
+  await dispatchRecoveryNotice(notice).catch(()=>false);
   return replacement.key;
+}
+
+// Claim with a lease. A retry can only notify the original address and cannot reset access.
+export async function dispatchRecoveryNotice(id?:string) {
+  if (!simulationAllowed()) return false;
+  const row=(await query(`WITH due AS (
+      SELECT n.id,u.email FROM recovery_notifications n JOIN users u ON u.id=n.user_id
+      WHERE n.sent_at IS NULL AND n.contact_hash IS NOT NULL AND n.attempts<5
+        AND (($1::uuid IS NULL AND n.next_attempt_at<=now()) OR (n.id=$1 AND n.attempts=0))
+      ORDER BY n.created_at LIMIT 1 FOR UPDATE OF n SKIP LOCKED)
+    UPDATE recovery_notifications n SET attempts=attempts+1,next_attempt_at=now()+interval '10 minutes'
+      FROM due WHERE n.id=due.id RETURNING n.id,n.contact_hash,due.email`,[id??null])).rows[0];
+  if (!row?.email || digest(row.email)!==row.contact_hash) return false;
+  const message="Your password was reset. Previous sessions ended and new payouts are paused for 24 hours. Contact support immediately if you did not request this.";
+  await emailSender.send(row.email,"Account recovery","<p>"+message+"</p>",message);
+  await query("UPDATE recovery_notifications SET sent_at=now() WHERE id=$1",[row.id]);
+  return true;
 }

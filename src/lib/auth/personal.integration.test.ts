@@ -9,7 +9,7 @@ import { query } from "@/lib/db";
 import { checkVelocityLimits } from "@/lib/limits/checkLimits";
 import { signUpWithPassword, verifyPasswordLogin } from "./password";
 import { requestEmailOtp,verifyEmailOtp } from "./emailOtp";
-import { recover } from "./recovery";
+import { dispatchRecoveryNotice,recover } from "./recovery";
 import { legalVersion } from "./intake";
 
 vi.mock("next/headers",()=>({cookies:()=>({set:vi.fn()})}));
@@ -90,6 +90,12 @@ describe.skipIf(!process.env.DATABASE_URL)("personal access",()=>{
     expect((await query("SELECT id FROM sessions WHERE user_id=$1",[userId])).rowCount).toBe(0);
     expect((await query("SELECT 1 FROM personal_access WHERE user_id=$1 AND payout_hold_until>now()",[userId])).rowCount).toBe(1);
     expect((await query("SELECT 1 FROM recovery_notifications WHERE user_id=$1 AND sent_at IS NULL",[userId])).rowCount).toBe(1);
+    const notice=(await query("SELECT id FROM recovery_notifications WHERE user_id=$1",[userId])).rows[0];
+    expect(await dispatchRecoveryNotice(notice.id)).toBe(false);
+    await query("UPDATE recovery_notifications SET next_attempt_at=now() WHERE id=$1",[notice.id]);
+    vi.mocked(emailSender.send).mockResolvedValueOnce({vendorRef:"fixture"});
+    expect(await dispatchRecoveryNotice()).toBe(true);
+    expect((await query("SELECT 1 FROM recovery_notifications WHERE id=$1 AND sent_at IS NOT NULL",[notice.id])).rowCount).toBe(1);
     await expect(verifyPasswordLogin(email,first)).rejects.toThrow();
     expect((await verifyPasswordLogin(email,next)).userId).toBe(userId);
     const retry=await requestEmailOtp(email,"recover");

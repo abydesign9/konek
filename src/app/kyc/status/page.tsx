@@ -1,3 +1,4 @@
+import { CasePanel } from "./CasePanel";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -12,6 +13,7 @@ export default async function KycStatusPage() {
     <PageHeader title="Verification status" backHref="/home"/>
     <div className="mx-auto max-w-lg px-5 py-6">
       <IdentityCard data={{...status,validUntil:status.validUntil ? new Date(status.validUntil).toISOString() : null}}/>
+      <CasePanel declined={status.status==="rejected"}/>
     </div>
   </main>;
 }

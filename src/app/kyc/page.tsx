@@ -89,7 +89,7 @@ export default function KycPage() {
   if (!["none","verified","renewing"].includes(data.identity.status)) {
     return <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Verification" backHref="/home"/>
-      <div className="mx-auto max-w-lg px-5 py-6"><IdentityCard data={data.identity}/></div>
+      <div className="mx-auto max-w-lg px-5 py-6"><IdentityCard data={data.identity}/><Link href="/kyc/status" className="mt-5 block text-center font-semibold text-indigo underline">View review requests and appeals</Link></div>
     </main>;
   }
   const maxTier = data.requirements.reduce((m, r) => Math.max(m, r.tier), 2);

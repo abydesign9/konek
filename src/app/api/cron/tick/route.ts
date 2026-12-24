@@ -1,3 +1,4 @@
+import { dispatchRecoveryNotice } from "@/lib/auth/recovery";
 import { NextRequest, NextResponse } from "next/server";
 import { refreshVendorHealth } from "@/vendors/registry";
 import { dispatchDueCampaigns } from "@/lib/notifications/campaigns";
@@ -21,6 +22,7 @@ import "@/lib/webhooks/registerHandlers"; // side-effect: register webhook handl
 // it fire on its own; this route is that trigger. Same auth convention as
 // /api/admin/catalog-sync.
 async function runTick() {
+  await dispatchRecoveryNotice().catch(()=>false);
   const supplierOrdersChecked = await recoverSupplierOrders();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();

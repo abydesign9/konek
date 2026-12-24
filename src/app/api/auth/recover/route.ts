@@ -1,3 +1,6 @@
+import { openCase } from "@/lib/kyc/cases";
+import { verifyEmailOtp } from "@/lib/auth/emailOtp";
+import { query } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail, requestEmailOtp } from "@/lib/auth/emailOtp";
 import { recover } from "@/lib/auth/recovery";
@@ -12,6 +15,16 @@ export async function POST(req: NextRequest) {
   try {
     await checkRateLimit("recover:ip:"+clientIp(req), 20, 900000);
     await checkRateLimit("recover:"+email, 6, 900000);
+    if (body.action==="help_code") {
+      await requestEmailOtp(email,"assisted_recovery");
+      return NextResponse.json({ok:true});
+    }
+    if (body.action==="help" && typeof body.code==="string" && /^\d{6}$/.test(body.code) &&
+        await verifyEmailOtp(email,body.code,"assisted_recovery")) {
+      const result=await query("SELECT id FROM users WHERE email=$1 AND status='active'",[email]);
+      if (result.rowCount) await openCase(result.rows[0].id,"lost_key");
+      return NextResponse.json({ok:true});
+    }
     if (body.action === "request") {
       // Same delivery path for all addresses. The code alone grants no access.
       await requestEmailOtp(email,"recover");

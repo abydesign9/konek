@@ -86,7 +86,7 @@ export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"
     </>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <button disabled={busy} className={button}>{busy?"Please wait…":step==="request"?"Send email code":"Reset password"}</button>
-    <p>Lost your key? <a href="/help" className="underline">Get help</a></p>
+    <p>Lost your key? <a href="/recover/help" className="underline">Get help</a></p>
     <a className="block text-center underline" href="/login">Back to sign in</a>
   </form>;
 }

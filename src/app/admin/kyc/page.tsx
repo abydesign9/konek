@@ -1,3 +1,4 @@
+import { CasePanel } from "../../kyc/status/CasePanel";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
@@ -12,6 +13,7 @@ export default async function AdminKycPage() {
 
   return (
     <AdminShell adminEmail={session.email}>
+      <CasePanel staff/>
       <KycReviewConsole />
     </AdminShell>
   );

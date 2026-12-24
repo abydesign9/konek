@@ -31,7 +31,11 @@ describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
     const changed=(await listWorkspaces(staff)).find(c=>c.id===a)!.invitation!;
     expect(await acceptInvitation(staff,changed,"finance")).toBeNull();
     expect(await acceptInvitation(staff,changed,"viewer")).toBe(a);
+    await query("INSERT INTO sessions(user_id,token_hash,expires_at) VALUES ($1,$2,now()+interval '1 day'),($1,$3,now()+interval '1 day'),($4,$5,now()+interval '1 day')",
+      [staff,randomUUID(),randomUUID(),owner,randomUUID()]);
     await removeMember(a,owner,memberId);
+    expect((await query("SELECT 1 FROM sessions WHERE user_id=$1",[staff])).rowCount).toBe(0);
+    expect((await query("SELECT 1 FROM sessions WHERE user_id=$1",[owner])).rowCount).toBe(1);
     expect((await requireVerifiedBusiness(staff,a)).ok).toBe(false);
     expect(await acceptInvitation(staff,pending.invitation!,"finance")).toBeNull();
   });

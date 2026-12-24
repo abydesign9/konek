@@ -12,7 +12,8 @@ export async function startRenewal(userId: string, version: string) {
     if (!locked.rowCount) return false;
     const snapshot = await client.query(
       `SELECT a.valid_until,u.kyc_tier,u.identity_generation FROM users u JOIN identity_access a ON a.id=u.id
-       WHERE u.id=$1 AND a.kyc_status='expired'`, [userId]);
+       WHERE u.id=$1 AND (a.kyc_status='expired' OR
+         (a.kyc_status='verified' AND a.valid_until IS NULL AND u.identity_generation=0 AND u.kyc_tier>0))`, [userId]);
     const old = snapshot.rows[0];
     if (!old) return false;
     const generation = old.identity_generation + 1;
