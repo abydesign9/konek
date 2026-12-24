@@ -42,3 +42,9 @@ Signup, new-account email challenges and recovery use the existing email interfa
 ### Identity decision checkpoint · internal only
 
 Only simulated method adapters may run. The liveness screen uses a synthetic reference and never captures a face. No hosted identity service is approved. A positive webhook cannot grant a tier, including with the old override. Do not switch providers on a decline. A live integration needs a named contracted programme, verified session creation and subject binding, supported status and expiry semantics, signed callbacks with authoritative requery, replay and stale-decision handling, consent/retention review, resolution for mismatches and tested appeals. The lab's 90-day deadline is a fixture policy only.
+
+### 24 December · Isolated review and delivery
+
+Recovery notice retries are bound to the original contact digest. Delivery and independent recovery evidence remain unverified outside the lab. Two identity reviewers can authorize another verification attempt only. The staff policy is provisional.
+
+Only mock VTU and mock eSIM fixtures were exercised for delivery. Unknown references remain pending. A missing provider cannot manufacture an activation code. No supplier or biller is cleared for live use. Obtain programme approval, supplier-specific stock, usage, installation, cancellation, refund and top-up contracts and independent reconciliation evidence. Confirm meter or customer names with the approved operator before payment. Keep issued assets with the original provider.

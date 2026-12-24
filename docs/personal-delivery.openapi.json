@@ -1,0 +1,242 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek personal delivery · isolated contract",
+    "version": "0.1.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/esim/{txnId}/activation": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "deprecated": true,
+        "responses": {
+          "405": {
+            "description": "Use POST with a fresh transaction PIN"
+          }
+        }
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "qrPayload": "[redacted]",
+                  "smdpAddress": "[redacted]",
+                  "matchingId": "[redacted]"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "400": {
+            "description": "PIN format"
+          },
+          "403": {
+            "description": "PIN not confirmed"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pin"
+                ],
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/{txnId}/token": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "token": "[redacted]"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "400": {
+            "description": "PIN format"
+          },
+          "403": {
+            "description": "PIN not confirmed"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pin"
+                ],
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/esim/{txnId}/usage": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "usedMb": 740,
+                  "totalMb": 5000,
+                  "remainingMb": 4260,
+                  "status": "active",
+                  "syncedAt": "2026-12-24T09:00:00Z",
+                  "expiresAt": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        }
+      }
+    },
+    "/api/purchases/{txnId}": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "txnId": "4091be1b-8d01-4be9-8ea2-acd641427afa",
+                  "serviceType": "electricity",
+                  "status": "pending_vendor",
+                  "deliveryAvailable": false,
+                  "vendorRef": null,
+                  "failureReason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          }
+        }
+      }
+    }
+  }
+}

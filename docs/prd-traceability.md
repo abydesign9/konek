@@ -136,3 +136,11 @@ The current business roles in `src/lib/business/teamService.ts` allow owners and
 | Expiry and access | 0071_identity_decisions.sql, tiers.ts, checkLimits.ts, instructions.ts, capabilities.ts and account services. Tests cover method and account deadlines, paused transactions, support and statement endpoints. | Approved deadlines, treatment of undated legacy grants, every outstanding worker and product path, stale-device tests |
 | Renewal and explicit consent | /api/kyc/renew, renewal.ts, consent.ts, IdentityCard.tsx. Concurrent starts create one receipt. Old liveness no longer grants tier 2. Stale documents cannot approve a fresh generation. | Legal approval of consent, lost-access escalation, real hosted evidence and customer notices |
 | Verification experience | KYC hub, BVN, liveness and status pages. Nine synthetic decision tests cover provider, document, expiry, consent, manual review and concurrency. | Needs-information workflow, name mismatch review, assisted appeal, browser, mobile and accessibility acceptance |
+
+### 24 December 2026 · Local synthetic coverage
+
+| Scope | Current evidence | Open acceptance |
+|---|---|---|
+| ID-01 and team permissions | Migrations 0072–0073, cases.integration, personal.integration and workspaces.integration cover questions, independent decisions, assisted recovery intake, notice retry and session removal. | Hosted identity, evidence intake, staff enrollment, real notice delivery, lost-key restoration approval, legacy policy, accessibility and browser checks |
+| ESIM-01 | OrderDetails and DeliveryAccess, protectedDelivery.integration, esimService tests. Personal owner, PIN, issuing provider and profile status are checked. Usage has a sync time. | Guest permission, stock and repricing consent, terms, activation trigger, top-up compatibility, supplier cancellation and credit, independent repayment, real device and partner acceptance |
+| BILL-01 and BILL-02 | Connectivity validation, receiptOutcome, mockVtu contract, reservationLifecycle and protectedDelivery. Pending tokens requery the original reference. Personal prepaid receipt retrieval requires a PIN. | Authoritative subscriber validation, fees, consented favourites, repeat confirmation, durable cross-device handling, staff reconciliation, live and browser evidence |

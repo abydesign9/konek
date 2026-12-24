@@ -1,8 +1,8 @@
 # Konek engineering progress
 
-**Current checkpoint · Phase 3B · 23 December 2026**
+**Current checkpoint · Phase 3C · 24 December 2026**
 
-Read [START-HERE.md](../START-HERE.md) first. The identity checkpoint covers cross-provider decline, expiry and renewed checks in the synthetic lab. Next is ID-01 mismatch review and controlled requests for more information. The lab build exited zero with unresolved revalidation errors and cache warnings. Nothing is approved for launch. The following dated sections preserve earlier states and are superseded by later evidence.
+Read [START-HERE.md](../START-HERE.md) and the latest entry below. Identity review and personal delivery have synthetic coverage. Next test supplier cancellation, supplier credit and independent customer repayment. No launch clearance. Earlier checkpoints are historical.
 
 ## 23 December 2026 · Phase 0 checkpoint
 
@@ -415,3 +415,41 @@ Changed files
 - `src/lib/profile/getProfile.ts`
 - `src/lib/security/capabilities.ts`
 - `src/lib/security/production.integration.test.ts`
+
+## 23 December 2026 · Phase 3B review and recovery
+
+Started from clean 932b9fa in the VS Code folder. Matched all 876 files against the isolated lab with work/identity/verify.py and verified the identity archive SHA-256. Reviewed the KYC decision, recovery, staff permission, team and delivery paths. Preserve production closures. Case handling must not confer a financial grant or replace identity evidence.
+
+### Phase 3B review checkpoint
+
+The first guarded 0072 run passed 72 database tests in 15 files, 257 unit tests in 48 files, TypeScript and lint. render-review generated four inert panels in outputs/Konek-review.html. Mismatch decisions trigger manual review, appeal responses are limited to structured categories and two active independent reviewers may permit a new identity cycle only. A verified-email lost-key case can be escalated without issuing any credentials. Retry leases bind notices to the original email digest. A voluntary renewal path covers undated legacy approvals. Added 0073 to invalidate account-wide sessions after active team removal or role change because current customer sessions lack individual workspace scope. 0067 continues to revoke grants and unsubmitted batches.
+
+Open gates include independently confirmed identity evidence for lost-key restoration, hosted provider authorization, operator enrollment and real authority documents, review of undated legacy grants, consent policy, mobile and browser testing. No bypass for these gates. Continue independent Phase 3C work only with synthetic inputs.
+
+## 23 December 2026 · Phase 3C connectivity hardening
+
+Independent synthetic work added server-side recipient and catalog validation for airtime, data and bill purchases. The purchase API now preserves approved recipient metadata, rejects malformed mobile/bill identifiers and mismatched catalogue networks, and exposes an owner-scoped purchase detail endpoint for delivered tokens and provider references. The mock VTU adapter now retains pending purchase parameters and returns a synthetic electricity token when recovery requery confirms delivery. Focused validation and adapter contract tests pass, and TypeScript checking exits zero. Live provider authorization, real biller validation, actual token return and independent mobile/browser acceptance remain external gates.
+
+## 24 December 2026 · Local reconciliation and Phase 3C
+
+The resume integrity check detected local changes and stopped before execution. Preserved a private local snapshot of 12 additional files and the progress entry. Reviewed the purchase validation, token requery, adapter, home and navigation changes before syncing them into the isolated lab. The combined source passed 72 database tests after migration 0073. Two sessions for a removed member were invalidated while the owner's session survived. Phase 3B code saved as 9f2b05a. Unrelated home and navigation changes remain in the editable folder.
+
+Phase 3C starts with delivery protection. The existing eSIM detail screen derived usage from the token and emitted the QR on page load. The local purchase status handler and receipt also included unprotected delivery values. Preserve the existing order and avoid new purchases when delivery is pending.
+
+### Delivery and checkout changes · 24 December 2026
+
+Integrated the existing local connectivity edits with PIN-protected personal delivery. GET activation now returns 405. The app requests private details by POST after checking ownership, service, delivery, rate and PIN. Receipt and purchase responses omit electricity and eSIM credentials. The access panel clears the PIN on submission, aborts on page hide, and hides the result after one minute or a visibility change. No analytics or remote QR renderer is needed. The detail page uses the original supplier, last confirmed usage time, and terminal status. The lab adapter simulates usage. No live usage or installation is verified. Historical database secrets have not been erased or rotated.
+
+The initial delivery run passed 74 of 75 database tests. A prior fixture invented a reference and expected settlement. Now it first asserts the unknown reference retains the hold with no settlement, then supplies matching simulated delivery and checks exactly one posting across repeated recovery. The next run passed 75 database tests and 264 unit tests. Further changes cover postpaid and business exclusions, lowercase catalogue networks and uncertain checkout results. The four personal purchase screens use the returned order receipt, never an HTTP-only success message. A missing response blocks further submissions on that mounted form and points to history. This is not durable cross-device duplicate prevention. Pending bill reconciliation uses the original reference. The simulator's receipt map is process-local, so unknown references after restart remain pending.
+
+The 4 pre-existing UI edits to globals.css, home/page.tsx, BalanceHero.tsx and BottomNav.tsx are included unchanged in lab testing and the local snapshot but excluded from the feature commits. Preserve them before any branch operation. The reviewed local connectivity additions are included in the delivery commit.
+
+### Final local evidence · 24 December 2026
+
+Phase 3B code 9f2b05a and Phase 3C code f4a9071 on review/konek-phase-3. The test input includes the four uncommitted local files above. The lab and VS Code source manifest matched 896 files. The only later edits are handoff documentation. The updated [personal delivery OpenAPI file](personal-delivery.openapi.json) covers five operations on four paths with redacted examples. This is partial API coverage. The local Konek-review.html and Konek-delivery.html files in outputs each show four inert synthetic states.
+
+The guarded test.py run verified the restricted synthetic PostgreSQL role, fixture and no TCP listener. The canary denied outside reads, external TCP, localhost database TCP and unrelated socket access. The guarded review-build ran separate unit, type, lint, Next build and compiled denial checks. The drill.py run applied migrations to an empty isolated database, reapplied with no changes, then restored the backup into another empty database and compared row counts and ledger metrics.
+
+The final isolated run passed 268 unit tests, 75 database tests, TypeScript and lint. The build generated 282 pages and exited zero with three cache warnings and four invalid localhost revalidation URLs. All 41 compiled denial checks passed. The drill covered 73 migrations and matched 130 restore comparisons. Five ledger checks found no discrepancies across 1,328 synthetic journals. The static previews do not establish browser or mobile acceptance.
+
+The invalid URL stack points to Next server IPC revalidateTag with an undefined localhost port. Root cause and route impact remain open. No production approval, push or deployment. No live provider or customer data was used. Follow the 24 December release runbook before rollback. The prior insecure GET activation client must migrate to PIN-confirmed POST. Keep Phase 3B independent evidence gates closed and resume at ESIM-01 cancellation and repayment, then top-ups and BILL-02. The source ZIP excludes Git history, the private brief, lab dependencies, data and backups. Verify its matching SHA-256 sidecar before transfer.
