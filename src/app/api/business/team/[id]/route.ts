@@ -47,6 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const body = await req.json().catch(() => null);
+  if (membership.role!=="owner" && ["preparer","approver","finance_viewer"].includes(body?.role)) return NextResponse.json({error:"Owner required"},{status:403});
   if (!TEAM_ROLES.includes(body?.role)) {
     return NextResponse.json({ error: `role must be one of ${TEAM_ROLES.join(", ")}` }, { status: 400 });
   }

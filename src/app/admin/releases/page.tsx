@@ -10,7 +10,7 @@ export default async function Releases() {
   const admin=await getAdminSession();
   if (!admin) redirect("/admin/login");
   if (!await roleHasPermission(admin.role,"release.pause")) redirect("/admin/dashboard");
-  const cards=await Promise.all(["esim_marketplace","business_distributions","education","education_referrals"].map(async service=>{
+  const cards=await Promise.all(["esim_marketplace","business_distributions","education","education_referrals","invoices","payroll","invoice_api","education_agents"].map(async service=>{
     const control=await marketplaceMode(service);
     await logAudit(admin.adminUserId,"release_view","service",service,{version:control.version});
     return <ReleaseCard key={service} service={service} mode={control.mode} version={control.version}/>;

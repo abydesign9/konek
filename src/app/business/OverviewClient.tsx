@@ -45,7 +45,7 @@ function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (
   );
 }
 
-export function OverviewClient() {
+export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
   const [reviews,setReviews]=useState<{product:string;status:string}[]>([]);
   const [role, setRole] = useState<string | null>(null);
@@ -106,6 +106,7 @@ export function OverviewClient() {
 
   return (
     <BusinessShell businessName={business.legal_name}>
+      {commerce&&<Link className="mb-4 block rounded-2xl bg-indigo p-4 font-bold text-white" href="/business/commerce">Invoices, payroll and contractor payments →</Link>}
       <div className="mx-auto max-w-6xl">
         <p className="text-sm text-text-secondary">Welcome back,</p>
         <h1 className="font-heading text-2xl font-bold text-indigo">{business.legal_name}</h1>

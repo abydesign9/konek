@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 //   distribute  — upload/process bulk batches
 //   manage_team — invite/remove members
 //   view        — see the business, batches, reports (every role has this)
-export const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer"] as const;
+export const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer", "preparer", "approver", "finance_viewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
 const CAN_DISTRIBUTE: ReadonlySet<string> = new Set(["owner", "admin", "finance", "hr"]);

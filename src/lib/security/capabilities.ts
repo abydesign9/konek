@@ -32,7 +32,7 @@ export async function checkMarketplace(userId:string,productId:string,supplierId
 
 // One-way control. Restoring access needs an independently reviewed release.
 export async function pauseMarketplace(actor:string,version:number,mode:string,service="esim_marketplace") {
-  if (!["esim_marketplace","business_distributions","education","education_referrals"].includes(service)) throw new ServiceClosed();
+  if (!["esim_marketplace","business_distributions","education","education_referrals","invoices","payroll","invoice_api","education_agents"].includes(service)) throw new ServiceClosed();
   if (!Number.isSafeInteger(version) || !["maintenance","emergency"].includes(mode)) throw new ServiceClosed();
   return withTransaction(async client=>{
     const grant=await client.query(`SELECT 1 FROM admin_users a JOIN admin_role_permissions p ON a.role=p.role_name

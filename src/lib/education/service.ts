@@ -35,7 +35,9 @@ export async function dashboard(actor:string){
  const consent=(await query("SELECT agreed FROM education_consent WHERE student=$1",[actor])).rows[0]?.agreed===true;
  const modes=(await query("SELECT service FROM service_controls WHERE service IN ('education','education_referrals') AND mode='internal'")).rows.map(r=>r.service);
  const referred=!!(await query("SELECT 1 FROM education_referrals WHERE student=$1 AND withdrawn_at IS NULL",[actor])).rowCount;
- return {items,incoming,consent,referred,canRefer:referralAllowed()&&modes.includes("education_referrals"),enabled:open()&&modes.includes("education"),directory:schools.map(s=>currentSchool(s.id)?s:{...s,links:[],source:"",method:"Expired"})};
+ const agents=(await query(`SELECT a.company,a.obligation,b.legal_name,a.state,o.reference FROM commerce_agent_access a JOIN business_accounts b ON b.id=a.company
+ JOIN education_obligations o ON o.id=a.obligation WHERE o.student=$1 AND a.expires>now() AND a.state<>'revoked'`,[actor])).rows;
+ return {agents,items,incoming,consent,referred,canRefer:referralAllowed()&&modes.includes("education_referrals"),enabled:open()&&modes.includes("education"),directory:schools.map(s=>currentSchool(s.id)?s:{...s,links:[],source:"",method:"Expired"})};
 }
 export async function education(actor:string,b:Body,key:string):Promise<{id:string;token?:string;replay?:boolean}>{
  requireSimulation();
@@ -59,6 +61,13 @@ export async function education(actor:string,b:Body,key:string):Promise<{id:stri
   async function done(id:string,token?:string){
    await c.query("INSERT INTO education_log(actor,subject,action,event_key,fingerprint) VALUES($1,$2,$3,$4,$5)",[actor,id,action,eventKey,fingerprint]);
    return {id,token};
+  }
+  if(action==="agentAllow"||action==="agentRevoke"){
+   const allowed=action==="agentAllow";
+   check(!allowed||open()&&user.tier>=2);
+   const grant=(await c.query(`UPDATE commerce_agent_access a SET state=$4 FROM education_obligations o WHERE o.id=a.obligation
+    AND a.company::text=$1 AND a.obligation::text=$2 AND o.student=$3 AND a.expires>now() AND a.state<>'revoked' RETURNING a.obligation`,[b.company,b.id,actor,allowed?"approved":"revoked"])).rows[0];
+   check(grant);return done(grant.obligation);
   }
   if(action==="refer"){
    check(referralAllowed()&&(await c.query("SELECT 1 FROM education_consent WHERE student=$1 AND agreed FOR UPDATE",[actor])).rowCount,"Referral unavailable");

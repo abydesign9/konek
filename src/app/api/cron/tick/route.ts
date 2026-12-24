@@ -1,3 +1,4 @@
+import {notices,settleFixturePayroll} from "@/lib/commerce/service";
 import {remindSponsors} from "@/lib/education/evidence";
 import {recoverCards} from "@/lib/cards/lifecycle";
 import {runCloses} from "@/lib/money/lab";
@@ -41,6 +42,7 @@ async function runTick() {
   await runCloses();
   await recoverCards();
   await remindSponsors();
+  await notices();await settleFixturePayroll();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();
   const adjustmentNotices = await dispatchAdjustmentNotices().catch(() => ({ unavailable: true }));

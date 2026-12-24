@@ -4,7 +4,7 @@ import {Estimate,Progress,Quote,ReturnView,School,Sponsor,cash,type Share} from 
 import {invoice,monthlyPayment,purposes,schools} from "@/vendors/education/directory";
 type RequestView={id:string;school:string;amount:string;state:string;expires:string;reminders:boolean;family:boolean;reminded:string|null;request_id:string;valid_until:string;exact_ngn:string;refund_id:string;fx_ngn:string|null;returned:string};
 type Bill={id:string;school:string;reference:string;purpose:string;total:string;shares:(Share&{id:string;revoked:boolean;self:boolean;refund:boolean;expires:string})[]};
-type Data={items:Bill[];incoming:RequestView[];consent:boolean;canRefer:boolean;referred:boolean;enabled:boolean;directory:typeof schools};
+type Data={agents:{company:string;obligation:string;legal_name:string;state:string;reference:string}[];items:Bill[];incoming:RequestView[];consent:boolean;canRefer:boolean;referred:boolean;enabled:boolean;directory:typeof schools};
 const input="mt-1 mb-3 w-full rounded-xl border border-indigo/20 bg-white p-3 text-base";
 const btn="min-h-12 rounded-xl bg-indigo px-4 py-3 font-semibold text-white disabled:opacity-40";
 const light="min-h-12 rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-900 disabled:opacity-40";
@@ -91,11 +91,14 @@ export function EducationDesk(){
     <label>Enter sample reference {bill.reference}<input className={input} name="reference" required autoComplete="off"/></label>
     <button className={btn} disabled={!data.enabled}>Check and save invoice</button></form>:<p>Expired instructions. Contact the school for updated guidance.</p>}
   </>}
-  {tab===1&&<>{!data.items.length&&<button className={light} onClick={()=>select(0)}>Choose your first school</button>}
+  {tab===1&&<>{data.agents.map(a=><section className={box} key={a.company+a.obligation}>
+    <strong>{a.legal_name} · {a.reference}</strong><p>Share only whether a school allocation exists for this invoice.</p>
+    {a.state==="requested"&&<button className={btn} onClick={()=>act("agentAllow",a.obligation,{company:a.company})}>Allow status access</button>}
+    <button className={light} onClick={()=>act("agentRevoke",a.obligation,{company:a.company})}>Revoke access</button></section>)}{!data.items.length&&<button className={light} onClick={()=>select(0)}>Choose your first school</button>}
    {data.items.map(o=>{
     const s=data.directory.find(d=>d.id===o.school)!;
     const remaining=Number(o.total)-o.shares.reduce((n,x)=>n+(x.reserved?Number(x.amount):0),0);
-    return <section className={box} key={o.id}><strong>{s.name} · {o.reference}</strong>
+    return <section className={box} key={o.id}><strong>{s.name} · {o.reference}</strong><small className="break-all">Invoice ID · {o.id}</small>
     <Progress total={o.total} shares={o.shares} purpose={o.purpose}/>
     {o.shares.map((x,i)=><div className="grid gap-2 border-t py-2" key={x.id}>
     <p>{x.self?"Your payment":"Request "+(i+1)} · {cash(x.amount)} · {x.state} {x.revoked?" · Link revoked":!x.reserved&&["invited","pledged"].includes(x.state)?" · Expired":""}</p>

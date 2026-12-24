@@ -25,7 +25,7 @@ interface TeamMember {
   role: string;
 }
 
-const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer"];
+const TEAM_ROLES = ["admin", "finance", "hr", "marketing", "viewer", "preparer", "approver", "finance_viewer"];
 
 const KYB_LABEL: Record<string, { label: string; className: string }> = {
   verified: { label: "Verified", className: "bg-raviion-green/15 text-raviion-green" },
