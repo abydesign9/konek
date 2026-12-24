@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import {educationCases} from "@/lib/education/evidence";
 import {cardCases} from "@/lib/cards/finance";
 import {SupplierQueue} from "@/components/PaymentRecovery";
@@ -14,12 +16,15 @@ export default async function FinanceDashboardPage() {
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
 
+  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+  await logAudit(session.adminUserId,"finance_view","dashboard","finance",{reason:"Finance dashboard"});
   const m = await financeMetrics();
   const education = await educationCases(session.adminUserId);
   const cases = await cardCases(session.adminUserId);
 
   return (
     <AdminShell adminEmail={session.email}>
+      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="px-6 py-6">
         <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Finance</h1>
         <p className="mb-5 text-sm text-indigo/55">

@@ -78,6 +78,17 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
   expect(await getBalance(ngn)).toBe(10000000-total);
   await report(attempts[19].id,company,"Pay19",15000,"paid");
   expect(await getBalance(ngn)).toBe(10000000-total);
+  const {operations}=await import("@/lib/admin/operations");
+  const ids=[randomUUID(),randomUUID()];
+  for(const who of ids){
+   await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Fixture',5,'verified',$3)",[who,who+"@example.invalid",who.slice(0,8)]);
+   await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'finance')",[who,who+"@example.invalid"]);
+  }
+  const correction=await operations(ids[0],{area:"finance",action:"correct",id:attempts[0].id,evidence:randomUUID(),reason:"Fee review"});
+  const input={area:"finance",action:"postCorrection",id:"id" in correction?correction.id:null,reason:"Confirmed fee"};
+  await expect(operations(ids[0],input)).rejects.toThrow();
+  await Promise.all([operations(ids[1],input),operations(ids[1],input)]);
+  expect(await getBalance(ngn)).toBe(10000000-total+5000);
  });
  it("limits agent responses to consented invoice status and honours revocation",async()=>{
   const {id}=await education(viewer,{action:"create",school:"north",purpose:"Tuition",reference:"LAB-5000",currency:"GBP",total:500000},randomUUID());
@@ -91,5 +102,35 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
    await education(viewer,{action:"agentRevoke",company,id},randomUUID());
    expect(await agent(s,id)).toEqual({pending:true});
   }finally{vi.unstubAllEnvs();await query("UPDATE service_controls SET mode='off' WHERE service='education_agents'");}
+ });
+ it("grants one sandbox invoice lookup key and denies another key and revoked access",async()=>{
+  const {createApiKey,revokeApiKey}=await import("@/lib/business/apiKeyService");
+  const {POST}=await import("@/app/api/v1/business/invoices/route");
+  const k=await createApiKey(company,owner,"Fixture","sandbox"),other=await createApiKey(company,owner,"Other","sandbox");
+  await issue("API-001");
+  const lookup=(key:string)=>POST(new Request("https://fixture.invalid/api/v1/business/invoices",{method:"POST",headers:{authorization:"Bearer "+key},body:JSON.stringify({reference:"API-001"})}));
+  await send({action:"grant",key:k.id});
+  expect((await lookup(k.key)).status).toBe(503);
+  await query("UPDATE service_controls SET mode='internal' WHERE service='invoice_api'");
+  try{
+   expect((await lookup(other.key)).status).toBe(503);
+   const response=await lookup(k.key);
+   expect(response.status).toBe(200);
+   expect(await response.json()).toMatchObject({reference:"API-001",currency:"USD",state:"issued"});
+   await revokeApiKey(k.id,company,owner);
+   expect((await lookup(k.key)).status).toBe(503);
+  }finally{await query("UPDATE service_controls SET mode='off' WHERE service='invoice_api'");}
+ });
+ it("rejects stale beneficiary details, revoked reviewers and insufficient cash",async()=>{
+  const csv=header+"\nabc,"+vendor+",NGN,100.00,Contract01";
+  await expect(send({action:"batch",csv:header+"\nlarge,"+vendor+",NGN,500000.00,Large",total:50005000,kind:"contractors",evidence:"Lab"})).rejects.toThrow("available");
+  const {id}=await send({action:"batch",csv,total:15000,kind:"contractors",evidence:"Lab"});
+  const version=(await desk(s)).runs.find(x=>x.id===id)!.version;
+  const before=await getBalance(ngn);
+  await query("UPDATE business_vendors SET name='Updated' WHERE id=$1",[vendor]);
+  await expect(send({action:"approve",id,version,reason:"Check"},r)).rejects.toThrow("Recipient changed");
+  await query("UPDATE business_team_members SET status='removed' WHERE business_account_id=$1 AND user_id=$2",[company,reviewer]);
+  await expect(send({action:"approve",id,version,reason:"Check"},r)).rejects.toThrow();
+  expect(await getBalance(ngn)).toBe(before);
  });
 });

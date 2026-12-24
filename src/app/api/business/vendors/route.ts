@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   if (!gate.ok) return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
 
   try {
-    assertCanManageMoney(gate.membership.role);
+    if(gate.membership.role!=="preparer")assertCanManageMoney(gate.membership.role);
   } catch (err) {
     if (err instanceof ForbiddenRoleError) return NextResponse.json({ error: err.message }, { status: 403 });
     throw err;

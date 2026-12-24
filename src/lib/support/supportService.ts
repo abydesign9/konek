@@ -144,7 +144,7 @@ export async function listMessagesForAdmin(filters: {
   const params: unknown[] = [];
   let sql = `SELECT sm.id, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
                     sm.assigned_admin_id, au.email AS assigned_admin_email,
-                    sm.created_at, sm.resolved_at, sm.closed_at, u.phone
+                    sm.created_at, sm.resolved_at, sm.closed_at, concat('••••',right(u.phone,4)) AS phone
              FROM support_messages sm
              JOIN users u ON u.id = sm.user_id
              LEFT JOIN admin_users au ON au.id = sm.assigned_admin_id
@@ -173,7 +173,7 @@ export async function getAdminThread(messageId: string): Promise<{
   const { rows } = await query<AdminSupportRow>(
     `SELECT sm.id, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
             sm.assigned_admin_id, au.email AS assigned_admin_email,
-            sm.created_at, sm.resolved_at, sm.closed_at, u.phone
+            sm.created_at, sm.resolved_at, sm.closed_at, concat('••••',right(u.phone,4)) AS phone
      FROM support_messages sm
      JOIN users u ON u.id = sm.user_id
      LEFT JOIN admin_users au ON au.id = sm.assigned_admin_id

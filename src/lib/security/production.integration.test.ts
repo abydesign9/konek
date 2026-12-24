@@ -24,6 +24,7 @@ vi.mock("@/lib/auth/session", () => ({ getSessionUserId: async () => userId }));
 // Invoke the actual route exports directly, without edge middleware or HTTP.
 // A denied handler must return before it reads even the request body.
 const routes = {
+  "admin/operations": () => import("@/app/api/admin/operations/route"),
   "business/commerce": () => import("@/app/api/business/commerce/route"),
   "pay-invoice": () => import("@/app/api/pay-invoice/route"),
   "v1/business/invoices": () => import("@/app/api/v1/business/invoices/route"),

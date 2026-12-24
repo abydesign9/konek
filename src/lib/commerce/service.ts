@@ -11,6 +11,7 @@ const invoiceState="CASE WHEN state IN ('issued','partial') AND due<=now() THEN 
 export async function desk(s:Scope){
  return withTransaction(async c=>{
   const {role,name}=await access(c,s),args=[s.company];
+  await c.query("INSERT INTO commerce_history(actor,object_id,action) VALUES($1,$2,'workspace_view')",[s.actor,s.company]);
   const invoices=(await c.query(`SELECT id,reference,payee,lines,total,discount,tax,paid,returned,version,due,disputed,${invoiceState} AS state,
    coalesce((SELECT json_agg(json_build_object('id',r.id,'amount',amount,'state',r.state,'journal',journal,'date',r.created_at)) FROM commerce_receipts r WHERE invoice=i.id),'[]') receipts
    FROM commerce_invoices i WHERE company=$1 ORDER BY created_at DESC`,args)).rows;
@@ -50,6 +51,10 @@ export async function command(s:Scope,b:Input,key:string):Promise<{id:string;tok
    await c.query("INSERT INTO commerce_history(actor,object_id,action,request,digest) VALUES($1,$2,$3,$4,$5)",[actor,id,action,request,hash]);
    return {id,token};
   };
+  if(action==="export"){
+   ensure(["owner","finance_viewer","finance","approver","preparer"].includes(role));
+   return done(company);
+  }
   const prepare=["owner","preparer"].includes(role);
   if(action==="limit"){
    ensure(role==="owner"&&positive(b.amount));
@@ -155,7 +160,7 @@ export async function checkout(token:string,payment?:{key:string;amount:number;v
   const i=(await c.query(`SELECT i.*,b.legal_name FROM commerce_invoices i JOIN business_accounts b ON b.id=i.company
    JOIN users u ON u.id=b.owner_user_id WHERE i.token=$1 AND b.kyb_status='verified' AND u.status='active' AND identity_tier(u)>=2 FOR UPDATE OF i`,[digest(token)])).rows[0];
   ensure(i&&i.payee===i.legal_name,"Link unavailable");
-  const view={payee:i.payee,reference:i.reference,due:i.due,total:i.total,paid:i.paid,state:i.state,version:i.version,currency:"USD"};
+  const view={returned:i.returned,payee:i.payee,reference:i.reference,due:i.due,total:i.total,paid:i.paid,state:i.state,version:i.version,currency:"USD"};
   if(!payment)return {...view,closed:i.disputed||Date.parse(i.due)<=Date.now()||!["issued","partial"].includes(i.state)};
   await gate(c,i.company,"invoices");
   ensure(positive(payment.amount)&&payment.version===i.version&&/^[a-zA-Z0-9_-]{8,120}$/.test(payment.key));

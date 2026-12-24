@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
@@ -10,6 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function GrowthDashboardPage() {
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
+  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+  await logAudit(session.adminUserId,"dashboard_view","dashboard","growth",{reason:"Staff report"});
 
   const m = await growthMetrics();
   const signups7d = m.signupsByDay.reduce((s, d) => s + d.signups, 0);
@@ -17,6 +21,7 @@ export default async function GrowthDashboardPage() {
 
   return (
     <AdminShell adminEmail={session.email}>
+      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="px-6 py-6">
         <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Growth</h1>
         <p className="mb-5 text-sm text-indigo/55">Acquisition, referral conversion and retention.</p>

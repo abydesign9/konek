@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
 import { getAdminThread, NotFoundError } from "@/lib/support/supportService";
@@ -5,6 +7,8 @@ import { getAdminThread, NotFoundError } from "@/lib/support/supportService";
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if(!await roleHasPermission(admin.role,"support.reply"))return NextResponse.json({error:"Access denied"},{status:403});
+  await logAudit(admin.adminUserId,"sensitive_view","support/[id]",params.id,{reason:"Staff review"});
 
   try {
     const thread = await getAdminThread(params.id);

@@ -30,7 +30,7 @@ export async function wallet(c:Client,company:string,currency:string){
 export async function move(c:Client,company:string,from:string,to:string,n:number,description:string,currency="NGN"){
  const account=(kind:string)=>kind==="wallet"?getOrCreateAccount("business",company,currency,kind,c):getOrCreateAccount("platform",null,currency,kind,c);
  const debit=await account(from),credit=await account(to);
- const {journalId}=await postJournal({description,journalType:from==="wallet"?"reservation":to==="wallet"&&currency==="NGN"?"release":"settlement",entries:[
+ const {journalId}=await postJournal({description,journalType:from==="payroll_clearing"?"adjustment":from==="wallet"&&currency==="USD"?"refund":from==="wallet"?"reservation":to==="wallet"&&currency==="NGN"?"release":"settlement",entries:[
   {accountId:debit,amountMinor:-n,currency},{accountId:credit,amountMinor:n,currency}]},c);
  return journalId;
 }

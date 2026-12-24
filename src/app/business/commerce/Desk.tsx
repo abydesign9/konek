@@ -12,7 +12,11 @@ const field="my-1 w-full rounded-xl border border-indigo/20 p-3 text-base";
 const btn="rounded-xl bg-indigo px-4 py-3 text-white disabled:opacity-50";
 const soft="rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-900";
 const path="/api/business/commerce";
-function download(name:string,rows:unknown[][]){
+async function download(name:string,rows:unknown[][]){
+ {
+  const logged=await businessFetch(path,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({action:"export",name})});
+  if(!logged.ok){window.alert("Cannot confirm export access.");return;}
+ }
  const a=document.createElement("a");
  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/^([=+@-])/,"'$1").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -70,7 +74,7 @@ export default function Desk(){
  {!+i.paid&&<button className={soft} onClick={()=>act("cancel",{id:i.id,version:i.version})}>Cancel invoice</button>}
  {i.state!=="draft"&&<button className={soft} onClick={()=>act("dispute",{id:i.id,version:i.version})}>Report dispute</button>}</>}
  {i.receipts.map(r=><p key={r.id} className="break-all">{r.state} · {money(r.amount)} · {r.id}</p>)}
- <button className={soft} onClick={()=>download("invoice",[[i.payee,i.reference,i.due,i.state,d.at],["Item","Quantity","USD cents"],...i.lines.map(l=>[l.name,l.quantity,l.unit]),["Discount",i.discount],["Tax",i.tax],["Total",i.total],["Receipt","Amount cents","State","Journal","Date"],...i.receipts.map(r=>[r.id,r.amount,r.state,r.journal,r.date])])}>Export invoice, receipts and settlements</button></section>)}</>}
+ <button className={soft} onClick={()=>download("invoice",[[i.payee,i.reference,i.due,i.state,d.at],["Item","Quantity","USD cents"],...i.lines.map(l=>[l.name,l.quantity,l.unit]),["Discount",i.discount],["Tax",i.tax],["Total",i.total],["Returned",i.returned],["Receipt","Amount cents","State","Journal","Date"],...i.receipts.map(r=>[r.id,r.amount,r.state,r.journal,r.date])])}>Export invoice, receipts and settlements</button></section>)}</>}
  {tab==="Payroll"&&<>
  <section className={panel}><strong>Cash payments · NGN</strong><p>Available {money(d.available,"NGN")} · Limit {money(d.ceiling,"NGN")}</p>
  {prep&&<form className="grid gap-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act("batch",{csv,kind:f.get("kind"),total:parsed?.total,evidence:f.get("evidence")});}}>

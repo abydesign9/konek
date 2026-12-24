@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -19,6 +21,8 @@ export default async function GmvByNetworkPage({
 }) {
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
+  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+  await logAudit(session.adminUserId,"dashboard_view","dashboard","[product]",{reason:"Staff report"});
 
   const product = params.product;
   if (!(SPEND_TYPES as readonly string[]).includes(product)) redirect("/admin/dashboard/gmv");
@@ -32,6 +36,7 @@ export default async function GmvByNetworkPage({
 
   return (
     <AdminShell adminEmail={session.email}>
+      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="px-6 py-6">
         <p className="mb-1 text-xs text-indigo/45">
           <Link href="/admin/dashboard" className="hover:underline">Executive</Link> /{" "}
