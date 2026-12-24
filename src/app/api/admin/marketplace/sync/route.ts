@@ -7,7 +7,7 @@ import { syncSupplierViaApi } from "@/lib/marketplace/import";
 // import it. For large catalogues this should be moved to a background job; kept
 // synchronous here so the console shows the result immediately.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

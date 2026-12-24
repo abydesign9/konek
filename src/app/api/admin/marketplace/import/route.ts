@@ -6,7 +6,7 @@ import { importSupplierPlans, type SupplierPlanInput } from "@/lib/marketplace/i
 // CSV import: the console parses the sheet and posts normalised supplier plans.
 // Each row already carries the fields the matching engine needs.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

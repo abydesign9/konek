@@ -9,7 +9,7 @@ import { repriceProduct } from "@/lib/marketplace/repository";
 // or active flag. After any override change we reprice so display_price reflects
 // it immediately.
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");
@@ -50,7 +50,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // Permanently remove a product and its supplier links. Use for junk/mistaken
 // imports; to merely hide a live product prefer PATCH { active: false }.
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

@@ -5,7 +5,7 @@ import { isProgramKey } from "@/lib/programs/programForms";
 
 // Admin-only: download all applications for one program as CSV.
 export async function GET(req: NextRequest) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const program = req.nextUrl.searchParams.get("program");
   if (!isProgramKey(program)) {

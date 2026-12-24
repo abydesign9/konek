@@ -1,0 +1,757 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek personal delivery · isolated contract",
+    "version": "0.3.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      },
+      "staff": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_admin"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/esim/{txnId}/activation": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "deprecated": true,
+        "responses": {
+          "405": {
+            "description": "Use POST with a fresh transaction PIN"
+          }
+        }
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "qrPayload": "[redacted]",
+                  "smdpAddress": "[redacted]",
+                  "matchingId": "[redacted]"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "400": {
+            "description": "PIN format"
+          },
+          "403": {
+            "description": "PIN not confirmed"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pin"
+                ],
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/{txnId}/token": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "token": "[redacted]"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "400": {
+            "description": "PIN format"
+          },
+          "403": {
+            "description": "PIN not confirmed"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pin"
+                ],
+                "properties": {
+                  "pin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}$",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/esim/{txnId}/usage": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "usedMb": 740,
+                  "totalMb": 5000,
+                  "remainingMb": 4260,
+                  "status": "active",
+                  "syncedAt": "2026-12-24T09:00:00Z",
+                  "expiresAt": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          },
+          "409": {
+            "description": "Delivery not available"
+          }
+        }
+      }
+    },
+    "/api/purchases/{txnId}": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Private response. Do not cache or log.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "txnId": "4091be1b-8d01-4be9-8ea2-acd641427afa",
+                  "serviceType": "electricity",
+                  "status": "pending_vendor",
+                  "deliveryAvailable": false,
+                  "vendorRef": null,
+                  "failureReason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          },
+          "404": {
+            "description": "Unavailable to this account"
+          }
+        }
+      }
+    },
+    "/api/esim/{txnId}/service": {
+      "parameters": [
+        {
+          "name": "txnId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Check plan or cancellation state",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "stage": "available",
+                  "price": 125000,
+                  "mb": 1024,
+                  "beforeMb": 2048,
+                  "expiresAt": "2027-01-12T09:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "409": {
+            "description": "Order, profile or offer unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Request cancellation or confirm an unchanged top-up offer",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "stage": "requested"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "PIN or rate limit"
+          },
+          "409": {
+            "description": "Order, profile or offer unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "pin"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "cancel"
+                        ]
+                      },
+                      "pin": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "pattern": "^[0-9]{4}$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "pin",
+                      "key",
+                      "price",
+                      "mb",
+                      "beforeMb",
+                      "expiresAt"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "topup"
+                        ]
+                      },
+                      "pin": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "pattern": "^[0-9]{4}$"
+                      },
+                      "key": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "price": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "mb": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "beforeMb": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/favourites": {
+      "get": {
+        "summary": "List personal saved recipients",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Unknown service"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "airtime",
+                "electricity",
+                "data",
+                "cable"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Save from a delivered receipt or remove by favourite ID",
+        "responses": {
+          "200": {
+            "description": "Private simulation response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "e84e27c6-6218-461e-a533-6b9f23fc3795"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Service disabled"
+          },
+          "404": {
+            "description": "Order or favourite unavailable"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "429": {
+            "description": "Rate limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id",
+                      "consent"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "consent": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "remove"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchases/recovery": {
+      "get": {
+        "summary": "Find personal orders on this account",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          }
+        }
+      }
+    },
+    "/api/verify/meter": {
+      "post": {
+        "summary": "Check a synthetic electricity or cable account for one payment",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "verified": true,
+                  "customerName": "Test account · 9999",
+                  "feeMinor": 0,
+                  "totalMinor": 500000,
+                  "simulation": true,
+                  "checkId": "a71e5b42-4051-47c0-83be-ddb8e279940a",
+                  "expiresAt": "2026-12-24T09:15:00Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          },
+          "400": {
+            "description": "Invalid or unavailable request"
+          },
+          "429": {
+            "description": "Lookup rate limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "serviceType",
+                      "network",
+                      "phone",
+                      "amountMinor",
+                      "meterType"
+                    ],
+                    "properties": {
+                      "serviceType": {
+                        "type": "string",
+                        "enum": [
+                          "electricity"
+                        ]
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "amountMinor": {
+                        "type": "integer",
+                        "minimum": 10000
+                      },
+                      "meterType": {
+                        "type": "string",
+                        "enum": [
+                          "prepaid",
+                          "postpaid"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "serviceType",
+                      "network",
+                      "phone",
+                      "amountMinor",
+                      "planExternalId"
+                    ],
+                    "properties": {
+                      "serviceType": {
+                        "type": "string",
+                        "enum": [
+                          "cable"
+                        ]
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "amountMinor": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "planExternalId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/supplier-cases": {
+      "get": {
+        "summary": "List unresolved supplier cases",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Current finance permission required"
+          },
+          "409": {
+            "description": "Refresh case assignment"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Assign an open case to the current finance user",
+        "responses": {
+          "200": {
+            "description": "Private response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Current finance permission required"
+          },
+          "409": {
+            "description": "Refresh case assignment"
+          },
+          "503": {
+            "description": "Unavailable outside approved simulation"
+          },
+          "400": {
+            "description": "Invalid or unavailable request"
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "reason"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

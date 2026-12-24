@@ -22,12 +22,14 @@ export async function checkVelocityLimits(
   amountMinor: number,
   currency: string
 ): Promise<void> {
-  const { rows: userRows } = await query<{ kyc_tier: number; created_at: string }>(
-    `SELECT kyc_tier, created_at FROM users WHERE id = $1`,
+  const { rows: userRows } = await query<{ kyc_tier: number; created_at: string; restricted: boolean }>(
+    `SELECT kyc_tier, created_at,
+       (identity_tier(users)<1) AS restricted
+     FROM users WHERE id = $1`,
     [userId]
   );
   const user = userRows[0];
-  if (!user) return;
+  if (!user || user.restricted) throw new Error("Verification required");
 
   const { rows: limitRows } = await query<LimitRow>(
     `SELECT metric, max_minor FROM limits WHERE kyc_tier = $1 AND currency = $2`,

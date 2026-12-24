@@ -14,7 +14,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn(async () => {}) }));
 vi.mock("@/lib/notifications/send", () => ({ sendNotification: vi.fn(async () => {}) }));
 vi.mock("@/lib/ledger/accounts", () => ({
   getUserWalletAccount: vi.fn(async () => "usd-wallet"),
-  getOrCreateAccount: vi.fn(async () => "usd-gateway"),
+  getOrCreateAccount: vi.fn(async (type:string) => type==="user" ? "usd-wallet" : "usd-gateway"),
 }));
 vi.mock("@/lib/ledger/postJournal", () => ({ postJournal: (...a: unknown[]) => postJournalMock(a[0] as never) }));
 vi.mock("@/vendors/dollarAccount/mockFincra", () => ({
@@ -29,6 +29,8 @@ vi.mock("@/lib/db", () => ({
   withTransaction: async (fn: (c: unknown) => unknown) =>
     fn({
       query: async (sql: string) => {
+        if (sql.includes("FROM virtual_accounts WHERE provider=")) return {rows:vaExists ? [{id:"va1",owner:"u1",currency:"USD",status:"active"}] : []};
+        if (sql.includes("FROM virtual_account_inflows WHERE provider_ref")) return {rows:existingInflow ? [{id:"va1",company:false,currency:"USD",amount_minor:"50000"}] : []};
         if (sql.includes("INSERT INTO transactions")) return { rows: [{ id: "txn1" }] };
         if (sql.includes("INSERT INTO virtual_account_inflows")) return { rows: [{ id: "inf1" }] };
         return { rows: [] };
@@ -76,7 +78,7 @@ describe("creditDollarInflow", () => {
 
   it("does not credit when the provider does not confirm 'received'", async () => {
     verifyResult = received({ status: "not_found" });
-    await creditDollarInflow("ref1");
+    await expect(creditDollarInflow("ref1")).rejects.toThrow("awaiting verification");
     expect(postJournalMock).not.toHaveBeenCalled();
   });
 

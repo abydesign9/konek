@@ -6,7 +6,7 @@ import { computePrice } from "@/lib/marketplace/pricing";
 // Pricing preview: enter a supplier cost + scope, get the applied rule, markup,
 // selling price, margin and profit — without touching any product.
 export async function POST(req: NextRequest) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const b = await req.json().catch(() => null);
   const costMinor = Number(b?.costMinor);

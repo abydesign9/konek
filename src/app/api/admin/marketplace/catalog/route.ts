@@ -6,7 +6,7 @@ import { query } from "@/lib/db";
 // EVERY supplier's cost + stock (what the customer never sees). Also the summary
 // tiles for the marketplace dashboard.
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows: products } = await query(
     `SELECT p.id, p.display_name, p.country, p.region, p.operator, p.data_amount, p.validity,

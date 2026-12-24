@@ -35,6 +35,17 @@ describe("refreshEsimUsage", () => {
     providerUsedMb = 0;
   });
 
+  it("preserves confirmed usage and sync time when the response is invalid",async()=>{
+    providerUsedMb=-1;
+    const previous="2026-01-01T00:00:00Z";
+    const u=await refreshEsimUsage(row({used_mb:"800",usage_synced_at:previous,status:"active"}));
+    expect(u).toMatchObject({usedMb:800,syncedAt:previous,status:"active"});
+  });
+
+  it("never reactivates a revoked profile",async()=>{
+    expect((await refreshEsimUsage(row({status:"revoked"}))).status).toBe("revoked");
+  });
+
   it("reports active with remaining allowance", async () => {
     providerUsedMb = 1000;
     const u = await refreshEsimUsage(row());

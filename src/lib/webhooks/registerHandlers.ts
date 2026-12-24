@@ -14,8 +14,8 @@ import { creditNgnInflow } from "@/lib/ngnAccount/ngnAccountService";
 // the webhook payload's amount/status is never trusted.
 export const paystackHandler = async (ctx: WebhookContext) => {
   if (ctx.eventType === "charge.success" && ctx.reference) {
-    await creditFromPayment(ctx.reference);
-    return { credited: true, reference: ctx.reference };
+    const credited = await creditFromPayment(ctx.reference);
+    return { credited, reference: ctx.reference };
   }
   return { ignored: true, eventType: ctx.eventType };
 };
@@ -26,8 +26,8 @@ registerWebhookHandler("paystack", paystackHandler);
 // and credits the USD wallet exactly once per inflow reference.
 export const fincraHandler = async (ctx: WebhookContext) => {
   if (ctx.eventType === "inflow.received" && ctx.reference) {
-    await creditDollarInflow(ctx.reference);
-    return { credited: true, inflowRef: ctx.reference };
+    const credited = await creditDollarInflow(ctx.reference);
+    return { credited, inflowRef: ctx.reference };
   }
   return { ignored: true, eventType: ctx.eventType };
 };
@@ -65,8 +65,8 @@ registerWebhookHandler("kyc", kycHandler);
 // never trusted — and credits the NGN wallet exactly once per reference.
 export const monnifyHandler = async (ctx: WebhookContext) => {
   if (ctx.eventType === "SUCCESSFUL_TRANSACTION" && ctx.reference) {
-    await creditNgnInflow(ctx.reference);
-    return { credited: true, reference: ctx.reference };
+    const credited = await creditNgnInflow(ctx.reference);
+    return { credited, reference: ctx.reference };
   }
   return { ignored: true, eventType: ctx.eventType };
 };

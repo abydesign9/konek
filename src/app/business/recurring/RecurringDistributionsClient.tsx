@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -42,10 +43,10 @@ export function RecurringDistributionsClient() {
   const [pausing, setPausing] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/recurring-distributions")
+    businessFetch("/api/business/recurring-distributions")
       .then((r) => r.json())
       .then((d) => setSchedules(d.schedules ?? []));
   }
@@ -93,7 +94,7 @@ export function RecurringDistributionsClient() {
 
     setError(null);
     setSaving(true);
-    const res = await fetch("/api/business/recurring-distributions", {
+    const res = await businessFetch("/api/business/recurring-distributions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ purpose: benefitName, serviceType, amountMinorPerRecipient: amount, recipients, intervalDays }),
@@ -110,7 +111,7 @@ export function RecurringDistributionsClient() {
 
   async function pause(id: string) {
     setPausing(id);
-    await fetch(`/api/business/recurring-distributions/${id}`, { method: "DELETE" });
+    await businessFetch(`/api/business/recurring-distributions/${id}`, { method: "DELETE" });
     setPausing(null);
     load();
   }

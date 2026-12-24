@@ -1,0 +1,486 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek international money simulation",
+    "version": "3D.2",
+    "description": "No live routes or vendor credentials. This contract describes Konek endpoints only."
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      }
+    },
+    "schemas": {
+      "issue": {
+        "type": "object",
+        "required": [
+          "action",
+          "currency",
+          "payer"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "issue"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "GBP",
+              "EUR"
+            ]
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "self",
+              "salary",
+              "freelance",
+              "client"
+            ]
+          }
+        }
+      },
+      "deposit": {
+        "type": "object",
+        "required": [
+          "action",
+          "currency",
+          "payer",
+          "amountMinor"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "deposit"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "GBP",
+              "EUR"
+            ]
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "self",
+              "salary",
+              "freelance",
+              "client"
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 500000
+          }
+        }
+      },
+      "beneficiary": {
+        "type": "object",
+        "required": [
+          "action",
+          "accountNumber",
+          "bankCode",
+          "name"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "beneficiary"
+            ]
+          },
+          "accountNumber": {
+            "type": "string",
+            "pattern": "^[0-9]{10}$"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "save": {
+            "type": "boolean"
+          },
+          "replace": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "quote": {
+        "type": "object",
+        "required": [
+          "action",
+          "from",
+          "amountMinor"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "quote"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "GBP",
+              "EUR"
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 500000
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "family_support"
+            ]
+          }
+        }
+      },
+      "accept": {
+        "type": "object",
+        "required": [
+          "action",
+          "quoteId",
+          "pin"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept"
+            ]
+          },
+          "quoteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          }
+        }
+      },
+      "request": {
+        "type": "object",
+        "required": [
+          "action",
+          "purpose",
+          "currency",
+          "amountMinor",
+          "hours"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "request"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "GBP",
+              "EUR",
+              "NGN"
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 500000
+          },
+          "hours": {
+            "type": "integer",
+            "enum": [
+              1,
+              24,
+              168
+            ]
+          }
+        }
+      },
+      "pay": {
+        "type": "object",
+        "required": [
+          "action",
+          "token",
+          "pin",
+          "currency",
+          "amountMinor",
+          "payee"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "pay"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "GBP",
+              "EUR",
+              "NGN"
+            ]
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 500000
+          },
+          "payee": {
+            "type": "string"
+          }
+        }
+      },
+      "revoke": {
+        "type": "object",
+        "required": [
+          "action",
+          "id"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "revoke"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "check": {
+        "type": "object",
+        "required": [
+          "action",
+          "id"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "check"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "view": {
+        "type": "object",
+        "required": [
+          "action",
+          "token"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "view"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "decline": {
+        "type": "object",
+        "required": [
+          "action",
+          "token"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "decline"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/money": {
+      "get": {
+        "summary": "Personal balances, active test details, payees, quotes, receipts and requests",
+        "parameters": [
+          {
+            "name": "statement",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store JSON or downloadable CSV in integer minor units"
+          },
+          "401": {
+            "description": "Sign in required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Run a personal simulation action",
+        "description": "Use a unique request key for each write except status lookup. Include a fresh payment PIN for accept and pay. The server sets the rate, fee, eligibility and destination amount. A beneficiary requires GBP and family_support.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,120}$"
+            },
+            "description": "Required except for view and check."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/issue"
+                  },
+                  {
+                    "$ref": "#/components/schemas/deposit"
+                  },
+                  {
+                    "$ref": "#/components/schemas/beneficiary"
+                  },
+                  {
+                    "$ref": "#/components/schemas/quote"
+                  },
+                  {
+                    "$ref": "#/components/schemas/accept"
+                  },
+                  {
+                    "$ref": "#/components/schemas/request"
+                  },
+                  {
+                    "$ref": "#/components/schemas/pay"
+                  },
+                  {
+                    "$ref": "#/components/schemas/revoke"
+                  },
+                  {
+                    "$ref": "#/components/schemas/check"
+                  },
+                  {
+                    "$ref": "#/components/schemas/view"
+                  },
+                  {
+                    "$ref": "#/components/schemas/decline"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Action result. Refresh GET for authoritative status."
+          },
+          "202": {
+            "description": "Reserved. Returns original quote id and state."
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in or check PIN"
+          },
+          "402": {
+            "description": "Insufficient funds"
+          },
+          "403": {
+            "description": "Restricted"
+          },
+          "404": {
+            "description": "Link unavailable"
+          },
+          "409": {
+            "description": "Changed, expired, conflicting or duplicate instruction"
+          },
+          "422": {
+            "description": "Unsupported sender or recipient"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "PIN setup needed"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme unavailable"
+          }
+        }
+      }
+    }
+  }
+}

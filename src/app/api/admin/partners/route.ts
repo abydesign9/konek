@@ -5,7 +5,7 @@ import { query } from "@/lib/db";
 import { createPartnerAccount } from "@/lib/partners/partnerService";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows } = await query(
     `SELECT pa.id, pa.partner_name, pa.revenue_share_pct, pa.allowed_services, pa.status, ba.legal_name
@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

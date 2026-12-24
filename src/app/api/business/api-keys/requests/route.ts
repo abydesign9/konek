@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness } from "@/lib/business/teamService";
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { listApiRequests } from "@/lib/business/apiKeyService";
 
 export async function GET() {

@@ -1,9 +1,12 @@
 "use client";
 
-import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
+import {BillSummary,type Check} from "@/components/RecoveryCards";
+import {BillLookup} from "@/components/BillLookup";
+import { Favourites } from "@/components/BillFavourites";
+import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 import { CustomAmountField } from "@/components/CustomAmountField";
@@ -11,12 +14,8 @@ import { CustomAmountField } from "@/components/CustomAmountField";
 const PROVIDERS = ["IKEDC", "EKEDC", "AEDC", "PHED", "IBEDC"];
 const AMOUNTS = [100000, 200000, 500000, 1000000];
 
-function money(minor: number) {
-  return `₦${(minor / 100).toLocaleString()}`;
-}
-
 export default function ElectricityPage() {
-  const router = useRouter();
+  const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
   const [provider, setProvider] = useState("");
   const [meter, setMeter] = useState("");
@@ -24,103 +23,33 @@ export default function ElectricityPage() {
   const [amount, setAmount] = useState<number | null>(null);
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+    const [error, setError] = useState("");
 
-  // Meter verification: confirm the registered customer before paying.
-  const [verifying, setVerifying] = useState(false);
-  const [customerName, setCustomerName] = useState<string | null>(null);
+  const [check,setCheck]=useState<Check|null>(null);
+  function resetVerification(){setCheck(null);setError("");}
+  const lookup={serviceType:"electricity",network:provider,phone:meter.trim(),meterType,amountMinor:amount};
 
-  async function verifyMeter() {
-    if (!provider) return setError("Select electricity provider first");
-    if (!meter) return setError("Enter meter number");
-    setVerifying(true);
+  async function submit(finalPin:string) {
+    setPin("");
     setError("");
-    setCustomerName(null);
-    const res = await fetch("/api/verify/meter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disco: provider, meterNo: meter, meterType }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setVerifying(false);
-    if (!res.ok || !data.verified) {
-      setError(data.error ?? "Could not verify this meter");
-      return;
-    }
-    setCustomerName(data.customerName);
-  }
-
-  // Re-verification is required whenever the meter/provider changes.
-  function resetVerification() {
-    setCustomerName(null);
-  }
-
-  function proceed() {
-    if (!provider) return setError("Select electricity provider");
-    if (!meter) return setError("Enter meter number");
-    if (!customerName) return setError("Verify the meter number first");
-    if (!amount) return setError("Select an amount");
-    setError("");
-    setShowPin(true);
-  }
-
-  async function submit(finalPin: string) {
-    setLoading(true);
-    const res = await fetch("/api/purchases", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        serviceType: "electricity",
-        network: provider,
-        phone: meter,
-        amountMinor: amount,
-        pin: finalPin,
-        idempotencyKey: crypto.randomUUID(),
-        recipientExtra: { meterType },
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setLoading(false);
-    if (redirectIfKycGate(res, data)) return;
-    if (!res.ok) {
-      setError(data.error ?? "Purchase failed");
+    await send({checkId:check?.checkId,serviceType:"electricity",network:provider,phone:meter,amountMinor:amount,recipientExtra:{meterType},pin:finalPin},message=>{
+      setError(message);
       setShowPin(false);
-      return;
-    }
-    setSuccess(true);
+    });
   }
 
-  if (success) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="rounded-3xl bg-white border border-indigo/10 p-8 text-center max-w-sm">
-          <div className="text-5xl mb-4">⚡</div>
-          <h1 className="text-xl font-bold text-indigo">Electricity Payment Successful</h1>
-          <p className="text-sm text-indigo/60 mt-3">
-            {provider} {meterType} meter payment completed.
-          </p>
-          <button
-            onClick={() => router.push("/wallet")}
-            className="mt-6 rounded-xl bg-indigo text-white px-8 py-3 font-semibold"
-          >
-            Done
-          </button>
-        </div>
-      </main>
-    );
-  }
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
-  if (showPin) {
+  if(showPin && check){
     return (
       <main className="min-h-screen bg-background flex items-center justify-center px-6">
         <div className="max-w-xs w-full">
           <h1 className="text-center text-lg font-bold text-indigo mb-2">Confirm Electricity Payment</h1>
           <p className="text-center text-sm text-indigo/60 mb-6">
-            {provider} · {money(amount ?? 0)}
+            {provider} · {meterType} · {meter}
           </p>
-          <PinPad value={pin} onChange={setPin} onComplete={submit} />
+          <div className="mb-4"><BillSummary check={check}/></div>
+    <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="text-center text-sm text-indigo/50 mt-4">Processing…</p>}
           {error && <p className="text-center text-sm text-red-600 mt-4">{error}</p>}
           <button
@@ -140,6 +69,7 @@ export default function ElectricityPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Electricity" backHref="/home" />
+<Favourites kind="electricity" choose={item=>{setProvider(item.network.toUpperCase());setMeter(item.subscriber);setMeterType(item.meter||"prepaid");resetVerification();setAmount(null);setPin("");setError("");}}/>
       <div className="max-w-lg mx-auto px-5 py-6">
         <p className="text-sm text-indigo/60 mb-6">Pay electricity bills instantly from your raviion wallet.</p>
 
@@ -179,25 +109,9 @@ export default function ElectricityPage() {
             onChange={(e) => { setMeter(e.target.value); resetVerification(); }}
             placeholder="Meter number"
             inputMode="numeric"
-            className="flex-1 rounded-xl border border-indigo/20 px-4 py-3"
+            className="w-full min-w-0 rounded-xl border border-indigo/20 px-4 py-3"
           />
-          <button
-            onClick={verifyMeter}
-            disabled={verifying || !meter || !provider}
-            className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
-          >
-            {verifying ? "…" : "Verify"}
-          </button>
         </div>
-        {customerName ? (
-          <div className="mb-6 flex items-center gap-2 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm">
-            <span className="text-raviion-green">✓</span>
-            <span className="font-semibold text-indigo">{customerName}</span>
-          </div>
-        ) : (
-          <p className="mb-6 text-xs text-indigo/50">Verify the meter to confirm the customer name before paying.</p>
-        )}
-
         <label className="mb-2 block text-sm font-semibold text-indigo">Amount</label>
         <div className="grid grid-cols-2 gap-3">
           {AMOUNTS.map((item) => (
@@ -208,15 +122,13 @@ export default function ElectricityPage() {
                 amount === item ? "border-raviion-green bg-raviion-green/10 text-indigo" : "border-indigo/20 text-indigo"
               }`}
             >
-              {money(item)}
+              {"₦"+(item/100).toLocaleString()}
             </button>
           ))}
         </div>
         <CustomAmountField value={amount} onChange={setAmount} presets={AMOUNTS} minMinor={10000} />
 
-        <button onClick={proceed} className="mt-8 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold">
-          Continue
-        </button>
+        <BillLookup key={JSON.stringify(lookup)} input={lookup} confirmed={result=>{setCheck(result);setError("");setShowPin(true);}}/>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </div>
     </main>

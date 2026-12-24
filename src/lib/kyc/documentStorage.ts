@@ -35,10 +35,12 @@ function storageRoot(): string {
     );
   }
 
-  return (
-    process.env.KYC_DOCUMENT_STORAGE_DIR ??
-    path.join(process.cwd(), ".data", "kyc-documents")
-  );
+  const root=path.resolve(process.env.KYC_DOCUMENT_STORAGE_DIR ?? path.join(process.cwd(),".data","kyc-documents"));
+  for (const dir of ["public",".next"]) {
+    const relative=path.relative(path.resolve(dir),root);
+    if (!relative || (!relative.startsWith(".."+path.sep) && relative !== "..")) throw new Error("Private storage required");
+  }
+  return root;
 }
 
 function safeUserId(userId: string): string {
@@ -175,6 +177,7 @@ export async function readPrivateDocument({
   storageKey: string;
 }): Promise<Buffer> {
   const fullPath = resolveStoragePath(storageKey);
+  if (!storageKey.startsWith(safeUserId(userId)+"/")) throw new Error("Document owner mismatch");
   const raw = await readFile(fullPath, "utf8");
 
   const envelope =

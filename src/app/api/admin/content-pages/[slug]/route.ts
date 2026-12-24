@@ -5,14 +5,14 @@ import { getContentPage, updateContentPage, normaliseSections } from "@/lib/cont
 import { logAudit } from "@/lib/audit";
 
 export async function GET(_req: NextRequest, { params }: { params: { slug: string } }) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const page = await getContentPage(params.slug, true); // include unpublished for editing
   if (!page) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ page });
 }
 
 export async function PUT(req: NextRequest, { params }: { params: { slug: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "marketing.manage");

@@ -50,15 +50,15 @@ describe("runFailover", () => {
     expect(attempt).toHaveBeenCalledTimes(3);
   });
 
-  it("treats a thrown error as a failed attempt and keeps going", async () => {
+  it("stops on an exception and preserves the unknown order", async () => {
     const attempt = vi.fn(async (s: SupplierOption) => {
       if (s.supplierId === "esimgo") throw new Error("network blew up");
       return { status: "success" as const };
     });
     const res = await runFailover(chain("esimgo", "airalo"), attempt);
-    expect(res.attempts[0].status).toBe("failed");
-    expect(res.attempts[0].errorMessage).toBe("network blew up");
-    expect(res.winner?.supplierId).toBe("airalo");
+    expect(res.attempts[0].status).toBe("unknown");
+    expect(res.outcome).toBe("pending");
+    expect(attempt).toHaveBeenCalledTimes(1);
   });
 
   it("stops on pending (order accepted, money stays held) without trying more suppliers", async () => {

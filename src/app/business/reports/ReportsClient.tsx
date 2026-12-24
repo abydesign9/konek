@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -20,10 +21,10 @@ export function ReportsClient() {
   const [reports, setReports] = useState<Reports | null>(null);
 
   useEffect(() => {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/reports")
+    businessFetch("/api/business/reports")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setReports(d));
   }, []);
@@ -40,9 +41,9 @@ export function ReportsClient() {
             <h1 className="font-heading text-2xl font-bold text-indigo">Reports</h1>
             <p className="mt-1 text-sm text-text-secondary">Connectivity spend across every distribution.</p>
           </div>
-          <a href="/api/business/reports/export" className="rounded-lg border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint">
+          <button type="button" onClick={()=>downloadBusinessFile("/api/business/reports/export")} className="rounded-lg border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint">
             Export CSV
-          </a>
+          </button>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">

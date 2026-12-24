@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { revokeApiKey } from "@/lib/business/apiKeyService";
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {

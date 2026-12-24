@@ -1,3 +1,5 @@
+import { recordCheckConsent } from "@/lib/kyc/consent";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import {
@@ -9,11 +11,13 @@ import {
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const imageRef = typeof body?.imageRef === "string" ? body.imageRef : undefined;
+  if (body?.fixture!==true) return NextResponse.json({error:"Only synthetic checks are available."},{status:400});
+  const imageRef = "fixture_"+userId;
 
   try {
     await checkRateLimit(`kyc_liveness:${userId}`, 5, 10 * 60 * 1000);
@@ -25,6 +29,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (!await recordCheckConsent(userId,body,"liveness")) {
+      return NextResponse.json({error:"Confirm the identity check consent first."},{status:400});
+    }
     const status = await submitLiveness(userId, imageRef);
     return NextResponse.json(status);
   } catch (err) {

@@ -5,7 +5,7 @@ import { logAudit } from "@/lib/audit";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function GET() {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows } = await query(
@@ -19,7 +19,7 @@ export async function GET() {
 // admin-authored products; catalog-sync-owned items keep their vendor id and can
 // be overwritten by the next sync, so manual entries should use vendor=manual.
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

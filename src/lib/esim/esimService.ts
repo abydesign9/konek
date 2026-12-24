@@ -1,7 +1,7 @@
 import { query } from "@/lib/db";
 import { getEsimProvider } from "@/vendors/esim/registry";
 import { EsimActivation, EsimStatus } from "@/vendors/esim/types";
-import { defaultSmdpAddress, lpaQrPayload, lpaString } from "@/vendors/esim/lpa";
+import { lpaString } from "@/vendors/esim/lpa";
 
 export class EsimNotIssuedError extends Error {
   constructor() {
@@ -29,6 +29,7 @@ export interface EsimRow {
   total_mb: string | null;
   used_mb: string;
   expires_at: string | null;
+  usage_synced_at?: string | null;
 }
 
 interface TxnRow {
@@ -48,7 +49,7 @@ interface TxnRow {
 export async function ensureEsimForTxn(txnId: string, userId: string): Promise<EsimRow> {
   const { rows: txnRows } = await query<TxnRow>(
     `SELECT id, user_id, status, type, token, vendor, recipient FROM transactions
-      WHERE id = $1 AND user_id = $2 AND type = 'esim'`,
+      WHERE id = $1 AND user_id = $2 AND type = 'esim' AND recipient->>'businessAccountId' IS NULL`,
     [txnId, userId]
   );
   const txn = txnRows[0];
@@ -58,37 +59,33 @@ export async function ensureEsimForTxn(txnId: string, userId: string): Promise<E
   const planExternalId = txn.recipient?.planExternalId ?? null;
   const provider = txn.vendor ?? "unknown";
   const iccid = txn.token;
+  const existing=await query<EsimRow>("SELECT * FROM esims WHERE txn_id=$1",[txnId]);
+  if (existing.rows[0]) {
+    const row=existing.rows[0];
+    if (row.user_id!==userId || row.provider!==provider || row.iccid!==iccid) throw new EsimNotIssuedError();
+    return row;
+  }
 
   // Plan allowance + validity from the catalog (source of truth for what we sold).
   const { rows: planRows } = await query<{ meta: { dataMb?: number; validityDays?: number } | null }>(
-    `SELECT meta FROM catalog_items WHERE service_type = 'esim' AND external_id = $1 LIMIT 1`,
-    [planExternalId]
+    `SELECT meta FROM catalog_items WHERE service_type = 'esim' AND external_id = $1 AND vendor=$2 LIMIT 1`,
+    [planExternalId,provider]
   );
   const totalMb = planRows[0]?.meta?.dataMb ?? null;
   const validityDays = planRows[0]?.meta?.validityDays ?? null;
 
-  // Activation details from the provider (falls back to defaults if unavailable).
-  let smdp = defaultSmdpAddress();
-  let matchingId = iccid;
-  const esimProvider = getEsimProvider(provider);
-  if (esimProvider?.capabilities.supportsActivationFetch) {
-    try {
-      const act = await esimProvider.getActivation(iccid);
-      smdp = act.smdpAddress;
-      matchingId = act.matchingId;
-    } catch {
-      // keep defaults
-    }
-  }
+  // Reading usage does not fetch, invent or reveal activation material.
+  const smdp=null, matchingId=null;
 
   await query(
     `INSERT INTO esims (user_id, txn_id, provider, plan_external_id, iccid, smdp_address, matching_id, status, total_mb, expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,'issued',$8, CASE WHEN $9::int IS NULL THEN NULL ELSE now() + ($9::int || ' days')::interval END)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,'issued',$8, CASE WHEN $9::int IS NULL THEN NULL ELSE (SELECT created_at FROM transactions WHERE id=$2) + ($9::int || ' days')::interval END)
      ON CONFLICT (txn_id) DO NOTHING`,
     [userId, txnId, provider, planExternalId, iccid, smdp, matchingId, totalMb, validityDays]
   );
 
   const { rows } = await query<EsimRow>(`SELECT * FROM esims WHERE txn_id = $1`, [txnId]);
+  if (rows[0]?.user_id!==userId || rows[0].provider!==provider || rows[0].iccid!==iccid) throw new EsimNotIssuedError();
   return rows[0];
 }
 
@@ -99,6 +96,7 @@ export interface EsimUsageView {
   usedMb: number;
   remainingMb: number | null;
   expiresAt: string | null;
+  syncedAt: string | null;
 }
 
 // Refreshes usage from the provider and reconciles it against the sold allowance
@@ -107,46 +105,56 @@ export async function refreshEsimUsage(row: EsimRow): Promise<EsimUsageView> {
   const total = row.total_mb !== null ? Number(row.total_mb) : null;
   let used = Number(row.used_mb);
 
-  const provider = getEsimProvider(row.provider);
-  if (provider?.capabilities.supportsUsage && row.iccid) {
+  let syncedAt=row.usage_synced_at??null;
+  let status=row.status;
+  const terminal=["revoked","expired","depleted"];
+  const provider=getEsimProvider(row.provider);
+  if (!terminal.includes(status) && provider?.capabilities.supportsUsage && row.iccid) {
     try {
-      const u = await provider.getUsage(row.iccid);
-      used = total !== null ? Math.min(u.usedMb, total) : u.usedMb;
+      const usage=await provider.getUsage(row.iccid);
+      if (usage.iccid===row.iccid && Number.isSafeInteger(usage.usedMb) && usage.usedMb>=0) {
+        used=Math.max(used,total===null?usage.usedMb:Math.min(total,usage.usedMb));
+        status=usage.status;
+        syncedAt=new Date().toISOString();
+      }
     } catch {
-      // keep last-known usage
+      // Keep both the last known usage and its original timestamp.
     }
   }
-
-  const expired = row.expires_at !== null && new Date(row.expires_at).getTime() < Date.now();
-  const depleted = total !== null && used >= total;
-  const status: EsimStatus = expired ? "expired" : depleted ? "depleted" : "active";
-  const remaining = total !== null ? Math.max(total - used, 0) : null;
-
-  await query(
-    `UPDATE esims SET used_mb = $2, status = $3, usage_synced_at = now(), updated_at = now() WHERE id = $1`,
-    [row.id, used, status]
-  );
-
-  return { iccid: row.iccid, status, totalMb: total, usedMb: used, remainingMb: remaining, expiresAt: row.expires_at };
+  if (status!=="revoked" && row.expires_at && new Date(row.expires_at).getTime()<=Date.now()) status="expired";
+  if (!terminal.includes(status) && total!==null && used>=total) status="depleted";
+  if (syncedAt!==row.usage_synced_at || status!==row.status) {
+    await query(`UPDATE esims SET used_mb=GREATEST(used_mb,$2),status=$3,usage_synced_at=$4,updated_at=now()
+      WHERE id=$1 AND status NOT IN ('revoked','expired','depleted')
+      AND (usage_synced_at IS NULL OR usage_synced_at<=$4)`,[row.id,used,status,syncedAt]);
+  }
+  return {iccid:row.iccid,status,totalMb:total,usedMb:used,remainingMb:total===null?null:Math.max(total-used,0),
+    expiresAt:row.expires_at,syncedAt};
 }
 
 export async function getEsimUsage(txnId: string, userId: string): Promise<EsimUsageView> {
   const row = await ensureEsimForTxn(txnId, userId);
+  const lab=await query("SELECT revealed_at FROM esim_lab_profiles WHERE txn_id=$1 AND provider=$2",[txnId,row.provider]);
+  if(lab.rowCount && !lab.rows[0].revealed_at && row.status==="issued") {
+    const total=row.total_mb===null?null:Number(row.total_mb);
+    return {iccid:null,status:row.expires_at && new Date(row.expires_at).getTime()<=Date.now()?"expired":"issued",
+      totalMb:total,usedMb:0,remainingMb:total,expiresAt:row.expires_at,syncedAt:null};
+  }
   return refreshEsimUsage(row);
 }
 
 export async function getEsimActivation(txnId: string, userId: string): Promise<EsimActivation> {
   const row = await ensureEsimForTxn(txnId, userId);
-  const iccid = row.iccid ?? "";
-  const provider = getEsimProvider(row.provider);
-  if (provider?.capabilities.supportsActivationFetch) {
-    try {
-      return await provider.getActivation(iccid);
-    } catch {
-      // fall through to stored/default
-    }
-  }
-  const smdp = row.smdp_address ?? defaultSmdpAddress();
-  const matchingId = row.matching_id ?? iccid;
-  return { iccid, smdpAddress: smdp, matchingId, lpaString: lpaString(smdp, matchingId), qrPayload: lpaQrPayload(smdp, matchingId) };
+  const provider=getEsimProvider(row.provider);
+  if (!row.iccid || !provider?.capabilities.supportsActivationFetch ||
+      !["issued","installed","active"].includes(row.status) ||
+      (row.expires_at && new Date(row.expires_at).getTime()<=Date.now())) throw new EsimNotIssuedError();
+  const activation=await provider.getActivation(row.iccid);
+  if (activation.iccid!==row.iccid || !activation.smdpAddress || !activation.matchingId ||
+      activation.qrPayload!==lpaString(activation.smdpAddress,activation.matchingId)) throw new EsimNotIssuedError();
+  const allowed=await query(`SELECT 1 FROM esims WHERE id=$1 AND user_id=$2 AND txn_id=$3 AND provider=$4
+    AND iccid=$5 AND status IN ('issued','installed','active') AND (expires_at IS NULL OR expires_at>clock_timestamp())`,
+    [row.id,userId,txnId,row.provider,row.iccid]);
+  if (!allowed.rowCount) throw new EsimNotIssuedError();
+  return activation;
 }

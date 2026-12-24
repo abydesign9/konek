@@ -1,3 +1,4 @@
+import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { getOrCreateAccount } from "@/lib/ledger/accounts";
@@ -62,6 +63,7 @@ export async function recordCommissionIfAgent(
 // Pays out every unpaid commission for an agent in one journal, crediting
 // their float account from platform expense (a rebate is a cost to us).
 export async function payAgentCommissions(agentId: string, adminActor: string): Promise<{ journalId: string | null; paidMinor: number }> {
+  requireProgramme();
   const { rows: agentRows } = await query<{ user_id: string }>(`SELECT user_id FROM agents WHERE id = $1`, [agentId]);
   const agentUserId = agentRows[0]?.user_id;
   if (!agentUserId) throw new Error("Agent not found");

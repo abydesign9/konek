@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { authorizeCardPurchase, CardDeclinedError, CardNotActiveError } from "@/lib/cards/cardService";
@@ -8,6 +9,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  if (!newOrdersAllowed()) return unavailable();
 
   const userId = await getSessionUserId();
 

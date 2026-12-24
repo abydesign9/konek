@@ -1,4 +1,6 @@
-import { query } from "@/lib/db";
+import { openCase } from "./cases";
+import { requireProgramme } from "@/lib/security/programmes";
+import { query, withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { encryptJson } from "@/lib/crypto/pii";
 import { sendExternalAlert } from "@/lib/alerts/externalAlert";
@@ -46,7 +48,10 @@ async function getUserCountry(userId: string): Promise<string> {
 
 async function verifiedMethodsFor(userId: string): Promise<string[]> {
   const { rows } = await query<{ method: string }>(
-    `SELECT method FROM user_verifications WHERE user_id = $1 AND status = 'verified'`,
+    `SELECT method FROM user_verifications WHERE user_id = $1 AND status = 'verified'
+       AND (expires_at IS NULL OR expires_at>clock_timestamp())
+       AND identity_generation=(SELECT identity_generation FROM identity_access
+         WHERE id=$1 AND kyc_status IN ('none','renewing','verified','pending'))`,
     [userId]
   );
   return rows.map((r) => r.method);
@@ -59,22 +64,30 @@ const LEGACY_COLUMN: Record<string, string> = {
   selfie_liveness: "liveness_verified",
 };
 
-async function recomputeTier(userId: string): Promise<number> {
-  const [country, verified, requirements] = await Promise.all([
-    getUserCountry(userId),
-    verifiedMethodsFor(userId),
-    loadRequirements(),
-  ]);
-  const tier = computeTier(requirements, country, verified);
-  await query(
-    `UPDATE users
-        SET kyc_tier = GREATEST(kyc_tier, $2),
-            kyc_status = CASE WHEN $2 >= 1 THEN 'verified' ELSE kyc_status END,
-            updated_at = now()
-      WHERE id = $1`,
-    [userId, tier]
-  );
-  return tier;
+async function checkAttempt(userId: string, run: typeof query, lock = false) {
+  const result = await run(
+    `SELECT identity_generation, identity_state(users) AS state, country_code FROM users
+     WHERE id=$1 AND status='active' ${lock ? "FOR UPDATE" : ""}`, [userId]);
+  const current = result.rows[0];
+  if (!current || !["none","renewing","verified"].includes(current.state)) {
+    throw new MethodVerificationFailedError("Check your verification status. Renewal or review is required.");
+  }
+  return current;
+}
+
+async function decline(userId:string,method:string,provider:string|null,reference:string|null) {
+  await withTransaction(async client=>{
+    await client.query(`UPDATE users SET kyc_status='rejected',kyc_tier=0,
+      bvn_verified=false,nin_verified=false,liveness_verified=false,updated_at=now() WHERE id=$1`,[userId]);
+    await client.query(`UPDATE identity_cases SET state='submitted',version=version+1,proposer=NULL,answer=NULL,question=NULL,updated_at=now()
+      WHERE user_id=$1 AND kind='appeal' AND state IN ('answered','second_review')`,[userId]);
+    await client.query(`INSERT INTO user_verifications(user_id,method,status,provider,vendor_ref,identity_generation)
+      SELECT id,$2,'rejected',$3,$4,identity_generation FROM users WHERE id=$1
+      ON CONFLICT(user_id,method) DO UPDATE SET status='rejected',provider=EXCLUDED.provider,
+      vendor_ref=EXCLUDED.vendor_ref,verified_at=NULL,updated_at=now()`,[userId,method,provider,reference]);
+    await client.query(`INSERT INTO audit_log(actor,action,entity,entity_id,detail)
+      VALUES ('system','identity_declined','user',$1,$2)`,[userId,{method,provider}]);
+  });
 }
 
 export interface VerifyMethodInput {
@@ -93,6 +106,7 @@ export interface VerifyMethodResult {
 }
 
 export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMethodResult> {
+  requireProgramme();
   const { userId, method } = input;
 
   const methods = await loadMethods();
@@ -108,13 +122,17 @@ export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMeth
     }
   }
 
-  const country = await getUserCountry(userId);
+  if (["document","address"].includes(meta.kind) && !input.documentRef && !input.imageRef) {
+    throw new MethodVerificationFailedError("Provide the requested evidence.");
+  }
+  const attempt = await checkAttempt(userId,query);
+  const country = attempt.country_code.toUpperCase();
   const providers = await loadProviders();
   const provider = selectProvider(providers, country, method);
   if (!provider) throw new NoProviderError(method, country);
 
   const adapter = getMethodAdapter(provider.adapterKey);
-  if (!adapter) throw new NoProviderError(method, country);
+  if (!adapter || !provider.adapterKey.startsWith("mock_")) throw new NoProviderError(method, country);
 
   const check = await adapter.verify({
     method,
@@ -139,6 +157,10 @@ export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMeth
     ]
   );
 
+  if (check.nameMismatch && !check.fraud && !check.duplicate) {
+    await openCase(userId,"mismatch",attempt.identity_generation);
+    throw new MethodVerificationFailedError("Your details need review. Check your verification status.");
+  }
   if (check.duplicate) {
     const { rows } = await query<{ id: string }>(
       `INSERT INTO risk_flags (user_id, flag, detail) VALUES ($1, 'duplicate_photo', $2) RETURNING id`,
@@ -149,29 +171,42 @@ export async function verifyMethod(input: VerifyMethodInput): Promise<VerifyMeth
     throw new DuplicateFaceError();
   }
 
-  if (check.result !== "pass") {
+  if (check.result !== "pass" || check.fraud) {
+    await decline(userId,method,provider.id,check.vendorRef);
     await logAudit(userId, "kyc_method_failed", "user", userId, { method, vendorRef: check.vendorRef });
     // A provider fraud/mismatch verdict freezes the account for review.
     if (check.fraud) await freezeUserForFraud(userId, check.reason ?? `Provider flagged ${method} as fraudulent/mismatched`);
     throw new MethodVerificationFailedError(check.reason ?? `${meta.label} verification failed`);
   }
 
-  // Record (or refresh) the per-method verification.
-  await query(
-    `INSERT INTO user_verifications (user_id, method, status, provider, vendor_ref, detail_encrypted, verified_at)
-     VALUES ($1, $2, 'verified', $3, $4, $5, now())
-     ON CONFLICT (user_id, method) DO UPDATE
-       SET status = 'verified', provider = EXCLUDED.provider, vendor_ref = EXCLUDED.vendor_ref,
-           detail_encrypted = EXCLUDED.detail_encrypted, verified_at = now(), updated_at = now()`,
-    [userId, method, provider.id, check.vendorRef, JSON.stringify(encryptJson(check.raw, aad(userId)))]
-  );
-
-  const legacy = LEGACY_COLUMN[method];
-  if (legacy) {
-    await query(`UPDATE users SET ${legacy} = true, updated_at = now() WHERE id = $1`, [userId]);
-  }
-
-  const tier = await recomputeTier(userId);
+  // Never hold a database lock during provider I/O. Recheck the same cycle
+  // under lock so a concurrent decline or renewal cannot be overwritten.
+  const requirements = await loadRequirements();
+  const tier = await withTransaction(async client => {
+    const current = await checkAttempt(userId,client.query.bind(client),true);
+    if (current.identity_generation !== attempt.identity_generation || current.country_code !== attempt.country_code) {
+      throw new MethodVerificationFailedError("Your verification changed. Refresh your status.");
+    }
+    await client.query(
+      `INSERT INTO user_verifications (user_id,method,status,provider,vendor_ref,detail_encrypted,
+        verified_at,expires_at,identity_generation)
+       VALUES ($1,$2,'verified',$3,$4,$5,now(),now()+interval '90 days',$6)
+       ON CONFLICT (user_id,method) DO UPDATE SET status='verified',provider=EXCLUDED.provider,
+        vendor_ref=EXCLUDED.vendor_ref,detail_encrypted=EXCLUDED.detail_encrypted,
+        verified_at=now(),expires_at=EXCLUDED.expires_at,identity_generation=EXCLUDED.identity_generation,updated_at=now()`,
+      [userId,method,provider.id,check.vendorRef,JSON.stringify(encryptJson(check.raw,aad(userId))),current.identity_generation]);
+    const legacy = LEGACY_COLUMN[method];
+    if (legacy) await client.query(`UPDATE users SET ${legacy} = true, updated_at=now() WHERE id=$1`,[userId]);
+    const evidence = await client.query(`SELECT method FROM user_verifications WHERE user_id=$1
+      AND identity_generation=$2 AND status='verified' AND (expires_at IS NULL OR expires_at>clock_timestamp())`,
+      [userId,current.identity_generation]);
+    const computed = computeTier(requirements,country,evidence.rows.map(row=>row.method));
+    await client.query(`UPDATE users SET kyc_tier = GREATEST(kyc_tier, $2),
+      kyc_status=CASE WHEN $2>=1 THEN 'verified' ELSE kyc_status END,
+      identity_valid_until=LEAST(identity_valid_until,now()+interval '90 days'),updated_at=now() WHERE id=$1`,
+      [userId,computed]);
+    return computed;
+  });
   await logAudit(userId, "kyc_method_verified", "user", userId, { method, provider: provider.id, tier });
   return { method, status: "verified", tier, provider: provider.id };
 }
@@ -200,11 +235,7 @@ export async function freezeUserForFraud(userId: string, reason: string): Promis
 
 export class UnverifiedKycIntegrationError extends Error {
   constructor() {
-    super(
-      "KYC_WEBHOOK_VERIFIED_INTEGRATION is not set to 'true' — a 'verified' decision from a webhook " +
-        "cannot be trusted without the provider integration re-fetching and confirming it server-side " +
-        "first. See the comment on applyKycWebhookResult."
-    );
+    super("Identity grants require independent provider confirmation.");
     this.name = "UnverifiedKycIntegrationError";
   }
 }
@@ -217,50 +248,13 @@ export async function applyKycWebhookResult(input: {
   vendorRef?: string;
   fraud?: boolean;
 }): Promise<{ tier: number }> {
-  // A "rejected" or fraud-flagged decision only removes trust (redo
-  // verification / freeze for review) — safe to apply on payload alone. A
-  // "verified" decision GRANTS trust (tier upgrade, higher limits, dollar
-  // account access), so it must never be taken from an unauthenticated
-  // webhook payload alone: anyone who could forge or replay this event
-  // (a leaked KYC_WEBHOOK_SECRET, a compromised provider account) could
-  // upgrade an arbitrary user's KYC tier. No real KYC provider is wired to
-  // re-fetch and confirm the decision server-side yet (see the module
-  // comment above), so this is hard-gated behind an explicit env flag that
-  // must be turned on deliberately once that re-fetch call is added —
-  // never as a side effect of just setting KYC_WEBHOOK_SECRET.
-  if (input.decision === "verified" && process.env.KYC_WEBHOOK_VERIFIED_INTEGRATION !== "true") {
-    throw new UnverifiedKycIntegrationError();
-  }
-
+  // Callback data cannot grant trust without an authoritative lookup.
+  if (input.decision !== "rejected") throw new UnverifiedKycIntegrationError();
   const methods = await loadMethods();
-  if (!methods.some((m) => m.code === input.method)) throw new UnknownMethodError(input.method);
-
-  await query(
-    `INSERT INTO user_verifications (user_id, method, status, provider, vendor_ref, verified_at)
-     VALUES ($1, $2, $3, $4, $5, CASE WHEN $3 = 'verified' THEN now() ELSE NULL END)
-     ON CONFLICT (user_id, method) DO UPDATE
-       SET status = EXCLUDED.status, provider = EXCLUDED.provider, vendor_ref = EXCLUDED.vendor_ref,
-           verified_at = EXCLUDED.verified_at, updated_at = now()`,
-    [input.userId, input.method, input.decision, input.provider ?? null, input.vendorRef ?? null]
-  );
-
-  const legacy = LEGACY_COLUMN[input.method];
-  if (legacy && input.decision === "verified") {
-    await query(`UPDATE users SET ${legacy} = true, updated_at = now() WHERE id = $1`, [input.userId]);
-  }
-
-  const tier = await recomputeTier(input.userId);
-  await logAudit(input.userId, "kyc_webhook_applied", "user", input.userId, {
-    method: input.method,
-    decision: input.decision,
-    provider: input.provider,
-    tier,
-  });
-
-  // A fraud/mismatch verdict freezes the account for review.
-  if (input.fraud) await freezeUserForFraud(input.userId, `Provider flagged ${input.method} as fraudulent/mismatched`);
-
-  return { tier };
+  if (!methods.some(m=>m.code===input.method)) throw new UnknownMethodError(input.method);
+  await decline(input.userId,input.method,input.provider ?? null,input.vendorRef ?? null);
+  if (input.fraud) await freezeUserForFraud(input.userId,"Provider flagged identity for review");
+  return {tier:0};
 }
 
 export interface KycOverview {

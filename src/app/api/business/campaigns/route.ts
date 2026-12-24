@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, canDistribute, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, canDistribute, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { listCampaigns, createCampaign } from "@/lib/business/campaignService";
 
 export async function GET() {

@@ -1,3 +1,4 @@
+import { mockDisabledResponse } from "@/lib/security/mockGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { receiveWebhook } from "@/lib/webhooks/webhookFramework";
 import { fincraHandler } from "@/lib/webhooks/registerHandlers";
@@ -6,6 +7,8 @@ import { fincraHandler } from "@/lib/webhooks/registerHandlers";
 // signature check, persist-before-process, reject-before-parse, idempotent
 // processing + replay). Only the Fincra transport specifics live here.
 export async function POST(req: NextRequest) {
+  const blocked = mockDisabledResponse();
+  if (blocked) return blocked;
   const rawBody = await req.text();
   const signature = req.headers.get("x-fincra-signature");
 

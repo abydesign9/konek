@@ -4,12 +4,12 @@ import { createTemplate, listTemplates } from "@/lib/notifications/templates";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ templates: await listTemplates() });
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

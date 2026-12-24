@@ -1,3 +1,4 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateApiKey, logApiRequest } from "@/lib/business/apiKeyService";
 import { BusinessNotVerifiedError, createBulkBatch, processBulkBatch } from "@/lib/bulk/bulkBatchService";
@@ -13,6 +14,7 @@ const VALID_NETWORKS = ["mtn", "glo", "airtel", "9mobile"];
 // instead of a session cookie. Every call is logged to business_api_requests
 // so the business can see its own API activity in the hub.
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const auth = req.headers.get("authorization") ?? "";
   const rawKey = auth.startsWith("Bearer ") ? auth.slice(7).trim() : null;
   if (!rawKey) {
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
   }
 
   const apiKey = await authenticateApiKey(rawKey);
-  if (!apiKey) {
+  if (!apiKey || apiKey.mode !== "sandbox") {
     return NextResponse.json({ error: "Invalid or revoked API key" }, { status: 401 });
   }
 

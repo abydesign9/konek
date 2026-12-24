@@ -1,0 +1,893 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Personal and company card servicing",
+    "description": "Synthetic lab only. No card credentials or issuer outcome submission. Full reveal is unavailable. Business requests require current workspace membership.",
+    "version": "3E.1"
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/business/cards": {
+      "post": {
+        "summary": "Submit a test card order",
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "description": "Required for writes other than original status lookup",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{8,120}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/issue"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status, controls, masked review or claim result. Refresh owner snapshot."
+          },
+          "202": {
+            "description": "Pending issuer decision. Keep original instruction.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "state": "pending",
+                  "instruction": "00000000-0000-4000-8000-000000000001",
+                  "cardId": "00000000-0000-4000-8000-000000000002"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "402": {
+            "description": "Insufficient funds"
+          },
+          "403": {
+            "description": "No current access"
+          },
+          "404": {
+            "description": "Card unavailable"
+          },
+          "409": {
+            "description": "State, terms or request conflict"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "Set PIN first"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme or issuer unavailable"
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Legacy company cards"
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "403": {
+            "description": "No current access"
+          }
+        }
+      }
+    },
+    "/api/business/cards/service": {
+      "post": {
+        "summary": "Service an owner-scoped test card",
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "description": "Required for writes other than original status lookup",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{8,120}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/issue"
+                  },
+                  {
+                    "$ref": "#/components/schemas/controls"
+                  },
+                  {
+                    "$ref": "#/components/schemas/load"
+                  },
+                  {
+                    "$ref": "#/components/schemas/replace"
+                  },
+                  {
+                    "$ref": "#/components/schemas/review"
+                  },
+                  {
+                    "$ref": "#/components/schemas/activate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/unfreeze"
+                  },
+                  {
+                    "$ref": "#/components/schemas/close"
+                  },
+                  {
+                    "$ref": "#/components/schemas/lost"
+                  },
+                  {
+                    "$ref": "#/components/schemas/freeze"
+                  },
+                  {
+                    "$ref": "#/components/schemas/check"
+                  },
+                  {
+                    "$ref": "#/components/schemas/dispute"
+                  }
+                ]
+              },
+              "examples": {
+                "freeze": {
+                  "value": {
+                    "action": "freeze",
+                    "id": "00000000-0000-4000-8000-000000000001"
+                  }
+                },
+                "check": {
+                  "value": {
+                    "action": "check",
+                    "instruction": "00000000-0000-4000-8000-000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status, controls, masked review or claim result. Refresh owner snapshot."
+          },
+          "202": {
+            "description": "Pending issuer decision. Keep original instruction.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "state": "pending",
+                  "instruction": "00000000-0000-4000-8000-000000000001",
+                  "cardId": "00000000-0000-4000-8000-000000000002"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "402": {
+            "description": "Insufficient funds"
+          },
+          "403": {
+            "description": "No current access"
+          },
+          "404": {
+            "description": "Card unavailable"
+          },
+          "409": {
+            "description": "State, terms or request conflict"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "Set PIN first"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme or issuer unavailable"
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "name": "x-konek-workspace",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Masked cards, issuer status, balances, activity, eligibility and fee catalogue. Private no-store."
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "403": {
+            "description": "No current access"
+          }
+        }
+      }
+    },
+    "/api/cards/issue": {
+      "post": {
+        "summary": "Submit a test card order",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "description": "Required for writes other than original status lookup",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{8,120}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/issue"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status, controls, masked review or claim result. Refresh owner snapshot."
+          },
+          "202": {
+            "description": "Pending issuer decision. Keep original instruction.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "state": "pending",
+                  "instruction": "00000000-0000-4000-8000-000000000001",
+                  "cardId": "00000000-0000-4000-8000-000000000002"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "402": {
+            "description": "Insufficient funds"
+          },
+          "403": {
+            "description": "No current access"
+          },
+          "404": {
+            "description": "Card unavailable"
+          },
+          "409": {
+            "description": "State, terms or request conflict"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "Set PIN first"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme or issuer unavailable"
+          }
+        }
+      }
+    },
+    "/api/cards/service": {
+      "post": {
+        "summary": "Service an owner-scoped test card",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "description": "Required for writes other than original status lookup",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{8,120}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/issue"
+                  },
+                  {
+                    "$ref": "#/components/schemas/controls"
+                  },
+                  {
+                    "$ref": "#/components/schemas/load"
+                  },
+                  {
+                    "$ref": "#/components/schemas/replace"
+                  },
+                  {
+                    "$ref": "#/components/schemas/review"
+                  },
+                  {
+                    "$ref": "#/components/schemas/activate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/unfreeze"
+                  },
+                  {
+                    "$ref": "#/components/schemas/close"
+                  },
+                  {
+                    "$ref": "#/components/schemas/lost"
+                  },
+                  {
+                    "$ref": "#/components/schemas/freeze"
+                  },
+                  {
+                    "$ref": "#/components/schemas/check"
+                  },
+                  {
+                    "$ref": "#/components/schemas/dispute"
+                  }
+                ]
+              },
+              "examples": {
+                "freeze": {
+                  "value": {
+                    "action": "freeze",
+                    "id": "00000000-0000-4000-8000-000000000001"
+                  }
+                },
+                "check": {
+                  "value": {
+                    "action": "check",
+                    "instruction": "00000000-0000-4000-8000-000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status, controls, masked review or claim result. Refresh owner snapshot."
+          },
+          "202": {
+            "description": "Pending issuer decision. Keep original instruction.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "state": "pending",
+                  "instruction": "00000000-0000-4000-8000-000000000001",
+                  "cardId": "00000000-0000-4000-8000-000000000002"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "402": {
+            "description": "Insufficient funds"
+          },
+          "403": {
+            "description": "No current access"
+          },
+          "404": {
+            "description": "Card unavailable"
+          },
+          "409": {
+            "description": "State, terms or request conflict"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "Set PIN first"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme or issuer unavailable"
+          }
+        }
+      },
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Masked cards, issuer status, balances, activity, eligibility and fee catalogue. Private no-store."
+          },
+          "401": {
+            "description": "Sign in or verify PIN"
+          },
+          "403": {
+            "description": "No current access"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "issue": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "issue"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "price": {
+            "type": "string",
+            "description": "Exact current catalogue price version"
+          },
+          "holder": {
+            "type": "string",
+            "description": "Required verified user ID for business cards"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          },
+          "address": {
+            "type": "string",
+            "enum": [
+              "lab-address-1"
+            ],
+            "description": "Required for issuing or replacing a physical fixture"
+          },
+          "single": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Integer minor units of the product currency"
+          },
+          "monthly": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Integer minor units of the product currency"
+          },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "travel",
+                "online",
+                "supplies",
+                "subscriptions"
+              ]
+            }
+          }
+        },
+        "required": [
+          "action",
+          "product",
+          "price",
+          "pin",
+          "single",
+          "monthly",
+          "categories"
+        ]
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "controls"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          },
+          "single": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Integer minor units of the product currency"
+          },
+          "monthly": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Integer minor units of the product currency"
+          },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "travel",
+                "online",
+                "supplies",
+                "subscriptions"
+              ]
+            }
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin",
+          "single",
+          "monthly",
+          "categories"
+        ]
+      },
+      "load": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "load"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Integer minor units of the product currency"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Load plus the exact quoted fee"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin",
+          "amount",
+          "total"
+        ]
+      },
+      "replace": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "replace"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          },
+          "address": {
+            "type": "string",
+            "enum": [
+              "lab-address-1"
+            ],
+            "description": "Required for issuing or replacing a physical fixture"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin"
+        ]
+      },
+      "review": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "review"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin"
+        ]
+      },
+      "activate": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "activate"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin"
+        ]
+      },
+      "unfreeze": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "unfreeze"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin"
+        ]
+      },
+      "close": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "close"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{4}$"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "pin"
+        ]
+      },
+      "lost": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "lost"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "freeze": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "freeze"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      },
+      "check": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "check"
+            ]
+          },
+          "instruction": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "action",
+          "instruction"
+        ]
+      },
+      "dispute": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "dispute"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchase": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "unrecognized",
+              "duplicate",
+              "not_received"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "purchase",
+          "reason"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      }
+    }
+  }
+}

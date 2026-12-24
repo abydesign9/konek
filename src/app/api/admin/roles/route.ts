@@ -3,7 +3,7 @@ import { getAdminSession } from "@/lib/admin/session";
 import { getRolePermissionMatrix, listPermissions, listPermissionTypes, listRoles } from "@/lib/admin/permissions";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const [roles, permissionTypes, permissions, matrix] = await Promise.all([
     listRoles(),

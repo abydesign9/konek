@@ -1,10 +1,12 @@
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 import { payAgentCommissions } from "@/lib/agents/agentService";
 
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  if (!newOrdersAllowed()) return unavailable();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     // Commission payout moves money out — gate on the finance capability.

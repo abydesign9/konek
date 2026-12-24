@@ -1,3 +1,4 @@
+import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -375,6 +376,7 @@ export default async function HomeDashboard() {
 
 
       </header>
+      <WorkspaceSwitcher/>
 
 
 

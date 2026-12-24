@@ -1,3 +1,6 @@
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
+import { legacyEsimAllowed } from "@/lib/security/capabilities";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -10,18 +13,18 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const { rows: biz } = await query<{ id: string }>(`SELECT id FROM business_accounts WHERE owner_user_id = $1`, [userId]);
-  if (!biz[0]) return NextResponse.json({ orders: [] });
-
+  const gate=await requireVerifiedBusiness(userId);
+  if (!gate.ok) return NextResponse.json({orders:[]});
   const { rows } = await query(
     `SELECT id, traveler_name, traveler_email, destination_country, txn_id, created_at
      FROM corporate_travel_orders WHERE business_account_id = $1 ORDER BY created_at DESC`,
-    [biz[0].id]
+    [gate.membership.businessAccountId]
   );
   return NextResponse.json({ orders: rows });
 }
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed() || !legacyEsimAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

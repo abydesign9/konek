@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import {CardDesk} from "@/components/CardDesk";
 import Link from "next/link";
 
 interface CardProduct {
@@ -31,52 +32,15 @@ function fx(minor: number, ccy: string) {
 
 export default function CardProductDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
+
   const [product, setProduct] = useState<CardProduct | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fundHref, setFundHref] = useState<string | null>(null);
-
   useEffect(() => {
     fetch("/api/cards/products")
       .then((r) => r.json())
       .then((d) => setProduct((d.products ?? []).find((p: CardProduct) => p.id === id) ?? null))
       .finally(() => setLoaded(true));
   }, [id]);
-
-  async function getCard() {
-    if (!product) return;
-    setBusy(true);
-    setError(null);
-    setFundHref(null);
-    const res = await fetch("/api/cards/issue", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: product.id }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setBusy(false);
-
-    if (res.status === 403) {
-      router.push("/kyc");
-      return;
-    }
-    if (d.code === "fee_unpaid") {
-      setError(
-        product.currency === "NGN"
-          ? "Top up your wallet to cover the card fee."
-          : `Convert some funds to ${product.currency} to cover the ${fx(product.creationFeeMinor, product.currency)} fee.`
-      );
-      setFundHref(product.currency === "NGN" ? "/wallet" : "/wallet/dollar-account");
-      return;
-    }
-    if (!res.ok) {
-      setError(d.error ?? "Could not create the card");
-      return;
-    }
-    router.push(d.cardId ? `/cards/${d.cardId}` : "/cards");
-  }
 
   if (!loaded) {
     return (
@@ -129,34 +93,9 @@ export default function CardProductDetailPage() {
             <FeeLine label="Card creation fee" hint="One-time, charged when you create the card" value={fx(product.creationFeeMinor, product.currency)} />
           </div>
 
-          <div className="mt-4 rounded-2xl bg-indigo/5 px-4 py-3 text-xs text-indigo/60">
-            {product.currency === "NGN"
-              ? "This card links directly to your Naira wallet. Delivery is instant."
-              : `Funded from your ${product.currency} wallet — convert from your Naira wallet anytime, no separate account needed.`}
-          </div>
+          <p className="mt-3 text-sm text-indigo/70">Review current test fees and limits before ordering. No live card will be issued.</p>
         </div>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-indigo/10 bg-background/95 p-4 backdrop-blur">
-        <div className="mx-auto max-w-lg">
-          {error && (
-            <p className="mb-2 text-center text-sm text-red-600">
-              {error}
-              {fundHref && (
-                <Link href={fundHref} className="ml-2 font-semibold text-raviion-green underline">
-                  Add funds →
-                </Link>
-              )}
-            </p>
-          )}
-          <button
-            onClick={getCard}
-            disabled={busy}
-            className="w-full rounded-2xl bg-indigo py-4 font-semibold text-white disabled:opacity-50"
-          >
-            {busy ? "Creating…" : `Get ${product.name} for ${fx(product.creationFeeMinor, product.currency)}`}
-          </button>
-        </div>
+        <div className="mt-4"><CardDesk initialProduct={id}/></div>
       </div>
     </main>
   );

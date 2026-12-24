@@ -5,7 +5,7 @@ import { query } from "@/lib/db";
 // Suppliers (vendors) with their marketplace stats + last import, for the admin
 // dashboard. Best/cheapest/most-reliable are derived here so the UI stays dumb.
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows } = await query(
     `SELECT v.id, v.name, v.slug, v.api_type, v.enabled, v.healthy, v.maintenance, v.priority,

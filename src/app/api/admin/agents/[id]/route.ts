@@ -11,7 +11,7 @@ const TIERS = ["bronze", "silver", "gold"] as const;
 // rate. Rate is stored as a fraction (0.02 = 2%) and capped so a typo can't hand
 // out a 500% commission on every downstream sale.
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "agents.manage");

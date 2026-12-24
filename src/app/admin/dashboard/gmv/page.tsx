@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -17,8 +19,10 @@ const RANGES: { key: Range; label: string }[] = [
 // Drill-down level 1: GMV by product. Each row drills into the product's
 // network/provider split.
 export default async function GmvByProductPage({ searchParams }: { searchParams: { range?: string } }) {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
+  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+  await logAudit(session.adminUserId,"dashboard_view","dashboard","gmv",{reason:"Staff report"});
 
   const range: Range = (["today", "yesterday", "mtd"] as const).includes(searchParams.range as Range)
     ? (searchParams.range as Range)
@@ -29,6 +33,7 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
 
   return (
     <AdminShell adminEmail={session.email}>
+      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="px-6 py-6">
         <p className="mb-1 text-xs text-indigo/45">
           <Link href="/admin/dashboard" className="hover:underline">Executive</Link> / GMV

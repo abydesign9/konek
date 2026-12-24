@@ -7,21 +7,21 @@ const ACCOUNTS = [
     symbol: "$",
     flag: "🇺🇸",
     title: "US Dollar Account",
-    description: "Receive payments from global clients, employers and businesses.",
+    description: "Test salary, freelance, client or self-funded deposits.",
   },
   {
     currency: "GBP",
     symbol: "£",
     flag: "🇬🇧",
     title: "British Pound Account",
-    description: "Receive GBP payments and manage your international earnings.",
+    description: "Test transfers from your own GBP account only.",
   },
   {
     currency: "EUR",
     symbol: "€",
     flag: "🇪🇺",
     title: "Euro Account",
-    description: "Receive euro payments from Europe and global partners.",
+    description: "Test transfers from your own EUR account only.",
   },
 ];
 
@@ -45,17 +45,17 @@ backHref="/wallet"
 
 
 <p className="text-xs uppercase tracking-wide text-white/60">
-raviion Global Banking
+Konek · International money
 </p>
 
 
 <h1 className="text-2xl font-bold mt-2">
-Receive money from anywhere 🌍
+Receiving options
 </h1>
 
 
 <p className="text-sm text-white/70 mt-3">
-Create personal USD, GBP or EUR accounts for international payments, salary, freelance work and business.
+Live receiving is unavailable. Review the permitted sender and fees before using the simulator.
 </p>
 
 

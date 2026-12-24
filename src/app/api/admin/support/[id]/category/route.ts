@@ -7,7 +7,7 @@ const VALID_PRIORITIES: SupportPriority[] = ["low", "medium", "high", "urgent"];
 const VALID_CATEGORIES = ["kyc", "payments", "vtu", "esim", "card", "dollar_account", "other"];
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

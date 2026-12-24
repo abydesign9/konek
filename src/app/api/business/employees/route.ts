@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { addEmployee, addEmployeesBulk, listEmployees } from "@/lib/business/employeeService";
 
 const VALID_NETWORKS = ["mtn", "glo", "airtel", "9mobile"];

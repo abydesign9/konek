@@ -10,7 +10,7 @@ export async function GET() {
 
   const { rows: cards } = await query(
     `SELECT id, brand, last4, status, currency, single_txn_limit_minor, monthly_limit_minor, merchant_lock, created_at
-     FROM cards WHERE user_id = $1 ORDER BY created_at DESC`,
+     FROM cards WHERE user_id = $1 AND provider<>'konek_card_lab' ORDER BY created_at DESC`,
     [userId]
   );
 

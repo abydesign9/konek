@@ -8,12 +8,12 @@ const VALID_CHANNELS = ["push", "in_app", "email", "sms", "whatsapp"];
 const VALID_SCHEDULE_TYPES = ["immediate", "scheduled", "recurring"];
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ campaigns: await listCampaigns() });
 }
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

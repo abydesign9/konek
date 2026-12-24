@@ -3,7 +3,7 @@ import { getAdminSession } from "@/lib/admin/session";
 import { query } from "@/lib/db";
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { rows: totals } = await query<{
     total_referred: string;

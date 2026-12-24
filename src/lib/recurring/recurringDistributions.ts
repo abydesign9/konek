@@ -1,3 +1,6 @@
+import { checkDistribution,ServiceClosed } from "@/lib/security/capabilities";
+import {financialAccess} from "@/lib/business/financialAccess";
+import { requireProgramme, newOrdersAllowed } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { createBulkBatch, processBulkBatch, BusinessNotVerifiedError } from "@/lib/bulk/bulkBatchService";
@@ -50,6 +53,9 @@ export async function createRecurringDistribution(
     intervalDays: number;
   }
 ): Promise<{ id: string }> {
+  requireProgramme();
+  await financialAccess(businessAccountId,createdBy,"distribute");
+  await checkDistribution(businessAccountId,createdBy,input.recipients.length*input.amountMinorPerRecipient);
   const nextRunAt = new Date(Date.now() + input.intervalDays * 24 * 60 * 60 * 1000);
   const { rows } = await query<{ id: string }>(
     `INSERT INTO recurring_distributions
@@ -87,12 +93,19 @@ export async function cancelRecurringDistribution(id: string, businessAccountId:
 // the existing processBulkBatch charge path — no separate money-movement
 // code for the recurring case.
 export async function dispatchDueRecurringDistributions(): Promise<{ dispatched: number }> {
+  if (!newOrdersAllowed()) return { dispatched: 0 };
   const { rows: due } = await query<RecurringDistributionRow>(
     `SELECT * FROM recurring_distributions WHERE active = true AND next_run_at <= now()`
   );
 
   let dispatched = 0;
   for (const schedule of due) {
+    try {
+      await checkDistribution(schedule.business_account_id,schedule.created_by,schedule.recipients.length*Number(schedule.amount_minor_per_recipient));
+    } catch (e) {
+      if (e instanceof ServiceClosed) continue;
+      throw e;
+    }
     const nextRunAt = new Date(Date.now() + schedule.interval_days * 24 * 60 * 60 * 1000);
 
     // Claim the schedule by advancing next_run_at BEFORE processing. Each
@@ -114,9 +127,9 @@ export async function dispatchDueRecurringDistributions(): Promise<{ dispatched:
         phone: r.phone,
         amountMinor: Number(schedule.amount_minor_per_recipient),
       }));
-      const { batchId } = await createBulkBatch(schedule.business_account_id, schedule.created_by /* actor recorded, owner pays */, schedule.purpose, items);
-      const { delivered, failed } = await processBulkBatch(batchId);
-      status = failed === 0 ? "delivered" : delivered === 0 ? "failed" : "partial";
+      const { batchId } = await createBulkBatch(schedule.business_account_id, schedule.created_by, schedule.purpose, items);
+      const { delivered, failed, pending } = await processBulkBatch(batchId);
+      status = pending ? "pending" : failed === 0 ? "delivered" : delivered === 0 ? "failed" : "partial";
       dispatched++;
     } catch (err) {
       status = err instanceof BusinessNotVerifiedError ? "skipped_kyb" : "failed";

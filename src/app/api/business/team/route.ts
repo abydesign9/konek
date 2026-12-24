@@ -10,7 +10,7 @@ import {
   TEAM_ROLES,
   UserNotFoundError,
   type TeamRole,
-} from "@/lib/business/teamService";
+} from "@/lib/business/requestTeam";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
   if (typeof phone !== "string" || !/^\+\d{7,15}$/.test(phone)) {
     return NextResponse.json({ error: "phone must be E.164, e.g. +2348012345678" }, { status: 400 });
   }
+  if (membership.role!=="owner" && ["preparer","approver","finance_viewer"].includes(role)) return NextResponse.json({error:"Owner required"},{status:403});
   if (!TEAM_ROLES.includes(role)) {
     return NextResponse.json({ error: `role must be one of ${TEAM_ROLES.join(", ")}` }, { status: 400 });
   }

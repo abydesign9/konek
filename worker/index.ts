@@ -4,6 +4,15 @@
 /// <reference lib="webworker" />
 declare const self: ServiceWorkerGlobalScope;
 
+// Retire only the runtime response caches used by the previous worker.
+// Keep the static precache, IndexedDB and unrelated application caches.
+self.addEventListener("activate", (event: ExtendableEvent) => {
+  const retired = new Set(["apis", "others", "next-data", "start-url", "static-data-assets"]);
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => retired.has(key)).map(key => caches.delete(key))
+  )));
+});
+
 self.addEventListener("push", (event: PushEvent) => {
   let data: { title?: string; body?: string; url?: string; tag?: string } = {};
   try {

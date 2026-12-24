@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 export interface PlaceCallResult {
   providerCallSid: string;
   durationSeconds: number;
@@ -15,6 +16,7 @@ export const mockTwilioAdapter: VoiceAdapter = {
   id: "mock_twilio",
 
   async placeCall(toNumber: string, durationSeconds: number): Promise<PlaceCallResult> {
+    requireSimulation();
     const minutes = Math.ceil(durationSeconds / 60);
     return {
       providerCallSid: `CA${crypto.randomUUID().replace(/-/g, "")}`,

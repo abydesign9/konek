@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, canDistribute } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, canDistribute } from "@/lib/business/requestTeam";
 import { setCampaignStatus } from "@/lib/business/campaignService";
 
 const STATUSES = ["active", "completed", "archived"] as const;

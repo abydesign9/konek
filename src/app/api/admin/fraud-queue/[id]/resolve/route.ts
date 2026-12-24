@@ -7,7 +7,7 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 const VALID_STATUSES = ["resolved", "escalated"];
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);

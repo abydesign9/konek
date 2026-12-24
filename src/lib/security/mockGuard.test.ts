@@ -23,16 +23,16 @@ describe("mockGuard", () => {
     expect(mockDisabledResponse()?.status).toBe(404);
   });
 
-  it("allows mocks in production only when ENABLE_MOCKS=true", () => {
+  it("refuses production override even when ENABLE_MOCKS=true", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("ENABLE_MOCKS", "true");
-    expect(mocksEnabled()).toBe(true);
-    expect(mockDisabledResponse()).toBeNull();
+    expect(mocksEnabled()).toBe(false);
+    expect(mockDisabledResponse()?.status).toBe(404);
   });
 
-  it("allows mocks outside production (dev/test)", () => {
+  it("allows explicit local development simulation", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("ENABLE_MOCKS", "");
+    vi.stubEnv("ENABLE_MOCKS", "true");
     expect(mocksEnabled()).toBe(true);
     expect(mockDisabledResponse()).toBeNull();
   });

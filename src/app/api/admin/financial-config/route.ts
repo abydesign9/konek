@@ -35,7 +35,7 @@ async function liveStats() {
 }
 
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { rows: limits } = await query(
     `SELECT kyc_tier, metric, currency, max_minor FROM limits ORDER BY currency, kyc_tier, metric`
   );
@@ -50,7 +50,7 @@ export async function GET() {
 const NUM_KEYS: (keyof FinancialConfig)[] = ["cardCreationFeeMinorNGN", "cardCreationFeeMinorUSD", "nairaAccountKycTier", "dollarAccountKycTier"];
 
 export async function PUT(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

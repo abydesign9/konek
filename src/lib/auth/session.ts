@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 
 const SESSION_COOKIE = "raviion_session";
 const SESSION_TTL_DAYS = 30;
@@ -11,15 +11,21 @@ function hashToken(token: string) {
   return crypto.createHmac("sha256", secret).update(token).digest("hex");
 }
 
-export async function createSession(userId: string, meta?: { userAgent?: string | null; ip?: string | null }) {
+export async function createSession(userId: string, meta?: { userAgent?: string | null; ip?: string | null; verifiedHash?: string }) {
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
 
-  await query(
+  await withTransaction(async client => {
+    if (meta?.verifiedHash) {
+      const valid = await client.query("SELECT id FROM users WHERE id=$1 AND status='active' AND password_hash=$2 FOR UPDATE",[userId,meta.verifiedHash]);
+      if (!valid.rowCount) throw new Error("Sign in again");
+    }
+    await client.query(
     `INSERT INTO sessions (user_id, token_hash, expires_at, user_agent, ip) VALUES ($1, $2, $3, $4, $5)`,
     [userId, tokenHash, expiresAt, meta?.userAgent ?? null, meta?.ip ?? null]
   );
+  });
 
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -36,7 +42,7 @@ export async function getSessionUserId(): Promise<string | null> {
 
   const tokenHash = hashToken(token);
   const { rows } = await query<{ user_id: string }>(
-    `SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now()`,
+    `SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active'`,
     [tokenHash]
   );
   return rows[0]?.user_id ?? null;
@@ -66,5 +72,7 @@ export async function touchCurrentSession(): Promise<void> {
 }
 
 export async function clearSession() {
+  const token = cookies().get(SESSION_COOKIE)?.value;
+  if (token) await query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(token)]);
   cookies().delete(SESSION_COOKIE);
 }

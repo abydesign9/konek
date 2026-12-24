@@ -1,8 +1,10 @@
+import {ServiceClosed} from "@/lib/security/capabilities";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 import { BusinessNotVerifiedError, createBulkBatch, processBulkBatch } from "@/lib/bulk/bulkBatchService";
-import { canDistribute, requireVerifiedBusiness } from "@/lib/business/teamService";
+import { canDistribute, requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { assertCampaignOwnedByBusiness } from "@/lib/business/campaignService";
 
 const VALID_SERVICE_TYPES = ["airtime", "data"];
@@ -26,6 +28,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -66,6 +69,7 @@ export async function POST(req: NextRequest) {
     const result = await processBulkBatch(batchId);
     return NextResponse.json({ batchId, ...result });
   } catch (err) {
+    if (err instanceof ServiceClosed) return unavailable();
     if (err instanceof BusinessNotVerifiedError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
     }

@@ -1,0 +1,92 @@
+"use client";
+
+import { useState } from "react";
+import { interests } from "@/lib/auth/intake";
+
+const field = "mt-2 w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-base text-indigo";
+const button = "w-full rounded-xl bg-indigo py-3.5 font-semibold text-white disabled:opacity-40";
+
+export function Availability({onContinue, initialCountry="", initialUse=""}: {
+  onContinue: (country:string, use:string) => void;
+  initialCountry?:string;
+  initialUse?:string;
+}) {
+  const [country,setCountry] = useState(initialCountry);
+  const [use,setUse] = useState(initialUse);
+  return <form className="space-y-5 text-sm text-indigo" onSubmit={e=>{
+    e.preventDefault();
+    if (country==="NG" && use) onContinue(country,use);
+  }}>
+    <h2 className="font-heading text-2xl font-bold">Where do you live?</h2>
+    <p>Check what you can use before sharing personal details.</p>
+    <label className="block font-medium">Country of residence
+      <select className={field} required value={country} onChange={e=>setCountry(e.target.value)}>
+        <option value="">Select your country</option><option value="NG">Nigeria</option>
+        <option value="GB">United Kingdom</option><option value="other">Another country</option>
+      </select>
+    </label>
+    <label className="block font-medium">What brings you to Konek?
+      <select className={field} required value={use} onChange={e=>setUse(e.target.value)}>
+        <option value="">Choose your main interest</option>
+        {Object.entries(interests).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+      </select>
+    </label>
+    <div aria-live="polite">
+      {country && <div className="rounded-xl bg-indigo/5 p-4 leading-relaxed">
+        <strong>{country==="NG" ? "You can explore the app" : "Registration isn’t available here yet"}</strong>
+        <p className="mt-1">{country==="NG" ? "This pilot is for adults aged 18 or over. Payments, cards, education and connectivity each need separate approval. No live purchases are available." : "You can still explore our services. We won’t ask for documents or contact details."}</p>
+      </div>}
+    </div>
+    {country && country!=="NG" ? <a className="block text-center font-semibold underline" href="/personal">Explore personal services</a> :
+      <button className={button} disabled={!country || !use}>Continue</button>}
+  </form>;
+}
+
+export function SaveKey({value,done}:{value:string;done:()=>void}) {
+  return <div className="space-y-5 text-sm text-indigo">
+    <h2 className="font-heading text-2xl font-bold">Save your recovery key</h2>
+    <p>Store this key in a password manager. You’ll need it with a new email code to reset your password. We only show it once.</p>
+    <code className="block break-all rounded-xl bg-indigo/5 p-4 text-base">{value}</code>
+    <p>Keep it private. Support will never ask for it.</p>
+    <button className={button} onClick={done}>I’ve saved my key</button>
+  </div>;
+}
+
+export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"}) {
+  const [step,setStep] = useState(initialStep);
+  const [email,setEmail] = useState("");
+  const [key,setKey] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  if (key) return <SaveKey value={key} done={()=>window.location.replace("/login")}/>;
+  return <form className="space-y-4 text-sm text-indigo" onSubmit={async e=>{
+    e.preventDefault();
+    if (busy) return;
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...data,email,action:step})});
+      const result = await res.json();
+      if (!res.ok) { setError(result.error); return; }
+      if (step==="request") setStep("reset");
+      else setKey(result.key);
+    } catch { setError("We couldn’t confirm the result. Try signing in before requesting another code."); }
+    finally { setBusy(false); }
+  }}>
+    <h1 className="font-heading text-2xl font-bold">{step==="request"?"Recover your account":"Set a new password"}</h1>
+    <p>{step==="request"?"Use your account email and the recovery key you saved at signup.":"Your code expires in 10 minutes. A reset signs out all devices and pauses new payouts for 24 hours."}</p>
+    <label className="block">Account email<input className={field} type="email" required autoComplete="email" value={email} readOnly={busy || step==="reset"} onChange={e=>setEmail(e.target.value)}/></label>
+    {step==="reset" && <>
+      <label className="block">Email code<input className={field} name="code" required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}/></label>
+      <label className="block">Recovery key<input className={field} name="key" required type="password" autoComplete="off"/></label>
+      <label className="block">New password<input className={field} name="password" required minLength={8} type="password" autoComplete="new-password" placeholder="At least 8 characters"/></label>
+      <button type="button" className="underline" disabled={busy} onClick={()=>{setStep("request");setError("");}}>Request another code</button>
+    </>}
+    {error && <p role="alert" className="text-red-700">{error}</p>}
+    <button disabled={busy} className={button}>{busy?"Please wait…":step==="request"?"Send email code":"Reset password"}</button>
+    <p>Lost your key? <a href="/recover/help" className="underline">Get help</a></p>
+    <a className="block text-center underline" href="/login">Back to sign in</a>
+  </form>;
+}

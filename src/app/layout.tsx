@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Sora, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { BottomNavGate } from "@/components/BottomNavGate";
 import { LiveChatBubble } from "@/components/LiveChatBubble";
@@ -7,8 +7,8 @@ import { SplashGate } from "@/components/SplashGate";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 
-const sora = Sora({ subsets: ["latin"], variable: "--font-sora" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const sora = localFont({ src: "./fonts/sora.woff2", weight: "100 800", variable: "--font-sora" });
+const inter = localFont({ src: "./fonts/inter.woff2", weight: "100 900", variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "raviion",

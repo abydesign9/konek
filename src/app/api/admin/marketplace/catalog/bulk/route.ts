@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 // Deactivate hides them from the store; delete removes them and their supplier
 // links (for junk imports).
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");
