@@ -58,3 +58,15 @@ An active or depleted mock profile can add an in-stock identical NGN package wit
 ### 24 December · Phase 3D · Lab follow-up at 7286522
 
 Only the synthetic Paystack-style checkout and mock payout directory passed here. The directory allocates an account per synthetic owner. A typed number, a resolved name or a historical verified flag alone cannot enable withdrawals. No provider readiness is implied. New production instructions remain denied. Real pricing, route approval, bank ownership evidence, settlement and returns require independent clearance.
+
+### 24 December · Phase 3D decision at e23d52c
+
+| Release | Implemented and exercised in the lab | External acceptance still required | Launch |
+|---|---|---|---|
+| REC-01 | Expiring USD, GBP and EUR test details, permitted payers, reverified receipts, net credit and CSV | Named end-user custody, networks, availability, sender classes and actual settlement | Blocked |
+| REC-02 | Session-bound simulated checkout, private link, revoke, decline, expiry and one payment | Approved payment acquisition, authentication, guest policy and notifications | Blocked |
+| REC-03 | Three-source deposit comparison, finance deadlines and full returns with shortfall review | Signed provider and bank feeds, monitored daily delivery, fee recovery and operational sign-off | Blocked |
+| FX-01 | Server terms, PIN, expiry, single reservation, confirmed conversion and release | Approved rate source, price locks, treasury execution, funding and audited costs | Blocked |
+| PAY-01 and WD-01 | GB wallet fixture, owner-scoped directory, saved payee consent, changed details, dispatch, receipt, rejection and NGN return | UK onboarding and funding, sponsor authorization, bank confirmation, risk and evidence checks, complaints and real delivery | Blocked |
+
+No candidate was contacted or approved. The Konek Lab rates, fee, recipient directory, outcome rows and settlement batches are fixtures. The simulator accepts wallet funding only for the UK route. It does not connect UK bank collection, public UK onboarding or retail checkout to remittance. Current Nigerian registration rules are unchanged. Keep prior candidate alternatives unapproved until their individual product scopes, permissions and settlement evidence are recorded.

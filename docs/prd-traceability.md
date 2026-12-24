@@ -166,3 +166,15 @@ The current business roles in `src/lib/business/teamService.ts` allow owners and
 ### 24 December · Phase 3D · Tested NGN slice at 7286522
 
 WD-01 personal ownership, lost payout acknowledgement, single settlement, rejection and return checks passed in the simulator. Funding covered exact kobo, shared request keys, foreign account denial, signed approval, cancellation and interrupted credit recovery. See ngn.integration.test.ts, instructions.integration.test.ts and financialControls.integration.test.ts. Physical mobile, settlement files, late funding returns, real ownership, live evidence and non-personal transfer routes remain open.
+
+### 24 December · Phase 3D decision at e23d52c
+
+| Release | Implemented and exercised in the lab | External acceptance still required | Launch |
+|---|---|---|---|
+| REC-01 | Expiring USD, GBP and EUR test details, permitted payers, reverified receipts, net credit and CSV | Named end-user custody, networks, availability, sender classes and actual settlement | Blocked |
+| REC-02 | Session-bound simulated checkout, private link, revoke, decline, expiry and one payment | Approved payment acquisition, authentication, guest policy and notifications | Blocked |
+| REC-03 | Three-source deposit comparison, finance deadlines and full returns with shortfall review | Signed provider and bank feeds, monitored daily delivery, fee recovery and operational sign-off | Blocked |
+| FX-01 | Server terms, PIN, expiry, single reservation, confirmed conversion and release | Approved rate source, price locks, treasury execution, funding and audited costs | Blocked |
+| PAY-01 and WD-01 | GB wallet fixture, owner-scoped directory, saved payee consent, changed details, dispatch, receipt, rejection and NGN return | UK onboarding and funding, sponsor authorization, bank confirmation, risk and evidence checks, complaints and real delivery | Blocked |
+
+Evidence is in src/lib/money/money.integration.test.ts, ledger/financialControls.integration.test.ts, settlementClose.test.ts, wallet/ngn.integration.test.ts and payout/instructions.integration.test.ts. The lab uses one action endpoint and one owner snapshot rather than the illustrative provider wire formats. The original USD conversion POST now requires the reviewed quote flow. No direct NGN transfer route was enabled.
