@@ -18,8 +18,8 @@ export function pct(v: number): string {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">{title}</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{children}</div>
+      <h2 className="mb-3 text-base font-bold text-indigo">{title}</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">{children}</div>
     </section>
   );
 }
@@ -41,12 +41,12 @@ export function StatCard({
     tone === "good" ? "text-raviion-green" : tone === "warn" ? "text-gold" : tone === "bad" ? "text-red-600" : "text-indigo";
   const inner = (
     <>
-      <p className="text-xs text-indigo/55">{label}</p>
-      <p className={`mt-1 font-heading text-xl font-bold leading-tight ${valueClass}`}>{value}</p>
-      {sub && <p className="mt-1 text-[11px] text-indigo/45">{sub}</p>}
+      <p className="text-xs font-medium text-text-secondary">{label}</p>
+      <p className={`mt-2 break-words font-heading text-lg font-bold leading-tight tracking-tight sm:text-xl ${valueClass}`}>{value}</p>
+      {sub && <p className="mt-1 text-xs text-text-secondary">{sub}</p>}
     </>
   );
-  const className = "rounded-2xl border border-indigo/10 bg-white p-4" + (href ? " raviion-tile hover:border-indigo/30" : "");
+  const className = "min-w-0 rounded-2xl border border-border-soft bg-white p-3 raviion-card-shadow sm:p-4" + (href ? " raviion-tile hover:border-indigo/30" : "");
   return href ? (
     <Link href={href} className={className}>
       {inner}
@@ -66,8 +66,8 @@ export function TableCard({
   href?: string;
 }) {
   return (
-    <div className="col-span-2 rounded-2xl border border-indigo/10 bg-white p-4 md:col-span-4">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="col-span-full min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-indigo">{title}</p>
         {href && (
           <Link href={href} className="text-xs font-semibold text-raviion-green">
@@ -76,21 +76,21 @@ export function TableCard({
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-indigo/45">No data yet.</p>
+        <p className="text-sm text-text-secondary">No data yet.</p>
       ) : (
         <div className="flex flex-col">
           {rows.map((r, i) => {
             const content = (
               <div className="flex items-center justify-between border-b border-indigo/5 py-2 last:border-0">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-indigo">{r.label}</p>
-                  {r.sub && <p className="text-xs text-indigo/45">{r.sub}</p>}
+                  <p className="break-words text-sm font-semibold text-indigo">{r.label}</p>
+                  {r.sub && <p className="text-xs text-text-secondary">{r.sub}</p>}
                 </div>
-                <p className="ml-3 shrink-0 text-sm font-semibold text-indigo">{r.value}</p>
+                <p className="ml-3 max-w-[48%] break-all text-right text-sm font-semibold text-indigo">{r.value}</p>
               </div>
             );
             return r.href ? (
-              <Link key={i} href={r.href} className="hover:bg-indigo/5">
+              <Link key={i} href={r.href} className="block rounded-lg hover:bg-indigo/5">
                 {content}
               </Link>
             ) : (
@@ -115,18 +115,13 @@ export const DASHBOARDS = [
 
 export function DashboardTabs({ active }: { active: (typeof DASHBOARDS)[number]["key"] }) {
   return (
-    <div className="raviion-scrollbar-none mb-6 flex gap-2 overflow-x-auto">
-      {DASHBOARDS.map((d) => (
-        <Link
-          key={d.key}
-          href={d.href}
-          className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${
-            d.key === active ? "bg-indigo text-white" : "bg-indigo/10 text-indigo/70 hover:bg-indigo/15"
-          }`}
-        >
-          {d.label}
-        </Link>
+    <nav aria-label="Reports" className="mb-6 flex flex-wrap gap-1 rounded-2xl bg-white p-1 raviion-card-shadow">
+      {DASHBOARDS.map(d => (
+        <Link key={d.key} href={d.href} aria-current={d.key === active ? "page" : undefined}
+          className={`grid min-h-11 min-w-[5rem] flex-1 place-items-center rounded-xl px-1 text-center text-xs font-semibold sm:text-sm ${
+            d.key === active ? "bg-indigo text-white" : "text-indigo/70 hover:bg-indigo/5"
+          }`}>{d.label}</Link>
       ))}
-    </div>
+    </nav>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -21,14 +22,14 @@ export function SecurityClient() {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
 
   useEffect(() => {
-    fetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/audit-log").then((r) => r.json()).then((d) => setEntries(d.entries ?? []));
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
+    businessFetch("/api/business/audit-log").then((r) => r.json()).then((d) => setEntries(d.entries ?? []));
   }, []);
 
   return (
     <BusinessShell businessName={businessName}>
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-heading text-2xl font-bold text-indigo">Security</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Security</h1>
         <p className="mt-1 text-sm text-text-secondary">
           A record of every change made on this business account — who did what, and when.
         </p>

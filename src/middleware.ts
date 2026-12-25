@@ -23,30 +23,14 @@ function isStateChangingMethod(method: string): boolean {
   return ["POST", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase());
 }
 
-function isAllowedByAuthorizationHeader(request: NextRequest): boolean {
-  return !!request.headers.get("authorization");
-}
-
-function sameOriginHost(candidate: string, host: string): boolean {
+function isSameOriginRequest(request: NextRequest): boolean {
+  const origin = request.headers.get("origin") ?? request.headers.get("referer");
+  if (!origin) return false;
   try {
-    const url = new URL(candidate);
-    return url.host.replace(/:\d+$/, "") === host.replace(/:\d+$/, "");
+    return new URL(origin).origin === request.nextUrl.origin;
   } catch {
     return false;
   }
-}
-
-function isSameOriginRequest(request: NextRequest): boolean {
-  const host = request.headers.get("host");
-  if (!host) return false;
-
-  const origin = request.headers.get("origin");
-  if (origin && sameOriginHost(origin, host)) return true;
-
-  const referer = request.headers.get("referer");
-  if (referer && sameOriginHost(referer, host)) return true;
-
-  return false;
 }
 
 function shouldEnforceCsrf(request: NextRequest): boolean {
@@ -54,7 +38,7 @@ function shouldEnforceCsrf(request: NextRequest): boolean {
   if (!isStateChangingMethod(request.method)) return false;
 
   const pathname = request.nextUrl.pathname;
-  if (PROTECTED_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
+  if (PROTECTED_API_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))) return false;
 
   return true;
 }
@@ -101,9 +85,11 @@ const COMMON_DIRECTIVES = (isDev: boolean) => [
 export function middleware(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
 
-  if (shouldEnforceCsrf(request) && !isSameOriginRequest(request) && !isAllowedByAuthorizationHeader(request)) {
+  if (shouldEnforceCsrf(request) && !isSameOriginRequest(request)) {
     return NextResponse.json({ error: "csrf validation failed" }, { status: 403 });
   }
+
+  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
 
   // ---- Public marketing pages: relaxed, static-cacheable CSP (no nonce) ----
   if (isPublicMarketing(request.nextUrl.pathname)) {
@@ -142,6 +128,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/:path*",
     {
       source:
         "/((?!api|_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-|fallback-|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|txt|xml|json|js|woff2?)$).*)",

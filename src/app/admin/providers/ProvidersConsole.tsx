@@ -178,7 +178,7 @@ export function ProvidersConsole() {
             <button
               onClick={runCheckNow}
               disabled={running}
-              className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {running ? "Running…" : "Run check now"}
             </button>

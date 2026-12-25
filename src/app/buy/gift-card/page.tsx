@@ -143,7 +143,7 @@ export default function GiftCardPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Gift cards" backHref="/connect" />
-      <div className="mx-auto max-w-lg px-5 py-6">
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         {/* Tabs */}
         <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl bg-indigo/5 p-1">
           <button
@@ -170,7 +170,7 @@ export default function GiftCardPage() {
                 </button>
                 <h2 className="mb-3 text-center font-heading text-lg font-bold text-indigo">{brand}</h2>
                 <p className="mb-2 text-sm font-semibold text-indigo">Amount to buy</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   {brandPlans.map((p) => {
                     const active = selected?.id === p.id;
                     return (
@@ -203,7 +203,7 @@ export default function GiftCardPage() {
                   className="mb-4 w-full rounded-xl border border-indigo/20 px-4 py-3 text-sm"
                 />
                 {!loaded ? (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2">
                     {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-indigo/5" />)}
                   </div>
                 ) : brands.length === 0 ? (
@@ -211,7 +211,7 @@ export default function GiftCardPage() {
                     No gift cards available yet.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2">
                     {brands.map((b) => (
                       <button
                         key={b}

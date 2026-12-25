@@ -75,6 +75,8 @@ export const monnifyAdapter: NgnAccountAdapter = {
       responseBody?: {
         paymentStatus?: string;
         amountPaid?: number;
+        transactionReference?: string;
+        currency?: string;
         accountReference?: string;
         customer?: { name?: string };
         paymentSourceInformation?: { sender?: string; bankName?: string }[];
@@ -84,11 +86,14 @@ export const monnifyAdapter: NgnAccountAdapter = {
     if (!rb || rb.paymentStatus !== "PAID") {
       return { status: "not_found", accountProviderRef: "", amountMinor: 0, senderName: "", senderBank: "" };
     }
+    if (rb.transactionReference !== inflowRef || rb.currency !== "NGN" ||
+        !/^\d+(?:\.\d{1,2})?$/.test(String(rb.amountPaid))) throw new Error("Inflow evidence mismatch");
+    const [whole, fraction=""] = String(rb.amountPaid).split(".");
     const src = rb.paymentSourceInformation?.[0];
     return {
       status: "received",
       accountProviderRef: rb.accountReference ?? "",
-      amountMinor: Math.round((rb.amountPaid ?? 0) * 100), // Naira -> kobo
+      amountMinor: Number(whole + fraction.padEnd(2,"0")), // Naira -> kobo
       senderName: src?.sender ?? rb.customer?.name ?? "",
       senderBank: src?.bankName ?? "",
     };

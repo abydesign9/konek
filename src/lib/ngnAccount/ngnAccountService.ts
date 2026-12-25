@@ -1,13 +1,9 @@
-import { query, withTransaction } from "@/lib/db";
-import { withIdempotency } from "@/lib/idempotency";
-import { postJournal } from "@/lib/ledger/postJournal";
-import { getOrCreateAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
+import { postVerifiedInflow } from "@/lib/ledger/inflow";
+import { requireProgramme } from "@/lib/security/programmes";
+import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
-import { sendNotification } from "@/lib/notifications/send";
-import { recordDeposit } from "@/lib/promotions/promotionsService";
 import { getFinancialConfig } from "@/lib/config/financialConfig";
 import { ngnAccountAdapter } from "@/vendors/ngnAccount";
-import { tryCreditBusinessInflow } from "@/lib/business/businessAccountService";
 
 // NGN reserved (virtual) account: a real bank account number tied to the user.
 // Money sent to it credits the user's NGN wallet, mirroring the USD dollar
@@ -45,8 +41,9 @@ export async function getNairaAccount(userId: string): Promise<NairaAccount | nu
 
 // Provision a reserved account for the user. KYC-gated and one-per-user.
 export async function createNairaAccount(userId: string): Promise<{ virtualAccountId: string }> {
+  requireProgramme();
   const { rows: userRows } = await query<{ kyc_tier: number; full_name: string | null; email: string | null }>(
-    `SELECT kyc_tier, full_name, email FROM users WHERE id = $1`,
+    `SELECT kyc_tier, full_name, email FROM identity_access WHERE id = $1`,
     [userId]
   );
   const user = userRows[0];
@@ -82,87 +79,9 @@ export async function createNairaAccount(userId: string): Promise<{ virtualAccou
 // Called by the Monnify webhook handler once the signature verified. Re-fetches
 // the authoritative inflow (never trusts the callback body) and credits the NGN
 // wallet exactly once per inflow reference.
-export async function creditNgnInflow(inflowRef: string): Promise<void> {
-  await withIdempotency(`ngn_inflow:${inflowRef}`, { inflowRef }, async () => {
-    const { rows: existingInflow } = await query<{ id: string }>(
-      `SELECT id FROM virtual_account_inflows WHERE provider_ref = $1`,
-      [inflowRef]
-    );
-    if (existingInflow[0]) return { alreadyCredited: true };
-
-    const adapter = ngnAccountAdapter();
-    const verified = await adapter.verifyInflow(inflowRef);
-    if (verified.status !== "received") return { skipped: verified.status };
-
-    const { rows: vaRows } = await query<{ id: string; user_id: string }>(
-      `SELECT id, user_id FROM virtual_accounts WHERE provider_ref = $1 AND currency = 'NGN'`,
-      [verified.accountProviderRef]
-    );
-    const virtualAccount = vaRows[0];
-    if (!virtualAccount) {
-      const creditedBusiness = await tryCreditBusinessInflow("NGN", verified.accountProviderRef, verified, inflowRef);
-      return { unknownAccount: !creditedBusiness, creditedBusiness };
-    }
-
-    const walletAccountId = await getUserWalletAccount(virtualAccount.user_id, "NGN");
-    const gatewayAccountId = await getOrCreateAccount("platform", null, "NGN", "gateway");
-
-    const { journalId } = await withTransaction(async (client) => {
-      const txnRes = await client.query(
-        `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
-         VALUES ($1, $2, 'va_inflow', 'delivered', 'NGN', $3, $4) RETURNING id`,
-        [
-          virtualAccount.user_id,
-          `ngn_inflow:${inflowRef}`,
-          verified.amountMinor,
-          JSON.stringify({ senderName: verified.senderName, senderBank: verified.senderBank }),
-        ]
-      );
-      const txnId = (txnRes.rows[0] as { id: string }).id;
-
-      const posted = await postJournal(
-        {
-          txnId,
-          journalType: "funding",
-          description: "Naira virtual account inflow",
-          entries: [
-            { accountId: gatewayAccountId, amountMinor: -verified.amountMinor, currency: "NGN" },
-            { accountId: walletAccountId, amountMinor: verified.amountMinor, currency: "NGN" },
-          ],
-        },
-        client as never
-      );
-      await client.query(`UPDATE transactions SET journal_id = $2 WHERE id = $1`, [txnId, posted.journalId]);
-      await client.query(
-        `INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, NULL, 'delivered', $2)`,
-        [txnId, JSON.stringify({ journalId: posted.journalId, inflowRef })]
-      );
-      await client.query(
-        `INSERT INTO virtual_account_inflows (virtual_account_id, txn_id, sender_name, sender_bank, amount_minor, currency, provider_ref, status)
-         VALUES ($1, $2, $3, $4, $5, 'NGN', $6, 'credited')`,
-        [virtualAccount.id, txnId, verified.senderName, verified.senderBank, verified.amountMinor, inflowRef]
-      );
-      return { journalId: posted.journalId };
-    });
-
-    // Best-effort side effects — never fail (or re-fail) a committed credit.
-    try {
-      await logAudit(virtualAccount.user_id, "naira_inflow_credited", "virtual_account", virtualAccount.id, {
-        amountMinor: verified.amountMinor,
-        journalId,
-      });
-      await sendNotification(
-        virtualAccount.user_id,
-        "push",
-        "txn_receipt",
-        "Money received",
-        `₦${(verified.amountMinor / 100).toLocaleString()} landed in your wallet from ${verified.senderName || "a transfer"}.`
-      );
-      await recordDeposit(virtualAccount.user_id, verified.amountMinor, "NGN", "va_inflow");
-    } catch {
-      /* credit is committed; side-effect hiccups must not mark the webhook failed */
-    }
-
-    return { credited: true, journalId };
-  });
+export async function creditNgnInflow(inflowRef: string) {
+  const adapter = ngnAccountAdapter();
+  const receipt = await adapter.verifyInflow(inflowRef);
+  if (receipt.status !== "received") throw new Error("Inflow awaiting verification");
+  return postVerifiedInflow(adapter.id,inflowRef,{ ...receipt, currency:"NGN" });
 }

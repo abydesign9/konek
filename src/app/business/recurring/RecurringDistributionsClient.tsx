@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
@@ -42,10 +43,10 @@ export function RecurringDistributionsClient() {
   const [pausing, setPausing] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => setBusinessName(d.business?.legal_name));
-    fetch("/api/business/recurring-distributions")
+    businessFetch("/api/business/recurring-distributions")
       .then((r) => r.json())
       .then((d) => setSchedules(d.schedules ?? []));
   }
@@ -93,7 +94,7 @@ export function RecurringDistributionsClient() {
 
     setError(null);
     setSaving(true);
-    const res = await fetch("/api/business/recurring-distributions", {
+    const res = await businessFetch("/api/business/recurring-distributions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ purpose: benefitName, serviceType, amountMinorPerRecipient: amount, recipients, intervalDays }),
@@ -110,7 +111,7 @@ export function RecurringDistributionsClient() {
 
   async function pause(id: string) {
     setPausing(id);
-    await fetch(`/api/business/recurring-distributions/${id}`, { method: "DELETE" });
+    await businessFetch(`/api/business/recurring-distributions/${id}`, { method: "DELETE" });
     setPausing(null);
     load();
   }
@@ -120,11 +121,11 @@ export function RecurringDistributionsClient() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="font-heading text-2xl font-bold text-indigo">Recurring Benefits</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Recurring Benefits</h1>
             <p className="mt-1 text-sm text-text-secondary">Automatic weekly or monthly benefits — set once, runs itself.</p>
           </div>
           {!showForm && (
-            <button onClick={openNew} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-indigo/90">
+            <button onClick={openNew} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-indigo/90">
               New Recurring Benefit
             </button>
           )}
@@ -137,9 +138,9 @@ export function RecurringDistributionsClient() {
               value={benefitName}
               onChange={(e) => setBenefitName(e.target.value)}
               placeholder="Benefit name (e.g. Monthly Data)"
-              className="w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
+              className="w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(["airtime", "data"] as const).map((t) => (
                 <button
                   key={t}
@@ -157,7 +158,7 @@ export function RecurringDistributionsClient() {
               onChange={(e) => setAmountMinor(e.target.value)}
               placeholder="Amount per employee (₦)"
               type="number"
-              className="w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
+              className="w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
             />
             <div>
               <label className="mb-1 block text-xs font-semibold text-text-secondary">Employees — one per line: network,phone</label>
@@ -166,10 +167,10 @@ export function RecurringDistributionsClient() {
                 onChange={(e) => setCsv(e.target.value)}
                 rows={4}
                 placeholder="mtn,08012345678"
-                className="w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
+                className="w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {INTERVALS.map((i) => (
                 <button
                   key={i.days}
@@ -183,7 +184,7 @@ export function RecurringDistributionsClient() {
               ))}
             </div>
             {error && <p className="text-xs text-red-600">{error}</p>}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={create} disabled={saving} className="flex-1 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                 {saving ? "Saving…" : "Create Recurring Benefit"}
               </button>

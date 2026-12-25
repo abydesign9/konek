@@ -1,3 +1,4 @@
+import { simulationAllowed } from "@/lib/security/programmes";
 import { resilientRequest } from "@/lib/http/resilientHttp";
 import { EmailSender } from "./types";
 
@@ -113,6 +114,9 @@ export const resendEmailSender: EmailSender = {
 
   async send(to, subject, html, text) {
     const key = process.env.RESEND_API_KEY;
+    if (!simulationAllowed() && (!process.env.RESEND_FROM?.trim() || /@resend\.dev/i.test(process.env.RESEND_FROM))) {
+      throw new Error("Verified sender required");
+    }
     if (!key) throw new Error("Missing RESEND_API_KEY env var");
     const res = await resilientRequest({
       provider: "resend",

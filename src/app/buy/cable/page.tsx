@@ -1,9 +1,12 @@
 "use client";
 
-import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
+import {BillSummary,type Check} from "@/components/RecoveryCards";
+import {BillLookup} from "@/components/BillLookup";
+import { Favourites } from "@/components/BillFavourites";
+import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 
@@ -37,7 +40,7 @@ function naira(minor:number){
 
 export default function CablePage(){
 
-const router = useRouter();
+const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
 const [plans,setPlans] = useState<Plan[]>([]);
 
@@ -51,11 +54,9 @@ const [pin,setPin] = useState("");
 
 const [showPin,setShowPin] = useState(false);
 
-const [loading,setLoading] = useState(false);
 
 const [error,setError] = useState("");
 
-const [success,setSuccess] = useState(false);
 
 
 
@@ -81,154 +82,29 @@ plan.network.toUpperCase()===provider
 
 
 
-function proceed(){
+const [check,setCheck]=useState<Check|null>(null);
+const lookup={serviceType:"cable",network:selected?.network,phone:smartcard.trim(),
+  planExternalId:selected?.external_id,amountMinor:Number(selected?.price_minor)};
 
-if(!provider){
+async function submit(finalPin:string) {
+    setPin("");
+    setError("");
+    await send({checkId:check?.checkId,serviceType:"cable",network:selected!.network,phone:smartcard,planExternalId:selected!.external_id,walletMinor:Number(selected!.price_minor),pin:finalPin},message=>{
+      setError(message);
+      setShowPin(false);
+    });
+  }
 
-setError("Select provider");
-return;
+  if (uncertain) return <CheckPurchase previous={previous} repeat={repeat}/>;
 
-}
-
-if(!smartcard){
-
-setError("Enter smartcard number");
-return;
-
-}
-
-if(!selected){
-
-setError("Choose package");
-return;
-
-}
-
-setError("");
-setShowPin(true);
-
-}
-
-
-
-
-async function submit(finalPin:string){
-
-setLoading(true);
-
-const res =
-await fetch("/api/purchases",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-
-serviceType:"cable",
-
-network:selected!.network,
-
-phone:smartcard,
-
-planExternalId:selected!.external_id,
-
-pin:finalPin,
-
-idempotencyKey:crypto.randomUUID()
-
-})
-
-});
-
-
-
-const data =
-await res.json().catch(()=>({}));
-
-
-setLoading(false);
-
-
-
-if(redirectIfKycGate(res,data))return;
-if(!res.ok){
-
-setError(data.error ?? "Purchase failed");
-
-setShowPin(false);
-
-return;
-
-}
-
-
-setSuccess(true);
-
-}
-
-
-
-
-
-if(success){
+  if(showPin && check){
 
 return (
 
 <main className="min-h-screen bg-background flex items-center justify-center px-6">
 
 
-<div className="rounded-3xl bg-white border p-8 text-center max-w-sm">
-
-
-<div className="text-5xl mb-4">
-✅
-</div>
-
-
-<h1 className="text-xl font-bold text-indigo">
-Cable Payment Successful
-</h1>
-
-
-<p className="text-sm text-indigo/60 mt-3">
-{provider} subscription completed.
-</p>
-
-
-<button
-
-onClick={()=>router.push("/wallet")}
-
-className="mt-6 w-full rounded-xl bg-indigo text-white py-3 font-semibold"
-
->
-Done
-</button>
-
-
-</div>
-
-
-</main>
-
-);
-
-}
-
-
-
-
-if(showPin){
-
-return (
-
-<main className="min-h-screen bg-background flex items-center justify-center px-6">
-
-
-<div className="max-w-xs w-full">
+<div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
 
 
 <h1 className="text-lg font-bold text-indigo text-center mb-2">
@@ -238,12 +114,13 @@ Confirm Cable Payment
 
 <p className="text-sm text-indigo/60 text-center mb-6">
 
-{selected?.name}
+{selected?.name} · {smartcard} · {naira(Number(selected?.price_minor))}
 
 </p>
 
 
-<PinPad
+<div className="mb-4"><BillSummary check={check}/></div>
+    <PinPad
 
 value={pin}
 
@@ -254,6 +131,7 @@ onComplete={submit}
 />
 
 
+<button disabled={loading} className="min-h-12 w-full underline" onClick={()=>{setPin("");setShowPin(false);}}>Go back</button>
 {loading && (
 
 <p className="mt-4 text-center text-sm text-indigo/50">
@@ -294,10 +172,11 @@ return (
 title="Cable TV"
 backHref="/home"
 />
+<Favourites kind="cable" choose={item=>{setProvider(item.network.toUpperCase());setSmartcard(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 
 
 
-<div className="max-w-lg mx-auto px-5 py-6">
+<div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
 
 
 <p className="text-sm text-indigo/60 mb-6">
@@ -409,18 +288,7 @@ selected?.id===plan.id
 
 
 
-<button
-
-onClick={proceed}
-
-className="mt-6 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold"
-
->
-Continue
-</button>
-
-
-
+<BillLookup key={JSON.stringify(lookup)} input={lookup} confirmed={result=>{setCheck(result);setError("");setShowPin(true);}}/>
 {error && (
 
 <p className="mt-4 text-sm text-red-600">

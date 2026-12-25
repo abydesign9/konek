@@ -1,3 +1,4 @@
+import { requireProgramme, newOrdersAllowed } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { usdMinorToNgnMinor } from "@/lib/fx";
@@ -42,6 +43,7 @@ export async function createRecurringTopup(
   userId: string,
   input: { phone: string; network: string; amountMinor: number; intervalDays: number }
 ): Promise<{ id: string }> {
+  requireProgramme();
   const nextRunAt = new Date(Date.now() + input.intervalDays * 24 * 60 * 60 * 1000);
   const { rows } = await query<{ id: string }>(
     `INSERT INTO recurring_topups (user_id, phone, network, amount_minor, interval_days, next_run_at)
@@ -66,6 +68,7 @@ export async function cancelRecurringTopup(id: string, userId: string): Promise<
 // recorded (last_status) rather than retried in a loop, since the next
 // scheduled run is itself the retry.
 export async function dispatchDueRecurringTopups(): Promise<{ dispatched: number }> {
+  if (!newOrdersAllowed()) return { dispatched: 0 };
   const { rows: due } = await query<RecurringTopupRow>(
     `SELECT * FROM recurring_topups WHERE active = true AND next_run_at <= now()`
   );
@@ -73,12 +76,16 @@ export async function dispatchDueRecurringTopups(): Promise<{ dispatched: number
   let dispatched = 0;
   for (const schedule of due) {
     const nextRunAt = new Date(Date.now() + schedule.interval_days * 24 * 60 * 60 * 1000);
+    const claim=await query(`UPDATE recurring_topups t SET next_run_at=$2,last_status='processing',updated_at=now()
+      FROM users u WHERE t.id=$1 AND t.user_id=u.id AND u.status='active' AND t.active AND t.next_run_at<=now()
+      RETURNING t.id`,[schedule.id,nextRunAt]);
+    if (!claim.rowCount) continue;
     let status = "delivered";
     try {
       await assertKycTier(schedule.user_id, KYC_TIER.TRANSACT);
       const amountMinor = Number(schedule.amount_minor);
       const chargeAmountMinor = await usdMinorToNgnMinor(amountMinor);
-      await purchaseVtu({
+      const order=await purchaseVtu({
         userId: schedule.user_id,
         idempotencyKey: `recurring_topup:${schedule.id}:${schedule.next_run_at}`,
         serviceType: "intl_topup",
@@ -87,6 +94,7 @@ export async function dispatchDueRecurringTopups(): Promise<{ dispatched: number
         amountMinor: chargeAmountMinor,
         recipientExtra: { displayCurrency: "USD", displayAmountMinor: amountMinor },
       });
+      status=order.status;
       dispatched++;
     } catch (err) {
       if (err instanceof InsufficientBalanceError) status = "skipped_balance";

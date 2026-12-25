@@ -68,7 +68,12 @@ export interface AuthenticatedApiKey {
 // business, or null if missing/invalid/revoked. Never logs or echoes the key.
 export async function authenticateApiKey(rawKey: string): Promise<AuthenticatedApiKey | null> {
   const { rows } = await query<{ id: string; business_account_id: string; mode: ApiKeyMode }>(
-    `SELECT id, business_account_id, mode FROM business_api_keys WHERE key_hash = $1 AND status = 'active'`,
+    `SELECT k.id,k.business_account_id,k.mode FROM business_api_keys k
+      JOIN business_accounts b ON b.id=k.business_account_id AND b.kyb_status='verified'
+      JOIN users u ON u.id=k.created_by AND u.status='active'
+      WHERE k.key_hash=$1 AND k.status='active' AND (b.owner_user_id=k.created_by OR EXISTS (
+        SELECT 1 FROM business_team_members m WHERE m.user_id=k.created_by AND m.business_account_id=b.id
+        AND m.status='active' AND m.role IN ('admin','finance')))`,
     [hashKey(rawKey)]
   );
   const row = rows[0];

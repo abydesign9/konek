@@ -8,6 +8,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      borderRadius: { xl: "12px", "2xl": "16px", "3xl": "20px" },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
@@ -25,7 +26,7 @@ const config: Config = {
         "disabled-bg": "#F1EEE9",
       },
       fontFamily: {
-        heading: ["var(--font-sora)", "sans-serif"],
+        heading: ["var(--font-inter)", "sans-serif"],
         body: ["var(--font-inter)", "sans-serif"],
       },
     },

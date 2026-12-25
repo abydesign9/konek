@@ -1,47 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth/session";
-import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
+import {newOrdersAllowed,unavailable} from "@/lib/security/programmes";
+import {getSessionUserId} from "@/lib/auth/session";
+import {privateResponse} from "@/lib/purchases/protectedDelivery";
+import {checkRateLimit} from "@/lib/rateLimit";
+import {issueCheck,BillCheckError} from "@/lib/purchases/billCheck";
 
-// Meter / customer-name lookup before an electricity purchase, so the user
-// confirms they're paying the right meter. Real disco validation arrives with
-// the VTU aggregator (verify() on the adapter); until then this is a deterministic
-// mock: any 11+ digit meter number resolves to a placeholder customer.
-//
-// TODO(vtu): replace the mock body with adapter.verify({ serviceType:
-// 'electricity', network: disco, phone: meterNo, meterType }).
-const DISCOS = ["IKEDC", "EKEDC", "AEDC", "PHED", "IBEDC", "KEDCO", "JED", "KAEDCO", "BEDC", "EEDC"];
-
-export async function POST(req: NextRequest) {
-  const userId = await getSessionUserId();
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-
-  try {
-    await checkRateLimit(`verify_meter:${userId}`, 20, 60 * 1000);
-  } catch (err) {
-    if (err instanceof RateLimitExceededError) {
-      return NextResponse.json({ error: "Too many lookups — slow down" }, { status: 429 });
-    }
-    throw err;
+export async function POST(req:Request){
+  if(!newOrdersAllowed()) return unavailable();
+  const user=await getSessionUserId();
+  if(!user) return privateResponse({error:"Sign in again."},401);
+  try{await checkRateLimit("verify_meter:"+user,20,60000);}
+  catch{return privateResponse({error:"Too many lookups. Try again later."},429);}
+  const body=await req.json().catch(()=>null);
+  try{
+    const check=await issueCheck(user,{serviceType:body?.serviceType??"electricity",
+      network:body?.network??body?.disco,phone:body?.phone??body?.meterNo,meterType:body?.meterType,
+      amountMinor:body?.amountMinor,planExternalId:body?.planExternalId});
+    return privateResponse(check);
+  }catch(e){
+    return e instanceof BillCheckError?privateResponse({verified:false,error:e.message},400):unavailable();
   }
-
-  const body = await req.json().catch(() => null);
-  const disco = body?.disco;
-  const meterNo = body?.meterNo;
-  const meterType = body?.meterType === "postpaid" ? "postpaid" : "prepaid";
-
-  if (typeof disco !== "string" || !DISCOS.includes(disco)) {
-    return NextResponse.json({ error: "Choose a valid electricity provider" }, { status: 400 });
-  }
-  if (typeof meterNo !== "string" || !/^\d{10,13}$/.test(meterNo)) {
-    return NextResponse.json({ verified: false, error: "Enter a valid meter number" }, { status: 200 });
-  }
-
-  // Deterministic placeholder — real disco returns the registered customer name.
-  return NextResponse.json({
-    verified: true,
-    customerName: "raviion TEST CUSTOMER",
-    address: "Lagos, NG",
-    disco,
-    meterType,
-  });
 }

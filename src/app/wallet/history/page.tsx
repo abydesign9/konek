@@ -67,14 +67,15 @@ export default async function HistoryPage({
         }
       />
 
-      <div className="max-w-lg mx-auto px-6 py-6">
+      <div className="max-w-lg mx-auto px-4 pb-28 pt-4">
         {/* Currency filter */}
-        <div className="flex gap-2 mb-6">
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow">
           {CURRENCIES.map((c) => (
             <Link
               key={c}
               href={`/wallet/history?currency=${c}`}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
+              aria-current={currency === c ? "page" : undefined}
+              className={`grid min-h-11 place-items-center rounded-xl px-4 py-2 text-sm font-semibold ${
                 currency === c ? "bg-indigo text-white" : "bg-indigo/10 text-indigo/70"
               }`}
             >
@@ -91,7 +92,7 @@ export default async function HistoryPage({
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-indigo/10 overflow-hidden rounded-2xl bg-white raviion-card-shadow">
             {rows.map((t) => {
               const credit = isCredit(t.type);
               const sub = recipientLine(t);
@@ -99,16 +100,16 @@ export default async function HistoryPage({
                 <li key={t.id}>
                   <Link
                     href={`/wallet/receipt/${t.id}`}
-                    className="flex items-center justify-between rounded-2xl bg-white border border-indigo/10 px-4 py-3.5 hover:border-indigo/25"
+                    className="flex items-center justify-between px-3 py-4 hover:bg-indigo/5"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-indigo truncate">{txnTypeLabel(t.type)}</p>
+                      <p className="break-words text-sm font-semibold text-indigo">{txnTypeLabel(t.type)}</p>
                       <p className="text-xs text-indigo/50 truncate">
                         {sub ? `${sub} · ` : ""}
                         {formatDateTime(t.created_at)}
                       </p>
                     </div>
-                    <div className="text-right shrink-0 ml-3">
+                    <div className="ml-2 max-w-[48%] break-words text-right">
                       <p className={`font-semibold ${credit ? "text-raviion-green" : "text-indigo"}`}>
                         {credit ? "+" : "−"}
                         {formatMoney(t.amount_minor, t.currency)}

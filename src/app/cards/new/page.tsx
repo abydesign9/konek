@@ -36,7 +36,7 @@ export default function NewCardPage() {
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Get a card" backHref="/cards" />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6 flex gap-2">
           {(["global", "domestic"] as const).map((t) => (
             <button

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { IconChevronRight } from "@/components/icons";
+import { IconChevronRight, IconProfile, IconShield, IconCard, IconHistory, IconWallet, IconGlobe, IconSliders, IconHelp, IconInfo } from "@/components/icons";
 import type { ProfileData } from "@/lib/profile/getProfile";
 
 // Mirrors src/lib/kyc/tiers.ts TIER_LABEL (kept inline so this client component
@@ -37,13 +37,13 @@ function completeness(p: ProfileData): { pct: number; nextHref: string; nextLabe
 // more scannable than a stack of separate cards.
 // Simple, scannable list in the 1App style — icon + label + chevron, grouped
 // lightly. No busy subtitles.
-const GROUPS: { title: string; rows: { icon: string; label: string; sub?: string; href: string; badge?: (p: ProfileData) => string | null }[] }[] = [
+const GROUPS: { title: string; rows: { icon: typeof IconProfile; label: string; sub?: string; href: string; badge?: (p: ProfileData) => string | null }[] }[] = [
   {
     title: "Account",
     rows: [
-      { icon: "👤", label: "Account information", href: "/profile/account" },
+      { icon: IconProfile, label: "Account information", href: "/profile/account" },
       {
-        icon: "🛡️",
+        icon: IconShield,
         label: "Account verification",
         href: "/kyc",
         badge: verificationBadge,
@@ -53,18 +53,18 @@ const GROUPS: { title: string; rows: { icon: string; label: string; sub?: string
   {
     title: "Money",
     rows: [
-      { icon: "💳", label: "Cards", href: "/cards" },
-      { icon: "🧾", label: "Transactions", href: "/wallet/history" },
-      { icon: "🏦", label: "Payout account", href: "/settings/payout" },
+      { icon: IconCard, label: "Cards", href: "/cards" },
+      { icon: IconHistory, label: "Transactions", href: "/wallet/history" },
+      { icon: IconWallet, label: "Payout account", href: "/settings/payout" },
     ],
   },
   {
     title: "More",
     rows: [
-      { icon: "🤝", label: "Partner with raviion", href: "/agent" },
-      { icon: "⚙️", label: "Settings", href: "/settings" },
-      { icon: "💬", label: "Support", href: "/support" },
-      { icon: "ℹ️", label: "About raviion", href: "/profile/about" },
+      { icon: IconGlobe, label: "Partner with Konek", href: "/agent" },
+      { icon: IconSliders, label: "Settings", href: "/settings" },
+      { icon: IconHelp, label: "Support", href: "/support" },
+      { icon: IconInfo, label: "About Konek", href: "/profile/about" },
     ],
   },
 ];
@@ -84,16 +84,16 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
   const c = profile ? completeness(profile) : null;
 
   return (
-    <div className="mx-auto max-w-lg px-5 pb-6">
+    <div className="mx-auto max-w-lg px-4 pb-6">
       {/* ---------- Hero: identity + completeness in one seamless card ---------- */}
-      <div className="raviion-hero overflow-hidden rounded-3xl text-white">
-        <Link href="/profile/account" className="raviion-tile flex items-center gap-4 px-6 pb-5 pt-6">
+      <div className="raviion-hero overflow-hidden rounded-2xl text-white">
+        <Link href="/profile/account" className="raviion-tile flex items-center gap-3 px-4 py-5">
           {profile ? (
             <Avatar
               value={profile.avatar_url}
               name={profile.full_name || profile.email || profile.phone}
               size={60}
-              className="ring-2 ring-white/25"
+              className="!bg-white ring-2 ring-white/25"
             />
           ) : (
             <span className="h-[60px] w-[60px] shrink-0 animate-pulse rounded-full bg-white/20" />
@@ -117,10 +117,10 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
         </Link>
 
         {c && (
-          <Link href={c.nextHref} className="block border-t border-white/10 bg-white/5 px-6 py-3.5">
-            <div className="mb-1.5 flex items-center justify-between text-xs">
+          <Link href={c.nextHref} className="block border-t border-white/10 bg-white/5 px-4 py-3.5">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-white/80">Profile {c.pct}% complete</span>
-              <span className="font-semibold text-raviion-green">{c.nextLabel} →</span>
+              <span className="font-semibold text-white underline underline-offset-2">{c.nextLabel} →</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
               <div className="h-full rounded-full bg-raviion-green transition-all" style={{ width: `${c.pct}%` }} />
@@ -131,8 +131,8 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
 
       {/* ---------- Grouped menu ---------- */}
       {GROUPS.map((group) => (
-        <section key={group.title} className="mt-6">
-          <p className="mb-2 px-1 text-xs font-bold uppercase tracking-wide text-indigo/40">{group.title}</p>
+        <section key={group.title} className="mt-5">
+          <p className="mb-2 text-base font-bold text-indigo">{group.title}</p>
           <div className="raviion-card-shadow overflow-hidden rounded-2xl bg-white">
             {group.rows.map((row, i) => {
               const badge = profile && row.badge ? row.badge(profile) : null;
@@ -140,12 +140,12 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
                 <Link
                   key={row.href}
                   href={row.href}
-                  className={`flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-indigo/[0.03] active:bg-indigo/5 ${
+                  className={`flex items-center gap-2.5 px-3 py-3 transition-colors hover:bg-indigo/[0.03] active:bg-indigo/5 ${
                     i > 0 ? "border-t border-indigo/5" : ""
                   }`}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo/5 text-lg">
-                    {row.icon}
+                    <row.icon aria-hidden className="h-5 w-5 text-indigo" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-indigo">{row.label}</span>

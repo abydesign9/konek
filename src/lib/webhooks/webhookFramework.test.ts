@@ -1,3 +1,4 @@
+import { beforeAll as prepareEvidence, afterAll as clearEvidence } from "vitest";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import crypto from "node:crypto";
 
@@ -83,3 +84,6 @@ describe("receiveWebhook", () => {
     expect(writes.some((w) => w.sql.includes("status = 'failed'") && w.sql.includes("retry_count = retry_count + 1"))).toBe(true);
   });
 });
+
+prepareEvidence(()=>{ vi.stubEnv("PII_MASTER_KEY",Buffer.alloc(32,37).toString("base64")); });
+clearEvidence(()=>{vi.unstubAllEnvs();});

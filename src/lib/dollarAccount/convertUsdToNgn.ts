@@ -1,10 +1,11 @@
-import { withTransaction } from "@/lib/db";
-import { withIdempotency } from "@/lib/idempotency";
+import { requireProgramme } from "@/lib/security/programmes";
+import { query, withTransaction } from "@/lib/db";
+import { IdempotencyConflictError, withIdempotency } from "@/lib/idempotency";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { getOrCreateAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
 import { isWalletInsufficientError } from "@/lib/ledger/reservations";
-import { getFxRateConfig, usdMinorToNgnMinorUserRate } from "@/lib/fx";
+import { getFxRateConfig, quoteMinor } from "@/lib/fx";
 import { logAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications/send";
 
@@ -24,10 +25,18 @@ export async function convertUsdToNgn(
   usdMinor: number,
   idempotencyKey: string
 ): Promise<{ txnId: string; usdMinor: number; ngnMinor: number; rate: number }> {
-  if (!Number.isInteger(usdMinor) || usdMinor <= 0) {
+  requireProgramme();
+  if (!Number.isSafeInteger(usdMinor) || usdMinor <= 0) {
     throw new Error("usdMinor must be a positive integer");
   }
 
+  const prior=(await query("SELECT id,type,status,amount_minor,currency,recipient,journal_id FROM transactions WHERE user_id=$1 AND idempotency_key=$2",[userId,idempotencyKey])).rows[0];
+  if (prior) {
+    if (prior.type!=="fx_convert" || prior.currency!=="USD" || Number(prior.amount_minor)!==usdMinor ||
+        prior.status!=="delivered" || !prior.journal_id || !Number.isSafeInteger(prior.recipient?.ngnMinor))
+      throw new IdempotencyConflictError(idempotencyKey);
+    return {txnId:prior.id,usdMinor,ngnMinor:prior.recipient.ngnMinor,rate:prior.recipient.rate};
+  }
   return withIdempotency(
     `fx_convert:${userId}:${idempotencyKey}`,
     { userId, usdMinor },
@@ -36,8 +45,9 @@ export async function convertUsdToNgn(
       const usdBalance = await getBalance(usdWallet);
       if (usdBalance < usdMinor) throw new InsufficientUsdBalanceError();
 
-      const ngnMinor = await usdMinorToNgnMinorUserRate(usdMinor);
       const { ngnPerUsd, usdNgnSpreadPct } = await getFxRateConfig();
+      const ngnMinor = quoteMinor(usdMinor, ngnPerUsd, usdNgnSpreadPct);
+      if (ngnMinor <= 0) throw new Error("Invalid FX quote");
       const ngnWallet = await getUserWalletAccount(userId, "NGN");
       const usdReserve = await getOrCreateAccount("platform", null, "USD", "reserve");
       const ngnReserve = await getOrCreateAccount("platform", null, "NGN", "reserve");
@@ -52,14 +62,14 @@ export async function convertUsdToNgn(
           const res = await client.query(
             `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
              VALUES ($1, $2, 'fx_convert', 'delivered', 'USD', $3, $4) RETURNING id`,
-            [userId, idempotencyKey, usdMinor, JSON.stringify({ ngnMinor, rate: ngnPerUsd, spread: usdNgnSpreadPct })]
+            [userId, idempotencyKey, usdMinor, JSON.stringify({ ngnMinor, rate: ngnPerUsd, spread: usdNgnSpreadPct, execution: "internal_balance_conversion" })]
           );
           const id = (res.rows[0] as { id: string }).id;
           const posted = await postJournal(
             {
               txnId: id,
               journalType: "adjustment",
-              description: "USD → NGN conversion",
+              description: "Internal USD → NGN balance conversion",
               entries: [
                 // USD leg (nets to 0 in USD)
                 { accountId: usdWallet, amountMinor: -usdMinor, currency: "USD" },
@@ -83,14 +93,14 @@ export async function convertUsdToNgn(
         throw err;
       }
 
-      await logAudit(userId, "fx_convert", "transaction", txnId, { usdMinor, ngnMinor });
+      await logAudit(userId, "internal_fx_conversion", "transaction", txnId, { usdMinor, ngnMinor }).catch(() => {});
       await sendNotification(
         userId,
         "push",
         "txn_receipt",
         "Converted to naira",
         `$${(usdMinor / 100).toLocaleString()} converted to ₦${(ngnMinor / 100).toLocaleString()}.`
-      );
+      ).catch(() => {});
 
       return { txnId, usdMinor, ngnMinor, rate: ngnPerUsd };
     }

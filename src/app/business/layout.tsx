@@ -1,3 +1,4 @@
+import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import type { ReactNode } from "react";
 
 // Authenticated / interactive app subtree: force dynamic rendering so middleware
@@ -7,5 +8,5 @@ import type { ReactNode } from "react";
 export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  return <WorkspaceSwitcher>{children}</WorkspaceSwitcher>;
 }

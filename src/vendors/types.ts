@@ -24,6 +24,7 @@ export interface PurchaseParams {
 export type VendorTxnStatus = "delivered" | "failed" | "pending";
 
 export interface PurchaseResult {
+  notAccepted?: boolean; // affirmative evidence that no order was accepted
   vendorRef: string;
   status: VendorTxnStatus;
   token?: string; // electricity token / epin, when applicable
@@ -32,6 +33,7 @@ export interface PurchaseResult {
 
 export interface VerifyResult {
   status: VendorTxnStatus;
+  token?: string;
   raw?: unknown;
 }
 
@@ -63,6 +65,8 @@ export interface VendorAdapter {
   id: string; // matches vendors.id in the DB
   capabilities: ProviderCapabilities;
   purchase(params: PurchaseParams): Promise<PurchaseResult>;
+  lookupOrder?(reference: string): Promise<(PurchaseResult & { reference: string; supplierId: string; sku: string; amountMinor: number; currency: string }) | null>;
+  lookupPayment?(reference:string):Promise<(PurchaseParams & VerifyResult & {vendorRef:string;supplierId:string})|null>;
   verify(vendorRef: string): Promise<VerifyResult>;
   balance(): Promise<number>;
   health(): Promise<boolean>;

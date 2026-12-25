@@ -14,7 +14,7 @@ export default async function FundSuccessPage({
   const reference = searchParams.reference;
   const { rows } = reference
     ? await query<{ status: string; amount_minor: string; currency: string }>(
-        `SELECT status, amount_minor, currency FROM transactions WHERE id = $1 AND user_id = $2`,
+        `SELECT status, amount_minor, currency FROM transactions WHERE id::text = $1 AND user_id = $2 AND type='fund_wallet' AND currency='NGN' AND recipient->>'businessAccountId' IS NULL`,
         [reference, userId]
       )
     : { rows: [] };
@@ -24,7 +24,7 @@ export default async function FundSuccessPage({
     delivered: "Wallet funded!",
     pending_vendor: "Still processing…",
     initiated: "Still processing…",
-    failed: "Payment failed",
+    failed: "Payment did not complete",
   };
 
   return (
@@ -38,6 +38,7 @@ export default async function FundSuccessPage({
         </p>
       )}
       <div className="flex flex-col sm:flex-row gap-3">
+        <Link className="py-3 underline" href="/wallet/activity">Check NGN activity</Link>
         <Link href="/home" className="rounded-xl bg-indigo text-white font-semibold px-6 py-3">
           Back to home
         </Link>

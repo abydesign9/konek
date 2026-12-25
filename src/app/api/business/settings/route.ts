@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/teamService";
+import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { query } from "@/lib/db";
 import { AVATAR_PRESETS } from "@/lib/avatars";
 import { logAudit } from "@/lib/audit";

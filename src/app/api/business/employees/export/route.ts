@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness } from "@/lib/business/teamService";
+import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { listEmployees } from "@/lib/business/employeeService";
 
 function csvCell(value: string | number): string {

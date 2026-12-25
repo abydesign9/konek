@@ -129,7 +129,7 @@ function BuyRouterMifi() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Router & MiFi" backHref="/connect" />
-      <div className="max-w-lg mx-auto px-5 py-6">
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="mb-6 text-sm text-indigo/60">
           Order a MiFi or router and top up its data — mobile internet you can carry anywhere.
         </p>
@@ -161,7 +161,7 @@ function BuyRouterMifi() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               {visible.map((p) => {
                 const active = selected?.id === p.id;
                 return (

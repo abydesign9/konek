@@ -187,7 +187,7 @@ function Dashboard({ stats, suppliers, imports }: { stats: Stats | null; supplie
       <div className="col-span-1 lg:col-span-6">
         <Card title="Suppliers">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm tabular-nums">
               <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
                 <tr>
                   <th className="py-2 pr-3">Supplier</th>
@@ -314,7 +314,7 @@ function Catalog({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search…"
-          className="w-48 rounded-lg border border-border-soft px-3 py-1.5 text-xs"
+          className="w-48 min-h-11 max-w-full rounded-xl border border-border-soft px-3 py-2 text-xs"
         />
       }
     >
@@ -490,7 +490,7 @@ function Pricing({ rules, onReload, onMsg }: { rules: Rule[]; onReload: () => vo
               Country (opt)
               <input value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} placeholder="NG" className="mt-1 w-20 rounded-lg border border-border-soft px-2 py-1.5 text-sm" />
             </label>
-            <button onClick={runPreview} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+            <button onClick={runPreview} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
               Preview
             </button>
           </div>
@@ -518,7 +518,7 @@ function Pricing({ rules, onReload, onMsg }: { rules: Rule[]; onReload: () => vo
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm tabular-nums">
               <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
                 <tr>
                   <th className="py-2 pr-3">Rule</th>
@@ -659,7 +659,7 @@ function ImportPanel({
                 </option>
               ))}
             </select>
-            <button onClick={runSync} disabled={!supplierId || busy} className="rounded-lg bg-indigo px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
+            <button onClick={runSync} disabled={!supplierId || busy} className="min-h-11 rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
               Sync via API
             </button>
           </div>
@@ -761,7 +761,7 @@ function ImportPanel({
       <div className="col-span-1 lg:col-span-12">
         <Card title="Import history">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm tabular-nums">
               <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
                 <tr>
                   <th className="py-2 pr-3">Supplier</th>

@@ -158,7 +158,7 @@ export function UsersConsole() {
                 placeholder="new-admin@raviion.app"
                 className="w-full rounded-lg border border-border-soft px-3 py-2 text-sm sm:flex-1"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
@@ -173,7 +173,7 @@ export function UsersConsole() {
                 <button
                   onClick={invite}
                   disabled={inviting}
-                  className="shrink-0 rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="shrink-0 min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   Invite
                 </button>

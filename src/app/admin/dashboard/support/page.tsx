@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
@@ -8,16 +10,19 @@ export const dynamic = "force-dynamic";
 
 // Customer support dashboard — queue health and SLA.
 export default async function SupportDashboardPage() {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
+  if(!await roleHasPermission(session.role,"support.reply"))redirect("/admin");
+  await logAudit(session.adminUserId,"dashboard_view","dashboard","support",{reason:"Staff report"});
 
   const s = await getSupportStats();
 
   return (
     <AdminShell adminEmail={session.email}>
-      <div className="px-6 py-6">
-        <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Customer support</h1>
-        <p className="mb-5 text-sm text-indigo/55">Queue health, SLA and resolution.</p>
+      <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
+      <div className="min-w-0">
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Customer support</h1>
+        <p className="mb-5 text-sm text-text-secondary">Queue health, SLA and resolution.</p>
         <DashboardTabs active="support" />
 
         <Section title="Queue">

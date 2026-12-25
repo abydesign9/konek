@@ -21,6 +21,7 @@ function NavIcon({ path, className }: { path: string; className?: string }) {
 }
 
 export const BizIcons = {
+  Invoice: (p: IconProps) => <NavIcon {...p} path="M5 3h14v18l-3-2-4 2-4-2-3 2V3ZM9 8h6M9 12h4" />,
   Overview: (p: IconProps) => <NavIcon {...p} path="M3 12h4v8H3zM10 4h4v16h-4zM17 8h4v12h-4z" />,
   Employees: (p: IconProps) => <NavIcon {...p} path="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11ZM2.7 19.5c.8-3.4 3.3-5.3 6.3-5.3s5.5 1.9 6.3 5.3M16.5 5a3 3 0 0 1 0 6M18.5 14.6c2.1.4 3.4 1.9 4 4.3" />,
   Distributions: (p: IconProps) => <NavIcon {...p} path="M4 12h9M4 12l3.5-3.5M4 12l3.5 3.5M20 6h-9M20 6l-3.5-3.5M20 6l-3.5 3.5M4 18h16" />,
@@ -50,6 +51,8 @@ const NAV = [
   { label: "Recurring Benefits", href: "/business/recurring", Icon: BizIcons.Recurring },
   { label: "Campaigns", href: "/business/campaigns", Icon: BizIcons.Campaigns },
   { label: "Reports", href: "/business/reports", Icon: BizIcons.Reports },
+  { label: "Billing", href: "/business/billing", Icon: BizIcons.Invoice },
+  { label: "Security", href: "/business/security", Icon: BizIcons.Settings },
   { label: "API", href: "/business/api", Icon: BizIcons.Api },
   { label: "Settings", href: "/business/settings", Icon: BizIcons.Settings },
 ];
@@ -61,14 +64,14 @@ function isActive(pathname: string, href: string) {
 
 function SidebarContent({ pathname, businessName, onNavigate }: { pathname: string; businessName?: string; onNavigate?: () => void }) {
   return (
-    <nav className="flex h-full flex-col px-3 py-6">
+    <nav aria-label="Business navigation" className="flex h-full flex-col px-3 py-6">
       <Link href="/business" className="mb-1 flex items-center gap-2 px-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo font-heading text-sm font-bold text-white">
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo font-heading text-sm font-bold text-white">
           {(businessName ?? "K").charAt(0).toUpperCase()}
         </div>
         <span className="min-w-0 truncate font-heading text-sm font-bold text-indigo">{businessName ?? "Business"}</span>
       </Link>
-      <p className="mb-6 px-3 text-[11px] text-indigo/40">raviion for Business</p>
+      <p className="mb-6 px-3 text-[11px] text-indigo/40">Konek Business</p>
 
       <div className="flex-1 space-y-0.5 overflow-y-auto">
         {NAV.map((item) => {
@@ -79,8 +82,9 @@ function SidebarContent({ pathname, businessName, onNavigate }: { pathname: stri
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                active ? "bg-indigo/10 text-indigo" : "text-indigo/55 hover:bg-hover-tint hover:text-indigo"
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                active ? "bg-indigo/10 text-indigo" : "text-text-secondary hover:bg-hover-tint hover:text-indigo"
               }`}
             >
               <Icon className="h-[18px] w-[18px] shrink-0" />
@@ -96,7 +100,7 @@ function SidebarContent({ pathname, businessName, onNavigate }: { pathname: stri
         className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-indigo/45 hover:bg-hover-tint hover:text-indigo"
       >
         <BizIcons.Back className="h-[18px] w-[18px] shrink-0" />
-        Back to raviion
+        Back to Konek
       </Link>
     </nav>
   );
@@ -127,27 +131,27 @@ export function BusinessShell({ businessName, children }: { businessName?: strin
           {pathname === "/business" ? (
             <button
               onClick={() => router.push("/home")}
-              className="flex items-center gap-1 rounded-lg py-2 pl-1 pr-2 text-indigo hover:bg-hover-tint"
-              aria-label="Back to raviion"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint"
+              aria-label="Back to Konek"
             >
               <BizIcons.Back className="h-5 w-5 shrink-0" />
             </button>
           ) : (
             <button
               onClick={() => router.push("/business")}
-              className="flex items-center gap-1 rounded-lg py-2 pl-1 pr-2 text-indigo hover:bg-hover-tint"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint"
               aria-label="Back to business overview"
             >
               <BizIcons.Back className="h-5 w-5 shrink-0" />
             </button>
           )}
-          <span className="min-w-0 flex-1 truncate text-center font-heading text-sm font-bold text-indigo">{businessName ?? "Business"}</span>
-          <button onClick={() => setDrawerOpen(true)} className="rounded-lg p-2 text-indigo hover:bg-hover-tint" aria-label="Open menu">
+          <span className="min-w-0 flex-1 truncate text-center font-heading text-sm font-bold text-indigo">{NAV.find(item => item.href === pathname)?.label ?? businessName ?? "Business"}</span>
+          <button onClick={() => setDrawerOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint" aria-label="Open menu">
             <BizIcons.Menu className="h-5 w-5" />
           </button>
         </header>
 
-        <main className="px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+        <main className="konek-workspace min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

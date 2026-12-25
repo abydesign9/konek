@@ -1,3 +1,4 @@
+import type { Pool } from "pg";
 import { withTransaction } from "@/lib/db";
 import { getOrCreateAccount } from "@/lib/ledger/accounts";
 import { postJournal } from "@/lib/ledger/postJournal";
@@ -35,9 +36,10 @@ export interface SettleOutcome {
 // concurrent inline call and cron-recovery call can never both settle.
 export async function settleReservation(
   txnId: string,
-  vendor: { vendorRef?: string | null; token?: string | null; raw?: unknown }
+  vendor: { vendorRef?: string | null; token?: string | null; raw?: unknown },
+  transaction?: Pick<Pool, "query">
 ): Promise<SettleOutcome> {
-  const outcome = await withTransaction(async (client) => {
+  const apply = async (client: Pick<Pool, "query">) => {
     const claim = await client.query(
       `UPDATE reservations SET status = 'settled', updated_at = now()
         WHERE txn_id = $1 AND status = 'held'
@@ -48,7 +50,7 @@ export async function settleReservation(
 
     const r = claim.rows[0] as unknown as HeldReservation;
     const amount = Number(r.amount_minor);
-    const vendorFloatId = await getOrCreateAccount("vendor", null, r.currency, "float");
+    const vendorFloatId = await getOrCreateAccount("vendor", null, r.currency, "float", client);
 
     const { journalId } = await postJournal(
       {
@@ -81,9 +83,10 @@ export async function settleReservation(
       [txnId, JSON.stringify({ settlementJournalId: journalId, vendorRef: vendor.vendorRef })]
     );
     return { settled: true, journalId };
-  });
+  };
+  const outcome = transaction ? await apply(transaction) : await withTransaction(apply);
 
-  if (outcome.settled) {
+  if (!transaction && outcome.settled) {
     await logAudit("system:ledger", "reservation_settled", "transaction", txnId, {
       journalId: (outcome as { journalId?: string }).journalId,
     });
@@ -99,9 +102,10 @@ export interface ReleaseOutcome {
 // transaction failed. Idempotent by the same guarded-claim mechanism.
 export async function releaseReservation(
   txnId: string,
-  opts: { reason: string; vendorRef?: string | null; raw?: unknown }
+  opts: { reason: string; vendorRef?: string | null; raw?: unknown },
+  transaction?: Pick<Pool, "query">
 ): Promise<ReleaseOutcome> {
-  const outcome = await withTransaction(async (client) => {
+  const apply = async (client: Pick<Pool, "query">) => {
     const claim = await client.query(
       `UPDATE reservations SET status = 'released', updated_at = now()
         WHERE txn_id = $1 AND status = 'held'
@@ -143,9 +147,10 @@ export async function releaseReservation(
       [txnId, JSON.stringify({ releaseJournalId: journalId, reason: opts.reason })]
     );
     return { released: true, journalId };
-  });
+  };
+  const outcome = transaction ? await apply(transaction) : await withTransaction(apply);
 
-  if (outcome.released) {
+  if (!transaction && outcome.released) {
     await logAudit("system:ledger", "reservation_released", "transaction", txnId, {
       journalId: (outcome as { journalId?: string }).journalId,
       reason: opts.reason,

@@ -7,7 +7,7 @@ import { listCardProducts } from "@/lib/cards/cardProducts";
 
 // Admin: list all card products (active + inactive) and create a new one.
 export async function GET() {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ products: await listCardProducts(false) });
 }
 
@@ -15,7 +15,7 @@ const NUM = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Math.round(Numb
 const PCT = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
 export async function POST(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

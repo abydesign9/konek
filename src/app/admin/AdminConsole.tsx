@@ -1,5 +1,6 @@
 "use client";
 
+import RefundPanel from "./RefundPanel";
 import { useEffect, useState } from "react";
 
 interface Txn {
@@ -34,6 +35,7 @@ interface Agent {
 }
 
 interface Business {
+  needs_authority:boolean;
   id: string;
   legal_name: string;
   reg_number: string | null;
@@ -118,7 +120,6 @@ export function AdminConsole() {
   const [reconRuns, setReconRuns] = useState<ReconRun[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [refunding, setRefunding] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [supportMessages, setSupportMessages] = useState<SupportRow[]>([]);
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
@@ -272,22 +273,8 @@ export function AdminConsole() {
     loadBusinesses();
   }
 
-  async function refund(txnId: string) {
-    setRefunding(txnId);
-    setMessage(null);
-    const res = await fetch(`/api/admin/refund/${txnId}`, { method: "POST" });
-    setRefunding(null);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setMessage(`Refund failed: ${data.error}`);
-      return;
-    }
-    setMessage(`Refunded. Reversal journal ${data.journalId}`);
-    loadTxns(query);
-  }
-
   async function blockTxn(txnId: string) {
-    if (!confirm("Block this transaction as suspected fraud? If it is still open it will be failed before any value moves.")) return;
+    if (!confirm("Flag this transaction for fraud review? This will not cancel a payment already in progress.")) return;
     setMessage(null);
     const res = await fetch(`/api/admin/transactions/${txnId}/block`, { method: "POST" });
     const data = await res.json().catch(() => ({}));
@@ -310,14 +297,14 @@ export function AdminConsole() {
 
   return (
     <>
-      <h1 className="font-heading text-xl font-bold text-indigo mb-6">Overview</h1>
+      <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo mb-5">Operations overview</h1>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Fraud queue</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Fraud queue</p>
         <div className="flex flex-col gap-2">
           {fraudQueue.map((item) => (
             <div key={item.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
-              <div className="flex items-center justify-between mb-1">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-indigo">{item.phone}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${PRIORITY_COLOR[item.priority] ?? ""}`}>
                   {item.priority}
@@ -328,7 +315,7 @@ export function AdminConsole() {
                 cap ₦{((item.detail.maxMinor ?? 0) / 100).toLocaleString()} · {item.status}
               </p>
               {item.status === "open" && (
-                <button onClick={() => assignToMe(item.id)} className="text-xs font-semibold text-indigo underline mr-3">
+                <button onClick={() => assignToMe(item.id)} className="min-h-11 text-xs font-semibold text-indigo underline mr-3">
                   Assign to me
                 </button>
               )}
@@ -354,12 +341,12 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Support (open)</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Support (open)</p>
         <div className="flex flex-col gap-2">
           {supportMessages.map((m) => (
             <div key={m.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
-              <div className="flex items-center justify-between mb-1">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-indigo">{m.phone} · {m.subject}</span>
                 <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase bg-gold/20 text-gold">
                   {SUPPORT_STATUS_LABEL[m.status] ?? m.status}
@@ -398,8 +385,8 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Vendor health</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Vendor health</p>
         <div className="flex flex-col gap-2">
           {vendors.map((v) => (
             <div
@@ -425,8 +412,8 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Agents</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Agents</p>
         <div className="flex flex-col gap-2">
           {agents.map((a) => (
             <div key={a.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -462,8 +449,8 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Business accounts (KYB)</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Business accounts (KYB)</p>
         <div className="flex flex-col gap-2">
           {businesses.map((b) => (
             <div key={b.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -474,7 +461,8 @@ export function AdminConsole() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {b.kyb_status !== "verified" && (
+                {b.needs_authority && <span className="text-xs font-semibold text-amber-800">Authority check pending</span>}
+                {!b.needs_authority && b.kyb_status !== "verified" && (
                   <button
                     onClick={() => approveBusiness(b.id)}
                     className="rounded-full bg-raviion-green/15 text-raviion-green text-xs font-semibold px-3 py-1.5"
@@ -505,8 +493,8 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">White-label partners</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">White-label partners</p>
         <div className="flex flex-col gap-2 mb-4">
           {partners.map((p) => (
             <div key={p.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -549,7 +537,7 @@ export function AdminConsole() {
       </section>
 
       <section>
-        <p className="text-sm font-semibold text-indigo mb-3">Transactions</p>
+        <p className="text-base font-bold text-indigo mb-3">Transactions</p>
         <input
           value={query}
           onChange={(e) => {
@@ -565,26 +553,18 @@ export function AdminConsole() {
         <div className="flex flex-col gap-2">
           {txns.map((t) => (
             <div key={t.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
-              <div className="flex items-center justify-between mb-1">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-indigo capitalize">{t.type.replace("_", " ")}</span>
                 <span className={`text-xs font-semibold ${STATUS_COLOR[t.status] ?? "text-indigo"}`}>
                   {t.status}
                 </span>
               </div>
               <p className="text-xs text-indigo/60 mb-1">
-                {t.phone} · ₦{(Number(t.amount_minor) / 100).toLocaleString()} · {t.vendor ?? "—"}
+                {t.phone} · {t.currency} {(Number(t.amount_minor) / 100).toLocaleString()} · {t.vendor ?? "—"}
               </p>
               <p className="text-[10px] text-indigo/40 font-mono mb-2">{t.id}</p>
-              <div className="flex gap-4">
-                {t.status === "delivered" && (
-                  <button
-                    onClick={() => refund(t.id)}
-                    disabled={refunding === t.id}
-                    className="text-xs font-semibold text-red-600 underline disabled:opacity-50"
-                  >
-                    {refunding === t.id ? "Refunding…" : "Refund"}
-                  </button>
-                )}
+              <div className="flex flex-wrap gap-3">
+                {t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);loadTxns(query);}}/>}
                 {t.status !== "refunded" && t.status !== "failed" && (
                   <button onClick={() => blockTxn(t.id)} className="text-xs font-semibold text-gold underline">
                     Block (fraud)
@@ -598,7 +578,7 @@ export function AdminConsole() {
       </section>
 
       <section className="mt-8 mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Reconciliation history</p>
+        <p className="text-base font-bold text-indigo mb-3">Reconciliation history</p>
         <div className="flex flex-col gap-2">
           {reconRuns.map((r, i) => (
             <div key={i} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -617,8 +597,8 @@ export function AdminConsole() {
         </div>
       </section>
 
-      <section className="mb-8">
-        <p className="text-sm font-semibold text-indigo mb-3">Admin users</p>
+      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3">Admin users</p>
         <div className="flex flex-col gap-2 mb-4">
           {adminUsers.map((a) => (
             <div key={a.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">

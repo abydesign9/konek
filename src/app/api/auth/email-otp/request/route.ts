@@ -1,3 +1,5 @@
+import { eligible } from "@/lib/auth/intake";
+import { simulationAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail, requestEmailOtp } from "@/lib/auth/emailOtp";
 import { ProviderHttpError, ProviderNetworkError, ProviderTimeoutError, CircuitOpenError } from "@/lib/http/resilientHttp";
@@ -21,6 +23,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (purpose === "signup") {
+      if (!simulationAllowed() || !eligible(body?.intake)) return unavailable();
       const email = body?.email;
       if (typeof email !== "string" || !isValidEmail(email)) {
         return NextResponse.json({ error: "A valid email is required" }, { status: 400 });

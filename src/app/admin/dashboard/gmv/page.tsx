@@ -1,3 +1,5 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -17,8 +19,10 @@ const RANGES: { key: Range; label: string }[] = [
 // Drill-down level 1: GMV by product. Each row drills into the product's
 // network/provider split.
 export default async function GmvByProductPage({ searchParams }: { searchParams: { range?: string } }) {
-  const session = getAdminSession();
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
+  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+  await logAudit(session.adminUserId,"dashboard_view","dashboard","gmv",{reason:"Staff report"});
 
   const range: Range = (["today", "yesterday", "mtd"] as const).includes(searchParams.range as Range)
     ? (searchParams.range as Range)
@@ -29,12 +33,13 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
 
   return (
     <AdminShell adminEmail={session.email}>
-      <div className="px-6 py-6">
+      <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
+      <div className="min-w-0">
         <p className="mb-1 text-xs text-indigo/45">
           <Link href="/admin/dashboard" className="hover:underline">Executive</Link> / GMV
         </p>
-        <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">GMV by product</h1>
-        <p className="mb-5 text-sm text-indigo/55">
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">GMV by product</h1>
+        <p className="mb-5 text-sm text-text-secondary">
           {naira(total)} across {slices.reduce((s, p) => s + p.txns, 0).toLocaleString()} delivered transactions
         </p>
 
@@ -43,7 +48,7 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
             <Link
               key={r.key}
               href={`/admin/dashboard/gmv?range=${r.key}`}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
+              className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold ${
                 r.key === range ? "bg-indigo text-white" : "bg-indigo/10 text-indigo/70"
               }`}
             >

@@ -155,7 +155,7 @@ export function KycConfigConsole() {
         <div className="col-span-1 lg:col-span-5">
           <Card title="Add / edit a requirement">
             <div className="space-y-3">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <label className="flex-1 text-xs text-text-secondary">
                   Country (ISO2, blank = global)
                   <input

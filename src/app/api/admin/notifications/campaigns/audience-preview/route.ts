@@ -6,7 +6,7 @@ const VALID_AUDIENCES: Audience[] = ["all", "tier1", "tier2", "business", "agent
 
 // Lets the compose UI show "~N recipients" before saving.
 export async function POST(req: NextRequest) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
   const audience = body?.audience;

@@ -9,7 +9,7 @@ import { logAudit } from "@/lib/audit";
 const METRICS = ["daily_spend", "single_txn", "weekly_spend", "new_account_daily"];
 
 export async function PUT(req: NextRequest) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     await assertPermission(admin.role, "rates.edit");

@@ -1,9 +1,12 @@
-import { query } from "@/lib/db";
+import {reviewAllows} from "@/lib/business/productReview";
+import { financialAccess } from "@/lib/business/financialAccess";
+import { requireProgramme } from "@/lib/security/programmes";
+import { query, withTransaction } from "@/lib/db";
 import { getBusinessWalletAccount, getUserWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
 import { postJournal } from "@/lib/ledger/postJournal";
 import { withIdempotency } from "@/lib/idempotency";
-import { logAudit } from "@/lib/audit";
+
 
 // A business account keeps its own wallet ledger, completely separate from the
 // owner's personal wallet (owner_type='business'). Businesses hold the same four
@@ -43,11 +46,13 @@ export async function fundBusinessFromOwner(input: {
   amountMinor: number;
   idempotencyKey: string;
 }): Promise<{ balanceMinor: number }> {
+  requireProgramme();
+  await financialAccess(input.businessId,input.ownerUserId,"fund");
   const currency = String(input.currency).toUpperCase();
   if (!(BUSINESS_CURRENCIES as readonly string[]).includes(currency)) {
     throw new BusinessFundingError("Unsupported currency");
   }
-  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
     throw new BusinessFundingError("Enter a valid amount");
   }
 
@@ -59,17 +64,27 @@ export async function fundBusinessFromOwner(input: {
         getUserWalletAccount(input.ownerUserId, currency),
         getBusinessWalletAccount(input.businessId, currency),
       ]);
-      await postJournal({
+      await withTransaction(async client=>{
+        await financialAccess(input.businessId,input.ownerUserId,"fund",client);
+        if (!await reviewAllows(input.businessId,"funding",client)) throw new Error("Product review required");
+        const prior = (await client.query("SELECT * FROM business_funding_receipts WHERE owner_id=$1 AND request_key=$2",[input.ownerUserId,input.idempotencyKey])).rows[0];
+        if (prior) {
+          if (prior.business_id !== input.businessId || Number(prior.amount_minor)!==input.amountMinor || prior.currency!==currency)
+            throw new BusinessFundingError("Funding details changed");
+          return;
+        }
+        const {journalId} = await postJournal({
         journalType: "transfer",
         description: "Fund business wallet from owner",
         entries: [
           { accountId: ownerAccount, amountMinor: -input.amountMinor, currency },
           { accountId: businessAccount, amountMinor: input.amountMinor, currency },
         ],
-      });
-      await logAudit(input.ownerUserId, "business_wallet_funded", "business_account", input.businessId, {
-        currency,
-        amountMinor: input.amountMinor,
+        },client);
+        await client.query("INSERT INTO business_funding_receipts(business_id,owner_id,request_key,amount_minor,currency,journal_id) VALUES ($1,$2,$3,$4,$5,$6)",
+          [input.businessId,input.ownerUserId,input.idempotencyKey,input.amountMinor,currency,journalId]);
+        await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'business_wallet_funded','business_account',$2,$3)",
+          [input.ownerUserId,input.businessId,{currency,amountMinor:input.amountMinor,journalId}]);
       });
     }
   );

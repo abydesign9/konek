@@ -6,12 +6,14 @@ import { getEsimUsage, EsimNotFoundError, EsimNotIssuedError } from "@/lib/esim/
 // provider abstraction (mock is the reference) and reconciles against the sold
 // allowance — no inline mock math.
 export async function GET(_req: NextRequest, { params }: { params: { txnId: string } }) {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(params.txnId))
+    return NextResponse.json({error:"Not found"},{status:404});
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
   try {
     const usage = await getEsimUsage(params.txnId, userId);
-    return NextResponse.json(usage);
+    return NextResponse.json({...usage,iccid:undefined},{headers:{"Cache-Control":"private, no-store"}});
   } catch (err) {
     if (err instanceof EsimNotFoundError) return NextResponse.json({ error: "not found" }, { status: 404 });
     if (err instanceof EsimNotIssuedError) return NextResponse.json({ error: "eSIM not yet issued" }, { status: 409 });

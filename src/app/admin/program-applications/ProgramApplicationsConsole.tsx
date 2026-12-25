@@ -70,7 +70,7 @@ export function ProgramApplicationsConsole() {
         </p>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-indigo/10 bg-white">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm tabular-nums">
             <thead className="border-b border-indigo/10 bg-indigo/[0.03] text-xs uppercase tracking-wide text-indigo/50">
               <tr>
                 <th className="px-4 py-3 font-semibold">Submitted</th>

@@ -4,7 +4,7 @@ import { deleteCampaign, getCampaign, NotFoundError, SentCampaignImmutableError 
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  if (!getAdminSession()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     return NextResponse.json(await getCampaign(params.id));
   } catch (err) {
@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  const admin = getAdminSession();
+  const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {

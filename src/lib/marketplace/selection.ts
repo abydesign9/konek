@@ -42,7 +42,7 @@ function eligible(o: SupplierOption): boolean {
     o.supplierHealthy &&
     !o.circuitOpen &&
     o.apiStatus !== "down" &&
-    o.stockStatus !== "out_of_stock"
+    o.stockStatus === "in_stock"
   );
 }
 

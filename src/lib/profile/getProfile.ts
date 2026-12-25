@@ -45,7 +45,7 @@ export async function getProfile(userId: string): Promise<ProfileData | null> {
     kyc_status: string;
   }>(
     `SELECT phone, full_name, email, username, avatar_url, date_of_birth_encrypted,
-            address_encrypted, country_code, kyc_tier, kyc_status
+            address_encrypted, country_code, identity_tier(users) AS kyc_tier, identity_state(users) AS kyc_status
      FROM users WHERE id = $1`,
     [userId]
   );

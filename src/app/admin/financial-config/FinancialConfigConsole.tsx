@@ -113,7 +113,7 @@ export function FinancialConfigConsole() {
       {tab === "limits" && (
         <Card title="Transaction limits (read live by the spend checks)">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm tabular-nums">
               <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
                 <tr><th className="py-2 pr-3">Tier</th><th className="py-2 pr-3">Metric</th><th className="py-2 pr-3">Currency</th><th className="py-2 text-right">Max</th></tr>
               </thead>

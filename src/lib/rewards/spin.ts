@@ -1,3 +1,4 @@
+import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { withIdempotency, IdempotencyInProgressError } from "@/lib/idempotency";
 import { bumpCoinBalance } from "@/lib/gamification/coinBalance";
@@ -75,6 +76,7 @@ function pickOutcome(): SpinOutcome {
 }
 
 export async function spin(userId: string): Promise<SpinResult> {
+  requireProgramme();
   const { canSpin } = await getSpinStatus(userId);
   if (!canSpin) throw new AlreadySpunTodayError();
 

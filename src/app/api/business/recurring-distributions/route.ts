@@ -1,6 +1,8 @@
+import {ServiceClosed} from "@/lib/security/capabilities";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { canDistribute, requireVerifiedBusiness } from "@/lib/business/teamService";
+import { canDistribute, requireVerifiedBusiness } from "@/lib/business/requestTeam";
 import { createRecurringDistribution, listRecurringDistributions } from "@/lib/recurring/recurringDistributions";
 
 const VALID_SERVICE_TYPES = ["airtime", "data"];
@@ -20,6 +22,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -59,6 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `intervalDays must be one of ${VALID_INTERVALS.join(", ")}` }, { status: 400 });
   }
 
+  try {
   const result = await createRecurringDistribution(membership.businessAccountId, userId, {
     purpose,
     serviceType,
@@ -67,4 +71,8 @@ export async function POST(req: NextRequest) {
     intervalDays,
   });
   return NextResponse.json(result);
+  } catch (err) {
+    if (err instanceof ServiceClosed) return unavailable();
+    throw err;
+  }
 }

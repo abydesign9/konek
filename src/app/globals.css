@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --background: #faf6f0;
+  --background: #f7f8f6;
   --foreground: #22315c;
 }
 
@@ -47,6 +47,16 @@ button,
   user-select: none;
 }
 
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(46, 158, 107, 0.65);
+  outline-offset: 3px;
+}
+
 @media (max-width: 640px) {
   /* iOS Safari auto-zooms into any focused input with font-size < 16px,
      which shatters the native illusion. Force 16px on touch-sized screens
@@ -75,8 +85,9 @@ button,
 .raviion-hero::after {
   content: "";
   position: absolute;
-  right: -30px;
-  top: -30px;
+  right: -68px;
+  box-shadow: 0 0 0 24px #ffffff08, 0 0 0 49px #ffffff08, 0 0 0 75px #ffffff08;
+  top: -58px;
   width: 160px;
   height: 160px;
   border-radius: 9999px;
@@ -85,14 +96,23 @@ button,
 }
 
 .raviion-card-shadow {
-  box-shadow: 0 8px 24px -8px rgba(34, 49, 92, 0.18), 0 2px 6px -2px rgba(34, 49, 92, 0.10);
+  box-shadow: 0 8px 24px -12px rgba(34, 49, 92, 0.2), 0 2px 6px -3px rgba(34, 49, 92, 0.08);
 }
 
 .raviion-tile {
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 .raviion-tile:active {
-  transform: scale(0.94);
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .raviion-scrollbar-none::-webkit-scrollbar { display: none; }
@@ -106,4 +126,26 @@ button,
 }
 .raviion-float {
   animation: raviion-float 4.5s ease-in-out infinite;
+}
+
+/* Shared typography and touch targets. Preserve the existing brand and status colours. */
+body { font-variant-numeric: tabular-nums; }
+:where(h1,h2,h3) { letter-spacing: -.025em; text-wrap: balance; }
+:where(form) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=file]) { min-height: 46px; }
+:where(main,article) :is(a,button).text-indigo:focus-visible { outline-offset: 2px; }
+
+/* Keep the existing table structure and management actions on small screens. */
+.konek-workspace :where(input:not([type="checkbox"],[type="radio"]), select, textarea) { max-width: 100%; }
+.konek-workspace :where(h1,h2,h3,td) { overflow-wrap: anywhere; }
+.konek-workspace :where(table) { font-variant-numeric: tabular-nums; }
+.konek-workspace :where(th) { text-align: inherit; }
+@media (max-width: 767px) {
+  .konek-workspace :where(table:not(.konek-directory)) { display: block; max-width: 100%; overflow-x: auto; }
+  .konek-workspace .konek-directory, .konek-directory tbody { display: block; }
+  .konek-directory thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .konek-directory tr { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding: 16px; }
+  .konek-directory td { padding: 0; }
+  .konek-directory td:nth-child(4) { grid-column: 2; grid-row: 1; }
+  .konek-directory td:nth-child(2), .konek-directory td:nth-child(3), .konek-directory td:nth-child(5) { grid-column: 1 / -1; }
+  .konek-directory td:last-child button { min-height: 44px; padding-inline: 8px; }
 }

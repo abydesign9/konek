@@ -37,10 +37,12 @@ const REQUIREMENTS = [
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn(async () => {}) }));
 
 vi.mock("@/lib/db", () => ({
+  withTransaction: async (fn: (c:unknown)=>unknown) => fn(await import("@/lib/db")),
   query: vi.fn(async (text: string, params: unknown[]) => {
     if (text.includes("FROM verification_methods")) return { rows: METHODS };
     if (text.includes("FROM kyc_providers")) return { rows: PROVIDERS };
     if (text.includes("FROM kyc_requirements")) return { rows: REQUIREMENTS };
+    if (text.includes("identity_state(users)")) return { rows: [{state:user.kyc_status,country_code:user.country_code,identity_generation:0}] };
     if (text.includes("country_code FROM users")) return { rows: [{ country_code: user.country_code }] };
     if (text.includes("SELECT kyc_tier, kyc_status")) return { rows: [user] };
     if (text.includes("method FROM user_verifications")) {

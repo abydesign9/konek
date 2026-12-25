@@ -15,9 +15,13 @@ function fmt(minor: number, currency: string) {
   return `${SYMBOL[currency] ?? ""}${(minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// The dashboard balance card: one gradient card that switches between the
-// customer's currency wallets (NGN/USD/GBP/EUR), hides the balance on tap, and
-// links to accounts and adding money. No transfers — raviion is receive-and-spend.
+export function BalanceEye({hidden}: {hidden: boolean}) {
+  return <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" /><circle cx="12" cy="12" r="3"/>
+    {hidden && <path d="M3 3L21 21"/>}
+  </svg>;
+}
+
 export function BalanceHero({
   balances,
   walletAllowed,
@@ -31,52 +35,43 @@ export function BalanceHero({
   const [hidden, setHidden] = useState(false);
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 
+  const compact = hidden || balances.every(b => fmt(b.minor, b.currency).length <= 11);
+
   return (
-    <div className="raviion-hero raviion-card-shadow relative overflow-hidden rounded-3xl px-6 py-8 text-white">
-      <div className="relative z-10 flex items-center justify-between">
-        <button onClick={() => setHidden((h) => !h)} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/70">
-          {active?.currency} balance <span aria-hidden>{hidden ? "🙈" : "👁"}</span>
-        </button>
-        {streak > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-gold/25 px-3 py-1 text-xs font-semibold text-gold">
-            🔥 {streak}-day
-          </span>
-        )}
+    <div className="overflow-hidden rounded-2xl bg-white raviion-card-shadow">
+      <div className="raviion-hero px-4 pb-4 pt-2 text-white sm:px-6">
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <button type="button" onClick={() => setHidden(h => !h)}
+            aria-label={hidden ? "Show balance" : "Hide balance"}
+            className="flex min-h-11 items-center gap-2 text-sm font-medium">
+            Available balance <BalanceEye hidden={hidden} />
+          </button>
+          <Link href="/transactions" className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold">History <span aria-hidden>›</span></Link>
+        </div>
+        <p className="relative z-10 break-all text-[clamp(1.5rem,7.6vw,2rem)] font-bold leading-tight tracking-tight">
+          {hidden ? "••••••" : fmt(active?.minor ?? 0, active?.currency ?? "NGN")}
+        </p>
+        <div className={`relative z-10 mt-3 grid grid-cols-2 gap-1.5 py-1 ${compact ? "min-[390px]:grid-cols-4" : ""}`}>
+          {balances.map(b => {
+            const selected = b.currency === active?.currency;
+            return <button type="button" key={b.currency} aria-pressed={selected} onClick={() => setCurrency(b.currency)}
+              className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-xs font-semibold focus-visible:outline-white focus-visible:outline-offset-[-3px] ${selected ? "bg-white text-indigo" : "bg-white/15 hover:bg-white/25"}`}>
+              <span><span aria-hidden>{b.flag} </span>{b.currency}</span>
+              <span className="max-w-full break-all text-[10px] leading-4">{hidden ? "••••" : fmt(b.minor,b.currency)}</span>
+            </button>;
+          })}
+        </div>
+        {streak > 0 && <p className="relative z-10 mt-1 text-xs font-semibold">{streak}-day streak</p>}
       </div>
-
-      <p className="relative z-10 mt-4 font-heading text-[2.6rem] font-bold leading-none tracking-tight">
-        {hidden ? "••••••" : fmt(active?.minor ?? 0, active?.currency ?? "NGN")}
-      </p>
-
-      <div className="relative z-10 mt-7 grid grid-cols-2 gap-3">
-        <Link href="/wallet/dollar-account" className="rounded-2xl bg-white/15 py-3.5 text-center text-sm font-semibold backdrop-blur">
-          🏦 Accounts
-        </Link>
-        <Link href={walletAllowed ? "/wallet/fund" : "/kyc"} className="rounded-2xl bg-white py-3.5 text-center text-sm font-semibold text-indigo">
-          {walletAllowed ? "＋ Add money" : "Verify to fund"}
-        </Link>
-      </div>
-
-      {/* Wallet switcher — doubles as "My Wallets" */}
-      <div className="raviion-scrollbar-none relative z-10 -mx-1 mt-7 flex gap-2.5 overflow-x-auto px-1">
-        {balances.map((b) => {
-          const on = b.currency === active?.currency;
-          return (
-            <button
-              key={b.currency}
-              onClick={() => setCurrency(b.currency)}
-              className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
-                on ? "bg-white/25 ring-1 ring-white/40" : "bg-white/10"
-              }`}
-            >
-              <span className="text-lg" aria-hidden>{b.flag}</span>
-              <span className="leading-tight">
-                <span className="block text-[11px] font-semibold text-white/70">{b.currency}</span>
-                <span className="block text-sm font-bold tabular-nums">{hidden ? "••••" : fmt(b.minor, b.currency)}</span>
-              </span>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-3 divide-x divide-indigo/10 py-3 text-center text-xs font-semibold text-indigo">
+        {[
+          {href: walletAllowed ? "/wallet/fund" : "/kyc", label: walletAllowed ? "Add money" : "Verify to fund", path: "M12 5v14M5 12h14"},
+          {href: walletAllowed ? "/wallet/withdraw" : "/kyc", label: "Withdraw", path: "M5 19 19 5M6 5h13v13"},
+          {href: "/wallet/dollar-account", label: "Accounts", path: "M3 9 12 4 21 9H3ZM6 12v5m6-5v5m6-5v5M3 20h18"}
+        ].map(({href,label,path}) => <Link key={label} href={href} className="raviion-tile flex flex-col items-center gap-1 px-1 hover:text-raviion-green">
+          <svg aria-hidden className="h-8 w-8 rounded-full bg-raviion-green/10 p-1.5 text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
+          {label}
+        </Link>)}
       </div>
     </div>
   );

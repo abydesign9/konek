@@ -1,4 +1,5 @@
 "use client";
+import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export function DistributionsClient() {
   const [uploadResult, setUploadResult] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/business/me")
+    businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => {
         setBusinessName(d.business?.legal_name);
@@ -46,10 +47,10 @@ export function DistributionsClient() {
         setRole(d.role);
         setMayDistribute(Boolean(d.canDistribute));
       });
-    fetch("/api/business/bulk-batches")
+    businessFetch("/api/business/bulk-batches")
       .then((r) => r.json())
       .then((d) => setBatches(d.batches ?? []));
-    fetch("/api/business/campaigns")
+    businessFetch("/api/business/campaigns")
       .then((r) => r.json())
       .then((d) => setCampaignOptions((d.campaigns ?? []).filter((c: { status: string }) => c.status === "active")));
   }
@@ -69,7 +70,7 @@ export function DistributionsClient() {
         return { serviceType, network, phone, amountMinor: Math.round(Number(amountNaira) * 100) };
       });
 
-    const res = await fetch("/api/business/bulk-batches", {
+    const res = await businessFetch("/api/business/bulk-batches", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ purpose: campaignName, items, campaignId: campaignId || undefined }),
@@ -87,26 +88,26 @@ export function DistributionsClient() {
   return (
     <BusinessShell businessName={businessName}>
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-heading text-2xl font-bold text-indigo">Distributions</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Distributions</h1>
         <p className="mt-1 text-sm text-text-secondary">Send airtime and data benefits to your employees.</p>
 
         {!kybVerified ? (
-          <div className="raviion-card-shadow mt-6 rounded-2xl bg-white p-6 text-center text-sm text-text-secondary">
+          <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-4 sm:p-6 text-center text-sm text-text-secondary">
             Distributions unlock once an admin verifies your KYB status.
           </div>
         ) : !mayDistribute ? (
-          <div className="raviion-card-shadow mt-6 rounded-2xl bg-white p-6 text-center text-sm text-text-secondary">
+          <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-4 sm:p-6 text-center text-sm text-text-secondary">
             Your role ({role}) can view distributions but not send them.
           </div>
         ) : (
-          <div className="raviion-card-shadow mt-6 rounded-2xl bg-white p-6">
+          <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-4 sm:p-6">
             <p className="mb-4 font-heading text-base font-bold text-indigo">Create Employee Benefit</p>
 
             <label className="mb-2 block text-sm text-text-secondary">Distribution Name</label>
             <input
               value={campaignName}
               onChange={(e) => setCampaignName(e.target.value)}
-              className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
+              className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
             />
 
             {campaignOptions.length > 0 && (
@@ -115,7 +116,7 @@ export function DistributionsClient() {
                 <select
                   value={campaignId}
                   onChange={(e) => setCampaignId(e.target.value)}
-                  className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm"
+                  className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
                 >
                   <option value="">No campaign</option>
                   {campaignOptions.map((c) => (
@@ -132,7 +133,7 @@ export function DistributionsClient() {
               value={csv}
               onChange={(e) => setCsv(e.target.value)}
               rows={5}
-              className="mb-4 w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
+              className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
             />
             <p className="mb-4 text-xs text-text-secondary">
               Prefer picking from your directory instead of typing numbers?{" "}

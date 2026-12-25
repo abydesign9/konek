@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {CardDesk} from "@/components/CardDesk";
 import { PageHeader } from "@/components/PageHeader";
 
 interface Card {
@@ -41,43 +42,31 @@ export default function CardsPage() {
         title="Cards"
         backHref="/home"
         right={
-          <Link href="/cards/new" className="rounded-full bg-indigo px-3 py-1.5 text-xs font-semibold text-white">
+          <Link href="/cards/new" className="inline-flex min-h-11 items-center rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white">
             + New card
           </Link>
         }
       />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
-        {!data ? (
-          <div className="h-48 animate-pulse rounded-3xl bg-indigo/5" />
-        ) : cards.length === 0 ? (
-          <div className="overflow-hidden rounded-3xl bg-indigo text-white">
-            <div className="p-6">
-              <h2 className="text-xl font-bold">Multiple cards for every payment scenario</h2>
-              <p className="mt-1 text-sm text-white/70">Spend online worldwide or locally. Choose a card that fits.</p>
-            </div>
-            <div className="px-6 pb-6">
-              <Link href="/cards/new" className="block rounded-2xl bg-white py-3.5 text-center font-semibold text-indigo">
-                Get your cards →
-              </Link>
-            </div>
-          </div>
-        ) : (
+      <div className="mx-auto max-w-lg px-4 py-4">
+        <CardDesk/>
+        {cards.length>0&&<h2 className="mb-3 mt-5 text-base font-bold text-indigo">Previous cards</h2>}
+        {cards.length>0&&(
           <div className="flex flex-col gap-4">
             {cards.map((c) => (
               <Link
                 key={c.id}
                 href={`/cards/${c.id}`}
-                className={`block overflow-hidden rounded-3xl p-6 text-white transition-transform active:scale-[0.99] ${
+                className={`block overflow-hidden rounded-2xl p-5 text-white transition-transform active:scale-[0.99] ${
                   c.currency === "NGN" ? "bg-gradient-to-br from-indigo to-blue-600" : "bg-gradient-to-br from-slate-900 to-indigo"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-heading text-lg font-bold">raviion</span>
+                  <span className="font-heading text-lg font-bold">Konek</span>
                   <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase">{c.currency}</span>
                 </div>
-                <p className="mt-10 text-lg tracking-widest">•••• •••• •••• {c.last4}</p>
-                <div className="mt-4 flex items-center justify-between text-xs text-white/70">
+                <p className="mt-8 break-words text-base font-semibold tracking-wider sm:text-lg">•••• •••• •••• {c.last4}</p>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/70">
                   <span className="uppercase">{c.brand}</span>
                   <span className="capitalize">{c.status}</span>
                 </div>
@@ -95,7 +84,7 @@ export default function CardsPage() {
 
         {data && cards.length > 0 && (
           <p className="mt-4 text-center text-xs text-indigo/45">
-            Tap a card to view details, freeze, set limits or reveal the number.
+            Tap a card to view details, freeze, or set limits.
           </p>
         )}
 

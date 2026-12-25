@@ -1,5 +1,6 @@
 .page {
   --nav-height: 68px;
+  font-family: var(--font-inter), sans-serif;
   --raviion-green: #0f5f6a;
   --raviion-green-deep: #0a4656;
   --raviion-green-soft: #edf9fb;

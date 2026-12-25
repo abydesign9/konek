@@ -6,6 +6,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FloatingBadge } from "@/components/FloatingBadge";
 
+import { Availability, SaveKey } from "./PersonalAccess";
+import { legalVersion } from "@/lib/auth/intake";
+
 const MIN_PASSWORD_LENGTH = 8;
 
 function Signup() {
@@ -13,6 +16,11 @@ function Signup() {
   const params = useSearchParams();
   const referralCode = params.get("ref");
 
+  const [residence,setResidence] = useState("");
+  const [intendedUse,setUse] = useState("");
+  const [adult,setAdult] = useState(false);
+  const [marketing,setMarketing] = useState(false);
+  const [key,setKey] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +29,7 @@ function Signup() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const intake = { residence,intendedUse,adult,marketing,agreed,termsVersion:legalVersion,privacyVersion:legalVersion };
   const [step, setStep] = useState<"details" | "verify">("details");
   const [code, setCode] = useState("");
 
@@ -28,8 +37,8 @@ function Signup() {
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!agreed) {
-      setError("Please agree to the Terms and Privacy Policy to continue.");
+    if (!agreed || !adult) {
+      setError("Confirm your age and accept the terms to continue.");
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
@@ -40,7 +49,7 @@ function Signup() {
     const res = await fetch("/api/auth/email-otp/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, intake }),
     });
     setLoading(false);
     if (!res.ok) {
@@ -63,7 +72,7 @@ function Signup() {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName, email, password, code, referralCode }),
+      body: JSON.stringify({ fullName, email, password, code, referralCode, intake }),
     });
     setLoading(false);
     if (!res.ok) {
@@ -71,8 +80,9 @@ function Signup() {
       setError(data.error ?? "Something went wrong");
       return;
     }
-    router.push("/settings/pin?next=/home");
-    router.refresh();
+    setKey((await res.json()).key);
+    setPassword("");
+    setCode("");
   }
 
   return (
@@ -84,9 +94,9 @@ function Signup() {
 
         <Link href="/" className="relative flex w-fit items-center gap-3">
           <span className="flex h-12 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-            <Image src="/brand/logo.png" alt="raviion logo" width={32} height={40} />
+            <Image src="/brand/logo.png" alt="Konek logo" width={32} height={40} />
           </span>
-          <span className="font-heading text-2xl font-bold text-white">raviion</span>
+          <span className="font-heading text-2xl font-bold text-white">Konek</span>
         </Link>
 
         <div className="relative">
@@ -106,8 +116,7 @@ function Signup() {
             Everything you send home, in one place
           </h1>
           <p className="max-w-md text-white/70">
-            Top up family, buy data, get an eSIM, and open a dollar account, all without the risk of a money
-            transfer app.
+            Explore services for home and travel. Availability depends on your country and verification.
           </p>
         </div>
 
@@ -129,12 +138,15 @@ function Signup() {
       <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">
         <div className="w-full max-w-sm">
           <Link href="/" className="mb-10 flex items-center justify-center gap-2 md:hidden">
-            <Image src="/brand/logo.png" alt="raviion logo" width={30} height={37} className="mix-blend-multiply" />
-            <span className="font-heading text-xl font-bold text-indigo">raviion</span>
+            <Image src="/brand/logo.png" alt="Konek logo" width={30} height={37} className="mix-blend-multiply" />
+            <span className="font-heading text-xl font-bold text-indigo">Konek</span>
           </Link>
 
+          {key ? <SaveKey value={key} done={()=>{router.replace("/settings/pin?next=/home");router.refresh();}}/> :
+          !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
+          <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>Change country or interest</button>
           <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">Create your account</h2>
-          <p className="mb-8 text-sm text-indigo/60">Your full name, email, and a password is all it takes.</p>
+          <p className="mb-8 text-sm text-indigo/60">We’ll verify your email before creating your account.</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">
@@ -145,7 +157,7 @@ function Signup() {
           <form onSubmit={step === "details" ? sendCode : createAccount} className="flex flex-col gap-3">
             {step === "details" && (
             <>
-            <label className="text-sm font-medium text-indigo/70" htmlFor="fullName">
+            <label className="text-sm font-semibold text-indigo/70" htmlFor="fullName">
               Full name
             </label>
             <input
@@ -158,7 +170,7 @@ function Signup() {
               className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3.5 text-base focus:outline-none focus:ring-2 focus:ring-raviion-green"
             />
 
-            <label className="mt-2 text-sm font-medium text-indigo/70" htmlFor="email">
+            <label className="mt-2 text-sm font-semibold text-indigo/70" htmlFor="email">
               Email
             </label>
             <input
@@ -171,7 +183,7 @@ function Signup() {
               className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3.5 text-base focus:outline-none focus:ring-2 focus:ring-raviion-green"
             />
 
-            <label className="mt-2 text-sm font-medium text-indigo/70" htmlFor="password">
+            <label className="mt-2 text-sm font-semibold text-indigo/70" htmlFor="password">
               Password
             </label>
             <div className="relative">
@@ -207,6 +219,8 @@ function Signup() {
               <p className="text-xs text-gold">{MIN_PASSWORD_LENGTH - password.length} more character(s) needed</p>
             )}
 
+            <label className="flex gap-2 text-sm text-indigo"><input type="checkbox" checked={adult} required onChange={e=>setAdult(e.target.checked)}/>I am at least 18 years old.</label>
+            <label className="flex gap-2 text-sm text-indigo"><input type="checkbox" checked={marketing} onChange={e=>setMarketing(e.target.checked)}/>Send me product news (optional).</label>
             <label className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed text-indigo/60">
               <input
                 type="checkbox"
@@ -215,7 +229,7 @@ function Signup() {
                 className="mt-0.5 h-4 w-4 rounded border-indigo/30 text-raviion-green focus:ring-raviion-green"
               />
               <span>
-                I agree to raviion&rsquo;s{" "}
+                I agree to Konek&rsquo;s{" "}
                 <Link href="/terms" className="text-indigo underline">
                   Terms of Service
                 </Link>{" "}
@@ -274,6 +288,7 @@ function Signup() {
 
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
+          </>}
           <p className="mt-10 text-center text-xs text-indigo/40">
             Already have an account?{" "}
             <Link href={referralCode ? `/login?ref=${referralCode}` : "/login"} className="text-indigo underline">

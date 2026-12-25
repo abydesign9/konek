@@ -110,7 +110,7 @@ export function OnboardingConsole() {
             resetForm();
             setShowForm(true);
           }}
-          className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-indigo/90"
+          className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-indigo/90"
         >
           Add step
         </button>
@@ -172,8 +172,8 @@ export function OnboardingConsole() {
               className="w-full rounded-lg border border-border-soft px-3 py-2 text-sm"
             />
           </div>
-          <div className="flex gap-2">
-            <button onClick={saveStep} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+          <div className="flex flex-wrap gap-2">
+            <button onClick={saveStep} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
               {editingId ? "Save changes" : "Create step"}
             </button>
             <button onClick={resetForm} className="rounded-lg border border-border-soft px-4 py-2 text-sm font-semibold text-indigo">

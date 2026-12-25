@@ -317,7 +317,7 @@ export function SupportConsole() {
                 <button onClick={saveCategoryPriority} className="rounded-lg bg-indigo/10 px-3 py-1.5 text-xs font-semibold text-indigo">
                   Save
                 </button>
-                <button onClick={assignToMe} className="rounded-lg bg-indigo px-3 py-1.5 text-xs font-semibold text-white">
+                <button onClick={assignToMe} className="min-h-11 rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white">
                   Assign to me
                 </button>
                 {thread.message.status === "resolved" && (
@@ -418,7 +418,7 @@ export function SupportConsole() {
               rows={3}
               className="mb-2 w-full rounded-lg border border-border-soft px-3 py-2 text-sm"
             />
-            <button onClick={createFaq} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+            <button onClick={createFaq} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
               Publish
             </button>
           </div>

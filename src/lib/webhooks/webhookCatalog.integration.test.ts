@@ -1,4 +1,5 @@
-import { describe, expect, it, beforeAll, afterAll, beforeEach } from "vitest";
+import { beforeAll as prepareEvidence, afterAll as clearEvidence } from "vitest";
+import { vi, describe, expect, it, beforeAll, afterAll, beforeEach } from "vitest";
 import pg from "pg";
 import crypto from "node:crypto";
 import type { VendorAdapter, VendorPlan, VendorServiceType } from "@/vendors/types";
@@ -67,8 +68,23 @@ describe.skipIf(!HAS_DB)("webhook + catalog (integration)", () => {
     const r2 = await receiveWebhook({ vendor: HOOK_VENDOR, rawBody: body, signature: sig, secret: SECRET, extract, handler });
     expect(r1.status).toBe("processed");
     expect(r2.status).toBe("processed");
+    expect(r2.eventId).toBe(r1.eventId);
     expect(hookCalls).toBe(1); // handler ran exactly once across two deliveries
   }, 60_000);
+
+  it("quarantines conflicting signed evidence under one provider event ID",async()=>{
+    const providerEventId=crypto.randomUUID();
+    const deliver=(amount:number)=>{
+      const rawBody=JSON.stringify({event:"payment",data:{reference:providerEventId,amount}});
+      return receiveWebhook({vendor:HOOK_VENDOR,rawBody,signature:sign(rawBody),secret:SECRET,
+        extract:p=>({...extract(p),providerEventId}),handler});
+    };
+    const first=await deliver(100);
+    expect(await deliver(100)).toEqual(first);
+    expect(await deliver(200)).toEqual({eventId:first.eventId,status:"rejected"});
+    expect(hookCalls).toBe(1);
+    expect((await pool.query("SELECT 1 FROM financial_reviews WHERE reference=$1 AND reason='webhook_event_conflict'",[first.eventId])).rowCount).toBe(1);
+  });
 
   it("persists+rejects an invalid signature without processing", async () => {
     const body = JSON.stringify({ event: "x", data: { reference: "BADSIG" } });
@@ -159,3 +175,6 @@ describe.skipIf(!HAS_DB)("webhook + catalog (integration)", () => {
     expect(Number(rows[0].price_minor)).toBe(10000); // existing price preserved
   }, 60_000);
 });
+
+prepareEvidence(()=>{ vi.stubEnv("PII_MASTER_KEY",Buffer.alloc(32,37).toString("base64")); });
+clearEvidence(()=>{vi.unstubAllEnvs();});

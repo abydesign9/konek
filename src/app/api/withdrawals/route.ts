@@ -1,9 +1,11 @@
+import { WithdrawalConflict } from "@/lib/payout/instructions";
+import { newOrdersAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { IncorrectPinError, PinLockedError, PinNotSetError, verifyPin } from "@/lib/auth/pin";
 import { assertKycTier, KYC_TIER, KycGateError } from "@/lib/kyc/tiers";
 import { LimitExceededError } from "@/lib/limits/checkLimits";
-import { IdempotencyInProgressError } from "@/lib/idempotency";
+import { IdempotencyConflictError, IdempotencyInProgressError } from "@/lib/idempotency";
 import { InsufficientBalanceError } from "@/lib/ledger/reservations";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 import { BankAccountNotFoundError, requestWithdrawal } from "@/lib/withdrawals/withdrawService";
@@ -11,6 +13,7 @@ import { BankAccountNotFoundError, requestWithdrawal } from "@/lib/withdrawals/w
 const MIN_WITHDRAW_MINOR = 10000; // ₦100
 
 export async function POST(req: NextRequest) {
+  if (!newOrdersAllowed()) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -36,10 +39,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { bankAccountId, amountMinor, idempotencyKey, pin } = body ?? {};
 
-  if (typeof bankAccountId !== "string" || !bankAccountId) {
+  if (typeof bankAccountId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bankAccountId)) {
     return NextResponse.json({ error: "bankAccountId is required" }, { status: 400 });
   }
-  if (!Number.isInteger(amountMinor) || amountMinor < MIN_WITHDRAW_MINOR) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < MIN_WITHDRAW_MINOR) {
     return NextResponse.json({ error: `Minimum withdrawal is ₦${MIN_WITHDRAW_MINOR / 100}` }, { status: 400 });
   }
   if (typeof idempotencyKey !== "string" || idempotencyKey.length < 8) {
@@ -66,8 +69,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const result = await requestWithdrawal({ userId, idempotencyKey, bankAccountId, amountMinor });
-    return NextResponse.json(result);
+    return NextResponse.json(result, { status: result.status === "pending" ? 202 : 200 });
   } catch (err) {
+    if (err instanceof WithdrawalConflict) return NextResponse.json({error:err.message},{status:409});
+    if (err instanceof IdempotencyConflictError) {
+      return NextResponse.json({ error: "Request key already used for different details" }, { status: 409 });
+    }
     if (err instanceof BankAccountNotFoundError) {
       return NextResponse.json({ error: err.message }, { status: 404 });
     }

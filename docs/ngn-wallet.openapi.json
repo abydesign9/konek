@@ -1,0 +1,270 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Konek personal NGN simulation",
+    "version": "3D.1",
+    "description": "Isolated synthetic testing only. Cookie session and same-origin protections apply. No live initiation."
+  },
+  "paths": {
+    "/api/wallet/fund": {
+      "post": {
+        "summary": "Create or resume a personal test deposit",
+        "responses": {
+          "200": {
+            "description": "txnId and relative checkout authorizationUrl"
+          },
+          "202": {
+            "description": "txnId and relative status authorizationUrl"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Restricted"
+          },
+          "409": {
+            "description": "Conflicting instruction"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 9007199254740991,
+                    "description": "Exact NGN kobo"
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/mock/complete": {
+      "post": {
+        "summary": "Approve or cancel own open simulation checkout",
+        "responses": {
+          "200": {
+            "description": "Read the original transaction for authoritative status"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Mock configuration blocked"
+          },
+          "404": {
+            "description": "Unknown, inaccessible or disabled"
+          },
+          "409": {
+            "description": "Checkout unavailable"
+          },
+          "503": {
+            "description": "Programme unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "cancel"
+                    ]
+                  }
+                },
+                "required": [
+                  "reference",
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank-accounts": {
+      "get": {
+        "summary": "List masked personal destinations",
+        "responses": {
+          "200": {
+            "description": "accounts with current proof flags and fixture availability"
+          },
+          "401": {
+            "description": "Sign in required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Link assigned synthetic destination",
+        "responses": {
+          "200": {
+            "description": "Masked destination"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Ownership review required"
+          },
+          "422": {
+            "description": "Assigned test account only"
+          },
+          "503": {
+            "description": "Programme unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fixture": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "fixture"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/withdrawals": {
+      "post": {
+        "summary": "Withdraw to own verified account",
+        "responses": {
+          "200": {
+            "description": "txnId and terminal status"
+          },
+          "202": {
+            "description": "Pending original instruction"
+          },
+          "402": {
+            "description": "Insufficient balance"
+          },
+          "404": {
+            "description": "Unknown destination"
+          },
+          "423": {
+            "description": "PIN locked"
+          },
+          "428": {
+            "description": "Set PIN first"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required or incorrect PIN"
+          },
+          "403": {
+            "description": "Restricted"
+          },
+          "409": {
+            "description": "Conflicting instruction"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Programme unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 9007199254740991,
+                    "description": "Exact NGN kobo"
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8
+                  },
+                  "pin": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "bankAccountId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "idempotencyKey",
+                  "pin",
+                  "bankAccountId"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "raviion_session"
+      }
+    }
+  }
+}

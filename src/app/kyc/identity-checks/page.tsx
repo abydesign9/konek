@@ -3,230 +3,46 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { CheckConsent } from "../CheckConsent";
 
 export default function IdentityChecksPage() {
-
-  const [checking, setChecking] = useState(false);
-  const [complete, setComplete] = useState(false);
-
-
+  const [checking,setChecking] = useState(false);
+  const [consent,setConsent] = useState(false);
+  const [complete,setComplete] = useState(false);
+  const [error,setError] = useState("");
   async function runCheck() {
-
+    if (checking || !consent) return;
     setChecking(true);
-
-
-    // Temporary simulation.
-    // Later connects to verification service.
-
-    await new Promise((resolve) =>
-      setTimeout(resolve, 1500)
-    );
-
-
-    setChecking(false);
-    setComplete(true);
-
+    setError("");
+    try {
+      const response = await fetch("/api/kyc/liveness", {method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({consent,version:"identity-check-v1",fixture:true})});
+      const result = await response.json();
+      if (!response.ok || result.status!=="verified" || result.livenessVerified!==true) {
+        setError(result.error ?? "The check was not confirmed. Review your status before trying again.");
+        return;
+      }
+      setComplete(true);
+    } catch {
+      setError("We couldn’t confirm the result. Check your status before trying again.");
+    } finally { setChecking(false); }
   }
-
-
-
-  return (
-
-    <main className="min-h-screen bg-background">
-
-
-      <PageHeader
-        title="Identity Checks"
-        backHref="/kyc/bvn"
-      />
-
-
-
-      <div className="max-w-lg mx-auto px-5 py-6">
-
-
-
-        <div className="mb-6">
-
-          <p className="text-sm text-indigo/60 mb-3">
-            Step 2 of 4
-          </p>
-
-
-          <div className="h-2 rounded-full bg-indigo/10">
-
-            <div className="h-2 w-2/4 rounded-full bg-indigo" />
-
-          </div>
-
-        </div>
-
-
-
-
-
-        <div className="rounded-2xl bg-white border border-indigo/10 p-6">
-
-
-
-          {!complete ? (
-
-            <>
-
-
-              <div className="text-4xl mb-4">
-                🛡️
-              </div>
-
-
-
-              <h1 className="text-xl font-bold text-indigo mb-2">
-                Confirm your identity
-              </h1>
-
-
-
-              <p className="text-sm text-indigo/60 mb-6">
-
-                We compare your information to ensure
-                your account details are accurate.
-
-              </p>
-
-
-
-
-
-              <div className="space-y-3 mb-6">
-
-
-                <div className="rounded-xl bg-indigo/5 p-4 flex justify-between">
-
-                  <span className="text-indigo">
-                    BVN Verification
-                  </span>
-
-                  <span className="text-raviion-green font-bold">
-                    ✓ Verified
-                  </span>
-
-                </div>
-
-
-
-
-                <div className="rounded-xl bg-indigo/5 p-4 flex justify-between">
-
-                  <span className="text-indigo">
-                    Personal Information
-                  </span>
-
-                  <span className="text-raviion-green font-bold">
-                    ✓ Complete
-                  </span>
-
-                </div>
-
-
-
-
-                <div className="rounded-xl bg-indigo/5 p-4 flex justify-between">
-
-                  <span className="text-indigo">
-                    Identity Match Check
-                  </span>
-
-                  <span className="text-indigo/50">
-                    Pending
-                  </span>
-
-                </div>
-
-
-              </div>
-
-
-
-
-
-              <button
-
-                onClick={runCheck}
-
-                disabled={checking}
-
-                className="w-full rounded-xl bg-indigo text-white py-3 font-semibold"
-
-              >
-
-                {checking
-                  ? "Checking..."
-                  : "Run Identity Check"}
-
-              </button>
-
-
-            </>
-
-
-          ) : (
-
-
-            <>
-
-
-              <div className="text-5xl mb-4">
-                ✅
-              </div>
-
-
-
-              <h1 className="text-xl font-bold text-indigo mb-2">
-                Identity Confirmed
-              </h1>
-
-
-
-              <p className="text-sm text-indigo/60 mb-6">
-
-                Your identity checks have been completed.
-                You can now upload your government documents.
-
-              </p>
-
-
-
-
-              <Link
-
-                href="/kyc/government-upload"
-
-                className="block w-full rounded-xl bg-raviion-green text-white text-center py-3 font-semibold"
-
-              >
-
-                Continue
-
-              </Link>
-
-
-
-            </>
-
-
-          )}
-
-
-
-        </div>
-
-
-
+  return <main className="min-h-screen bg-background">
+    <PageHeader title="Identity checks" backHref="/kyc"/>
+    <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+      <div className="space-y-5 rounded-3xl border border-indigo/10 bg-white p-6 text-indigo">
+        <p className="text-xs font-semibold uppercase tracking-widest">Internal test · Liveness</p>
+        <h1 className="font-heading text-2xl font-bold">{complete?"Simulated check passed":"Check your identity"}</h1>
+        {complete ? <p className="text-sm">Your test result is on record. Each service requires separate approval.</p> : <>
+          <p className="text-sm leading-relaxed">Complete your identity number check first. This simulation uses a test reference. No camera or real biometric data is needed.</p>
+          <CheckConsent checked={consent} change={setConsent}/>
+          <button onClick={runCheck} disabled={!consent || checking} className="w-full rounded-xl bg-indigo py-3 font-semibold text-white disabled:opacity-50">
+            {checking?"Checking…":"Run simulated check"}
+          </button>
+          {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+        </>}
+        <Link href="/kyc/status" className="block text-center text-sm font-semibold underline">View verification status</Link>
       </div>
-
-
-
-    </main>
-
-  );
+    </div>
+  </main>;
 }

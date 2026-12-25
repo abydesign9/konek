@@ -3,8 +3,8 @@ import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import { OnboardingConsole } from "./OnboardingConsole";
 
-export default function AdminOnboardingPage() {
-  const session = getAdminSession();
+export default async function AdminOnboardingPage() {
+  const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
   return (
     <AdminShell adminEmail={session.email}>

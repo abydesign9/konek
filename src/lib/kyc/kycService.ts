@@ -35,6 +35,7 @@ export interface KycStatus {
   ninVerified: boolean;
   livenessVerified: boolean;
   duplicateFlag: boolean;
+  validUntil?: string | null;
 }
 
 export async function getKycStatus(userId: string): Promise<KycStatus> {
@@ -44,8 +45,9 @@ export async function getKycStatus(userId: string): Promise<KycStatus> {
     bvn_verified: boolean;
     nin_verified: boolean;
     liveness_verified: boolean;
+    valid_until: string | null;
   }>(
-    `SELECT kyc_tier, kyc_status, bvn_verified, nin_verified, liveness_verified FROM users WHERE id = $1`,
+    `SELECT kyc_tier, kyc_status, bvn_verified, nin_verified, liveness_verified, valid_until FROM identity_access WHERE id = $1`,
     [userId]
   );
   const u = rows[0];
@@ -54,11 +56,12 @@ export async function getKycStatus(userId: string): Promise<KycStatus> {
     [userId]
   );
   return {
+    validUntil: u?.valid_until ?? null,
     tier: u?.kyc_tier ?? 0,
     status: u?.kyc_status ?? "none",
-    bvnVerified: u?.bvn_verified ?? false,
-    ninVerified: u?.nin_verified ?? false,
-    livenessVerified: u?.liveness_verified ?? false,
+    bvnVerified: Boolean(u?.kyc_tier && u.bvn_verified),
+    ninVerified: Boolean(u?.kyc_tier && u.nin_verified),
+    livenessVerified: Boolean(u?.kyc_tier && u.liveness_verified),
     duplicateFlag: dupRows.length > 0,
   };
 }

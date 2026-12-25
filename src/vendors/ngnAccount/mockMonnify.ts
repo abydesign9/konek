@@ -1,3 +1,4 @@
+import { requireSimulation } from "@/lib/security/programmes";
 import { CreateNgnAccountResult, NgnAccountAdapter, NgnInflowVerifyResult } from "./types";
 
 // In-memory stand-in for Monnify, same "re-fetch, never trust the webhook
@@ -21,6 +22,7 @@ export const mockMonnifyAdapter: NgnAccountAdapter = {
   id: "mock_monnify",
 
   async createAccount({ userId }): Promise<CreateNgnAccountResult> {
+    requireSimulation();
     return {
       providerRef: `monnify_${userId}_${randomDigits(6)}`,
       accountNumber: `9${randomDigits(9)}`,
@@ -29,6 +31,7 @@ export const mockMonnifyAdapter: NgnAccountAdapter = {
   },
 
   async verifyInflow(inflowRef: string): Promise<NgnInflowVerifyResult> {
+    requireSimulation();
     return (
       inflows.get(inflowRef) ?? {
         status: "not_found",
