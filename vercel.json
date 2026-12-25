@@ -27,5 +27,6 @@
       "KONEK_PROGRAMME_REVOKED": "true"
     }
   },
+  "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "ENABLE_MOCKS=false KONEK_PROVIDER_DISABLED=true KONEK_PROGRAMME_REVOKED=true npm run build"
 }
