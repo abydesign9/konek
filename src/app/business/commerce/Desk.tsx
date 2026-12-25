@@ -8,7 +8,7 @@ import {header,parsePayroll,type Line} from "@/lib/commerce/rules";
 type Data={company:string;billing:{notice:string};payroll:{fee:number;notice:string;ceiling:number};at:string;name:string;role:string;ceiling:number;available:number;accounts:{id:string;name:string;last:string}[];
  invoices:(Bill&{id:string;disputed:boolean;returned:string;lines:Line[];discount:string;tax:string;receipts:{id:string;state:string;amount:string;journal:string;date:string}[]})[];
  runs:{reviewed:boolean;id:string;kind:string;mine:boolean;version:string;reason:string;evidence:string;state:string;total:string;content:{id:string;name:string;last:string;minor:number;fee:number;reference:string}[];results:{id:string;reference:string;state:string;attempt:string;amount:string;fee:string}[]}[]};
-const panel="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-white p-4 raviion-card-shadow sm:p-5";
+const panel="grid min-w-0 grid-cols-1 content-start gap-3 [overflow-wrap:anywhere] rounded-2xl bg-white p-4 raviion-card-shadow sm:p-5";
 const field="my-1 min-h-11 w-full min-w-0 rounded-xl border border-indigo/20 p-3 text-base";
 const btn="rounded-xl bg-indigo px-4 py-3 text-white disabled:opacity-50";
 const soft="rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-900";
@@ -50,25 +50,27 @@ export default function Desk(){
  let parsed:ReturnType<typeof parsePayroll>|undefined,error="";
  if(csv&&d)try{parsed=parsePayroll(csv,d.accounts.map(a=>a.id),d.payroll.fee);}catch{error="Use the CSV template and 1–200 rows.";}
  return <BusinessShell businessName={d?.name}><div className="mx-auto grid min-w-0 max-w-6xl grid-cols-1 gap-4 text-sm text-indigo">
- <h1 className="font-heading text-2xl font-bold">Business payments</h1>
+ <h1 className="font-heading text-2xl font-bold sm:text-3xl">Business payments</h1>
  <p className="rounded-xl bg-amber-50 p-3">Simulation only · No real transfers. Use synthetic beneficiaries and invoices.</p>
  <p role="status" className="empty:hidden">{msg}</p>
  {url&&<label>Copy this private link<input className={field} readOnly value={url} onFocus={e=>e.target.select()}/></label>}
  {d&&<><p>{d.name} · {d.role} · {new Date(d.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC"} · External feeds unavailable</p>
  <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow sm:grid-cols-4">{["Invoices","Payroll","Controls"].map(t=><button key={t} aria-pressed={t===tab} className={t===tab?btn:soft} onClick={()=>{choose(t);link("");secret("");showMemo(undefined);}}>{t}</button>)}<button className={soft} onClick={()=>load().catch(e=>say(e.message))}>Refresh</button></div>
- <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
- {tab==="Invoices"&&<><p className="sm:col-span-2">{d.billing.notice}</p>
+ <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-5 items-start xl:grid-cols-2">
+ {tab==="Invoices"&&<><p className="xl:col-span-2">{d.billing.notice}</p>
  {prep&&<form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
  const cents=(k:string)=>Math.round(Number(f.get(k))*100);
  act("draft",{reference:f.get("reference"),due:new Date(String(f.get("due"))+"T23:59:59Z").toISOString(),currency:"USD",tax:cents("tax"),discount:cents("discount"),lines:Array.from({length:count},(_,i)=>({name:f.get("name"+i),quantity:Number(f.get("qty"+i)),unit:cents("price"+i)}))});}}>
- <strong>New USD invoice</strong><label>Reference<input name="reference" required className={field}/></label>
- {Array.from({length:count},(_,i)=><div key={i}><label>Item {i+1}<input name={"name"+i} required className={field}/></label>
- <div className="mt-3 grid grid-cols-2 gap-2"><label>Quantity<input className={field} name={"qty"+i} type="number" required min="1" defaultValue={1}/></label>
+ <h2 className="text-lg font-bold">New USD invoice</h2><label>Reference<input name="reference" required className={field}/></label>
+ {Array.from({length:count},(_,i)=><div key={i} className="grid min-w-0 items-end gap-2 sm:grid-cols-2"><label>Item {i+1}<input name={"name"+i} required className={field}/></label>
+ <div className="grid grid-cols-2 gap-2"><label>Quantity<input className={field} name={"qty"+i} type="number" required min="1" defaultValue={1}/></label>
  <label>Unit price<input name={"price"+i} className={field} type="number" required min=".01" step=".01"/></label></div></div>)}
  <button className={soft} type="button" disabled={count>=50} onClick={()=>lines(count+1)}>Add line</button>
- {["discount","tax"].map(k=><label key={k} className="capitalize">{k} · USD<input className={field} name={k} type="number" min="0" step=".01" defaultValue={0}/></label>)}
+ <div className="grid grid-cols-2 gap-3">{["discount","tax"].map(k=><label key={k} className="capitalize">{k} · USD<input className={field} name={k} type="number" min="0" step=".01" defaultValue={0}/></label>)}</div>
  <label>Due date · UTC<input className={field} required name="due" type="date"/></label><button className={btn}>Save draft</button></form>}
- {!d.invoices.length&&<p>No invoices yet.</p>}
+ <div className={`grid min-w-0 gap-4 ${prep ? "" : "xl:col-span-2"}`}>
+ <h2 className="text-lg font-bold">Invoice history · {d.invoices.length}</h2>
+ {!d.invoices.length&&<p className={panel}>No invoices yet.</p>}
  {d.invoices.map(i=><section className={panel} key={i.id}><Invoice bill={i}/>
  {i.lines.map((l,j)=><p key={j}>{l.name} · {l.quantity} × {money(l.unit)}</p>)}
  <p>Discount {money(i.discount)} · Tax {money(i.tax)} · Returned {money(i.returned)}</p>
@@ -77,13 +79,17 @@ export default function Desk(){
  {!+i.paid&&<button className={soft} onClick={()=>act("cancel",{id:i.id,version:i.version})}>Cancel invoice</button>}
  {i.state!=="draft"&&<button className={soft} onClick={()=>act("dispute",{id:i.id,version:i.version})}>Report dispute</button>}</>}
  {i.receipts.map(r=><p key={r.id} className="break-all">{r.state} · {money(r.amount)} · {r.id}</p>)}
- <button className={soft} onClick={()=>download(d.company,"invoice",[[i.payee,i.reference,i.due,i.state,d.at],["Item","Quantity","USD cents"],...i.lines.map(l=>[l.name,l.quantity,l.unit]),["Discount",i.discount],["Tax",i.tax],["Total",i.total],["Returned",i.returned],["Receipt","Amount cents","State","Journal","Date"],...i.receipts.map(r=>[r.id,r.amount,r.state,r.journal,r.date])])}>Export invoice, receipts and settlements</button></section>)}</>}
+ <button className={soft} onClick={()=>download(d.company,"invoice",[[i.payee,i.reference,i.due,i.state,d.at],["Item","Quantity","USD cents"],...i.lines.map(l=>[l.name,l.quantity,l.unit]),["Discount",i.discount],["Tax",i.tax],["Total",i.total],["Returned",i.returned],["Receipt","Amount cents","State","Journal","Date"],...i.receipts.map(r=>[r.id,r.amount,r.state,r.journal,r.date])])}>Export invoice, receipts and settlements</button></section>)}</div></>}
  {tab==="Payroll"&&<>
- <section className={panel}><strong>Cash payments · NGN</strong><p>Available {money(d.available,"NGN")} · Limit {money(d.ceiling,"NGN")}</p>
+ <section className={panel}><h2 className="text-lg font-bold">Cash payments · NGN</h2>
+ <dl className="grid gap-3 rounded-xl bg-indigo p-4 text-white sm:grid-cols-2">
+   <div><dt className="text-xs">Available</dt><dd className="mt-1 font-bold tabular-nums">{money(d.available,"NGN")}</dd></div>
+   <div><dt className="text-xs">Batch limit</dt><dd className="mt-1 font-bold tabular-nums">{money(d.ceiling,"NGN")}</dd></div>
+ </dl>
  {prep&&<form className="grid gap-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act("batch",{csv,kind:f.get("kind"),total:parsed?.total,memo:f.get("memo"),evidence:f.get("evidence")});}}>
  <label>Payment type<select name="kind" className={field}><option value="payroll">Payroll</option><option value="contractors">Contractors</option></select></label>
  <button type="button" className={soft} onClick={()=>download(d.company,"beneficiaries",[["Name","Last four","Beneficiary ID"],...d.accounts.map(a=>[a.name,a.last,a.id])])}>Export vendor IDs</button>
- <p className="break-all">{header}</p><label>CSV · Amounts in naira<input className={field} type="file" accept=".csv" onChange={async e=>{const f=e.target.files?.[0];file("");if(f&&f.size<=100000)file(await f.text());else say("Choose a CSV up to 100 KB");}}/></label>
+ <p className="break-all rounded-xl bg-indigo/5 p-3 text-xs">CSV columns<br/><code>{header}</code></p><label>CSV · Amounts in naira<input className={field} type="file" accept=".csv" onChange={async e=>{const f=e.target.files?.[0];file("");if(f&&f.size<=100000)file(await f.text());else say("Choose a CSV up to 100 KB");}}/></label>
  <p>{error}</p>{parsed&&<><p>{parsed.rows.length} rows · {money(d.payroll.fee,"NGN")} per payment · Total {money(parsed.total,"NGN")}</p>
  {parsed.rows.map(t=><p key={t.line}>Line {t.line} · {t.error||t.reference+" · "+money(t.minor,"NGN")}</p>)}</>}
  <p>{d.payroll.notice} · Programme limit {money(d.payroll.ceiling,"NGN")}</p>
@@ -91,6 +97,9 @@ export default function Desk(){
  <label>Supporting document reference<input required className={field} name="evidence"/></label>
  <button disabled={!parsed||!!parsed.errors.length||parsed.total>d.available} className={btn}>Submit for independent approval</button></form>}
  {review&&<><label>Decision reason<input className={field} value={reason} onChange={e=>why(e.target.value)}/></label><label>Transaction PIN<input className={field} type="password" autoComplete="off" maxLength={4} value={pin} onChange={e=>secret(e.target.value)}/></label></>}</section>
+ <div className="grid min-w-0 gap-4">
+ <h2 className="text-lg font-bold">Payment batches · {d.runs.length}</h2>
+ {!d.runs.length && <p className={panel}>No payment batches yet.</p>}
  {d.runs.map(b=>{
  const decision={id:b.id,version:b.version,reason};
  return <section className={panel} key={b.id}><Run kind={b.kind} total={b.total} states={b.results.map(r=>r.state)}/>
@@ -100,7 +109,7 @@ export default function Desk(){
  {b.content.map(row=>{const a=b.results.find(x=>x.id===row.id);return <div className="border-t py-2" key={row.id}>{row.name} · •{row.last} · {row.reference} · {money(row.minor,"NGN")} + {money(row.fee,"NGN")} · {a?.state||b.state}
  {review&&!b.mine&&a?.state==="failed"&&<button disabled={!b.reviewed||memo?.id!==b.id} className={soft} onClick={()=>act("retry",{...decision,row:row.id,attempt:a.attempt})}>Retry confirmed rejection</button>}</div>;})}
  {review&&!b.mine&&b.state==="draft"&&<><button disabled={!b.reviewed||memo?.id!==b.id} className={btn} onClick={()=>act("approve",decision)}>Approve exact file</button><button className={soft} onClick={()=>act("reject",decision)}>Reject with reason</button></>}
- <button className={soft} onClick={()=>download(d.company,"results",[["Row","Reference","Kobo","Fee","Status","Attempt","As of"],...b.results.map(a=>[a.id,a.reference,a.amount,a.fee,a.state,a.attempt,d.at])])}>Export row results</button></section>;})}</>}
+ <button className={soft} onClick={()=>download(d.company,"results",[["Row","Reference","Kobo","Fee","Status","Attempt","As of"],...b.results.map(a=>[a.id,a.reference,a.amount,a.fee,a.state,a.attempt,d.at])])}>Export row results</button></section>;})}</div></>}
  {tab==="Controls"&&<section className={panel}><strong>Workspace controls</strong><p className="break-all">Workspace ID · {d.company}</p><a href="/business/settings">Manage team roles →</a>
  {d.role==="owner"?<><label>Transaction PIN<input className={field} type="password" value={pin} maxLength={4} autoComplete="off" onChange={e=>secret(e.target.value)}/></label>
  {["limit","grant","agent"].map(a=><form key={a} onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get("value"));act(a,a==="limit"?{amount:Math.round(+v*100)}:a==="grant"?{key:v}:{id:v});}}>

@@ -21,7 +21,8 @@ export function EmployeesClient() {
   const [canManage, setCanManage] = useState(false);
   const [employees, setEmployees] = useState<Employee[] | null>(null);
   const [search, setSearch] = useState("");
-  const visible = employees?.filter(e => [e.full_name,e.department,e.phone].some(v => v?.toLowerCase().includes(search.trim().toLowerCase())));
+  const [statusFilter, setStatusFilter] = useState("all");
+  const visible = employees?.filter(e => (statusFilter === "all" || e.status === statusFilter) && [e.full_name,e.department,e.phone].some(v => v?.toLowerCase().includes(search.trim().toLowerCase())));
   const [showAdd, setShowAdd] = useState<"single" | "bulk" | null>(null);
 
   const [fullName, setFullName] = useState("");
@@ -228,8 +229,18 @@ export function EmployeesClient() {
               No employees yet. Add your first one to start distributing benefits.
             </p>
           )}
-          {employees && employees.length > 0 && <div className="border-b border-border-soft p-3"><input type="search" aria-label="Find an employee" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name, department or phone" className="min-h-11 w-full rounded-xl border border-border-soft bg-white px-3 text-sm text-indigo" /></div>}
-          {employees && employees.length > 0 && visible?.length === 0 && <p role="status" className="p-5 text-center text-sm text-text-secondary">No employees match your search.</p>}
+          {employees && employees.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft p-4">
+            <div className="flex flex-wrap gap-1 rounded-xl bg-indigo/5 p-1">
+              {["all","active","inactive"].map(status => (
+                <button key={status} type="button" aria-pressed={statusFilter === status}
+                  onClick={() => setStatusFilter(status)}
+                  className={`min-h-10 rounded-lg px-2 text-xs font-semibold capitalize sm:px-4 sm:text-sm ${statusFilter === status ? "bg-indigo text-white" : "text-indigo"}`}>
+                  {status} {status === "all" ? employees.length : employees.filter(e => e.status === status).length}
+                </button>
+              ))}
+            </div>
+            <input type="search" aria-label="Find an employee" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name, department or phone" className="min-h-11 w-full sm:max-w-xs rounded-xl border border-border-soft bg-white px-3 text-sm text-indigo" /></div>}
+          {employees && employees.length > 0 && visible?.length === 0 && <p role="status" className="p-5 text-center text-sm text-text-secondary">No employees match these filters.</p>}
           {visible && visible.length > 0 && (
             <table className="konek-directory w-full text-left text-sm">
               <thead>
@@ -243,9 +254,9 @@ export function EmployeesClient() {
               </thead>
               <tbody>
                 {visible.map((e) => (
-                  <tr key={e.id} className="border-b border-border-soft last:border-0">
-                    <td className="break-words px-5 py-3.5 font-semibold text-indigo">{e.full_name}</td>
-                    <td className="px-5 py-3.5 text-text-secondary">{e.department || "—"}</td>
+                  <tr key={e.id} className="border-b border-border-soft last:border-0 hover:bg-hover-tint">
+                    <td className="break-words px-5 py-3.5 font-semibold text-indigo"><span aria-hidden="true" className="mr-3 hidden h-9 w-9 place-items-center rounded-full bg-indigo/5 text-sm xl:inline-grid">{e.full_name.slice(0,1).toUpperCase()}</span>{e.full_name}</td>
+                    <td className="break-words px-5 py-3.5 text-text-secondary">{e.department || "—"}</td>
                     <td className="px-5 py-3.5">
                       <span className="flex items-center gap-2">
                         <NetworkLogo network={e.network} size={20} />
@@ -262,7 +273,7 @@ export function EmployeesClient() {
                       </span>
                     </td>
                     {canManage && (
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-5 py-3.5 text-right xl:whitespace-nowrap">
                         <button onClick={() => toggleStatus(e)} className="mr-3 text-xs font-semibold text-indigo hover:underline">
                           {e.status === "active" ? "Deactivate" : "Activate"}
                         </button>

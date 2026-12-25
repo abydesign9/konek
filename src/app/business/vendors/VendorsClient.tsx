@@ -42,6 +42,9 @@ export function VendorsClient() {
   const [vendors, setVendors] = useState<Vendor[] | null>(null);
   const [transfers, setTransfers] = useState<Transfer[] | null>(null);
 
+  const [query, setQuery] = useState("");
+  const matches = vendors?.filter(v => [v.name,v.account_name,v.bank_name,v.account_number_last4]
+    .some(value => value?.toLowerCase().includes(query.trim().toLowerCase())));
   const [showAddVendor, setShowAddVendor] = useState(false);
   const [name, setName] = useState("");
   const [bankCode, setBankCode] = useState("");
@@ -112,14 +115,15 @@ export function VendorsClient() {
 
   return (
     <BusinessShell businessName={businessName}>
+      <div className="mx-auto max-w-6xl">
       <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Vendors</h1>
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">Save vendor bank details and pay them straight from the business wallet.</p>
         <button
           onClick={() => setShowAddVendor((s) => !s)}
           className="shrink-0 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white"
         >
-          + Add vendor
+          {showAddVendor ? "Close form" : "+ Add vendor"}
         </button>
       </div>
 
@@ -150,19 +154,28 @@ export function VendorsClient() {
 
       {sendMsg && <p className="mb-4 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm font-semibold text-raviion-green">{sendMsg}</p>}
 
-      <div className="raviion-card-shadow mb-8 divide-y divide-border-soft rounded-2xl bg-white">
-        {(vendors ?? []).map((v) => (
+      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
+        <section className="min-w-0 rounded-2xl bg-white raviion-card-shadow">
+          <h2 className="px-5 pt-5 font-bold text-indigo">Saved vendors {vendors && <span className="text-sm text-text-secondary">({vendors.length})</span>}</h2>
+          <div className="p-4">
+            <input type="search" aria-label="Find a vendor" placeholder="Name, bank or last four digits" disabled={sendBusy}
+              value={query} onChange={e => {setQuery(e.target.value); setShowSend(null); setAmount(""); setSendError(null);}}
+              className="min-h-11 w-full rounded-xl border border-border-soft px-3 text-sm text-indigo" />
+          </div>
+          {vendors && vendors.length > 0 && matches?.length === 0 && <p role="status" className="p-5 text-sm text-text-secondary">No matching vendors.</p>}
+      <div className="divide-y divide-border-soft border-t border-border-soft">
+        {(matches ?? []).map((v) => (
           <div key={v.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
-              <div>
+              <div className="min-w-0 break-words">
                 <p className="text-sm font-semibold text-indigo">{v.name}</p>
                 <p className="text-xs text-text-secondary">{v.account_name} · {v.bank_name} ••••{v.account_number_last4}</p>
               </div>
               <button
-                onClick={() => { setShowSend(showSend === v.id ? null : v.id); setSendError(null); }}
+                disabled={sendBusy} onClick={() => { setAmount(""); setShowSend(showSend === v.id ? null : v.id); setSendError(null); }}
                 className="shrink-0 rounded-lg bg-indigo/5 px-3 py-1.5 text-xs font-semibold text-indigo"
               >
-                Pay
+                {showSend === v.id ? "Close" : "Pay"}
               </button>
             </div>
             {showSend === v.id && (
@@ -187,10 +200,12 @@ export function VendorsClient() {
         )}
       </div>
 
-      <p className="mb-3 text-sm font-semibold text-indigo">Transfer history</p>
-      <div className="raviion-card-shadow divide-y divide-border-soft rounded-2xl bg-white">
+        </section>
+        <section className="min-w-0 rounded-2xl bg-white raviion-card-shadow">
+          <h2 className="border-b border-border-soft p-5 font-bold text-indigo">Transfer history</h2>
+      <div className="divide-y divide-border-soft">
         {(transfers ?? []).map((t) => (
-          <div key={t.id} className="flex items-center justify-between p-4">
+          <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
             <div>
               <p className="text-sm font-semibold text-indigo">{t.vendor_name}</p>
               <p className="text-xs text-text-secondary">{t.bank_name} ••••{t.account_number_last4} · {new Date(t.created_at).toLocaleDateString()}</p>
@@ -204,6 +219,9 @@ export function VendorsClient() {
         {transfers !== null && transfers.length === 0 && (
           <p className="p-8 text-center text-sm text-text-secondary">No transfers yet.</p>
         )}
+      </div>
+        </section>
+      </div>
       </div>
     </BusinessShell>
   );
