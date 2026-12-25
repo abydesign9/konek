@@ -13,5 +13,6 @@
     "deploymentEnabled": {
       "review/konek-phase-4": false
     }
-  }
+  },
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = main ] && { [ \"$VERCEL_PROJECT_NAME\" = konekapp ] || [ \"$VERCEL_PROJECT_PRODUCTION_URL\" = konekapp.vercel.app ] || [ \"${VERCEL_URL%%-*}\" = konekapp ]; }; then exit 1; fi; if [ \"$VERCEL_PROJECT_NAME\" = konek ] && [ \"$VERCEL_GIT_COMMIT_REF\" = staging ]; then exit 1; fi; exit 0"
 }
