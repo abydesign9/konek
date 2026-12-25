@@ -74,7 +74,7 @@ export function ReportsClient() {
           )}
           {reports?.byService.map((s) => (
             <div key={s.service_type} className="flex flex-wrap items-center justify-between gap-2 break-words py-4">
-              <span className="text-sm font-medium capitalize text-indigo">{s.service_type ?? "Unknown"}</span>
+              <span className="text-sm min-w-0 max-w-full font-medium capitalize text-indigo">{s.service_type ?? "Unknown"}</span>
               <span className="text-sm text-text-secondary">
                 {naira(s.amount_minor)}
               </span>
@@ -97,7 +97,7 @@ export function ReportsClient() {
           )}
           {reports?.byPurpose.map((p) => (
             <div key={p.purpose} className="flex flex-wrap items-center justify-between gap-2 break-words py-4">
-              <span className="text-sm font-medium text-indigo">{p.purpose}</span>
+              <span className="text-sm min-w-0 max-w-full font-medium text-indigo">{p.purpose}</span>
               <span className="text-sm text-text-secondary">
                 {p.items} employees · {naira(p.amount_minor)}
               </span>

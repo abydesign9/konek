@@ -158,7 +158,7 @@ export function VendorsClient() {
         <section className="min-w-0 rounded-2xl bg-white raviion-card-shadow">
           <h2 className="px-5 pt-5 font-bold text-indigo">Saved vendors {vendors && <span className="text-sm text-text-secondary">({vendors.length})</span>}</h2>
           <div className="p-4">
-            <input type="search" aria-label="Find a vendor" placeholder="Name, bank or last four digits" disabled={sendBusy}
+            <input type="search" aria-label="Find a vendor by name, bank or last four digits" placeholder="Name, bank or last 4" disabled={sendBusy}
               value={query} onChange={e => {setQuery(e.target.value); setShowSend(null); setAmount(""); setSendError(null);}}
               className="min-h-11 w-full rounded-xl border border-border-soft px-3 text-sm text-indigo" />
           </div>
