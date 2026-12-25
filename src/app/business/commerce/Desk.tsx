@@ -8,8 +8,8 @@ import {header,parsePayroll,type Line} from "@/lib/commerce/rules";
 type Data={company:string;billing:{notice:string};payroll:{fee:number;notice:string;ceiling:number};at:string;name:string;role:string;ceiling:number;available:number;accounts:{id:string;name:string;last:string}[];
  invoices:(Bill&{id:string;disputed:boolean;returned:string;lines:Line[];discount:string;tax:string;receipts:{id:string;state:string;amount:string;journal:string;date:string}[]})[];
  runs:{reviewed:boolean;id:string;kind:string;mine:boolean;version:string;reason:string;evidence:string;state:string;total:string;content:{id:string;name:string;last:string;minor:number;fee:number;reference:string}[];results:{id:string;reference:string;state:string;attempt:string;amount:string;fee:string}[]}[]};
-const panel="grid min-w-0 content-start gap-3 rounded-2xl bg-white p-4 shadow-sm";
-const field="my-1 w-full rounded-xl border border-indigo/20 p-3 text-base";
+const panel="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-white p-4 raviion-card-shadow sm:p-5";
+const field="my-1 min-h-11 w-full min-w-0 rounded-xl border border-indigo/20 p-3 text-base";
 const btn="rounded-xl bg-indigo px-4 py-3 text-white disabled:opacity-50";
 const soft="rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-900";
 const path="/api/business/commerce";
@@ -49,21 +49,21 @@ export default function Desk(){
  const prep=d&&["owner","preparer"].includes(d.role),review=d&&["owner","approver"].includes(d.role);
  let parsed:ReturnType<typeof parsePayroll>|undefined,error="";
  if(csv&&d)try{parsed=parsePayroll(csv,d.accounts.map(a=>a.id),d.payroll.fee);}catch{error="Use the CSV template and 1–200 rows.";}
- return <BusinessShell businessName={d?.name}><div className="grid min-w-0 gap-4 text-sm text-indigo">
+ return <BusinessShell businessName={d?.name}><div className="mx-auto grid min-w-0 max-w-6xl grid-cols-1 gap-4 text-sm text-indigo">
  <h1 className="font-heading text-2xl font-bold">Business payments</h1>
- <p>Simulation only · No real transfers. Use synthetic beneficiaries and invoices.</p>
- <p role="status">{msg}</p>
+ <p className="rounded-xl bg-amber-50 p-3">Simulation only · No real transfers. Use synthetic beneficiaries and invoices.</p>
+ <p role="status" className="empty:hidden">{msg}</p>
  {url&&<label>Copy this private link<input className={field} readOnly value={url} onFocus={e=>e.target.select()}/></label>}
- {d&&<><p>{d.name} · {d.role} · {new Date(d.at).toLocaleString()} · External feeds unavailable</p>
- <div className="flex flex-wrap gap-2">{["Invoices","Payroll","Controls"].map(t=><button key={t} className={t===tab?btn:soft} onClick={()=>{choose(t);link("");secret("");showMemo(undefined);}}>{t}</button>)}<button className={soft} onClick={()=>load().catch(e=>say(e.message))}>Refresh</button></div>
- <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+ {d&&<><p>{d.name} · {d.role} · {new Date(d.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC"} · External feeds unavailable</p>
+ <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow sm:grid-cols-4">{["Invoices","Payroll","Controls"].map(t=><button key={t} aria-pressed={t===tab} className={t===tab?btn:soft} onClick={()=>{choose(t);link("");secret("");showMemo(undefined);}}>{t}</button>)}<button className={soft} onClick={()=>load().catch(e=>say(e.message))}>Refresh</button></div>
+ <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
  {tab==="Invoices"&&<><p className="sm:col-span-2">{d.billing.notice}</p>
  {prep&&<form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
  const cents=(k:string)=>Math.round(Number(f.get(k))*100);
  act("draft",{reference:f.get("reference"),due:new Date(String(f.get("due"))+"T23:59:59Z").toISOString(),currency:"USD",tax:cents("tax"),discount:cents("discount"),lines:Array.from({length:count},(_,i)=>({name:f.get("name"+i),quantity:Number(f.get("qty"+i)),unit:cents("price"+i)}))});}}>
  <strong>New USD invoice</strong><label>Reference<input name="reference" required className={field}/></label>
  {Array.from({length:count},(_,i)=><div key={i}><label>Item {i+1}<input name={"name"+i} required className={field}/></label>
- <div className="grid grid-cols-2 gap-2"><label>Quantity<input className={field} name={"qty"+i} type="number" required min="1" defaultValue={1}/></label>
+ <div className="mt-3 grid grid-cols-2 gap-2"><label>Quantity<input className={field} name={"qty"+i} type="number" required min="1" defaultValue={1}/></label>
  <label>Unit price<input name={"price"+i} className={field} type="number" required min=".01" step=".01"/></label></div></div>)}
  <button className={soft} type="button" disabled={count>=50} onClick={()=>lines(count+1)}>Add line</button>
  {["discount","tax"].map(k=><label key={k} className="capitalize">{k} · USD<input className={field} name={k} type="number" min="0" step=".01" defaultValue={0}/></label>)}

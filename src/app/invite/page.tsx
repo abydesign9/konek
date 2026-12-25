@@ -89,8 +89,8 @@ export default function InvitePage() {
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Invite & Earn" backHref="/home" />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
-        <div className="mb-5 rounded-3xl bg-indigo p-6 text-white">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+        <div className="mb-5 rounded-2xl bg-indigo p-5 text-white">
           <p className="text-sm text-white/60">{data.hasUsername ? "Your referral handle" : "Your referral code"}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-wide">{data.hasUsername ? `@${handle}` : handle ?? "—"}</h1>
           <p className="mt-3 text-sm text-white/70">
@@ -130,7 +130,7 @@ export default function InvitePage() {
         <div className="mb-5 grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-indigo/10 bg-white p-4">
             <p className="text-xs text-indigo/50">Friends referred</p>
-            <p className="mt-2 text-2xl font-bold text-indigo">{data.referralCount}</p>
+            <p className="mt-2 text-2xl font-bold tracking-tight text-indigo">{data.referralCount}</p>
           </div>
           <div className="rounded-2xl border border-indigo/10 bg-white p-4">
             <p className="text-xs text-indigo/50">Rewards earned</p>

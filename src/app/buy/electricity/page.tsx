@@ -43,7 +43,7 @@ export default function ElectricityPage() {
   if(showPin && check){
     return (
       <main className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="max-w-xs w-full">
+        <div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
           <h1 className="text-center text-lg font-bold text-indigo mb-2">Confirm Electricity Payment</h1>
           <p className="text-center text-sm text-indigo/60 mb-6">
             {provider} · {meterType} · {meter}
@@ -70,11 +70,11 @@ export default function ElectricityPage() {
     <main className="min-h-screen bg-background">
       <PageHeader title="Electricity" backHref="/home" />
 <Favourites kind="electricity" choose={item=>{setProvider(item.network.toUpperCase());setMeter(item.subscriber);setMeterType(item.meter||"prepaid");resetVerification();setAmount(null);setPin("");setError("");}}/>
-      <div className="max-w-lg mx-auto px-5 py-6">
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">Pay electricity bills instantly from your raviion wallet.</p>
 
         <label className="mb-2 block text-sm font-semibold text-indigo">Provider</label>
-        <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="grid grid-cols-2 gap-2 mb-5">
           {PROVIDERS.map((item) => (
             <button
               key={item}
@@ -88,7 +88,7 @@ export default function ElectricityPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="grid grid-cols-2 gap-2 mb-5">
           {(["prepaid", "postpaid"] as const).map((t) => (
             <button
               key={t}
@@ -113,7 +113,7 @@ export default function ElectricityPage() {
           />
         </div>
         <label className="mb-2 block text-sm font-semibold text-indigo">Amount</label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {AMOUNTS.map((item) => (
             <button
               key={item}

@@ -21,10 +21,10 @@ export default async function GrowthDashboardPage() {
 
   return (
     <AdminShell adminEmail={session.email}>
-      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
-      <div className="px-6 py-6">
-        <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Growth</h1>
-        <p className="mb-5 text-sm text-indigo/55">Acquisition, referral conversion and retention.</p>
+      <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
+      <div className="min-w-0">
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Growth</h1>
+        <p className="mb-5 text-sm text-text-secondary">Acquisition, referral conversion and retention.</p>
         <DashboardTabs active="growth" />
 
         <Section title="Acquisition">

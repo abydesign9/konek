@@ -36,14 +36,14 @@ export default async function GmvByNetworkPage({
 
   return (
     <AdminShell adminEmail={session.email}>
-      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
-      <div className="px-6 py-6">
+      <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
+      <div className="min-w-0">
         <p className="mb-1 text-xs text-indigo/45">
           <Link href="/admin/dashboard" className="hover:underline">Executive</Link> /{" "}
           <Link href={`/admin/dashboard/gmv?range=${range}`} className="hover:underline">GMV</Link> /{" "}
           {txnTypeLabel(product)}
         </p>
-        <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">{txnTypeLabel(product)} by network</h1>
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">{txnTypeLabel(product)} by network</h1>
         <p className="mb-6 text-sm text-indigo/55">
           {naira(total)} · {slices.reduce((s, n) => s + n.txns, 0).toLocaleString()} transactions ({range})
         </p>

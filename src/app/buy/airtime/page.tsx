@@ -48,7 +48,7 @@ export default function AirtimePage() {
   if (showPin) {
     return (
       <main className="min-h-screen bg-background px-6 py-8 flex items-center justify-center">
-        <div className="max-w-xs w-full">
+        <div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
           <h1 className="text-lg font-bold text-indigo text-center mb-2">Confirm Airtime</h1>
           <p className="text-sm text-indigo/60 text-center mb-6">
             {network} · {phone} · {naira(amount ?? 0)}
@@ -74,11 +74,11 @@ export default function AirtimePage() {
     <main className="min-h-screen bg-background">
       <PageHeader title="Buy Airtime" backHref="/home" />
 <Favourites kind="airtime" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setAmount(null);setPin("");setError("");}}/>
-      <div className="max-w-lg mx-auto px-5 py-6">
-        <p className="text-sm text-indigo/60 mb-6">Instant mobile recharge from your raviion wallet.</p>
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
+        <p className="text-sm text-indigo/60 mb-6">Buy airtime from your Konek wallet.</p>
 
         <label className="mb-2 block text-sm font-semibold text-indigo">Network</label>
-        <div className="grid grid-cols-4 gap-2 mb-6">
+        <div className="mb-5 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
           {NETWORKS.map((item) => (
             <button
               key={item}
@@ -92,8 +92,8 @@ export default function AirtimePage() {
           ))}
         </div>
 
-        <label className="mb-2 block text-sm font-semibold text-indigo">Phone number</label>
-        <input
+        <label htmlFor="subscriber" className="mb-2 block text-sm font-semibold text-indigo">Phone number</label>
+        <input id="subscriber"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="Phone number"
@@ -102,7 +102,7 @@ export default function AirtimePage() {
         />
 
         <label className="mb-2 block text-sm font-semibold text-indigo">Amount</label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {AMOUNTS.map((item) => (
             <button
               key={item}
@@ -119,7 +119,7 @@ export default function AirtimePage() {
 
         <button
           onClick={continuePurchase}
-          className="mt-8 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold"
+          className="mt-6 min-h-12 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold"
         >
           Continue
         </button>

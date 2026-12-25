@@ -124,7 +124,7 @@ export function PromotionsConsole() {
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
       <div className="mb-4">
-        <button onClick={() => setShowForm((s) => !s)} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+        <button onClick={() => setShowForm((s) => !s)} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
           {showForm ? "Close" : "+ New promo"}
         </button>
       </div>

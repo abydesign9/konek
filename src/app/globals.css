@@ -85,8 +85,9 @@ textarea:focus-visible {
 .raviion-hero::after {
   content: "";
   position: absolute;
-  right: -30px;
-  top: -30px;
+  right: -68px;
+  box-shadow: 0 0 0 24px #ffffff08, 0 0 0 49px #ffffff08, 0 0 0 75px #ffffff08;
+  top: -58px;
   width: 160px;
   height: 160px;
   border-radius: 9999px;
@@ -125,4 +126,26 @@ textarea:focus-visible {
 }
 .raviion-float {
   animation: raviion-float 4.5s ease-in-out infinite;
+}
+
+/* Shared typography and touch targets. Preserve the existing brand and status colours. */
+body { font-variant-numeric: tabular-nums; }
+:where(h1,h2,h3) { letter-spacing: -.025em; text-wrap: balance; }
+:where(form) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=file]) { min-height: 46px; }
+:where(main,article) :is(a,button).text-indigo:focus-visible { outline-offset: 2px; }
+
+/* Keep the existing table structure and management actions on small screens. */
+.konek-workspace :where(input:not([type="checkbox"],[type="radio"]), select, textarea) { max-width: 100%; }
+.konek-workspace :where(h1,h2,h3,td) { overflow-wrap: anywhere; }
+.konek-workspace :where(table) { font-variant-numeric: tabular-nums; }
+.konek-workspace :where(th) { text-align: inherit; }
+@media (max-width: 767px) {
+  .konek-workspace :where(table:not(.konek-directory)) { display: block; max-width: 100%; overflow-x: auto; }
+  .konek-workspace .konek-directory, .konek-directory tbody { display: block; }
+  .konek-directory thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .konek-directory tr { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding: 16px; }
+  .konek-directory td { padding: 0; }
+  .konek-directory td:nth-child(4) { grid-column: 2; grid-row: 1; }
+  .konek-directory td:nth-child(2), .konek-directory td:nth-child(3), .konek-directory td:nth-child(5) { grid-column: 1 / -1; }
+  .konek-directory td:last-child button { min-height: 44px; padding-inline: 8px; }
 }

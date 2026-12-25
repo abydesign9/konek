@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Movement } from "@/lib/wallet/ngnActivity";
 
-const card:CSSProperties={display:"flex",flexDirection:"column",backgroundColor:"white",color:"#22315c",width:"100%",borderRadius:20,padding:20,fontSize:15};
+const card:CSSProperties={display:"flex",flexDirection:"column",backgroundColor:"white",color:"#22315c",width:"100%",borderRadius:16,padding:20,fontSize:15};
 const line:CSSProperties={display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginTop:12};
 const small:CSSProperties={display:"flex",fontSize:13,color:"#52617b",marginTop:10};
 const action:CSSProperties={display:"flex",justifyContent:"center",alignItems:"center",minHeight:48,borderRadius:12,backgroundColor:"#067451",color:"white",marginTop:18};

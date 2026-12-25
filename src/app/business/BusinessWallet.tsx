@@ -1,6 +1,7 @@
 "use client";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
+import { BalanceEye } from "@/components/BalanceHero";
 import { useEffect, useState } from "react";
 
 interface Balance {
@@ -18,8 +19,9 @@ function fmt(minor: number, currency: string) {
 // The business's own wallet — a separate ledger from the owner's personal
 // wallet. The owner can top it up from their personal wallet (an in-app
 // transfer). Dedicated inflow account numbers arrive with the payment provider.
-export function BusinessWallet() {
+export function BusinessWallet({children}: {children?: React.ReactNode}) {
   const [balances, setBalances] = useState<Balance[] | null>(null);
+  const [hidden, setHidden] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [funding, setFunding] = useState(false);
   const [currency, setCurrency] = useState<Balance["currency"]>("NGN");
@@ -66,29 +68,30 @@ export function BusinessWallet() {
   }
 
   return (
-    <section className="mt-6">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-heading text-base font-bold text-indigo">Business accounts</h2>
-        {isOwner && !funding && (
-          <button
-            onClick={() => { setFunding(true); setMsg(null); setError(null); }}
-            className="text-sm font-semibold text-raviion-green hover:underline"
-          >
-            + Add funds
+    <section className="mt-4">
+      <div className="raviion-hero rounded-2xl px-4 pb-4 pt-2 text-white sm:px-6 sm:pb-6">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1">
+          <button type="button" aria-label={hidden ? "Show business balances" : "Hide business balances"}
+            onClick={() => setHidden(value => !value)} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+            Business accounts <BalanceEye hidden={hidden} />
           </button>
-        )}
-      </div>
-
-      <div className="raviion-card-shadow grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 sm:grid-cols-4">
-        {(balances ?? []).map((b) => (
-          <div key={b.currency} className="rounded-xl bg-indigo/[0.03] p-3">
-            <p className="text-xs font-semibold text-indigo/50">
-              {FLAG[b.currency]} {b.currency}
-            </p>
-            <p className="mt-1 font-heading text-lg font-bold tabular-nums text-indigo">{fmt(b.minor, b.currency)}</p>
-          </div>
-        ))}
-        {balances === null && <p className="col-span-full py-4 text-center text-sm text-indigo/40">Loading…</p>}
+          {isOwner && !funding && (
+            <button onClick={() => { setFunding(true); setMsg(null); setError(null); }}
+              className="my-1 min-h-11 rounded-xl bg-white px-3 text-xs font-bold text-indigo">
+              + Add funds
+            </button>
+          )}
+        </div>
+        <div className="relative z-10 mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {(balances ?? []).map(b => (
+            <div key={b.currency} className="min-w-0 rounded-xl bg-white/10 p-3">
+              <p className="text-xs font-medium text-white/85"><span aria-hidden>{FLAG[b.currency]}</span> {b.currency}</p>
+              <p className="mt-2 break-all text-base font-bold tracking-tight sm:text-xl">{hidden ? "••••••" : fmt(b.minor,b.currency)}</p>
+            </div>
+          ))}
+          {balances === null && <p role="status" className="col-span-full py-4 text-sm">Loading balances…</p>}
+          {balances?.length === 0 && <p role="status" className="col-span-full py-4 text-sm">No balances to display.</p>}
+        </div>
       </div>
 
       {msg && <p className="mt-3 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm font-semibold text-raviion-green">{msg}</p>}
@@ -100,7 +103,7 @@ export function BusinessWallet() {
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as Balance["currency"])}
-              className="rounded-xl border border-indigo/15 px-3 py-2.5 text-sm"
+              aria-label="Currency" className="rounded-xl border border-indigo/15 px-3 py-2.5 text-sm"
             >
               {(["NGN", "USD", "GBP", "EUR"] as const).map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -110,7 +113,7 @@ export function BusinessWallet() {
               value={amount}
               inputMode="decimal"
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-              placeholder="Amount"
+              aria-label="Amount" placeholder="Amount"
               className="min-w-0 flex-1 rounded-xl border border-indigo/15 px-4 py-2.5 text-sm"
             />
             <button
@@ -124,11 +127,12 @@ export function BusinessWallet() {
           </div>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           <p className="mt-2 text-xs text-indigo/45">
-            Comes out of your personal raviion wallet.
+            Comes out of your personal Konek wallet.
           </p>
         </div>
       )}
 
+      {children}
       <BusinessReceivingAccounts isOwner={isOwner} />
     </section>
   );
@@ -178,8 +182,8 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
 
   return (
     <div className="mt-4">
-      <p className="mb-2 text-sm font-semibold text-indigo">Receiving accounts</p>
-      <p className="mb-3 text-xs text-indigo/50">
+      <p className="mb-2 text-base font-bold text-indigo">Receiving accounts</p>
+      <p className="mb-3 text-xs text-indigo/70">
         Dedicated account numbers so clients and partners can pay the business directly.
       </p>
 
@@ -205,9 +209,9 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
                 className="raviion-tile flex items-center justify-between rounded-2xl border border-dashed border-indigo/20 px-4 py-3.5 text-left disabled:opacity-50"
               >
                 <span className="text-sm font-semibold text-indigo">
-                  {FLAG[c]} Open a {c} receiving account
+                  {FLAG[c]} {c} receiving account
                 </span>
-                <span className="text-sm text-raviion-green">{busyCurrency === c ? "Opening…" : "Open →"}</span>
+                <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-raviion-green">{busyCurrency === c ? "Opening…" : "Open →"}</span>
               </button>
             ))}
       </div>

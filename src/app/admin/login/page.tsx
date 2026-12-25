@@ -31,12 +31,13 @@ export default function AdminLoginPage() {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-6 bg-background">
-      <h1 className="font-heading text-xl font-bold text-indigo mb-1">Konek Admin</h1>
+      <section className="w-full max-w-sm rounded-2xl bg-white p-5 raviion-card-shadow sm:p-7">
+      <h1 className="mb-2 text-2xl font-bold text-indigo">Konek Admin</h1>
       <p className="text-sm text-indigo/60 mb-8">Use your staff email, password and authenticator code.</p>
-      <form onSubmit={submit} className="w-full max-w-xs flex flex-col gap-3">
+      <form onSubmit={submit} className="flex w-full flex-col gap-4">
         <input
           type="email"
-          placeholder="Staff email"
+          aria-label="Staff email" placeholder="Staff email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -44,7 +45,7 @@ export default function AdminLoginPage() {
         />
         <input
           type="password"
-          placeholder="Password"
+          aria-label="Password" placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
@@ -62,6 +63,7 @@ export default function AdminLoginPage() {
         </button>
       </form>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      </section>
     </main>
   );
 }

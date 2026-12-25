@@ -33,7 +33,7 @@ const TABS: Tab[] = [
     label: "Wallets",
     href: "/wallet",
     icon: IconWallet,
-    match: (p) => p.startsWith("/wallet"),
+    match: (p) => p.startsWith("/wallet") || p === "/transactions",
   },
   {
     label: "Cards",
@@ -53,7 +53,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav
+    <nav aria-label="Main navigation"
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-indigo/[0.08] bg-white/90 shadow-[0_-8px_32px_-20px_rgba(34,49,92,.3)] backdrop-blur-xl"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -66,11 +66,11 @@ export function BottomNav() {
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className="group flex min-w-[56px] flex-1 flex-col items-center gap-0.5 py-1 transition-transform duration-100 active:scale-90 sm:gap-1"
+              className="group flex min-w-[56px] flex-1 flex-col items-center gap-1 py-1 transition-transform duration-100 active:scale-90 sm:gap-1"
               style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
             >
               <span
-                className="flex h-8 w-14 items-center justify-center rounded-full transition-all duration-150 sm:h-9 sm:w-16 md:h-10 md:w-20"
+                className="flex h-8 w-12 items-center justify-center rounded-full transition-all duration-150 sm:h-9 sm:w-16 md:h-10 md:w-20"
                 style={{ backgroundColor: active ? "rgba(46,158,107,.13)" : "transparent" }}
               >
                 <Icon
@@ -79,7 +79,7 @@ export function BottomNav() {
                 />
               </span>
               <span
-                className="text-[11px] leading-none transition-colors duration-150 sm:text-xs md:text-sm"
+                className="text-[11px] leading-tight transition-colors duration-150 sm:text-xs md:text-sm"
                 style={{ color: active ? "#23845A" : "rgba(31,56,100,0.45)", fontWeight: active ? 700 : 500 }}
               >
                 {tab.label}

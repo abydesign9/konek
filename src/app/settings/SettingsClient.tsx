@@ -90,7 +90,7 @@ function ChangePinCard() {
     return (
       <Link
         href="/settings/pin"
-        className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile"
+        className="flex w-full items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
       >
         <span className="text-sm font-semibold text-indigo">Set up your transaction PIN</span>
         <IconChevronRight className="h-4 w-4 text-indigo/30" />
@@ -103,7 +103,7 @@ function ChangePinCard() {
       <button
         onClick={() => setStep("current")}
         disabled={hasPin === null}
-        className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile disabled:opacity-50"
+        className="flex w-full items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile disabled:opacity-50"
       >
         <span className="text-sm font-semibold text-indigo">Change transaction PIN</span>
         <IconChevronRight className="h-4 w-4 text-indigo/30" />
@@ -112,7 +112,7 @@ function ChangePinCard() {
   }
 
   return (
-    <div className="rounded-2xl bg-white px-5 py-6 raviion-card-shadow">
+    <div className="rounded-2xl bg-white px-4 py-5 raviion-card-shadow">
       {success ? (
         <p className="text-center text-sm font-semibold text-raviion-green">PIN updated ✓</p>
       ) : (
@@ -241,7 +241,7 @@ function ChangePasswordCard() {
     return (
       <button
         onClick={() => setStep("form")}
-        className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile"
+        className="flex w-full items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
       >
         <span className="text-sm font-semibold text-indigo">Change password</span>
         <IconChevronRight className="h-4 w-4 text-indigo/30" />
@@ -250,7 +250,7 @@ function ChangePasswordCard() {
   }
 
   return (
-    <div className="rounded-2xl bg-white px-5 py-6 raviion-card-shadow">
+    <div className="rounded-2xl bg-white px-4 py-5 raviion-card-shadow">
       {success ? (
         <p className="text-center text-sm font-semibold text-raviion-green">Password updated ✓</p>
       ) : step === "form" ? (
@@ -301,7 +301,7 @@ function ChangePasswordCard() {
 // the notification scheduler and recurring top-up use.
 function ComingSoonRow({ label, sub }: { label: string; sub: string }) {
   return (
-    <div className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow opacity-70">
+    <div className="flex w-full items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow opacity-70">
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-indigo">{label}</span>
         <span className="block text-xs text-indigo/50">{sub}</span>
@@ -386,7 +386,7 @@ function BiometricsCard() {
   }
 
   return (
-    <div className="rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow">
+    <div className="min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow">
       <div className="flex items-center justify-between">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-indigo">Biometrics</span>
@@ -476,23 +476,23 @@ export function SettingsClient() {
     <main className="min-h-screen bg-background pb-12">
       <PageHeader title="Privacy and security" backHref="/profile" />
 
-      <div className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
+      <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-4">
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Transaction PIN</p>
+          <p className="mb-2 text-base font-bold text-indigo">Transaction PIN</p>
           <div className="flex flex-col gap-2.5">
             <ChangePinCard />
           </div>
         </section>
 
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Password</p>
+          <p className="mb-2 text-base font-bold text-indigo">Password</p>
           <div className="flex flex-col gap-2.5">
             <ChangePasswordCard />
           </div>
         </section>
 
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Extra protection</p>
+          <p className="mb-2 text-base font-bold text-indigo">Extra protection</p>
           <div className="flex flex-col gap-2.5">
             <ComingSoonRow label="2-step verification" sub="Confirm sign-in with a one-time code" />
             <BiometricsCard />
@@ -500,10 +500,10 @@ export function SettingsClient() {
         </section>
 
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Devices</p>
+          <p className="mb-2 text-base font-bold text-indigo">Devices</p>
           <Link
             href="/settings/sessions"
-            className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile"
+            className="flex items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-indigo">Device and session management</span>
@@ -514,18 +514,18 @@ export function SettingsClient() {
         </section>
 
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Legal</p>
+          <p className="mb-2 text-base font-bold text-indigo">Legal</p>
           <div className="flex flex-col gap-2.5">
             <Link
               href="/settings/privacy"
-              className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile"
+              className="flex items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
             >
               <span className="text-sm font-semibold text-indigo">Privacy policy</span>
               <IconChevronRight className="h-4 w-4 text-indigo/30" />
             </Link>
             <Link
               href="/settings/terms"
-              className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow raviion-tile"
+              className="flex items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
             >
               <span className="text-sm font-semibold text-indigo">Terms of service</span>
               <IconChevronRight className="h-4 w-4 text-indigo/30" />

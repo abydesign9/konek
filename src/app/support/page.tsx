@@ -132,9 +132,9 @@ export default function SupportPage() {
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Help & support" backHref="/profile" />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         {/* Hero */}
-        <div className="mb-5 rounded-3xl bg-indigo p-6 text-white">
+        <div className="mb-5 rounded-2xl bg-indigo p-5 text-white">
           <h1 className="font-heading text-xl font-bold">How can we help? 👋</h1>
           <p className="mt-1 text-sm text-white/70">We&rsquo;re here for you — chat, call or send a message.</p>
           <a
@@ -156,7 +156,7 @@ export default function SupportPage() {
         </div>
 
         {/* AI quick help */}
-        <div className="mb-6 rounded-3xl border border-indigo/10 bg-white p-4">
+        <div className="mb-5 rounded-2xl border border-indigo/10 bg-white p-4">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-indigo">Ask raviion AI</p>
             <span className="rounded-full bg-raviion-green/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-raviion-green">
@@ -207,7 +207,7 @@ export default function SupportPage() {
 
         {/* New message form */}
         {showForm && (
-          <div className="mb-6 rounded-3xl border border-indigo/10 bg-white p-5">
+          <div className="mb-5 rounded-2xl border border-indigo/10 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-bold text-indigo">New message</h2>
               <button onClick={() => setShowForm(false)} className="text-sm font-semibold text-indigo/50">

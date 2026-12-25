@@ -60,7 +60,7 @@ function Login() {
             <FloatingBadge icon="💵" className="-right-4 -top-4" delay={0.8} size="md" />
             <FloatingBadge icon="✈️" className="-bottom-4 -right-4" delay={1.6} size="md" />
           </div>
-          <h1 className="mb-4 font-heading text-3xl font-bold leading-tight text-white">
+          <h1 className="mb-4 font-heading text-3xl tracking-tight font-bold leading-tight text-white">
             Money and data for life across borders.
           </h1>
           <p className="max-w-md text-white/70">
@@ -100,7 +100,7 @@ function Login() {
           )}
 
           <form onSubmit={login} className="flex flex-col gap-3">
-            <label className="text-sm font-medium text-indigo/70" htmlFor="email">
+            <label className="text-sm font-semibold text-indigo/70" htmlFor="email">
               Email
             </label>
             <input
@@ -112,7 +112,7 @@ function Login() {
               required
               className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3.5 text-base focus:outline-none focus:ring-2 focus:ring-raviion-green"
             />
-            <label className="text-sm font-medium text-indigo/70" htmlFor="password">
+            <label className="text-sm font-semibold text-indigo/70" htmlFor="password">
               Password
             </label>
             <div className="relative">

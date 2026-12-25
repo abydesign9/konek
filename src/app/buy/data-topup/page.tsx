@@ -197,7 +197,7 @@ function BuyDataTopup() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Data top-up" backHref="/home" />
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-6">
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">
           Send a mobile data bundle to any number abroad. Priced in USD, charged from your NGN wallet
           at today&apos;s rate.
@@ -258,7 +258,7 @@ function BuyDataTopup() {
             No data bundles available for {country.flag} {country.name} yet.
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {visiblePlans.map((p) => {
               const active = selectedPlan?.id === p.id;
               return (
@@ -288,7 +288,7 @@ function BuyDataTopup() {
         <button
           onClick={proceedToPin}
           disabled={!selectedPlan}
-          className="mt-8 w-full rounded-xl bg-indigo px-6 py-3.5 text-center font-semibold text-white disabled:opacity-40"
+          className="mt-6 min-h-12 w-full rounded-xl bg-indigo px-6 py-3.5 text-center font-semibold text-white disabled:opacity-40"
         >
           Continue
         </button>

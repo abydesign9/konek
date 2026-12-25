@@ -1,5 +1,6 @@
 "use client";
 
+import { BalanceEye } from "./BalanceHero";
 import { useState } from "react";
 
 export default function BalanceVisibility({
@@ -11,19 +12,19 @@ export default function BalanceVisibility({
   const [hidden, setHidden] = useState(false);
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex max-w-full items-center">
 
-      <span>
+      <span className="min-w-0 break-all">
         {hidden ? "••••••" : amount}
       </span>
 
       <button
         type="button"
         onClick={() => setHidden(!hidden)}
-        className="text-xs"
-        aria-label="Toggle balance"
+        className="relative z-10 grid h-11 w-11 shrink-0 place-items-center"
+        aria-label={hidden ? "Show balance" : "Hide balance"}
       >
-        {hidden ? "👁" : "🙈"}
+        <BalanceEye hidden={hidden} />
       </button>
 
     </span>

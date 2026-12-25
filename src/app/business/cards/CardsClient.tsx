@@ -34,7 +34,7 @@ export function CardsClient() {
 
   return (
     <BusinessShell businessName={businessName}>
-      <h1 className="mb-4 font-heading text-2xl font-bold text-indigo">Expense cards</h1>
+      <h1 className="mb-4 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Expense cards</h1>
       <CardDesk company/>
       {!!cards?.length&&<h2 className="mb-3 font-semibold">Previous cards</h2>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 export function PageHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="mb-8">
+    <div className="mb-5 sm:mb-7">
       <h1 className="font-heading text-2xl font-bold text-indigo">{title}</h1>
       {description && <p className="mt-1 max-w-3xl text-sm text-text-secondary">{description}</p>}
     </div>
@@ -16,7 +16,7 @@ export function PageHeader({ title, description }: { title: string; description?
 }
 
 export function Grid({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={`grid grid-cols-1 gap-6 lg:grid-cols-12 ${className ?? ""}`}>{children}</div>;
+  return <div className={`grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5 ${className ?? ""}`}>{children}</div>;
 }
 
 // Tailwind needs literal class names at build time — a lookup table
@@ -29,7 +29,7 @@ const COL_SPAN: Record<number, string> = {
 };
 
 export function Col({ span, children, className }: { span: number; children: ReactNode; className?: string }) {
-  return <div className={`col-span-1 ${COL_SPAN[span] ?? "lg:col-span-12"} ${className ?? ""}`}>{children}</div>;
+  return <div className={`col-span-1 min-w-0 ${COL_SPAN[span] ?? "lg:col-span-12"} ${className ?? ""}`}>{children}</div>;
 }
 
 export function Card({
@@ -48,11 +48,11 @@ export function Card({
   padding?: boolean;
 }) {
   return (
-    <div className={`rounded-2xl border border-border-soft bg-white shadow-sm ${padding ? "p-6" : ""} ${className ?? ""}`}>
+    <div className={`rounded-2xl border border-border-soft bg-white shadow-sm ${padding ? "p-4 sm:p-6" : ""} ${className ?? ""}`}>
       {(title || action) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            {title && <h2 className="font-heading text-sm font-bold text-indigo">{title}</h2>}
+            {title && <h2 className="font-heading text-base font-bold text-indigo">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-text-secondary">{description}</p>}
           </div>
           {action}
@@ -84,7 +84,7 @@ export function StatCard({
   return (
     <div className="rounded-2xl border border-border-soft bg-white p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{label}</p>
-      <p className={`mt-1.5 font-heading text-2xl font-bold ${STAT_TONE[tone]}`}>{value}</p>
+      <p className={`mt-1.5 break-words font-heading text-2xl font-bold ${STAT_TONE[tone]}`}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-text-secondary">{sub}</p>}
     </div>
   );

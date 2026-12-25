@@ -29,7 +29,7 @@ export default function IdentityChecksPage() {
   }
   return <main className="min-h-screen bg-background">
     <PageHeader title="Identity checks" backHref="/kyc"/>
-    <div className="mx-auto max-w-lg px-5 py-6">
+    <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
       <div className="space-y-5 rounded-3xl border border-indigo/10 bg-white p-6 text-indigo">
         <p className="text-xs font-semibold uppercase tracking-widest">Internal test · Liveness</p>
         <h1 className="font-heading text-2xl font-bold">{complete?"Simulated check passed":"Check your identity"}</h1>

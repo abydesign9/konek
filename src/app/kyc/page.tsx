@@ -89,7 +89,7 @@ export default function KycPage() {
   if (!["none","verified","renewing"].includes(data.identity.status)) {
     return <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Verification" backHref="/home"/>
-      <div className="mx-auto max-w-lg px-5 py-6"><IdentityCard data={data.identity}/><Link href="/kyc/status" className="mt-5 block text-center font-semibold text-indigo underline">View review requests and appeals</Link></div>
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6"><IdentityCard data={data.identity}/><Link href="/kyc/status" className="mt-5 block text-center font-semibold text-indigo underline">View review requests and appeals</Link></div>
     </main>;
   }
   const maxTier = data.requirements.reduce((m, r) => Math.max(m, r.tier), 2);
@@ -99,24 +99,24 @@ export default function KycPage() {
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Verification" backHref="/home" />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
-        <div className="mb-6 rounded-3xl bg-indigo p-6 text-white">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+        <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">
           <p className="text-sm text-white/60">Konek verification · {data.country}</p>
           <h1 className="mt-2 text-2xl font-bold">{data.tierLabel}</h1>
-          <div className="mt-5 h-3 overflow-hidden rounded-full bg-white/20">
+          <div role="progressbar" aria-label="Verification progress" aria-valuenow={progress} className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
             <div className="h-full bg-raviion-green transition-all" style={{ width: `${progress}%` }} />
           </div>
           <p className="mt-2 text-xs text-white/70">{progress}% complete</p>
         </div>
 
-        <Link href="/kyc/status" className="mb-4 block font-semibold text-indigo underline">View status and expiry</Link>
+        <Link href="/kyc/status" className="mb-4 flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-sm font-semibold text-indigo raviion-card-shadow">View status and expiry <span aria-hidden>›</span></Link>
         <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">Internal test only. Use synthetic details. Never enter a real identity number or upload a real document.</p>
         <CheckConsent checked={consent} change={setConsent}/>
         {notice && <p className="mb-4 rounded-xl bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">{notice}</p>}
         {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
 
         <div className="space-y-4">
-          <div className="rounded-3xl border border-indigo/10 bg-white p-5">
+          <div className="rounded-2xl border border-indigo/10 bg-white p-4">
             <h2 className="font-bold text-indigo">Tier 0 · Browse</h2>
             <p className="mt-1 text-sm text-indigo/60">Explore Konek and manage your account. No verification needed.</p>
           </div>
@@ -124,12 +124,12 @@ export default function KycPage() {
           {data.requirements
             .sort((a, b) => a.tier - b.tier)
             .map((req) => (
-              <div key={req.tier} className="rounded-3xl border border-indigo/10 bg-white p-5">
-                <div className="flex items-center justify-between">
+              <div key={req.tier} className="rounded-2xl border border-indigo/10 bg-white p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-bold text-indigo">
                     Tier {req.tier} · {req.label}
                   </h2>
-                  <span>{req.satisfied ? "✅" : "🔒"}</span>
+                  <span className="shrink-0 rounded-full bg-indigo/5 px-2 py-1 text-xs font-semibold text-indigo">{req.satisfied ? "Verified" : "Locked"}</span>
                 </div>
 
                 {req.satisfied ? (

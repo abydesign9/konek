@@ -80,7 +80,7 @@ export default function BvnVerificationPage() {
         backHref="/kyc"
       />
 
-      <div className="max-w-lg mx-auto px-5 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6">
           <p className="text-sm text-indigo/60 mb-3">
             Identity Setup

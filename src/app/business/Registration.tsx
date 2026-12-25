@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 
-const fields="mt-1 block w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-sm text-indigo focus:ring-2 focus:ring-raviion-green";
+const fields="mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-indigo/20 bg-white px-3 py-3 text-sm text-indigo focus:ring-2 focus:ring-raviion-green";
 const products=[["distributions","Airtime and data distributions"],["collections","Business collections"],["cards","Expense cards"],["travel","Corporate travel"],["funding","Business wallet funding"],["vendor_payments","Vendor payments"]];
 export default function Registration({submit,initialStep=0}:{submit:(body:object)=>Promise<void>;initialStep?:number}) {
   const [step,setStep]=useState(initialStep);
@@ -9,7 +9,7 @@ export default function Registration({submit,initialStep=0}:{submit:(body:object
   const [busy,setBusy]=useState(false);
   const titles=["Company details","People and authority","Products and volume"];
   return <div className="mx-auto max-w-lg p-4 text-indigo">
-    <form className="rounded-3xl bg-white p-5 shadow-sm" onSubmit={async e=>{
+    <form className="rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6" onSubmit={async e=>{
       e.preventDefault();
       setError("");
       if (step<2) {setStep(step+1);return;}
@@ -25,8 +25,8 @@ export default function Registration({submit,initialStep=0}:{submit:(body:object
       finally {setBusy(false);}
     }}>
       <div className="flex items-center justify-between text-xs font-semibold text-indigo/70"><span>Business registration</span><span>Step {step+1} of 3</span></div>
-      <div className="my-4 flex gap-1.5">{titles.map((t,i)=><span key={t} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-raviion-green":"bg-indigo/10")}/>)}</div>
-      <h1 className="mb-4 font-heading text-xl font-bold">{titles[step]}</h1>
+      <div className="my-4 flex gap-1.5">{titles.map((t,i)=><span key={t} className={"h-1.5 flex-1 rounded-full "+(i<=step?"bg-raviion-green":"bg-indigo/10")}/>)}</div>
+      <h1 className="mb-4 font-heading text-2xl font-bold">{titles[step]}</h1>
       <fieldset hidden={step!==0} className="space-y-3 text-sm">
         <label className="block">Registration country<select name="jurisdiction" className={fields}><option value="NG">Nigeria</option></select></label>
         <label className="block">Registered company name<input required={step===0} name="legalName" maxLength={160} minLength={2} className={fields} placeholder="As registered with CAC"/></label>

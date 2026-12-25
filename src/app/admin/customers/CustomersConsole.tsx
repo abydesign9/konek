@@ -68,7 +68,7 @@ export function CustomersConsole() {
               load(e.target.value);
             }}
             placeholder="Search name, email, phone…"
-            className="w-56 rounded-lg border border-border-soft px-3 py-1.5 text-xs"
+            className="w-56 min-h-11 max-w-full rounded-xl border border-border-soft px-3 py-2 text-xs"
           />
         }
       >

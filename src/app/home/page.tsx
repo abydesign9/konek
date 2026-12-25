@@ -1,3 +1,4 @@
+import { simulationAllowed } from "@/lib/security/programmes";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import { BalanceHero } from "@/components/BalanceHero";
 import { OnboardingWrapper } from "@/components/OnboardingWrapper";
 import {
   IconAirtime,
+  MONEY_SHORTCUTS, IconBusiness, IconSchool,
   IconData,
   IconElectricity,
   IconEsim,
@@ -52,6 +54,43 @@ const LOCAL_ACTIONS = [
   { key: "gift", label: "Gift Cards", Icon: IconGift, href: "/buy/gift-card" },
 ];
 
+
+function Services() {
+  const global = simulationAllowed()
+    ? [...GLOBAL_ACTIONS, {key: "exam", label: "Education", Icon: IconSchool, href: "/education"}]
+    : GLOBAL_ACTIONS;
+  return <>
+    <nav aria-label="Money and business" className="mt-2 grid grid-cols-4 gap-1">
+      {[...MONEY_SHORTCUTS, {key:"business", label:"Business", href:"/business", Icon:IconBusiness, tint:SERVICE_COLORS.gift}].map(({key, label, href, Icon, tint}) => (
+        <Link key={key} href={href} className="raviion-tile flex min-w-0 flex-col items-center gap-2 py-1 text-center text-[11px] font-semibold text-indigo sm:text-xs">
+          <span className="grid h-11 w-11 place-items-center rounded-full" style={{backgroundColor:tint.bg,color:tint.fg}}>
+            <Icon aria-hidden className="h-[22px] w-[22px]" />
+          </span>
+          {label}
+        </Link>
+      ))}
+    </nav>
+    {[{title: "Bills & top-ups", items: LOCAL_ACTIONS}, {title: "Global services", items: global}].map(({title, items}, index) => (
+      <div key={title} className="mt-4 border-t border-indigo/10 pt-3">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-base font-bold text-indigo">{title}</h2>
+          {index === 0 && <Link href="/connect" className="flex min-h-11 items-center gap-1 text-xs font-semibold text-raviion-green">More <IconChevronRight className="h-4 w-4" /></Link>}
+        </div>
+        <div className={`grid grid-cols-3 gap-x-1 gap-y-4 ${index === 0 ? "min-[360px]:grid-cols-4" : global.length === 6 ? "sm:grid-cols-3" : "sm:grid-cols-5"}`}>
+          {items.map(({key, label, Icon, href}) => {
+            const tone = SERVICE_COLORS[key] ?? SERVICE_COLORS.more;
+            return <Link key={key} href={href} className="raviion-tile group flex min-w-0 flex-col items-center gap-2 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-full transition-transform group-hover:scale-105" style={{backgroundColor: tone.bg, color: tone.fg}}>
+                <Icon aria-hidden className="h-[22px] w-[22px]" />
+              </span>
+              <span className="text-[11px] font-semibold leading-4 text-indigo sm:text-xs">{label}</span>
+            </Link>;
+          })}
+        </div>
+      </div>
+    ))}
+  </>;
+}
 
 interface RecentPurchase {
   type:
@@ -327,27 +366,19 @@ export default async function HomeDashboard() {
 
   return (
 
-    <main className="min-h-screen bg-[#f7f8f6] pb-28">
+    <main className="min-h-screen bg-background pb-28">
 
       <div className="mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
 
-      <header className="flex items-center justify-between px-5 pb-4 pt-7 sm:px-2 lg:pb-6 lg:pt-10">
+      <header className="flex items-center justify-between px-4 pb-3 pt-5 sm:px-2 lg:pb-6 lg:pt-10">
 
-        <div>
-
-          <p className="font-body text-sm font-medium text-indigo/55">
-            {greeting()},
-          </p>
-
-
-          <h1 className="font-heading text-2xl font-bold capitalize tracking-tight text-indigo sm:text-3xl">
-            {firstName} 👋
-          </h1>
-
-        </div>
-
-
-
+        <Link href="/profile" className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-raviion-green/10 text-lg font-bold uppercase text-indigo">{firstName.slice(0, 1)}</span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-text-secondary">{greeting()},</p>
+            <h1 className="truncate text-xl font-bold capitalize text-indigo">{firstName}</h1>
+          </div>
+        </Link>
         <div className="flex items-center gap-2">
 
 
@@ -421,8 +452,8 @@ export default async function HomeDashboard() {
 
 
 
-      <div className="grid gap-6 px-5 pt-4 sm:px-2 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,.96fr)] lg:items-start lg:gap-8">
-      <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 px-3 pt-3 sm:px-2 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,.96fr)] lg:items-start lg:gap-8">
+      <div className="min-w-0 space-y-4">
       <section>
         <BalanceHero balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
       </section>
@@ -473,174 +504,9 @@ export default async function HomeDashboard() {
       )}
       </div>
       <div className="space-y-6">
-      <section className="rounded-3xl border border-indigo/[0.06] bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-2xl border border-indigo/10 bg-white px-3 pb-5 pt-2 shadow-sm sm:px-5">
 
-        <div className="mb-5">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">
-          Go global
-        </p>
-        <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">Around the world</h2>
-        </div>
-
-        <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
-
-          {GLOBAL_ACTIONS.map(({key,label,Icon,href})=>{
-
-            const c =
-              SERVICE_COLORS[key] ??
-              SERVICE_COLORS.more;
-
-
-            return (
-
-              <Link
-
-                key={key}
-
-                href={href}
-
-                className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center transition-colors hover:bg-[#f7f8f6]"
-
-              >
-
-                <div
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform group-hover:scale-105"
-                  style={{
-                    backgroundColor:c.bg
-                  }}
-                >
-
-                  <Icon
-                    className="h-6 w-6"
-                    style={{
-                      color:c.fg
-                    }}
-                  />
-
-                </div>
-
-
-                <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo">
-
-                  {label}
-
-                </span>
-
-
-              </Link>
-
-            );
-
-          })}
-
-
-        </div>
-
-
-
-
-        <div className="mb-5 mt-8 border-t border-indigo/10 pt-6">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">
-
-          Bills &amp; top-ups
-
-        </p>
-        <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">Everyday essentials</h2>
-        </div>
-
-
-
-
-        <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
-
-
-          {LOCAL_ACTIONS.map(({key,label,Icon,href})=>{
-
-
-            const c =
-              SERVICE_COLORS[key] ??
-              SERVICE_COLORS.more;
-
-
-
-            return (
-
-              <Link
-
-                key={key}
-
-                href={href}
-
-                className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center transition-colors hover:bg-[#f7f8f6]"
-
-              >
-
-                <div
-
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform group-hover:scale-105"
-
-                  style={{
-                    backgroundColor:c.bg
-                  }}
-
-                >
-
-                  <Icon
-
-                    className="h-6 w-6"
-
-                    style={{
-                      color:c.fg
-                    }}
-
-                  />
-
-                </div>
-
-
-                <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo">
-
-                  {label}
-
-                </span>
-
-
-              </Link>
-
-            );
-
-          })}
-
-
-
-          <Link
-
-            href="/connect"
-
-            className="group flex flex-col items-center gap-2 rounded-2xl py-1 text-center"
-
-          >
-
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-hover-tint">
-
-              <IconChevronRight className="h-6 w-6 text-indigo/60"/>
-
-            </div>
-
-
-            <span className="max-w-[84px] text-center text-xs font-semibold leading-tight text-indigo/60">
-
-              More
-
-            </span>
-
-
-          </Link>
-
-
-        </div>
-
-
+        <Services />
       </section>
 
 

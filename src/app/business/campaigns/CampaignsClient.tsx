@@ -96,7 +96,7 @@ export function CampaignsClient() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-heading text-2xl font-bold text-indigo">Campaigns</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Campaigns</h1>
             <p className="mt-1 text-sm text-text-secondary">
               Group related distributions together — like &quot;Graduate Trainee Welcome&quot; or &quot;December Bonus
               Data&quot; — with a shared budget and timeline.
@@ -118,7 +118,7 @@ export function CampaignsClient() {
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Campaign name" className="rounded-xl border border-border-soft px-3 py-2.5 text-sm sm:col-span-2" />
               <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)" className="rounded-xl border border-border-soft px-3 py-2.5 text-sm sm:col-span-2" />
               <input value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Budget in ₦ (optional)" className="rounded-xl border border-border-soft px-3 py-2.5 text-sm" inputMode="decimal" />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input value={startDate} onChange={(e) => setStartDate(e.target.value)} type="date" className="w-full rounded-xl border border-border-soft px-3 py-2.5 text-sm" />
                 <input value={endDate} onChange={(e) => setEndDate(e.target.value)} type="date" className="w-full rounded-xl border border-border-soft px-3 py-2.5 text-sm" />
               </div>

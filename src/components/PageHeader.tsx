@@ -42,12 +42,12 @@ export function PageHeader({
           type="button"
           onClick={goBack}
           aria-label={backLabel}
-          className="raviion-card-shadow flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-indigo transition-transform duration-100 active:scale-90"
+          className="raviion-card-shadow flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo transition-transform duration-100 active:scale-90"
           style={{ touchAction: "manipulation" }}
         >
           <IconArrowLeft className="h-6 w-6" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-center font-heading text-base font-bold text-indigo">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-center font-heading text-lg font-bold text-indigo">{title}</h1>
         <div className="flex min-w-[2.75rem] shrink-0 justify-end text-sm">{right}</div>
       </div>
     </nav>

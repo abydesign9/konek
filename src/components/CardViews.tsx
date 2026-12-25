@@ -3,7 +3,7 @@ import type {Fees} from "@/lib/cards/programme";
 export function cash(code:string,n:number|string){
  return code+" "+(Number(n)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
-const panel:CSSProperties={display:"flex",flexDirection:"column",padding:18,width:"100%",color:"#20315b",backgroundColor:"white",borderRadius:21,fontSize:14};
+const panel:CSSProperties={display:"flex",flexDirection:"column",padding:18,width:"100%",color:"#20315b",backgroundColor:"white",borderRadius:16,fontSize:14};
 const row:CSSProperties={display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",marginTop:11};
 const note:CSSProperties={display:"flex",fontSize:13,color:"#4d5d78",lineHeight:1.5,marginTop:13};
 const kicker:CSSProperties={display:"flex",fontSize:13,color:"#067456",marginBottom:6};
@@ -16,8 +16,8 @@ export function CardFace({card:c,business=false}:{card:Face;business?:boolean}){
    {[0,1,2,3].map(i=><div key={i} style={{position:"absolute",right:8+i*7,top:9+i*7,borderRadius:90,width:126-i*14,height:126-i*14,border:"1px solid #ffffff35"}}/>)}
    <div style={{...row,marginTop:0}}><strong style={{fontSize:23}}>Konek</strong><span style={{fontSize:12}}>{business?"BUSINESS":"PERSONAL"}</span></div>
    <div style={{display:"flex",fontSize:13,marginTop:19,color:"#d4eae6"}}>{c.currency+" · "+c.form}</div>
-   <div style={{display:"flex",fontSize:20,marginTop:4,letterSpacing:1}}> {"••••   ••••   ••••   "+c.ending}</div>
-   <div style={{...row,fontSize:13,marginTop:20}}><span>{c.full_name}</span><span>{c.lost?"Lost":c.blocked&&c.state==="active"?"Locked":c.state}</span></div>
+   <div style={{display:"flex",fontSize:16,marginTop:8,letterSpacing:0.5}}> {"••••   ••••   ••••   "+c.ending}</div>
+   <div style={{...row,fontSize:13,marginTop:20,gap:6,overflowWrap:"anywhere"}}><span>{c.full_name}</span><span>{c.lost?"Lost":c.blocked&&c.state==="active"?"Locked":c.state}</span></div>
   </div>
   {c.label&&<div style={note}>{c.label}</div>}
   <div style={row}><span>{c.wallet_linked?"Linked wallet":"Available"}</span><strong>{cash(c.currency,c.available)}</strong></div>

@@ -32,9 +32,9 @@ export default function SetupPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Complete your setup" backHref="/home" />
-      <div className="mx-auto max-w-lg px-5 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         {/* Progress hero */}
-        <div className="mb-6 rounded-3xl bg-indigo p-6 text-white">
+        <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">
           <p className="text-sm text-white/60">Account setup</p>
           <p className="mt-1 font-heading text-3xl font-bold">{status ? `${status.pct}%` : "—"}</p>
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">

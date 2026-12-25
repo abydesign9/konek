@@ -314,3 +314,26 @@ export function IconArrowLeft(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+// Product shortcuts reuse the existing service palette.
+function productIcon(path: string) {
+  return function ProductIcon(props: React.SVGProps<SVGSVGElement>) {
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d={path} />
+    </svg>;
+  };
+}
+
+export const IconSchool = productIcon("M2 9 12 3l10 6H2ZM5 12v5m5-5v5m4-5v5m5-5v5M2 21h20");
+export const IconSend = productIcon("M3 10 21 3l-7 18-3-8-8-3ZM11 13 21 3");
+export const IconExchange = productIcon("M3 7h17l-4-4m4 4-4 4M21 17H4l4 4m-4-4 4-4");
+export const IconReceive = productIcon("M12 3v11m-4-4 4 4 4-4M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5");
+export const IconRequest = productIcon("M5 3h14v18l-3-2-4 2-4-2-3 2V3ZM9 8h6m-3 3v5m-2.5-2.5h5");
+export const IconBusiness = productIcon("M3 7h18v13H3zM8 7V4h8v3M3 11q9 5 18 0M12 12v3");
+export const IconRepeat = productIcon("M4 10a8 8 0 0 1 14-3l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 3l-2-2m0 5v-5h5");
+export const IconFindPayment = productIcon("M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-2 5 7 6M8 10h4");
+export const MONEY_SHORTCUTS = [
+  { key: "send", label: "Send", Icon: IconSend, href: "/wallet/money?tab=Send", tint: SERVICE_COLORS.wallet },
+  { key: "exchange", label: "Exchange", Icon: IconExchange, href: "/wallet/money?tab=Exchange", tint: SERVICE_COLORS.dollar },
+  { key: "request", label: "Request", Icon: IconRequest, href: "/wallet/money?tab=Request", tint: SERVICE_COLORS.card },
+];

@@ -35,11 +35,11 @@ function naira(minor: number | string) {
 
 function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (p: { className?: string }) => JSX.Element }) {
   return (
-    <div className="raviion-card-shadow rounded-2xl bg-white p-5">
-      <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-indigo/10">
+    <div className="raviion-card-shadow min-w-0 rounded-2xl bg-white p-4 sm:p-5">
+      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-indigo/10">
         <Icon className="h-[18px] w-[18px] text-indigo" />
       </div>
-      <p className="font-heading text-2xl font-bold text-indigo">{value}</p>
+      <p className="break-words font-heading text-lg font-bold text-indigo sm:text-2xl">{value}</p>
       <p className="mt-1 text-sm text-text-secondary">{label}</p>
     </div>
   );
@@ -106,30 +106,53 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
 
   return (
     <BusinessShell businessName={business.legal_name}>
-      {commerce&&<Link className="mb-4 block rounded-2xl bg-indigo p-4 font-bold text-white" href="/business/commerce">Invoices, payroll and contractor payments →</Link>}
       <div className="mx-auto max-w-6xl">
-        <p className="text-sm text-text-secondary">Welcome back,</p>
-        <h1 className="font-heading text-2xl font-bold text-indigo">{business.legal_name}</h1>
-        <p className="mt-1 text-sm text-text-secondary">Manage your workforce connectivity from one place.</p>
+        <p className="text-sm text-text-secondary">Business overview</p>
+        <h1 className="break-words font-heading text-2xl font-bold text-indigo sm:text-3xl">{business.legal_name}</h1>
+
 
         {reviews.length>0 && <section className="mt-5 rounded-2xl bg-white p-5 text-indigo">
           <h2 className="font-heading font-semibold">Product reviews</h2>
-          {reviews.map(r=><div className="mt-3 flex justify-between text-sm capitalize" key={r.product}>
+          {reviews.map(r=><div className="mt-3 flex flex-wrap justify-between gap-2 text-sm capitalize" key={r.product}>
             <span>{r.product.replaceAll("_"," ")}</span><span className="font-semibold">{r.status}</span>
           </div>)}
           <p className="mt-3 text-xs text-indigo/70">Service availability and limits still apply after approval.</p>
         </section>}
-        <BusinessWallet />
+        <BusinessWallet>
+        <section className="mt-5 rounded-2xl bg-white p-4 raviion-card-shadow">
+          <h2 className="mb-4 text-base font-bold text-indigo">Quick actions</h2>
+          <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
+            {[
+              ...(commerce ? [{href:"commerce", label:"Invoices & payroll", Icon:BizIcons.Invoice}] : []),
+              {href:"cards", label:"Business cards", Icon:BizIcons.Cards},
+              {href:"vendors", label:"Pay vendors", Icon:BizIcons.Vendors},
+              {href:"employees", label:role==="owner" || role==="admin" ? "Manage team" : "Team directory", Icon:BizIcons.Employees},
+              {href:"distributions", label:"Send benefits", Icon:BizIcons.Distributions},
+              {href:"recurring", label:"Recurring", Icon:BizIcons.Recurring},
+              ...(!commerce ? [{href:"reports", label:"Reports", Icon:BizIcons.Reports}] : []),
+            ].map(({href,label,Icon}) => (
+              <Link key={href} href={`/business/${href}`} className="raviion-tile flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-indigo/5"><Icon className="h-6 w-6" /></span>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </section>
+        </BusinessWallet>
+        <div className="mt-6 flex items-center justify-between gap-2">
+          <h2 className="font-bold text-indigo">Team activity</h2>
+          {commerce && <Link href="/business/reports" className="py-2 text-sm font-semibold text-indigo">Reports →</Link>}
+        </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <KpiCard label="Employees" value={employeeCount.toLocaleString()} Icon={BizIcons.Employees} />
-          <KpiCard label="This Month Distributed" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
-          <KpiCard label="Recurring Benefits" value={recurringCount.toLocaleString()} Icon={BizIcons.Recurring} />
-          <KpiCard label="Delivery Success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
+          <KpiCard label="Distributed this month" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
+          <KpiCard label="Recurring benefits" value={recurringCount.toLocaleString()} Icon={BizIcons.Recurring} />
+          <KpiCard label="Delivery success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
         </div>
 
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="font-heading text-base font-bold text-indigo">Recent Activity</h2>
+          <h2 className="font-heading text-base font-bold text-indigo">Recent activity</h2>
           <Link href="/business/distributions" className="text-sm font-semibold text-indigo hover:underline">
             View all →
           </Link>
@@ -141,7 +164,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
             </p>
           )}
           {batches.slice(0, 5).map((b) => (
-            <div key={b.id} className="flex items-center gap-3 px-5 py-4">
+            <div key={b.id} className="flex items-center gap-3 px-4 py-4">
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                   b.status === "completed" ? "bg-raviion-green/15 text-raviion-green" : "bg-gold/15 text-gold"
@@ -153,43 +176,11 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
                 <p className="truncate text-sm font-semibold text-indigo">{b.purpose}</p>
                 <p className="text-xs text-text-secondary">{b.total_items} Employees</p>
               </div>
-              <p className="shrink-0 text-sm font-semibold text-indigo">{naira(b.total_amount_minor)}</p>
+              <p className="max-w-[45%] break-all text-right text-sm font-semibold text-indigo">{naira(b.total_amount_minor)}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Link
-            href="/business/distributions"
-            className="raviion-card-shadow raviion-tile rounded-2xl bg-indigo px-5 py-4 text-white"
-          >
-            <p className="font-heading text-sm font-bold">Create Employee Benefit</p>
-            <p className="mt-1 text-xs text-white/70">Airtime, data or eSIM for your team, right now.</p>
-          </Link>
-          <Link
-            href="/business/employees"
-            className="raviion-card-shadow raviion-tile rounded-2xl border border-border-soft bg-white px-5 py-4"
-          >
-            <p className="font-heading text-sm font-bold text-indigo">Manage Employees</p>
-            <p className="mt-1 text-xs text-text-secondary">
-              {role === "owner" || role === "admin" ? "Import, add or export your directory." : "View your team's directory."}
-            </p>
-          </Link>
-          <Link
-            href="/business/cards"
-            className="raviion-card-shadow raviion-tile rounded-2xl border border-border-soft bg-white px-5 py-4"
-          >
-            <p className="font-heading text-sm font-bold text-indigo">Business cards</p>
-            <p className="mt-1 text-xs text-text-secondary">Issue virtual cards for ops, ads and subscriptions.</p>
-          </Link>
-          <Link
-            href="/business/vendors"
-            className="raviion-card-shadow raviion-tile rounded-2xl border border-border-soft bg-white px-5 py-4"
-          >
-            <p className="font-heading text-sm font-bold text-indigo">Vendor transfers</p>
-            <p className="mt-1 text-xs text-text-secondary">Save vendors and pay them from the business wallet.</p>
-          </Link>
-        </div>
       </div>
     </BusinessShell>
   );

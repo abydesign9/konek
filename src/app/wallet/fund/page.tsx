@@ -146,7 +146,7 @@ export default function FundWalletPage() {
       <PageHeader title="Fund wallet" backHref="/home" />
 
 
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
         <p className="text-sm text-indigo/60 mb-8">

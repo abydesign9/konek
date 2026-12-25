@@ -157,7 +157,7 @@ function Signup() {
           <form onSubmit={step === "details" ? sendCode : createAccount} className="flex flex-col gap-3">
             {step === "details" && (
             <>
-            <label className="text-sm font-medium text-indigo/70" htmlFor="fullName">
+            <label className="text-sm font-semibold text-indigo/70" htmlFor="fullName">
               Full name
             </label>
             <input
@@ -170,7 +170,7 @@ function Signup() {
               className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3.5 text-base focus:outline-none focus:ring-2 focus:ring-raviion-green"
             />
 
-            <label className="mt-2 text-sm font-medium text-indigo/70" htmlFor="email">
+            <label className="mt-2 text-sm font-semibold text-indigo/70" htmlFor="email">
               Email
             </label>
             <input
@@ -183,7 +183,7 @@ function Signup() {
               className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3.5 text-base focus:outline-none focus:ring-2 focus:ring-raviion-green"
             />
 
-            <label className="mt-2 text-sm font-medium text-indigo/70" htmlFor="password">
+            <label className="mt-2 text-sm font-semibold text-indigo/70" htmlFor="password">
               Password
             </label>
             <div className="relative">

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { IconHistory, IconBell, IconGift, IconHelp } from "@/components/icons";
 import { PageHeader } from "@/components/PageHeader";
 
 interface Notification {
@@ -15,11 +16,11 @@ interface Notification {
 }
 
 // kind -> presentation. Anything unknown falls back to the bell.
-const KIND_META: Record<string, { icon: string; label: string }> = {
-  txn_receipt: { icon: "💰", label: "Transactions" },
-  price_alert: { icon: "📈", label: "Alerts" },
-  streak_reminder: { icon: "🔥", label: "Rewards" },
-  support: { icon: "💬", label: "Support" },
+const KIND_META: Record<string, { icon: typeof IconBell; label: string }> = {
+  txn_receipt: { icon: IconHistory, label: "Transactions" },
+  price_alert: { icon: IconBell, label: "Alerts" },
+  streak_reminder: { icon: IconGift, label: "Rewards" },
+  support: { icon: IconHelp, label: "Support" },
 };
 
 const FILTERS = ["All", "Transactions", "Rewards", "Support"] as const;
@@ -107,14 +108,15 @@ export default function NotificationsPage() {
         }
       />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
-        <div className="raviion-scrollbar-none mb-5 flex gap-2 overflow-x-auto">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow min-[380px]:grid-cols-[1fr_1.5fr_1fr_1fr]">
           {FILTERS.map((f) => (
             <button
               key={f}
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
-                filter === f ? "bg-indigo text-white" : "border border-indigo/15 bg-white text-indigo"
+              className={`min-h-11 rounded-xl px-1 py-2 text-xs font-semibold ${
+                filter === f ? "bg-indigo text-white" : "bg-white text-indigo"
               }`}
             >
               {f}
@@ -132,7 +134,7 @@ export default function NotificationsPage() {
 
         {items !== null && grouped.length === 0 && (
           <div className="rounded-3xl border border-indigo/10 bg-white p-8 text-center">
-            <div className="mb-3 text-4xl">🔔</div>
+            <IconBell aria-hidden className="mx-auto mb-3 h-9 w-9 text-indigo" />
             <p className="font-semibold text-indigo">You&apos;re all caught up</p>
             <p className="mt-1 text-sm text-indigo/55">
               Receipts, rewards and account alerts will show up here.
@@ -142,10 +144,10 @@ export default function NotificationsPage() {
 
         {grouped.map((g) => (
           <section key={g.day} className="mb-5">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-indigo/40">{g.day}</p>
+            <p className="mb-2 text-base font-bold text-indigo">{g.day}</p>
             <div className="overflow-hidden rounded-2xl border border-indigo/10 bg-white">
               {g.items.map((n, i) => {
-                const meta = KIND_META[n.kind] ?? { icon: "🔔", label: "Other" };
+                const meta = KIND_META[n.kind] ?? { icon: IconBell, label: "Other" };
                 return (
                   <button
                     key={n.id}
@@ -155,14 +157,15 @@ export default function NotificationsPage() {
                     } ${n.read_at ? "" : "bg-raviion-green/5"}`}
                   >
                     <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo/5 text-lg">
-                      {meta.icon}
+                      <meta.icon aria-hidden className="h-5 w-5 text-indigo" />
                     </span>
                     <span className="min-w-0 flex-1">
+                      {!n.read_at && <span className="sr-only">Unread</span>}
                       <span className="flex items-center justify-between gap-2">
-                        <span className={`truncate text-sm ${n.read_at ? "font-medium text-indigo/80" : "font-semibold text-indigo"}`}>
+                        <span className={`break-words text-sm ${n.read_at ? "font-medium text-indigo/80" : "font-semibold text-indigo"}`}>
                           {n.title ?? meta.label}
                         </span>
-                        <span className="shrink-0 text-[11px] text-indigo/40">{timeOf(n.created_at)}</span>
+                        <span className="shrink-0 text-[11px] text-indigo/70">{timeOf(n.created_at)}</span>
                       </span>
                       {n.body && <span className="mt-0.5 block text-sm leading-snug text-indigo/55">{n.body}</span>}
                     </span>

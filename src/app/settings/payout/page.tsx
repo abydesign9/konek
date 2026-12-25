@@ -57,7 +57,7 @@ export default function PayoutAccountPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Payout account" backHref="/profile" />
-      <div className="mx-auto max-w-lg px-5 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <p className="mb-5 text-sm text-indigo/60">
           The bank account you withdraw your raviion balance to. Only accounts you&rsquo;ve added and
           verified can receive payouts — never anyone else&rsquo;s.

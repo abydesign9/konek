@@ -82,7 +82,7 @@ export default function BettingPage() {
   if (showPin) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="max-w-xs w-full">
+        <div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
           <h1 className="text-center text-lg font-bold text-indigo mb-2">Confirm Betting Funding</h1>
           <p className="text-center text-sm text-indigo/60 mb-6">
             {provider} · {money(amount ?? 0)}
@@ -107,11 +107,11 @@ export default function BettingPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Betting" backHref="/home" />
-      <div className="max-w-lg mx-auto px-5 py-6">
+      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">Fund your betting wallet instantly.</p>
 
         <label className="mb-2 block text-sm font-semibold text-indigo">Provider</label>
-        <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="grid grid-cols-2 gap-2 mb-5">
           {PROVIDERS.map((item) => (
             <button
               key={item}
@@ -149,7 +149,7 @@ export default function BettingPage() {
         </div>
         <CustomAmountField value={amount} onChange={setAmount} presets={AMOUNTS} minMinor={10000} />
 
-        <button onClick={proceed} className="mt-8 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold">
+        <button onClick={proceed} className="mt-6 min-h-12 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold">
           Continue
         </button>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}

@@ -133,7 +133,7 @@ export function SettingsClient() {
   return (
     <BusinessShell businessName={business?.legal_name}>
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-heading text-2xl font-bold text-indigo">Settings</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-text-secondary">Company details, verification, team, notifications and branding.</p>
 
         <section className="mt-6">
@@ -195,7 +195,7 @@ export function SettingsClient() {
                   placeholder="+2348012345678"
                   className="w-full rounded-xl border border-border-soft px-3 py-2.5 text-sm sm:flex-1"
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <select
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value)}

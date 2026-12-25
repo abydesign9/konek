@@ -11,7 +11,7 @@ export default async function KycStatusPage() {
   const status = await getKycStatus(id);
   return <main className="min-h-screen bg-background pb-28">
     <PageHeader title="Verification status" backHref="/home"/>
-    <div className="mx-auto max-w-lg px-5 py-6">
+    <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
       <IdentityCard data={{...status,validUntil:status.validUntil ? new Date(status.validUntil).toISOString() : null}}/>
       <CasePanel declined={status.status==="rejected"}/>
     </div>

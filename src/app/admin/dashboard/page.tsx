@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {roleHasPermission} from "@/lib/admin/permissions";
 import {logAudit} from "@/lib/audit";
 import { redirect } from "next/navigation";
@@ -24,30 +25,32 @@ export default async function ExecutiveDashboardPage() {
 
   return (
     <AdminShell adminEmail={session.email}>
-      <p className="px-6 pt-4 text-sm text-indigo">As of {new Date().toISOString()} · Internal records only. External settlement and cost feeds unavailable.</p>
-      <div className="px-6 py-6">
-        <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Executive dashboard</h1>
-        <p className="mb-5 text-sm text-indigo/55">How is Konek performing today?</p>
+      <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
+      <div className="min-w-0">
+        <h1 className="mb-4 text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Executive dashboard</h1>
         <DashboardTabs active="executive" />
 
-        <Section title="Financial">
-          <StatCard
-            label="GMV today"
-            value={naira(m.gmvTodayMinor)}
-            sub={gmvDelta === null ? undefined : `${gmvDelta >= 0 ? "▲" : "▼"} ${Math.abs(gmvDelta * 100).toFixed(0)}% vs yesterday`}
-            tone={gmvDelta !== null && gmvDelta < 0 ? "warn" : "good"}
-            href="/admin/dashboard/gmv?range=today"
-          />
-          <StatCard label="GMV yesterday" value={naira(m.gmvYesterdayMinor)} href="/admin/dashboard/gmv?range=yesterday" />
-          <StatCard label="GMV month-to-date" value={naira(m.gmvMtdMinor)} href="/admin/dashboard/gmv?range=mtd" />
-          <StatCard
-            label="Top product (MTD)"
-            value={m.revenueByProduct[0] ? txnTypeLabel(m.revenueByProduct[0].product) : "—"}
-            sub={m.revenueByProduct[0] ? naira(m.revenueByProduct[0].gmvMinor) : undefined}
-            href="/admin/dashboard/gmv?range=mtd"
-          />
+        <section className="raviion-hero mb-5 rounded-2xl p-5 text-white sm:p-6">
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
+            <Link href="/admin/dashboard/gmv?range=today" className="min-w-0">
+              <span className="text-sm font-medium text-white/85">Gross merchandise value today</span>
+              <strong className="mt-1 block break-all text-3xl font-bold tracking-tight sm:text-4xl">{naira(m.gmvTodayMinor)}</strong>
+            </Link>
+            {gmvDelta !== null && <span className="rounded-full bg-white/15 px-3 py-2 text-xs font-semibold">
+              {gmvDelta >= 0 ? "+" : "−"}{Math.abs(gmvDelta * 100).toFixed(1)}% vs yesterday
+            </span>}
+          </div>
+          <div className="relative z-10 mt-5 grid grid-cols-2 gap-4 border-t border-white/20 pt-4 sm:grid-cols-3">
+            <Link href="/admin/dashboard/gmv?range=yesterday" className="min-w-0 text-xs text-white/80">Yesterday<strong className="mt-1 block break-all text-base text-white">{naira(m.gmvYesterdayMinor)}</strong></Link>
+            <Link href="/admin/dashboard/gmv?range=mtd" className="min-w-0 text-xs text-white/80">Month to date<strong className="mt-1 block break-all text-base text-white">{naira(m.gmvMtdMinor)}</strong></Link>
+            <Link href="/admin/dashboard/gmv?range=mtd" className="col-span-full text-xs text-white/80 sm:col-span-1">Top product this month
+              <strong className="mt-1 block break-words text-base text-white">{m.revenueByProduct[0] ? txnTypeLabel(m.revenueByProduct[0].product)+" · "+naira(m.revenueByProduct[0].gmvMinor) : "—"}</strong>
+            </Link>
+          </div>
+        </section>
+        <Section title="Financial activity">
           <TableCard
-            title="Revenue by product (MTD GMV)"
+            title="Transaction value by product this month"
             href="/admin/dashboard/gmv?range=mtd"
             rows={m.revenueByProduct.slice(0, 6).map((p) => ({
               label: txnTypeLabel(p.product),

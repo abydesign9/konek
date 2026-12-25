@@ -227,7 +227,7 @@ return (
 <main className="min-h-screen bg-background flex items-center justify-center px-6">
 
 
-<div className="max-w-xs w-full">
+<div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
 
 
 <h1 className="text-center text-lg font-bold text-indigo mb-5">
@@ -309,7 +309,7 @@ backHref="/home"
 
 
 
-<div className="max-w-lg mx-auto px-5 py-6">
+<div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
 
 
 <p className="text-sm text-indigo/60 mb-6">
@@ -322,7 +322,7 @@ Send mobile credit internationally from your raviion wallet.
 
 
 
-<div className="grid grid-cols-2 gap-3 mb-5">
+<div className="grid grid-cols-2 gap-2 mb-5">
 
 
 {COUNTRIES.map(item=>(
@@ -372,7 +372,7 @@ className="w-full rounded-xl border px-4 py-3 mb-5"
 
 
 
-<div className="grid grid-cols-2 gap-3">
+<div className="grid grid-cols-2 gap-2">
 
 
 {AMOUNTS.map(item=>(

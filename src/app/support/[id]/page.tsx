@@ -70,7 +70,7 @@ export default function SupportThreadPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title={message.subject} backHref="/support" backLabel="Support" />
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-6">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-4">
           <span className="inline-block rounded-full bg-indigo/10 text-indigo px-2.5 py-1 text-xs font-semibold">
             {STATUS_LABEL[message.status] ?? message.status}

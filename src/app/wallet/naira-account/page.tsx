@@ -56,8 +56,8 @@ export default function NairaAccountPage() {
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Naira Account" backHref="/wallet" />
 
-      <div className="mx-auto max-w-lg px-5 py-6">
-        <div className="mb-6 rounded-3xl bg-indigo p-6 text-white">
+      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+        <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">
           <p className="text-sm text-white/60">Your raviion Naira account</p>
           <h1 className="mt-1 text-xl font-bold">Get paid directly to your wallet</h1>
           <p className="mt-2 text-sm text-white/70">

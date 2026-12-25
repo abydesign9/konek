@@ -77,18 +77,18 @@ function isActive(pathname: string, href: string) {
 
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   return (
-    <nav className="flex h-full flex-col px-3 py-6">
-      <div className="mb-8 flex items-center gap-2 px-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 font-heading text-sm font-bold text-white">
+    <nav aria-label="Administration" className="flex h-full flex-col px-3 py-6">
+      <div className="mb-5 flex items-center gap-2 px-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 font-heading text-sm font-bold text-white">
           K
         </div>
-        <span className="font-heading text-base font-bold text-white">raviion Admin</span>
+        <span className="font-heading text-base font-bold text-white">Konek Admin</span>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-white/40">
+            <p className="mb-2 px-3 text-xs font-bold tracking-wide text-white/70">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -100,8 +100,9 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                     key={item.href}
                     href={item.href}
                     onClick={onNavigate}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                      active ? "bg-white/15 text-white" : "text-white/60 hover:bg-white/10 hover:text-white"
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                      active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px]" />
@@ -137,6 +138,9 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const matches = query.trim() ? NAV_GROUPS.flatMap(group => group.items)
+    .filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())) : [];
   const [profileOpen, setProfileOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [opsTotal, setOpsTotal] = useState(0);
@@ -185,29 +189,36 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
         <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-border-soft bg-white px-4 sm:px-6">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="rounded-lg p-2 text-indigo hover:bg-hover-tint lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-xl text-indigo hover:bg-hover-tint lg:hidden"
             aria-label="Open menu"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
 
-          <div className="relative hidden max-w-md flex-1 sm:block">
+          <span className="min-w-0 flex-1 truncate font-bold text-indigo sm:hidden">Konek Admin</span>
+          <div className="relative mr-auto hidden max-w-md flex-1 sm:block"
+            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setQuery(""); }}
+            onKeyDown={event => { if (event.key === "Escape") setQuery(""); }}>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
-            <input
-              type="text"
-              placeholder="Search users, transactions, businesses…"
-              className="w-full rounded-lg border border-border-soft bg-ivory py-2 pl-9 pr-3 text-sm text-indigo placeholder:text-text-secondary focus:border-indigo focus:outline-none focus:ring-1 focus:ring-indigo"
-            />
+            <input type="search" value={query} autoComplete="off" aria-label="Find an admin page"
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Find an admin page"
+              className="min-h-11 w-full rounded-xl border border-border-soft bg-ivory py-2 pl-9 pr-3 text-sm text-indigo placeholder:text-text-secondary focus:ring-2 focus:ring-indigo" />
+            {query.trim() && <div className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-border-soft bg-white p-1 shadow-lg">
+              {matches.length === 0 && <p role="status" className="px-3 py-4 text-sm text-text-secondary">No matching pages</p>}
+              {matches.map(item => <Link key={item.href} href={item.href} onClick={() => setQuery("")}
+                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-indigo hover:bg-hover-tint">{item.label}</Link>)}
+            </div>}
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <div className="relative">
               <button
                 onClick={() => {
                   setBellOpen((v) => !v);
                   setProfileOpen(false);
                 }}
-                className="relative rounded-lg p-2 text-indigo hover:bg-hover-tint"
+                className="relative grid h-11 w-11 place-items-center rounded-xl text-indigo hover:bg-hover-tint"
                 aria-label="Notifications"
               >
                 <BellIcon className="h-5 w-5" />
@@ -219,7 +230,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
               </button>
 
               {bellOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-border-soft bg-white p-1.5 shadow-lg">
+                <div className="absolute -right-14 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] sm:right-0 rounded-xl border border-border-soft bg-white p-1.5 shadow-lg">
                   <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-text-secondary">
                     {opsTotal === 0 ? "All clear" : `${opsTotal} item${opsTotal === 1 ? "" : "s"} need attention`}
                   </p>
@@ -249,6 +260,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
 
             <div className="relative">
               <button
+                aria-label="Staff account" aria-expanded={profileOpen}
                 onClick={() => setProfileOpen((v) => !v)}
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover-tint"
               >
@@ -256,7 +268,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
                   {(adminEmail ?? "A").slice(0, 2).toUpperCase()}
                 </div>
                 {adminEmail && (
-                  <span className="hidden text-sm font-medium text-indigo md:inline">{adminEmail}</span>
+                  <span className="hidden max-w-[14rem] truncate text-sm font-medium text-indigo md:inline">{adminEmail}</span>
                 )}
                 <ChevronDownIcon className="hidden h-4 w-4 text-text-secondary md:inline" />
               </button>
@@ -277,7 +289,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
         </header>
 
         {/* Full-width content — no centered max-w container on desktop */}
-        <main className="px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="konek-workspace mx-auto min-w-0 max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6">{children}</main>
       </div>
     </div>
   );

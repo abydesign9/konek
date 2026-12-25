@@ -5,10 +5,10 @@ import {invoice,monthlyPayment,purposes,schools} from "@/vendors/education/direc
 type RequestView={id:string;school:string;amount:string;state:string;expires:string;reminders:boolean;family:boolean;reminded:string|null;request_id:string;valid_until:string;exact_ngn:string;refund_id:string;fx_ngn:string|null;returned:string};
 type Bill={id:string;school:string;reference:string;purpose:string;total:string;shares:(Share&{id:string;revoked:boolean;self:boolean;refund:boolean;expires:string})[]};
 type Data={agents:{company:string;obligation:string;legal_name:string;state:string;reference:string}[];items:Bill[];incoming:RequestView[];consent:boolean;canRefer:boolean;referred:boolean;enabled:boolean;directory:typeof schools};
-const input="mt-1 mb-3 w-full rounded-xl border border-indigo/20 bg-white p-3 text-base";
+const input="mt-1 mb-3 min-h-12 w-full min-w-0 rounded-xl border border-indigo/20 bg-white p-3 text-base";
 const btn="min-h-12 rounded-xl bg-indigo px-4 py-3 font-semibold text-white disabled:opacity-40";
 const light="min-h-12 rounded-xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-900 disabled:opacity-40";
-const box="grid min-w-0 gap-3 rounded-2xl bg-white p-4 shadow-sm";
+const box="grid min-w-0 grid-cols-1 gap-3 rounded-2xl bg-white p-4 raviion-card-shadow sm:p-5";
 const api="/api/education";
 const tabs=["Schools","My fees","Requests","Study costs"];
 export function EducationDesk(){
@@ -68,18 +68,18 @@ export function EducationDesk(){
  const school=data?.directory.find(s=>s.id===schoolId);
  const bill=invoice(purpose);
  const monthly=monthlyPayment(principal,rate,term);
- return <main className="mx-auto grid max-w-xl gap-4 px-4 pb-32 pt-4 text-sm text-indigo">
+ return <main className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4 pb-32 pt-4 text-sm text-indigo">
   <p className="rounded-xl bg-amber-50 p-3">Education lab · Sample schools and rates only. Do not send money or enter real student information.</p>
   {guest&&<Sponsor {...guest}/>}
-  <p role="status" aria-live="polite">{message}</p>
+  <p role="status" className="empty:hidden" aria-live="polite">{message}</p>
   {!data?<><a className={light} href="/login">Sign in</a><button className={btn} onClick={()=>location.reload()}>Refresh</button></>:<>
-  <div className="grid grid-cols-2 gap-2">{tabs.map((t,i)=><button key={t} aria-pressed={tab===i} className={tab===i?btn:light} onClick={()=>{select(i);setLink("");}}>{t}</button>)}</div>
+  <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow min-[440px]:grid-cols-4">{tabs.map((t,i)=><button key={t} aria-pressed={tab===i} className={`min-h-11 rounded-xl px-1 text-xs font-semibold ${tab===i?"bg-indigo text-white":"text-indigo/70"}`} onClick={()=>{select(i);setLink("");}}>{t}</button>)}</div>
   {!data.enabled&&<p>New payments paused. History, revocation and refund requests remain available.</p>}
   {link&&<label className={box}>Private invitation · Copy now and share only with the intended test account. Expires in seven days.
   <input aria-label="Private invitation" className={input} readOnly value={link} onFocus={e=>e.target.select()}/></label>}
-  <fieldset disabled={busy} className="grid min-w-0 gap-4">
+  <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4">
   {tab===0&&school&&<>
-   <div className={box}><label>Destination<select className={input}><option>United Kingdom</option></select></label>
+   <div className={box}><h2 className="text-base font-bold">School details</h2><label>Destination<select className={input}><option>United Kingdom</option></select></label>
    <label>Institution<select className={input} value={schoolId} onChange={e=>setSchool(e.target.value)}>{data.directory.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    <label>Purpose<select className={input} value={purpose} onChange={e=>setPurpose(e.target.value)}>{purposes.map(p=><option key={p}>{p}</option>)}</select></label></div>
    <School {...school}/>

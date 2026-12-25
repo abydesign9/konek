@@ -87,7 +87,7 @@ Buy
 
 
 
-<div className="max-w-lg mx-auto px-5 py-6">
+<div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
 <div className="rounded-3xl bg-indigo text-white p-6 mb-7">

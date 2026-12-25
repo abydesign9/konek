@@ -416,7 +416,7 @@ export function NotificationsConsole() {
                     </p>
                   )}
 
-                  <button onClick={createCampaign} className="mt-1 rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+                  <button onClick={createCampaign} className="mt-1 min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
                     Save campaign
                   </button>
                 </div>
@@ -500,8 +500,8 @@ export function NotificationsConsole() {
               <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Template name" className="mb-2 w-full rounded-lg border border-border-soft px-3 py-2 text-sm" />
               <input value={tSubject} onChange={(e) => setTSubject(e.target.value)} placeholder="Subject" className="mb-2 w-full rounded-lg border border-border-soft px-3 py-2 text-sm" />
               <textarea value={tBody} onChange={(e) => setTBody(e.target.value)} placeholder="Message preview" rows={3} className="mb-2 w-full rounded-lg border border-border-soft px-3 py-2 text-sm" />
-              <div className="flex gap-2">
-                <button onClick={saveTemplate} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+              <div className="flex flex-wrap gap-2">
+                <button onClick={saveTemplate} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
                   {editingTemplate ? "Save changes" : "Create template"}
                 </button>
                 {editingTemplate && (
@@ -591,7 +591,7 @@ export function NotificationsConsole() {
                     <p className="text-xs text-text-secondary">{iMessage || "Message preview"}</p>
                   </div>
 
-                  <button onClick={createInAppMessage} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white">
+                  <button onClick={createInAppMessage} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white">
                     Save changes
                   </button>
                 </div>

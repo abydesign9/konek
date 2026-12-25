@@ -1,10 +1,11 @@
+import { formatMoney, txnTypeLabel, TXN_STATUS_LABEL } from "@/lib/format";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 import { getUserWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
-import { IconWallet, IconGlobe, IconChevronRight } from "@/components/icons";
+import { IconHistory, IconWallet, IconGlobe, IconChevronRight } from "@/components/icons";
 import { getKycStatus } from "@/lib/kyc/kycService";
 import WalletBalanceCard from "@/components/WalletBalanceCard";
 import WalletInsights from "@/components/WalletInsights";
@@ -19,6 +20,25 @@ interface RecentTxn {
   created_at: string;
 }
 
+
+function WalletActions() {
+  return (
+      <section className="mt-5 px-4">
+        <h2 className="mb-2 text-base font-bold text-indigo">Manage money</h2>
+        <div className="divide-y divide-indigo/10 overflow-hidden rounded-2xl bg-white raviion-card-shadow">
+          {[
+            {href: "/wallet/money", title: "Receive, exchange and send money", Icon: IconGlobe},
+            {href: "/wallet/activity", title: "NGN deposits and withdrawals", Icon: IconWallet},
+            {href: "/wallet/recovery", title: "Find a bill or eSIM payment", Icon: IconHistory},
+          ].map(({href,title,Icon}) => <Link key={href} href={href} className="raviion-tile flex items-center gap-3 px-3 py-3 text-sm font-semibold text-indigo">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo/5"><Icon aria-hidden className="h-5 w-5" /></span>
+            <span className="flex-1">{title}</span>
+            <IconChevronRight className="h-4 w-4 shrink-0 text-indigo/50" />
+          </Link>)}
+        </div>
+      </section>
+  );
+}
 
 export default async function WalletPage() {
 
@@ -41,13 +61,9 @@ export default async function WalletPage() {
     return (
 
       <main className="min-h-screen bg-background pb-28">
-      <Link href="/wallet/money" className="mx-auto block max-w-lg px-6 py-4 font-semibold text-indigo underline">Receive, exchange and send money</Link>
-      <Link href="/wallet/activity" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">NGN deposits and withdrawals</Link>
-      <Link href="/wallet/recovery" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">Find a bill or eSIM payment</Link>
+      <div className="mx-auto max-w-lg">
 
-        <div className="mx-auto max-w-lg">
-
-        <header className="px-5 pb-3 pt-6">
+        <header className="px-4 pb-3 pt-6">
 
           <h1 className="font-heading text-2xl font-bold text-indigo">
             Wallet
@@ -79,7 +95,7 @@ export default async function WalletPage() {
             <p className="text-sm text-indigo/60 mb-6">
 
               Your BVN verification is required before
-              creating and funding your raviion wallet.
+              creating and funding your Konek wallet.
 
             </p>
 
@@ -105,6 +121,7 @@ export default async function WalletPage() {
 
 
 
+        <WalletActions />
         <WalletInsights />
 
         </div>
@@ -163,13 +180,9 @@ export default async function WalletPage() {
   return (
 
     <main className="min-h-screen bg-background pb-28">
-      <Link href="/wallet/money" className="mx-auto block max-w-lg px-6 py-4 font-semibold text-indigo underline">Receive, exchange and send money</Link>
-      <Link href="/wallet/activity" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">NGN deposits and withdrawals</Link>
-      <Link href="/wallet/recovery" className="mx-auto block max-w-lg px-6 py-4 text-sm font-semibold text-indigo underline">Find a bill or eSIM payment</Link>
-
       <div className="mx-auto max-w-lg">
 
-      <header className="px-5 pb-3 pt-6">
+      <header className="px-4 pb-3 pt-6">
 
         <h1 className="font-heading text-2xl font-bold text-indigo">
           Wallet
@@ -185,42 +198,39 @@ export default async function WalletPage() {
 
 
 
-      <section className="mt-4 px-5">
+      <section className="mt-4 px-4">
 
 
         <div className="grid grid-cols-2 gap-3">
 
 
-          <Link
+          <div
 
-            href="/wallet/dollar-account"
-
-            className="rounded-2xl bg-white raviion-card-shadow px-4 py-3.5 raviion-tile"
+            className="rounded-2xl bg-white raviion-card-shadow relative px-4 py-3.5"
 
           >
 
             <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-indigo/10">
 
-              <IconGlobe className="h-4.5 w-4.5 text-indigo" />
+              <IconGlobe className="h-5 w-5 text-indigo" />
 
             </span>
 
 
             <p className="text-sm font-semibold text-indigo">
-              USD account
+              <Link href="/wallet/dollar-account" className="after:absolute after:inset-0">USD account</Link>
             </p>
 
 
-            <p className="text-xs text-indigo/55">
+            <div className="text-xs text-indigo/70">
 
               {usdBalanceMinor !== null
-                ? <BalanceVisibility amount={`$${(usdBalanceMinor / 100).toLocaleString()}`} />
+                ? <BalanceVisibility amount={formatMoney(usdBalanceMinor, "USD")} />
                 : "Set up →"}
 
-            </p>
+            </div>
 
-
-          </Link>
+          </div>
 
 
 
@@ -236,7 +246,7 @@ export default async function WalletPage() {
 
             <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-raviion-green/10">
 
-              <IconWallet className="h-4.5 w-4.5 text-raviion-green" />
+              <IconWallet className="h-5 w-5 text-raviion-green" />
 
             </span>
 
@@ -263,12 +273,14 @@ export default async function WalletPage() {
 
 
 
-      <section className="mt-7 px-5">
+      <WalletActions />
+
+      <section className="mt-5 px-4">
 
 
         <div className="mb-3 flex items-center justify-between">
 
-          <p className="text-sm font-semibold text-indigo">
+          <p className="text-base font-bold text-indigo">
             Recent activity
           </p>
 
@@ -300,7 +312,7 @@ export default async function WalletPage() {
 
         ) : (
 
-          <div className="flex flex-col gap-2">
+          <div className="divide-y divide-indigo/10 overflow-hidden rounded-2xl bg-white raviion-card-shadow">
 
 
             {recent.map((t) => (
@@ -311,7 +323,7 @@ export default async function WalletPage() {
 
                 href={`/wallet/receipt/${t.id}`}
 
-                className="flex items-center justify-between gap-3 rounded-2xl bg-white raviion-card-shadow px-4 py-3 raviion-tile"
+                className="flex items-center justify-between gap-3 px-4 py-3 raviion-tile"
 
               >
 
@@ -319,14 +331,14 @@ export default async function WalletPage() {
 
                   <p className="truncate text-sm font-semibold capitalize text-indigo">
 
-                    {t.type.replace(/_/g, " ")}
+                    {txnTypeLabel(t.type)}
 
                   </p>
 
 
                   <p className="text-xs text-indigo/55">
 
-                    {new Date(t.created_at).toLocaleDateString()} · {t.status}
+                    {new Date(t.created_at).toLocaleDateString("en-NG", {day: "numeric", month: "short", year: "numeric"})} · {TXN_STATUS_LABEL[t.status] ?? t.status}
 
                   </p>
 
@@ -334,14 +346,11 @@ export default async function WalletPage() {
                 </div>
 
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex max-w-[48%] items-center gap-2 break-all text-right">
 
                   <p className="text-sm font-semibold text-indigo">
 
-                    {t.currency === "USD" ? "$" : "₦"}
-
-                    {(Number(t.amount_minor) / 100).toLocaleString()}
-
+                    {formatMoney(t.amount_minor, t.currency)}
                   </p>
 
 

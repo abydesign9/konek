@@ -142,7 +142,7 @@ return (
 <main className="min-h-screen bg-background flex items-center justify-center px-6">
 
 
-<div className="max-w-xs w-full">
+<div className="w-full max-w-sm rounded-2xl bg-white px-4 py-6 raviion-card-shadow">
 
 
 <h1 className="text-lg font-bold text-indigo text-center mb-2">
@@ -210,7 +210,7 @@ backHref="/home"
 
 
 
-<div className="max-w-lg mx-auto px-5 py-6">
+<div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
 
 
 <p className="text-sm text-indigo/60 mb-6">
@@ -219,7 +219,7 @@ Choose a bundle and stay connected.
 
 
 
-<div className="grid grid-cols-4 gap-2 mb-6">
+<div className="mb-5 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
 
 {NETWORKS.map(item=>(
 

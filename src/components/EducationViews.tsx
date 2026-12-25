@@ -1,8 +1,8 @@
 import type {CSSProperties} from "react";
 export const cash=(minor:number|string,ccy="GBP")=>ccy+" "+(Number(minor)/100).toLocaleString("en-GB",{maximumFractionDigits:2});
-const panel:CSSProperties={display:"flex",flexDirection:"column",background:"white",color:"#20315b",borderRadius:22,padding:18,fontSize:14,width:"100%"};
+const panel:CSSProperties={display:"flex",flexDirection:"column",background:"white",color:"#20315b",borderRadius:16,padding:18,fontSize:14,width:"100%"};
 const row:CSSProperties={display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",marginTop:12};
-const title:CSSProperties={display:"flex",fontWeight:700,fontSize:21,lineHeight:1.3};
+const title:CSSProperties={display:"flex",fontWeight:700,fontSize:20,lineHeight:1.3};
 const tag:CSSProperties={display:"flex",fontSize:12,color:"#087457",marginBottom:8,letterSpacing:1};
 const note:CSSProperties={display:"flex",color:"#50617a",fontSize:13,lineHeight:1.5,marginTop:12};
 const big:CSSProperties={display:"flex",fontSize:26,fontWeight:700,marginTop:8};

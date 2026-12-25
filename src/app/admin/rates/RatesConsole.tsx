@@ -198,7 +198,7 @@ export function RatesConsole() {
                 <button
                   onClick={saveFx}
                   disabled={fxSaving}
-                  className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   {fxSaving ? "Saving…" : "Save"}
                 </button>
@@ -300,7 +300,7 @@ export function RatesConsole() {
                   <button
                     onClick={createItem}
                     disabled={creating}
-                    className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     {creating ? "Creating…" : "Create product"}
                   </button>

@@ -1,5 +1,5 @@
 import type {CSSProperties} from "react";
-const box:CSSProperties={display:"flex",flexDirection:"column",width:"100%",borderRadius:20,padding:19,color:"#22315c",backgroundColor:"#fff",fontSize:14};
+const box:CSSProperties={display:"flex",flexDirection:"column",width:"100%",borderRadius:16,padding:19,color:"#22315c",backgroundColor:"#fff",fontSize:14};
 const line:CSSProperties={display:"flex",flexWrap:"wrap",justifyContent:"space-between",marginTop:12};
 const label:CSSProperties={display:"flex",color:"#087052",fontSize:13,marginBottom:9};
 const foot:CSSProperties={display:"flex",paddingTop:13,marginTop:14,borderTop:"1px solid #d9e0ec",fontSize:13,color:"#536382"};

@@ -29,8 +29,9 @@ async function call(body:Record<string,unknown>){
  if(!res.ok)throw Error(data.error||"Check Activity before retrying.");
  return data;
 }
-export default function Money(){
- const [data,setData]=useState<Data>(),[tab,setTab]=useState("Receive"),[code,setCode]=useState("USD");
+export default function Money({searchParams}:{searchParams:{tab?:string}}){
+ const initialTab=tabs.find(t=>t===searchParams.tab)??"Receive";
+ const [data,setData]=useState<Data>(),[tab,setTab]=useState(initialTab),[code,setCode]=useState(initialTab==="Send"?"GBP":"USD");
  const [notice,say]=useState(""),[busy,setBusy]=useState(false),[pin,setPin]=useState(""),[value,setValue]=useState("500");
  const [payer,setPayer]=useState("self"),[purpose,setPurpose]=useState(""),[hours,setHours]=useState("24");
  const [target,setTarget]=useState(""),[edit,setEdit]=useState(""),[bank,setBank]=useState(0),[save,setSave]=useState(false);
@@ -72,7 +73,7 @@ export default function Money(){
   <Link className="py-2" href="/wallet">← Wallet</Link>
   <h1 className="font-heading text-2xl font-bold">International money</h1>
   <p className="rounded-xl bg-amber-50 p-3">{data?.enabled?"Simulation only. Use test details and test balances. No real money moves.":"New transactions are unavailable. You can still view records."}</p>
-  <nav className="flex flex-wrap gap-1">{tabs.map(t=><button key={t} disabled={busy} aria-pressed={t===tab} className={"min-h-12 rounded-xl px-3 "+(tab===t?"bg-indigo text-white":"bg-white")} onClick={()=>navigate(t)}>{t}</button>)}</nav>
+  <nav aria-label="International money" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow min-[440px]:grid-cols-5">{tabs.map(t=><button key={t} disabled={busy} aria-pressed={t===tab} className={"min-h-11 rounded-xl px-1 text-xs font-semibold "+(tab===t?"bg-indigo text-white":"bg-white")} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {notice&&<p role="status" className="rounded-xl bg-white p-4 font-semibold">{notice}</p>}
   {data&&<><div className="rounded-2xl bg-white px-4 py-2">
    {data.balances.filter(b=>b.code===code||b.code==="NGN").map(b=><div className="py-2" key={b.code}>

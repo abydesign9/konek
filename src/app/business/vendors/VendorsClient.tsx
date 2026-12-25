@@ -112,7 +112,7 @@ export function VendorsClient() {
 
   return (
     <BusinessShell businessName={businessName}>
-      <h1 className="mb-1 font-heading text-2xl font-bold text-indigo">Vendors</h1>
+      <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Vendors</h1>
       <div className="mb-5 flex items-center justify-between gap-3">
         <p className="text-sm text-text-secondary">Save vendor bank details and pay them straight from the business wallet.</p>
         <button

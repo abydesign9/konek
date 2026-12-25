@@ -11,7 +11,7 @@ type Card=Face&{id:string;mine:boolean;enabled:boolean;fees:Fees;shipping:string
  pending:{id:string;action:string;state:string}[];history:{created_at:string;action:string;amount:number}[];
  purchases:{id:string;category:string;captured:number;refunded:number;due:number;disputed:boolean;claim?:string}[]};
 type Data={products:Product[];manager:boolean;people:{id:string;full_name:string}[];cards:Card[]};
-const field="min-h-12 w-full rounded-xl border border-indigo/15 bg-white px-3 py-3 text-indigo";
+const field="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-indigo/15 bg-white px-3 py-3 text-indigo";
 const button="min-h-12 w-full rounded-xl bg-indigo px-4 py-3 font-semibold text-white disabled:opacity-50";
 const green="min-h-12 w-full rounded-xl bg-[#067456] px-4 py-3 font-semibold text-white disabled:opacity-50";
 const categories=["online","travel","supplies","subscriptions"];
@@ -108,9 +108,11 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
       {data.manager&&<>
        {card.blocked&&!card.lost&&["frozen","delivered"].includes(card.state)&&<button className={green} onClick={()=>show("unfreeze")}>Unfreeze</button>}
        {active&&!card.wallet_linked&&<button className={green} onClick={()=>show("load")}>Add money</button>}
+       <div className="grid grid-cols-1 gap-2 rounded-2xl bg-white p-3 raviion-card-shadow">
        <button className={field} onClick={()=>show("controls")}>Spending limits and categories</button>
        <button className={field} onClick={()=>show("replace")}>Replace card</button>
        <button className={field} onClick={()=>show("close")}>Close card</button>
+       </div>
       </>}
      </>}
     </>}
@@ -127,13 +129,13 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
     {mode==="dispute"&&<><label>Reason<select className={field} value={reason} onChange={e=>setReason(e.target.value)}><option value="unrecognized">Unrecognised payment</option><option value="duplicate">Duplicate payment</option><option value="not_received">Goods not received</option></select></label>
      <p>Opens a case for review. No fee is taken on submission.</p><button className={button} onClick={()=>act("dispute",{purchase,reason})}>Submit dispute</button></>}
     {!mode&&<>
-     <p>Per purchase {cash(card.currency,card.per_purchase)} · Monthly {cash(card.currency,card.monthly)}</p>
+     <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 raviion-card-shadow"><div>Per purchase<strong className="mt-1 block break-words">{cash(card.currency,card.per_purchase)}</strong></div><div>Monthly limit<strong className="mt-1 block break-words">{cash(card.currency,card.monthly)}</strong></div></div>
      <p>{card.categories.join(" · ")}</p>
-     <details><summary className="cursor-pointer py-4">Fee schedule</summary><FeesView code={card.currency} f={card.fees} linked={card.wallet_linked}/></details>
-     <h3 className="font-bold">Purchases and refunds</h3>
+     <details><summary className="cursor-pointer rounded-xl bg-white p-4 font-semibold">Fee schedule</summary><FeesView code={card.currency} f={card.fees} linked={card.wallet_linked}/></details>
+     <h3 className="mt-2 text-base font-bold">Purchases and refunds</h3>
      {card.purchases.map(p=><div className="rounded-xl bg-white p-3" key={p.id}>{p.category} · Settled {cash(card.currency,p.captured)} · Refunded {cash(card.currency,p.refunded)} · Pending refund {cash(card.currency,p.due)}
        {p.claim?<p>Dispute · {p.claim.replace(/_/g," ")}</p>:p.captured>p.refunded&&<button className={field} onClick={()=>{setPurchase(p.id);show("dispute");}}>Dispute purchase</button>}</div>)}
-     <h3 className="font-bold">Activity</h3>
+     <h3 className="mt-2 text-base font-bold">Activity</h3>
      {card.history.map((x,i)=><div key={i} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white p-3"><span>{x.action.replace(/_/g," ")}<br/><small>{new Date(x.created_at).toLocaleString()}</small></span>{Number(x.amount)>0&&<strong>{cash(card.currency,x.amount)}</strong>}</div>)}
     </>}
    </>}
