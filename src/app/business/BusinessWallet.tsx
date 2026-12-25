@@ -132,8 +132,10 @@ export function BusinessWallet({children}: {children?: React.ReactNode}) {
         </div>
       )}
 
-      {children}
-      <BusinessReceivingAccounts isOwner={isOwner} />
+      <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
+        {children}
+        <BusinessReceivingAccounts isOwner={isOwner} />
+      </div>
     </section>
   );
 }
@@ -154,58 +156,78 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
+    setAccounts(null);
+    setError(null);
     businessFetch("/api/business/virtual-accounts")
-      .then((r) => r.json())
-      .then((d) => setAccounts(d.accounts ?? []))
-      .catch(() => setAccounts([]));
+      .then((r) => {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
+      .then((d) => {
+        if (!Array.isArray(d.accounts)) throw new Error();
+        setAccounts(d.accounts);
+      })
+      .catch(() => setError("Receiving accounts are unavailable."));
   }
   useEffect(load, []);
 
   async function provision(currency: "NGN" | "USD") {
     setError(null);
     setBusyCurrency(currency);
-    const res = await businessFetch("/api/business/virtual-accounts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currency }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setBusyCurrency(null);
-    if (!res.ok) {
-      setError(d.error ?? "Could not open that account");
-      return;
+    try {
+      const res = await businessFetch("/api/business/virtual-accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currency }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error ?? "Could not open that account");
+        return;
+      }
+      load();
+    } catch {
+      setAccounts(null);
+      setError("Account status unknown. Refresh the list to check.");
+    } finally {
+      setBusyCurrency(null);
     }
-    load();
   }
 
   const have = new Set((accounts ?? []).map((a) => a.currency));
 
   return (
-    <div className="mt-4">
-      <p className="mb-2 text-base font-bold text-indigo">Receiving accounts</p>
+    <div className="mt-4 min-w-0 xl:mt-0 xl:rounded-2xl xl:bg-white xl:p-5 xl:shadow-sm">
+      <h2 className="mb-2 text-base font-bold text-indigo">Receiving accounts</h2>
       <p className="mb-3 text-xs text-indigo/70">
         Dedicated account numbers so clients and partners can pay the business directly.
       </p>
 
       <div className="flex flex-col gap-2.5">
+        {accounts === null && (error ? (
+          <button type="button" onClick={load} className="min-h-11 text-left text-sm font-semibold text-indigo underline">Refresh accounts</button>
+        ) : <p role="status" className="text-sm text-text-secondary">Loading receiving accounts…</p>)}
+        {!isOwner && accounts?.length === 0 && !error && (
+          <p className="text-sm text-text-secondary">No receiving accounts to display.</p>
+        )}
         {(accounts ?? []).map((a) => (
-          <div key={a.id} className="raviion-card-shadow flex items-center justify-between rounded-2xl border border-indigo/10 bg-white px-4 py-3.5">
-            <div>
-              <p className="text-xs font-semibold text-indigo/50">{FLAG[a.currency]} {a.currency} · {a.bank_name ?? "raviion"}</p>
+          <div key={a.id} className="raviion-card-shadow flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo/10 bg-white px-4 py-3.5">
+            <div className="min-w-0 break-words">
+              <p className="text-xs font-semibold text-text-secondary">{FLAG[a.currency]} {a.currency}{a.bank_name ? " · " + a.bank_name : ""}</p>
               <p className="mt-0.5 font-heading text-base font-bold tabular-nums text-indigo">{a.account_number}</p>
             </div>
             <span className="rounded-full bg-raviion-green/10 px-2.5 py-1 text-[11px] font-semibold text-raviion-green">{a.status}</span>
           </div>
         ))}
 
-        {isOwner &&
+        {isOwner && accounts !== null &&
           (["NGN", "USD"] as const)
             .filter((c) => !have.has(c))
             .map((c) => (
               <button
                 key={c}
                 onClick={() => provision(c)}
-                disabled={busyCurrency === c}
+                disabled={busyCurrency !== null}
                 className="raviion-tile flex items-center justify-between rounded-2xl border border-dashed border-indigo/20 px-4 py-3.5 text-left disabled:opacity-50"
               >
                 <span className="text-sm font-semibold text-indigo">

@@ -35,11 +35,11 @@ function naira(minor: number | string) {
 
 function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (p: { className?: string }) => JSX.Element }) {
   return (
-    <div className="raviion-card-shadow min-w-0 rounded-2xl bg-white p-4 sm:p-5">
-      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-indigo/10">
+    <div className="raviion-card-shadow min-w-0 rounded-2xl bg-white p-4 sm:p-5 xl:relative">
+      <div className="xl:absolute xl:right-4 xl:top-4 mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-indigo/10">
         <Icon className="h-[18px] w-[18px] text-indigo" />
       </div>
-      <p className="break-words font-heading text-lg font-bold text-indigo sm:text-2xl">{value}</p>
+      <p className="break-words font-heading text-lg font-bold text-indigo sm:text-2xl xl:pr-8 xl:text-xl">{value}</p>
       <p className="mt-1 text-sm text-text-secondary">{label}</p>
     </div>
   );
@@ -119,9 +119,9 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           <p className="mt-3 text-xs text-indigo/70">Service availability and limits still apply after approval.</p>
         </section>}
         <BusinessWallet>
-        <section className="mt-5 rounded-2xl bg-white p-4 raviion-card-shadow">
+        <section className="mt-5 min-w-0 rounded-2xl bg-white p-4 raviion-card-shadow xl:mt-0 xl:p-5">
           <h2 className="mb-4 text-base font-bold text-indigo">Quick actions</h2>
-          <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
+          <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6 xl:grid-cols-3 xl:gap-3">
             {[
               ...(commerce ? [{href:"commerce", label:"Invoices & payroll", Icon:BizIcons.Invoice}] : []),
               {href:"cards", label:"Business cards", Icon:BizIcons.Cards},
@@ -131,7 +131,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
               {href:"recurring", label:"Recurring", Icon:BizIcons.Recurring},
               ...(!commerce ? [{href:"reports", label:"Reports", Icon:BizIcons.Reports}] : []),
             ].map(({href,label,Icon}) => (
-              <Link key={href} href={`/business/${href}`} className="raviion-tile flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo">
+              <Link key={href} href={`/business/${href}`} className="raviion-tile flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo focus-visible:outline-offset-2 xl:rounded-xl xl:py-1 xl:hover:bg-indigo/5">
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-indigo/5"><Icon className="h-6 w-6" /></span>
                 {label}
               </Link>
@@ -151,7 +151,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           <KpiCard label="Delivery success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
         </div>
 
-        <div className="mt-8 flex items-center justify-between">
+        <div className="mt-8 flex items-center justify-between xl:mt-6">
           <h2 className="font-heading text-base font-bold text-indigo">Recent activity</h2>
           <Link href="/business/distributions" className="text-sm font-semibold text-indigo hover:underline">
             View all →
@@ -164,9 +164,9 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
             </p>
           )}
           {batches.slice(0, 5).map((b) => (
-            <div key={b.id} className="flex items-center gap-3 px-4 py-4">
+            <div key={b.id} className="flex items-center gap-3 px-4 py-4 xl:grid xl:grid-cols-[2rem_minmax(0,2fr)_1fr_1fr_1fr] xl:px-5">
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                   b.status === "completed" ? "bg-raviion-green/15 text-raviion-green" : "bg-gold/15 text-gold"
                 }`}
               >
@@ -174,9 +174,11 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-indigo">{b.purpose}</p>
-                <p className="text-xs text-text-secondary">{b.total_items} Employees</p>
+                <p className="text-xs text-text-secondary xl:hidden">{b.total_items} {b.total_items === 1 ? "employee" : "employees"}</p>
               </div>
-              <p className="max-w-[45%] break-all text-right text-sm font-semibold text-indigo">{naira(b.total_amount_minor)}</p>
+              <p className="hidden text-sm text-text-secondary xl:block">{b.total_items} {b.total_items === 1 ? "employee" : "employees"}</p>
+              <span className="sr-only text-sm font-medium capitalize text-indigo xl:not-sr-only">{b.status.replaceAll("_", " ")}</span>
+              <p className="max-w-[45%] break-all text-right text-sm font-semibold tabular-nums text-indigo xl:max-w-none">{naira(b.total_amount_minor)}</p>
             </div>
           ))}
         </div>
