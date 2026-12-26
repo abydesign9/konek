@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getSessionUserId } from "@/lib/auth/session";
 import type { ReactNode } from "react";
 
 // Authenticated / interactive app subtree: force dynamic rendering so middleware
@@ -6,6 +8,7 @@ import type { ReactNode } from "react";
 // a server component like this layout — not in a "use client" page.)
 export const dynamic = "force-dynamic";
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  if (!(await getSessionUserId())) redirect("/login");
   return children;
 }
