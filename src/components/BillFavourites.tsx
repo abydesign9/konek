@@ -33,8 +33,12 @@ export function Favourites({kind,choose,initial=[]}:{kind:string;choose:(item:It
     const controller=new AbortController();
     setMessage("Checking favourites…");
     fetch(endpoint+"?kind="+kind,{signal:controller.signal,cache:"no-store"}).then(async r=>{
-      if(!r.ok) throw new Error();
       const data=await r.json();
+      if(r.status===503 && data.code==="programme_unavailable"){
+        if(!controller.signal.aborted){setItems([]);setMessage("Saved recipients are paused with new orders.");}
+        return;
+      }
+      if(!r.ok) throw new Error();
       if(!controller.signal.aborted){setItems(data.items);setMessage("");}
     }).catch(()=>{if(!controller.signal.aborted)setMessage("Favourites unavailable.");});
     return ()=>controller.abort();

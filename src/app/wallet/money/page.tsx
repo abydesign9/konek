@@ -1,4 +1,5 @@
 "use client";
+import { MoneyPreview } from "@/components/MoneyPreview";
 import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
 import {parseNaira} from "@/lib/wallet/parseNaira";
@@ -80,6 +81,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
    {data.balances.filter(b=>b.code===code||b.code==="NGN").map(b=><div className="py-2" key={b.code}>
    <strong>{money(b.code,b.available)} available</strong><div className="text-xs">Pending {money(b.code,b.pending)} · Held {money(b.code,b.held)}</div></div>)}
   </div>
+  {!data.enabled&&<MoneyPreview key={tab} tab={tab} recipients={data.recipients??[]}/>}
   {data.enabled&&<fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
    {tab==="Receive"&&<>
     {currencyField}

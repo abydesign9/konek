@@ -51,6 +51,14 @@ const NAV_GROUPS = [
     ],
   },
   {
+    label: "Reports",
+    items: [
+      { label: "Growth", href: "/admin/dashboard/growth", icon: DashboardIcon },
+      { label: "Agent performance", href: "/admin/dashboard/agents", icon: UsersIcon },
+      { label: "Support performance", href: "/admin/dashboard/support", icon: SupportIcon },
+    ],
+  },
+  {
     label: "Management",
     items: [
       { label: "Access & roles", href: "/admin/users", icon: UsersIcon },
@@ -301,7 +309,17 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
         </header>
 
         {/* Full-width content — no centered max-w container on desktop */}
-        <main className="konek-workspace mx-auto min-w-0 max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6">{children}</main>
+        <main className="konek-workspace mx-auto min-w-0 max-w-[1440px] px-4 py-4 sm:px-6 sm:py-6">
+          {pathname==="/admin" && <details className="rv-panel mb-5">
+            <summary className="cursor-pointer font-heading text-base font-bold">All admin modules</summary>
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {NAV_GROUPS.map(group=><section key={group.label}>
+                <h2 className="mb-2">{group.label}</h2>
+                {group.items.map(item=><Link className="flex min-h-11 items-center gap-3 rounded-xl px-2 font-medium hover:bg-hover-tint" href={item.href} key={item.href}><item.icon className="h-4 w-4"/>{item.label}</Link>)}
+              </section>)}
+            </div>
+          </details>}
+          {children}</main>
       </div>
     </div>
   );

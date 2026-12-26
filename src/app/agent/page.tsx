@@ -58,27 +58,45 @@ export default function AgentPage() {
   },[agent]);
   const [applying, setApplying] = useState(false);
 
+  const [error,setError]=useState("");
   function load() {
-    fetch("/api/agents/me")
-      .then((res) => res.json())
-      .then((data) => setAgent(data.agent));
+    setError("");
+    fetch("/api/agents/me",{cache:"no-store"})
+      .then(res=>{if(!res.ok) throw Error(); return res.json();})
+      .then(data=>setAgent(data.agent))
+      .catch(()=>setError("Could not load your agent workspace. Check your connection and sign-in."));
   }
 
   useEffect(load, []);
 
   async function apply() {
+    if(applying)return;
     setApplying(true);
-    await fetch("/api/agents/apply", { method: "POST" });
-    setApplying(false);
-    load();
+    try{
+      const res=await fetch("/api/agents/apply",{method:"POST"});
+      if(!res.ok&&res.status!==409)throw Error();
+      load();
+    }catch{setError("Could not confirm the application. Refresh your status before retrying.");}
+    finally{setApplying(false);}
   }
 
-  if (agent === undefined) return <main className="min-h-screen bg-background" />;
+  if (agent === undefined) return <main className="mx-auto max-w-lg p-6">
+    <PageHeader title="Agent dashboard" backHref="/home"/>
+    <p role="status">{error||"Loading agent workspace…"}</p>
+    {error&&<button className="rv-action" onClick={load}>Try again</button>}
+  </main>;
 
   return (
     <main className="min-h-screen bg-background pb-12">
       <PageHeader title="Agent dashboard" backHref="/home" />
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-6">
+        {error&&<p role="alert" className="rv-panel mb-4">{error} <button className="underline" onClick={load}>Refresh status</button></p>}
+        {!agent && <section className="mb-5 rounded-3xl bg-gradient-to-br from-[#17143b] to-[#5144dc] p-7 text-white">
+          <p className="text-xs font-bold uppercase tracking-widest">Raviion agents</p>
+          <h1 className="my-4 font-heading text-3xl font-bold tracking-tight">Support your community</h1>
+          <p className="mb-5 text-sm text-white/90">Review the programme, prepare your profile and check the status of your application. Live sales are paused.</p>
+          <div className="flex flex-wrap gap-5 text-sm font-semibold"><Link href="/invite">My referral link →</Link><Link href="/support">Get help →</Link></div>
+        </section>}
         {agent && <section className="rv-panel mb-4"><h2>Agent tools</h2>
  {referral&&<div className="mb-4"><p className="mb-2 break-all text-sm">{referral}</p>
  <button type="button" className="rv-action" onClick={async()=>{try{await navigator.clipboard.writeText(referral);setCopyNote("Copied")}catch{setCopyNote("Select the link to copy it.")}}}>Copy referral link</button> <span role="status">{copyNote}</span></div>}<div className="rv-links"><Link href="/invite">My referral link</Link><Link href="/transactions">Recent orders</Link><Link href="/wallet/recovery">Find a payment</Link><Link href="/support">Support</Link></div></section>}
@@ -102,7 +120,7 @@ export default function AgentPage() {
             </div>
             <button
               onClick={apply}
-              disabled={applying}
+              disabled={applying||!!error}
               className="w-full rounded-xl bg-indigo text-white font-semibold px-6 py-3 disabled:opacity-50"
             >
               {applying ? "Applying…" : "Apply to become an agent"}
@@ -115,7 +133,7 @@ export default function AgentPage() {
 
         {agent && agent.status === "pending" && (
           <div className="rounded-2xl border border-gold/30 bg-gold/10 p-5">
-            <h2 className="font-heading font-bold text-indigo mb-1">Application under review 🟡</h2>
+            <h2 className="font-heading font-bold text-indigo mb-1">Application under review</h2>
             <p className="text-sm text-indigo/70">
               The raviion team is reviewing your agent application. You&apos;ll be able to start selling
               and earning commission as soon as you&apos;re approved.

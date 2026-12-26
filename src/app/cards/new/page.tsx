@@ -46,16 +46,16 @@ export default function NewCardPage() {
                 tab === t ? "bg-indigo text-white" : "border border-indigo/15 bg-white text-indigo"
               }`}
             >
-              {t === "global" ? "🌍 Global" : "📍 Domestic"}
+              {t === "global" ? "Global" : "Domestic"}
             </button>
           ))}
         </div>
 
         {shown.length === 0 ? (
           <div className="rounded-3xl border border-indigo/10 bg-white p-8 text-center">
-            <div className="mb-2 text-3xl">💳</div>
-            <p className="font-semibold text-indigo">No cards here yet</p>
-            <p className="mt-1 text-sm text-indigo/55">More card types are on the way.</p>
+            <div className="mx-auto mb-6 h-24 w-40 rounded-2xl bg-gradient-to-br from-indigo to-[#6459ea] p-4 text-left font-heading font-bold text-white">raviion</div>
+            <p className="font-semibold text-indigo">No card products available</p>
+            <p className="mt-1 text-sm text-indigo/55">Check back later or view your existing cards.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

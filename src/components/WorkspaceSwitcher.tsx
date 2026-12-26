@@ -4,9 +4,9 @@ import {useEffect,useState,type ReactNode} from "react";
 
 type Choice={id:string;name:string;role:string;status:string;invitation:string|null;expires:string|null};
 type Options={registration:boolean;user:string;choices:Choice[]};
-type Props={choices:Choice[];active:string|null;select:(id:string)=>void;accept:(choice:Choice)=>void;busy:boolean};
+type Props={choices:Choice[];active:string|null;select:(id:string)=>void;accept:(choice:Choice)=>void;decline?:(choice:Choice)=>void;busy:boolean};
 
-export function WorkspaceMenu({choices,active,select,accept,busy}:Props) {
+export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props) {
   const companies=choices.filter(c=>!c.invitation);
   const invites=choices.filter(c=>c.invitation);
   return <section aria-label="Choose a workspace" className="rounded-3xl border border-indigo/10 bg-white p-5 text-left text-indigo shadow-sm">
@@ -29,6 +29,7 @@ export function WorkspaceMenu({choices,active,select,accept,busy}:Props) {
       <p className="break-words text-sm font-semibold">{c.name}</p>
       <p className="mt-1 text-xs leading-5">Join as <strong>{c.role}</strong> · Expires {new Date(c.expires!).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"})} WAT</p>
       <button type="button" disabled={busy} onClick={()=>accept(c)} className="mt-3 w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Accept {c.role} role</button>
+      {decline&&<button type="button" disabled={busy} className="mt-2 min-h-11 w-full font-semibold text-indigo" onClick={()=>decline(c)}>Decline invitation</button>}
     </div>)}
     {!companies.some(c=>c.role==="owner") && <button disabled={busy} type="button" className="mt-4 text-sm font-semibold underline" onClick={()=>select("apply")}>Register a business</button>}
   </section>;
@@ -70,6 +71,19 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
       window.location.replace(id==="personal"?"/home":"/business");
     } catch {setError("Allow tab storage to switch workspaces.");}
   }
+  async function decline(c:Choice) {
+    if(!c.invitation||busy||!window.confirm("Decline the invitation to "+c.name+"? You’ll need another invitation to join."))return;
+    setBusy(true);
+    setError("");
+    try {
+      const res=await fetch("/api/workspaces",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"decline",invitation:c.invitation,role:c.role})});
+      if(!res.ok||!(await res.json()).declined)throw new Error();
+      if(business&&!active){select("personal");return;}
+      setOptions(prev=>prev&&({...prev,choices:prev.choices.filter(x=>x.invitation!==c.invitation)}));
+    }catch{setError("Could not decline. Refresh to check whether the invitation changed.");}
+    finally{setBusy(false);}
+  }
   async function accept(c:Choice) {
     setBusy(true);
     try {
@@ -90,7 +104,7 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
           <span className="shrink-0 text-xs">{count?count+" invited · ":""}Switch ▾</span>
         </button>}
         {!options && !error && business && <p role="status">Loading workspaces…</p>}
-        {open && options && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} busy={busy}/></div>}
+        {open && options && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} decline={decline} busy={busy}/></div>}
         {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       </div>
     </div>

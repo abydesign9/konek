@@ -1,9 +1,22 @@
-import {notFound} from "next/navigation";
+import Link from "next/link";
 import {simulationAllowed} from "@/lib/security/programmes";
 import {PageHeader} from "@/components/PageHeader";
 import {EducationDesk} from "./EducationDesk";
 export const dynamic="force-dynamic";
 export default function Education(){
- if(!simulationAllowed())notFound();
+ if(!simulationAllowed())return <main>
+   <PageHeader title="Education" backHref="/connect"/>
+   <div className="mx-auto grid max-w-3xl gap-5 p-5">
+     <section className="rounded-3xl bg-indigo p-7 text-white">
+       <p className="text-sm font-semibold text-white/80">School payments · Paused</p>
+       <h1 className="my-4 font-heading text-3xl font-bold">Plan for school expenses</h1>
+       <p>New fee payments and sponsorships are paused. No student or payment details are needed.</p>
+     </section>
+     <section className="rv-panel"><h2>Before you pay</h2>
+       <p>Confirm the institution, student reference, term and amount on your school invoice. Keep the receipt with your records.</p>
+       <div className="rv-links mt-4"><Link href="/wallet">Plan a savings goal</Link><Link href="/transactions">Find a receipt</Link><Link href="/support">Get help</Link></div>
+     </section>
+   </div>
+ </main>;
  return <><PageHeader title="Education" backHref="/connect"/><EducationDesk/></>;
 }

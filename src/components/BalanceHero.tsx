@@ -1,5 +1,6 @@
 "use client";
 
+import { useBalancePrivacy } from "./BalancePrivacy";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -32,7 +33,7 @@ export function BalanceHero({
   streak: number;
 }) {
   const [currency, setCurrency] = useState<string>(balances[0]?.currency ?? "NGN");
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useBalancePrivacy();
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 
   const compact = hidden || balances.every(b => fmt(b.minor, b.currency).length <= 11);

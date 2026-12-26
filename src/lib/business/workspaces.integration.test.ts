@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import {describe,it,expect,beforeAll} from "vitest";
 import {query} from "@/lib/db";
 import {changeMemberRole,getMembership,inviteMember,removeMember,requireVerifiedBusiness} from "./teamService";
-import {acceptInvitation,listWorkspaces} from "./workspaces";
+import {acceptInvitation,declineInvitation,listWorkspaces} from "./workspaces";
 
 describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
   const owner=randomUUID(),staff=randomUUID(),other=randomUUID(),a=randomUUID(),b=randomUUID();
@@ -48,5 +48,16 @@ describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
     await inviteMember(a,owner,phone,"viewer");
     expect((await listWorkspaces(staff)).find(c=>c.id===a)!.invitation).not.toBe(id);
     expect(await acceptInvitation(staff,id,"viewer")).toBeNull();
+  });
+  it("only lets the invited user decline a current role once and audits it",async()=>{
+    await inviteMember(a,owner,phone,"viewer");
+    const invitation=(await listWorkspaces(staff)).find(c=>c.id===a)!.invitation!;
+    expect(await declineInvitation(other,invitation,"viewer")).toBeNull();
+    expect(await declineInvitation(staff,invitation,"finance")).toBeNull();
+    expect(await declineInvitation(staff,invitation,"viewer")).toBe(a);
+    expect(await acceptInvitation(staff,invitation,"viewer")).toBeNull();
+    expect(await declineInvitation(staff,invitation,"viewer")).toBeNull();
+    expect((await listWorkspaces(staff)).some(c=>c.id===a)).toBe(false);
+    expect((await query("SELECT 1 FROM audit_log WHERE actor=$1 AND action='business_invite_declined'",[staff])).rowCount).toBe(1);
   });
 });

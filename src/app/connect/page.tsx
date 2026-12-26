@@ -1,4 +1,3 @@
-import {simulationAllowed} from "@/lib/security/programmes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -98,7 +97,7 @@ export default async function ConnectPage() {
         </section>
         {[
           { title: "Phone & internet", items: CONNECTIVITY.slice(0, 6) },
-          { title: "Bills & vouchers", items: simulationAllowed() ? [...CONNECTIVITY.slice(6), {key:"exam", label:"Education", sub:"School fees, sponsors and study costs", Icon:IconSchool, href:"/education", logos:undefined}] : CONNECTIVITY.slice(6) },
+          { title: "Bills & vouchers", items: [...CONNECTIVITY.slice(6), {key:"exam", label:"Education", sub:"School fees, sponsors and study costs", Icon:IconSchool, href:"/education", logos:undefined}] },
         ].map(group => (
           <section key={group.title} className="mt-4 px-4">
             <h2 className="mb-2 text-base font-bold text-indigo">{group.title}</h2>

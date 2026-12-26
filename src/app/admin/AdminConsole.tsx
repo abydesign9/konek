@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import RefundPanel from "./RefundPanel";
 import { useEffect, useState } from "react";
 
@@ -297,8 +298,12 @@ export function AdminConsole() {
 
   return (
     <>
-      <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo mb-5">Operations overview</h1>
+      <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo mb-5">Operations centre</h1>
 
+      <nav aria-label="Operations shortcuts" className="rv-links mb-5">
+        <Link href="/admin/approvals">Approvals</Link><Link href="/admin/kyc">Identity checks</Link>
+        <Link href="/admin/operations">Cases</Link><Link href="/admin/audit">Audit trail</Link>
+      </nav>
       <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Fraud queue</p>
         <div className="flex flex-col gap-2">
@@ -391,7 +396,7 @@ export function AdminConsole() {
           {vendors.map((v) => (
             <div
               key={v.id}
-              className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3"
             >
               <div>
                 <p className="text-sm font-medium text-indigo">
@@ -416,7 +421,7 @@ export function AdminConsole() {
         <p className="text-base font-bold text-indigo mb-3">Agents</p>
         <div className="flex flex-col gap-2">
           {agents.map((a) => (
-            <div key={a.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium text-indigo">
                   {a.phone} <span className="text-indigo/40">· {a.tier}</span>
@@ -453,7 +458,7 @@ export function AdminConsole() {
         <p className="text-base font-bold text-indigo mb-3" id="business-review">Business accounts (KYB)</p>
         <div className="flex flex-col gap-2">
           {businesses.map((b) => (
-            <div key={b.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">
+            <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium text-indigo">{b.legal_name}</p>
                 <p className="text-xs text-indigo/50">
@@ -508,18 +513,18 @@ export function AdminConsole() {
         </div>
         <div className="rounded-xl border border-indigo/10 bg-white p-4">
           <p className="text-xs text-indigo/60 mb-2">Issue a new partner API key (verified business account ID)</p>
-          <div className="flex gap-2 mb-2">
+          <div className="flex flex-col gap-2 mb-2 sm:flex-row">
             <input
               value={newPartnerBiz}
               onChange={(e) => setNewPartnerBiz(e.target.value)}
               placeholder="business_account id"
-              className="flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-xs"
+              className="min-w-0 flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-xs"
             />
             <input
               value={newPartnerName}
               onChange={(e) => setNewPartnerName(e.target.value)}
               placeholder="partner name"
-              className="flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-xs"
+              className="min-w-0 flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-xs"
             />
             <button
               onClick={createPartner}
@@ -601,7 +606,7 @@ export function AdminConsole() {
         <p className="text-base font-bold text-indigo mb-3">Admin users</p>
         <div className="flex flex-col gap-2 mb-4">
           {adminUsers.map((a) => (
-            <div key={a.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
                 <p className="text-sm text-indigo">{a.email}</p>
                 <p className="text-xs text-indigo/50">{a.role} · {a.active ? "active" : "deactivated"}</p>
@@ -619,7 +624,7 @@ export function AdminConsole() {
             value={newAdminEmail}
             onChange={(e) => setNewAdminEmail(e.target.value)}
             placeholder="new-admin@raviion.app"
-            className="flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-sm"
+            className="min-w-0 flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-sm"
           />
           <button onClick={inviteAdmin} className="rounded-lg bg-indigo text-white text-sm font-semibold px-4 py-2">
             Invite

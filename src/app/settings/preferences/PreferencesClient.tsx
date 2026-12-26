@@ -1,5 +1,6 @@
 "use client";
 
+import { BalancePrivacy } from "@/components/BalancePrivacy";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
@@ -59,6 +60,7 @@ export function PreferencesClient() {
       <PageHeader title="Preferences" backHref="/profile" />
 
       <div className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
+        <BalancePrivacy />
         <section>
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Notifications</p>
           <div className="mb-2.5">

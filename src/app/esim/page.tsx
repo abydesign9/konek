@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -78,7 +79,7 @@ right={
 href="/marketplace"
 className="text-sm font-semibold text-raviion-green"
 >
-Buy
+Explore
 </Link>
 
 }
@@ -90,37 +91,29 @@ Buy
 <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
-<div className="rounded-3xl bg-indigo text-white p-6 mb-7">
-
-
-<p className="text-xs uppercase text-white/60">
-raviion Global Connectivity
-</p>
-
-
-<h1 className="text-2xl font-bold mt-2">
-Stay connected worldwide 🌍
-</h1>
-
-
-<p className="text-sm text-white/70 mt-3">
-Manage your travel data packs from one place.
-</p>
-
-
-</div>
-
-
-
-
-
+<section className="relative mb-6 overflow-hidden rounded-3xl bg-indigo px-6 pb-7 pt-24 text-white">
+  <Image src="/landing/raviion_esim_travel.jpg" alt="" fill sizes="(min-width:768px) 760px,100vw" className="object-cover"/>
+  <div className="absolute inset-0 bg-gradient-to-t from-[#12102f] via-[#181338]/55 to-transparent"/>
+  <div className="relative">
+    <p className="text-xs font-semibold uppercase tracking-widest">Travel data</p>
+    <h2 className="my-2 font-heading text-3xl font-bold tracking-tight">Your trips and plans</h2>
+    <p>Find installation details, review past orders and check plan availability.</p>
+  </div>
+</section>
+<details className="rv-panel mb-5"><summary className="cursor-pointer font-bold">Before you travel</summary>
+  <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
+    <li>Check that your phone supports eSIM and is network unlocked.</li>
+    <li>Review destination coverage and when your plan starts.</li>
+    <li>Use reliable Wi-Fi to install. Follow the plan’s data roaming instructions when you arrive.</li>
+  </ol>
+</details>
 {rows.length===0 ? (
 
 <div className="rounded-3xl bg-white border border-indigo/10 p-8 text-center">
 
 
 <div className="text-5xl mb-4">
-📶
+
 </div>
 
 
@@ -130,7 +123,7 @@ No eSIM orders
 
 
 <p className="text-sm text-indigo/60 mt-2 mb-6">
-Buy a travel data pack and connect instantly.
+Your plans and order history will appear here.
 </p>
 
 
@@ -143,7 +136,7 @@ className="inline-block rounded-xl bg-indigo text-white px-6 py-3 font-semibold"
 
 >
 
-Browse eSIM Packs
+Check available plans
 
 </Link>
 
@@ -287,7 +280,7 @@ Validity
 
 
 
-<div className="mt-7 rounded-3xl border border-raviion-green/30 bg-raviion-green/5 p-5">
+{rows.length>0 && <div className="mt-7 rounded-3xl border border-raviion-green/30 bg-raviion-green/5 p-5">
 
 
 <h3 className="font-bold text-indigo">
@@ -308,12 +301,12 @@ className="block text-center rounded-xl bg-indigo text-white py-3 font-semibold"
 
 >
 
-Buy New eSIM
+Find another plan
 
 </Link>
 
 
-</div>
+</div>}
 
 
 

@@ -38,3 +38,20 @@ export async function acceptInvitation(userId:string,invitation:string,role:stri
     return member.business_account_id as string;
   });
 }
+
+// Declining must never deactivate a member or consume a reissued invitation.
+export async function declineInvitation(userId:string,invitation:string,role:string) {
+  if (!TEAM_ROLES.some(r=>r===role) || typeof invitation!=="string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invitation)) return null;
+  return withTransaction(async client=>{
+    const {rows:[member]}=await client.query(`UPDATE business_team_members m
+      SET status='removed',removed_at=now(),invitation_id=NULL,invite_expires_at=NULL
+      FROM users u WHERE u.id=$1 AND u.status='active' AND m.user_id=u.id
+        AND m.invitation_id=$2 AND m.role=$3 AND m.status='invited'
+        AND m.invite_expires_at>clock_timestamp()
+      RETURNING m.id,m.business_account_id`,[userId,invitation,role]);
+    if (!member) return null;
+    await client.query(`INSERT INTO audit_log(actor,action,entity,entity_id,detail)
+      VALUES ($1,'business_invite_declined','business_team_member',$2,$3)`,[userId,member.id,{businessId:member.business_account_id,role}]);
+    return member.business_account_id as string;
+  });
+}

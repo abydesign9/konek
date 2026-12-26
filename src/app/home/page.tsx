@@ -1,5 +1,4 @@
 import { HomeLayout } from "@/components/HomeLayout";
-import { simulationAllowed } from "@/lib/security/programmes";
 import {SpendingPlan} from "@/components/SpendingPlan";
 import {Avatar} from "@/components/Avatar";
 import {formatMoney,txnTypeLabel,formatDateTime} from "@/lib/format";
@@ -61,9 +60,7 @@ const LOCAL_ACTIONS = [
 
 
 function Services() {
-  const global = simulationAllowed()
-    ? [...GLOBAL_ACTIONS, {key: "exam", label: "Education", Icon: IconSchool, href: "/education"}]
-    : GLOBAL_ACTIONS;
+  const global = [...GLOBAL_ACTIONS, {key: "exam", label: "Education", Icon: IconSchool, href: "/education"}];
   return <>
     <nav aria-label="Money and business" className="mt-2 grid grid-cols-4 gap-1">
       {[...MONEY_SHORTCUTS, {key:"business", label:"Business", href:"/business", Icon:IconBusiness, tint:SERVICE_COLORS.gift}].map(({key, label, href, Icon, tint}) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useBalancePrivacy } from "./BalancePrivacy";
 import { BalanceEye } from "./BalanceHero";
 import { IconGift, IconHistory, IconWallet } from "./icons";
 import type { ReactNode } from "react";
@@ -21,7 +21,7 @@ function QuickAction({ href, label, icon }: { href: string; label: string; icon:
 }
 
 export default function WalletBalanceCard({ balanceMinor }: { balanceMinor: number }) {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useBalancePrivacy();
 
   return (
     <section className="px-4">

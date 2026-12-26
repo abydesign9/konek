@@ -32,6 +32,8 @@ export default async function FundSuccessPage({
       <h1 className="font-heading text-xl font-bold text-indigo mb-2">
         {txn ? statusCopy[txn.status] ?? txn.status : "Transaction not found"}
       </h1>
+      {txn&&<p className="mb-3 max-w-md break-all text-sm text-text-secondary">Reference {reference}</p>}
+      {txn && ["initiated","pending_vendor"].includes(txn.status) && <p className="mb-5 max-w-sm">Confirmation is pending. Check activity before starting another payment.</p>}
       {txn && (
         <p className="text-indigo/70 mb-8">
           ₦{(Number(txn.amount_minor) / 100).toLocaleString()} {txn.currency}

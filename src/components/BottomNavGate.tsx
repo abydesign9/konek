@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { ConnectionNotice } from "./ConnectionNotice";
 import { BottomNav } from "./BottomNav";
 
 // Explicit customer routes only. Auth, public invoices, business, marketing
@@ -31,6 +32,6 @@ export function BottomNavGate({children}: {children: React.ReactNode}) {
   if (!route) return <>{children}</>;
   return <div className="rv-personal" data-screen={pathname}>
     <BottomNav/>
-    <div className="rv-content">{children}</div>
+    <div className="rv-content"><ConnectionNotice />{children}</div>
   </div>;
 }
