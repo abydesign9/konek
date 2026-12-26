@@ -20,28 +20,34 @@ const LANGUAGES = [
 ];
 
 export function PreferencesClient() {
+  const [defaultCurrency,chooseCurrency]=useState("NGN");
+  const [warning,warn]=useState("");
   const [theme, setTheme] = useState<string | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [saving, setSaving] = useState<"theme" | "language" | null>(null);
 
   useEffect(() => {
+    try{chooseCurrency(localStorage.getItem("raviion.home.currency")||"NGN");}catch{}
     fetch("/api/settings/me")
-      .then((r) => r.json())
+      .then(r=>{if(!r.ok)throw Error();return r.json();})
       .then((d) => {
         setTheme(d.theme ?? "system");
         setLanguage(d.language ?? "en");
-      });
+      }).catch(()=>warn("Preferences could not be loaded."));
   }, []);
 
   async function updateTheme(next: string) {
-    setTheme(next);
+    warn("");
     setSaving("theme");
-    await fetch("/api/settings/theme", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: next }),
-    });
-    setSaving(null);
+    try{
+      const res=await fetch("/api/settings/theme", {
+        method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({theme:next}),
+      });
+      if(!res.ok)throw Error();
+      setTheme(next);
+      window.dispatchEvent(new CustomEvent("raviion:appearance",{detail:next}));
+    }catch{warn("Could not save appearance. Please retry.");}
+    finally{setSaving(null);}
   }
 
   async function updateLanguage(next: string) {
@@ -60,6 +66,19 @@ export function PreferencesClient() {
       <PageHeader title="Preferences" backHref="/profile" />
 
       <div className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
+        {warning&&<p role="alert">{warning}</p>}
+        <section className="rv-panel">
+          <h2>Default wallet</h2>
+          <p className="mb-3 text-sm">Choose the balance shown first on Home on this device. Payment currencies stay unchanged.</p>
+          <div className="grid grid-cols-4 gap-2">
+            {["NGN","USD","GBP","EUR"].map(code=><button type="button" key={code} aria-pressed={defaultCurrency===code}
+              className="min-h-11 rounded-xl border border-border-soft text-sm font-semibold aria-pressed:bg-indigo aria-pressed:text-white"
+              onClick={()=>{
+                try{localStorage.setItem("raviion.home.currency",code);chooseCurrency(code);warn("");}
+                catch{warn("This device could not save your default wallet.");}
+              }}>{code}</button>)}
+          </div>
+        </section>
         <BalancePrivacy />
         <section>
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Notifications</p>
@@ -86,6 +105,7 @@ export function PreferencesClient() {
               {THEMES.map((t) => (
                 <button
                   key={t.value}
+                  aria-pressed={theme===t.value}
                   onClick={() => updateTheme(t.value)}
                   disabled={saving === "theme"}
                   className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
@@ -97,8 +117,7 @@ export function PreferencesClient() {
               ))}
             </div>
             <p className="mt-2 text-xs text-indigo/45">
-              Your choice is saved, but dark and match-device don&apos;t change how the app looks yet — we
-              tried this and it made text unreadable in places, so it&apos;s off while we do it properly.
+              Applies to the personal app. Match device follows your system appearance.
             </p>
           </div>
         </section>

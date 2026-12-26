@@ -1,7 +1,7 @@
 "use client";
 
 import { useBalancePrivacy } from "./BalancePrivacy";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export interface CurrencyBalance {
@@ -33,6 +33,12 @@ export function BalanceHero({
   streak: number;
 }) {
   const [currency, setCurrency] = useState<string>(balances[0]?.currency ?? "NGN");
+  useEffect(()=>{
+    try {
+      const preferred=localStorage.getItem("raviion.home.currency");
+      if(preferred&&["NGN","USD","EUR","GBP"].includes(preferred))setCurrency(preferred);
+    } catch { /* keep account default */ }
+  },[]);
   const [hidden, setHidden] = useBalancePrivacy();
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 

@@ -373,7 +373,7 @@ export default function RaviionHomePage() {
 
       <section id="coverage" className="rv-campaign">
         <Image src="/landing/raviion_esim_travel.jpg" fill sizes="100vw" alt=""/>
-        <p>Travel eSIM</p><h1>Pack your data before you fly.</h1>
+        <p>Travel eSIM</p><h2>Pack your data before you fly.</h2>
         <p>Check your device, choose a destination and compare validity. Your account shows the plans currently available to you.</p>
         <div className="flex gap-3 flex-wrap"><Link href="/marketplace">Find a plan</Link><Link href="/esim">My eSIMs</Link></div>
       </section>

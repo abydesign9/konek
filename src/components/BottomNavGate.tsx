@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { ConnectionNotice } from "./ConnectionNotice";
+import { PersonalTheme } from "./PersonalTheme";
 import { BottomNav } from "./BottomNav";
 
 // Explicit customer routes only. Auth, public invoices, business, marketing
@@ -30,8 +31,8 @@ export function BottomNavGate({children}: {children: React.ReactNode}) {
   const pathname = usePathname();
   const route = SHOW_PREFIXES.find(p=>pathname===p || pathname.startsWith(p+"/"));
   if (!route) return <>{children}</>;
-  return <div className="rv-personal" data-screen={pathname}>
+  return <PersonalTheme screen={pathname}>
     <BottomNav/>
     <div className="rv-content"><ConnectionNotice />{children}</div>
-  </div>;
+  </PersonalTheme>;
 }

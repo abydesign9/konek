@@ -4,6 +4,26 @@
 
 The initial production revision was 0636929. The comparison used its source and a local production build with isolated test accounts, followed by targeted reruns on the updated screens. Each of the 136 route templates was opened at phone and desktop widths. The additional 45 entries include dialogs, shared states, report aliases and prototype-only examples. This inventory records coverage, not a pixel match or a live end-to-end transaction certification.
 
+## Production browser check at 969596f
+
+These entries record desktop navigation in the deployed site. The authenticated customer and business sessions were separate from the staff login. A visit confirms the visible route or entry state only. Payment execution, verification submissions, sensitive changes and provider activation were excluded. No account identifiers or private record values are included.
+
+### Live desktop • customer (48)
+
+`/home` · `/connect` · `/transactions` · `/notifications` · `/marketplace` · `/esim` · `/agent` · `/wallet` · `/wallet/fund` · `/wallet/withdraw` · `/wallet/naira-account` · `/wallet/dollar-account` · `/wallet/global-account/[currency]` · `/wallet/money` · `/wallet/activity` · `/wallet/history` · `/wallet/receipt/[id]` · `/wallet/recovery` · `/wallet/recurring` · `/cards` · `/cards/new` · `/buy/airtime` · `/buy/data` · `/buy/electricity` · `/buy/cable` · `/buy/betting` · `/buy/router-mifi` · `/buy/exam-pin` · `/buy/gift-card` · `/buy/intl-topup` · `/buy/data-topup` · `/invite` · `/kyc` · `/kyc/identity-checks` · `/kyc/status` · `/profile` · `/profile/account` · `/profile/about` · `/settings` · `/settings/connected-accounts` · `/settings/payout` · `/settings/preferences` · `/settings/sessions` · `/settings/terms` · `/settings/privacy` · `/support` · `/support/faq` · `/rewards`
+
+### Live desktop • business (13)
+
+`/business` · `/business/commerce` · `/business/cards` · `/business/vendors` · `/business/employees` · `/business/distributions` · `/business/recurring` · `/business/campaigns` · `/business/reports` · `/business/billing` · `/business/security` · `/business/settings` · `/business/api`
+
+### Live desktop • public or sign-in (21)
+
+`/` · `/personal` · `/business-solutions` · `/connectivity` · `/about` · `/ambassadors` · `/creator-club` · `/influencers` · `/company/blog` · `/company/blog/[slug]` · `/company/careers` · `/faq` · `/help` · `/help/videos` · `/pricing` · `/privacy` · `/terms` · `/login` · `/signup` · `/referrals` · `/admin/login`
+
+The Rewards screen used hardcoded balances, streaks and events. The customer patch uses the signed-in rewards endpoint. Preferences previously saved a theme without applying it. The patch applies the preference in the personal workspace, adds a browser-local Home wallet choice and retains transaction currency rules.
+
+The staff dashboard redirected to staff sign-in. The local admin route checks below do not count as production verification.
+
 ## Route checks
 
 | Screen | Route | Browser check |
@@ -180,7 +200,7 @@ The initial production revision was 0636929. The comparison used its source and 
 | Recovery check | /recover | Email or phone lookup, code sent by email. Provider delivery unverified. |
 | Reset password | /recover | Recovery-key and verification checks retained. |
 | FAQs | /support/faq and /faq | Signed-in help and public FAQ. |
-| More settings | /settings/preferences | Push and appearance preferences plus device-local balance privacy. Some theme and language options are saved preferences only. |
+| More settings | /settings/preferences | Push and appearance preferences plus device-local balance privacy. Theme and default Home wallet are available. Language remains a saved preference. |
 | Verification method | /kyc | Method selection follows eligibility and available identity checks. |
 | Evidence review | /kyc/review | Evidence review requires supplied information. No real identity documents tested. |
 | Account review | /profile/account | Account details and identity review are separate flows. |
