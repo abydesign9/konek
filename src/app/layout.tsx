@@ -61,9 +61,7 @@ export default function RootLayout({
       <body className={`${manrope.variable} ${inter.variable} font-body antialiased`}>
         <SplashGate />
         <NavProgress />
-        {children}
-        {/* One persistent tab bar for the whole app — never re-rendered per page. */}
-        <BottomNavGate />
+        <BottomNavGate>{children}</BottomNavGate>
         <LiveChatBubble />
         <InstallPrompt />
       </body>

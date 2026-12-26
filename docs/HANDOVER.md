@@ -295,6 +295,7 @@ To onboard a new admin:
 2. A super admin opens Users and Roles in the admin console and adds that email
    with a role.
 3. At `/admin/login`, choose **First time? Set up authenticator**. Use the existing staff email and Raviion password. Enter the six-digit verification code from the email within ten minutes in the same browser.
+   If email delivery is unavailable, a super-admin with production database access can select **Supabase approval** instead. After entering the existing password, copy the single approval statement from your own browser into the production Supabase SQL Editor. It changes only the pending enrollment request, expires after ten minutes and returns your staff email. Never run a statement supplied by someone else. Select **Check approval** in the original browser. Closing or restarting setup requires a new request.
 4. Scan the QR code with a time-based authenticator within five minutes, or use the manual setup key on the same phone. Keep both private. Enter the app code to save the factor and sign in. The same code cannot be reused.
 5. Future sign-ins require the password and a fresh authenticator code. The email step cannot replace an existing or disabled factor. For a lost device, contact the operator for verified recovery.
 

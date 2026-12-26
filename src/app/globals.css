@@ -205,3 +205,60 @@ main :is(.rounded-2xl,.rounded-3xl).bg-white,.raviion-card-shadow,.rv-panel{bord
 .rv-campaign button[aria-pressed=true]{color:#181832;background:white}
 @media(max-width:1150px){.rv-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.rv-campaign{margin:14px;min-height:570px;padding:160px 20px 86px;justify-content:flex-end}.rv-campaign:before{background:linear-gradient(0deg,#10102e 0%,#151337dd 50%,transparent)}.rv-campaign h1{font-size:clamp(31px,9.4vw,48px)}.rv-campaign [role=group]{left:16px;right:auto}.rv-campaign a{padding:12px 15px}.rv-campaign button{padding:8px 11px}.rv-metrics{gap:8px}.rv-metrics>*{padding:12px}.rv-metrics strong{font-size:clamp(16px,4.5vw,22px)}}
+
+/* Personal app only. Public and workspace pages never inherit this layout. */
+.rv-side { display:none }
+.rv-content { min-width:0; padding-bottom:calc(80px + env(safe-area-inset-bottom)) }
+@media (min-width:768px) {
+  .rv-dock { display:none }
+  .rv-personal { --rail:84px; --page:1160px; padding-left:var(--rail) }
+  .rv-side {
+    position:fixed; inset:0 auto 0 0; width:var(--rail); z-index:25;
+    display:flex; flex-direction:column; overflow-y:auto; background:white;
+    border-right:1px solid var(--edge); padding:28px 14px 18px; gap:24px;
+  }
+  .rv-side a { display:flex; align-items:center; justify-content:center; gap:13px; min-height:46px; border-radius:13px; color:#555870; font-size:14px; font-weight:550 }
+  .rv-side a svg { flex:none }
+  .rv-side a:hover { background:#f6f6fc; color:var(--foreground) }
+  .rv-side a[aria-current] { background:#eeecff; color:var(--accent); font-weight:700 }
+  .rv-side nav { flex:1 }
+  .rv-side nav>div+div { margin-top:20px; padding-top:18px; border-top:1px solid var(--edge) }
+  .rv-side p,.rv-side span { display:none }
+  .rv-side .rv-wordmark { font:800 27px var(--font-manrope); letter-spacing:-.06em; color:var(--foreground); gap:8px }
+  .rv-side .rv-switch { border:1px solid var(--edge); color:var(--accent); flex-shrink:0 }
+  .rv-content { padding:0 16px 32px; max-width:var(--page); margin:auto }
+  .rv-content main.pb-28 { padding-bottom:24px }
+  .rv-content main.max-w-lg,.rv-content main>.max-w-lg { max-width:760px }
+  .rv-content main>nav>.max-w-lg { max-width:100%; padding-block:24px }
+  .rv-content main>nav h1 { text-align:left; font-size:24px }
+  .rv-personal:is([data-screen="/profile"],[data-screen="/wallet"],[data-screen="/connect"],[data-screen="/transactions"],[data-screen="/cards"],[data-screen="/marketplace"],[data-screen="/settings"]) main>.max-w-lg { max-width:100% }
+  .rv-personal[data-screen="/cards"] main>div>section.max-w-lg { max-width:100% }
+  .rv-personal[data-screen="/cards"] main>div>h2+div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .rv-personal[data-screen="/transactions"] main>div { padding-block:28px }
+  .rv-personal[data-screen="/marketplace"] .rv-travel { margin-top:24px; padding:36px }
+}
+@media (min-width:1024px) {
+  .rv-personal { --rail:224px }
+  .rv-side { padding-inline:16px }
+  .rv-side a { justify-content:flex-start; padding-inline:14px }
+  .rv-side p,.rv-side span { display:block }
+  .rv-side p { font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin:0 14px 10px; color:var(--muted); font-weight:650 }
+  .rv-content { padding:0 clamp(16px,2vw,36px) 40px }
+  .rv-content main>header h1,.rv-content main>div>header h1 { font-size:28px }
+  .rv-personal[data-screen="/connect"] main>div,
+  .rv-personal[data-screen="/profile"] main>div,
+  .rv-personal[data-screen="/settings"] main>div.max-w-lg,
+  .rv-wallet-grid {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:22px;
+  }
+  .rv-wallet-grid>div { min-width:0 }
+  .rv-wallet-grid>div+div>section:first-child { margin-top:0 }
+  .rv-personal[data-screen="/connect"] main>div>header,
+  .rv-personal[data-screen="/profile"] main>div>:not(section) { grid-column:1/-1 }
+  .rv-personal[data-screen="/connect"] main>div>section,
+  .rv-personal[data-screen="/profile"] main>div>section { margin-top:0; min-width:0 }
+  .rv-personal[data-screen="/connect"] main>div>section { padding-inline:0 }
+  .rv-personal[data-screen="/connect"] main>div { padding:0 16px 32px }
+  .rv-personal[data-screen="/connect"] main>div>header { padding-left:0 }
+  .rv-personal[data-screen="/profile"] main>div>button { max-width:260px; margin-top:0 }
+}

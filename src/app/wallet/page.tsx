@@ -193,6 +193,8 @@ export default async function WalletPage() {
 
 
 
+      <div className="rv-wallet-grid">
+      <div>
       <WalletBalanceCard balanceMinor={ngnBalanceMinor} />
 
 
@@ -275,6 +277,8 @@ export default async function WalletPage() {
 
       <WalletActions />
 
+      </div>
+      <div>
       <section className="mt-5 px-4">
 
 
@@ -374,6 +378,8 @@ export default async function WalletPage() {
 
 
       <WalletInsights />
+      </div>
+      </div>
 
       </div>
 

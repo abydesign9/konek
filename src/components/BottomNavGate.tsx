@@ -3,13 +3,10 @@
 import { usePathname } from "next/navigation";
 import { BottomNav } from "./BottomNav";
 
-// Renders the five-tab bottom nav ONCE, from the root layout, so it is fixed
-// and identical on every customer screen — it never disappears or jumps
-// between navigations (native-app chrome, like a real tab bar). Pages must not
-// render <BottomNav/> themselves.
-//
+// Explicit customer routes only. Auth, public invoices, business, marketing
+// and staff pages keep their own navigation at every viewport size.
 const SHOW_PREFIXES = [
-  "/home", "/setup", "/login", "/signup", "/recover", "/kyc", "/business", "/marketplace", "/education", "/pay-invoice",
+  "/home", "/setup", "/kyc", "/marketplace", "/education",
   "/wallet",
   "/connect",
   "/buy",
@@ -28,17 +25,12 @@ const SHOW_PREFIXES = [
   "/transactions",
 ];
 
-export function BottomNavGate() {
+export function BottomNavGate({children}: {children: React.ReactNode}) {
   const pathname = usePathname();
-  const show = SHOW_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  if (!show) return null;
-
-  return (
-    <>
-      {/* In-flow spacer so the last content on any page can scroll clear of the
-          fixed bar without every page needing its own bottom padding. */}
-      <div aria-hidden className="h-24" />
-      <BottomNav />
-    </>
-  );
+  const route = SHOW_PREFIXES.find(p=>pathname===p || pathname.startsWith(p+"/"));
+  if (!route) return <>{children}</>;
+  return <div className="rv-personal" data-screen={pathname}>
+    <BottomNav/>
+    <div className="rv-content">{children}</div>
+  </div>;
 }
