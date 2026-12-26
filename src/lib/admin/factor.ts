@@ -1,6 +1,6 @@
 import { matchingCounter } from "./counter";
 export { matchingCounter };
-import { decryptPii } from "@/lib/crypto/pii";
+import { openStaff } from "@/lib/crypto/pii";
 import { withTransaction } from "@/lib/db";
 
 export async function issueStaffSession(adminId:string,userId:string,code:string,id:string,expires:Date) {
@@ -11,7 +11,7 @@ export async function issueStaffSession(adminId:string,userId:string,code:string
       JOIN users u ON u.id=$2 AND lower(u.email)=lower(a.email) AND u.status='active'
       WHERE f.admin_id=$1 AND f.disabled_at IS NULL FOR UPDATE OF f FOR SHARE OF a,u`,[adminId,userId]);
     if (!factor) return false;
-    const seed=Buffer.from(decryptPii(factor.seed_envelope,"staff-factor:"+adminId),"base64");
+    const seed=Buffer.from(openStaff(factor.seed_envelope,"staff-factor:"+adminId),"base64");
     const step=matchingCounter(seed,code,Date.now());
     if (step===null || step<=Number(factor.last_counter)) return false;
     await client.query("UPDATE admin_factors SET last_counter=$2 WHERE id=$1",[factor.id,step]);

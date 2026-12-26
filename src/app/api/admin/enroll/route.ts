@@ -4,7 +4,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {matchingCounter} from "@/lib/admin/counter";
 import {prepareStaffSession} from "@/lib/admin/session";
 import {verifyPasswordLogin, InvalidCredentialsError} from "@/lib/auth/password";
-import {encryptPii, encryptJson, decryptJson} from "@/lib/crypto/pii";
+import {sealStaff, openStaff, PiiKeyError} from "@/lib/crypto/pii";
 import {query, withTransaction} from "@/lib/db";
 import {emailSender} from "@/lib/email";
 import {checkRateLimit, clientIp, RateLimitExceededError} from "@/lib/rateLimit";
@@ -28,7 +28,7 @@ function reply(body:object,status=200) {
 }
 function pending(body:object,c:Challenge,lifetime:number) {
   const res=reply(body);
-  const sealed=Buffer.from(JSON.stringify(encryptJson(c,context))).toString("base64url");
+  const sealed=Buffer.from(JSON.stringify(sealStaff(JSON.stringify(c),context))).toString("base64url");
   res.cookies.set(cookie,sealed,{...options,maxAge:lifetime});
   return res;
 }
@@ -66,7 +66,11 @@ RETURNING email;`;
   const code=randomInt(1000000).toString().padStart(6,"0");
   if (!operator) {
     const message="Your Raviion Admin authenticator setup code is "+code+". It expires in 10 minutes. Enter it only on the Raviion Admin sign-in page. If you did not request this, contact your operator immediately.";
-    await emailSender.send(email,"Verify your Raviion Admin authenticator setup","<p>"+message+"</p>",message);
+    try {
+      await emailSender.send(email,"Verify your Raviion Admin authenticator setup","<p>"+message+"</p>",message);
+    } catch {
+      return reply({error:"Email delivery failed. Super-admins can choose Supabase approval instead."},503);
+    }
   }
   await withTransaction(async db=>{
     await db.query("SELECT id FROM admin_users WHERE id=$1 FOR UPDATE",[staff.id]);
@@ -113,7 +117,7 @@ async function advance(c:Challenge,code:string) {
     const counter=matchingCounter(Buffer.from(c.seed,"base64"),code,Date.now());
     if (counter===null) return invalid();
     const session=prepareStaffSession(staff);
-    const envelope=encryptPii(c.seed,"staff-factor:"+c.admin);
+    const envelope=sealStaff(c.seed,"staff-factor:"+c.admin);
     const {rows:[factor]}=await db.query(`INSERT INTO admin_factors(admin_id,seed_envelope,last_counter)
       VALUES($1,$2,$3) ON CONFLICT (admin_id) DO NOTHING RETURNING id`,[c.admin,envelope,counter]);
     if (!factor) return {res:expired()};
@@ -136,7 +140,7 @@ export async function POST(req:NextRequest) {
     const token=req.cookies.get(cookie)?.value;
     if (!token) return expired();
     let c:Challenge;
-    try {c=decryptJson(JSON.parse(Buffer.from(token,"base64url").toString()),context);}
+    try {c=JSON.parse(openStaff(JSON.parse(Buffer.from(token,"base64url").toString()),context));}
     catch {return expired();}
     if (body?.action==="cancel") {
       await query("UPDATE otp_codes SET consumed_at=now() WHERE id=$1 AND email=$2 AND consumed_at IS NULL",[c.id,c.email]);
@@ -149,6 +153,10 @@ export async function POST(req:NextRequest) {
   } catch (e) {
     if (e instanceof InvalidCredentialsError) return denied();
     if (e instanceof RateLimitExceededError) return reply({error:"Too many attempts. Wait 15 minutes before trying again."},429);
-    return reply({error:"Could not complete setup. Ask your operator to check the email sender and staff configuration."},503);
+    const ref=randomUUID().slice(0,8);
+    const sqlState=e instanceof Error && "code" in e && /^[A-Z0-9]{5}$/.test(String(e.code)) ? String(e.code) : undefined;
+    const stage=e instanceof PiiKeyError?"encryption":sqlState?"database":"setup";
+    console.error("staff_enrollment_failed",{ref,stage,sqlState,operator:body?.method==="operator"});
+    return reply({error:"Staff "+stage+" unavailable. Contact your operator with reference "+ref+"."},503);
   }
 }

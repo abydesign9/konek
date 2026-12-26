@@ -78,7 +78,10 @@ function gcmDecrypt(key: Buffer, iv: Buffer, tag: Buffer, ct: Buffer, aad?: stri
 // silently lifted from one record to another; the same aad must be supplied to
 // decrypt.
 export function encryptPii(plaintext: string, aad?: string): EncryptedEnvelope {
-  const master = getMasterKey();
+  return seal(plaintext, getMasterKey(), aad);
+}
+
+function seal(plaintext: string, master: Buffer, aad?: string): EncryptedEnvelope {
   const dek = crypto.randomBytes(KEY_BYTES);
 
   const payload = gcmEncrypt(dek, Buffer.from(plaintext, "utf8"), aad);
@@ -99,8 +102,11 @@ export function encryptPii(plaintext: string, aad?: string): EncryptedEnvelope {
 }
 
 export function decryptPii(env: EncryptedEnvelope, aad?: string): string {
+  return openEnvelope(env, getMasterKey(), aad);
+}
+
+function openEnvelope(env: EncryptedEnvelope, master: Buffer, aad?: string): string {
   if (env.v !== VERSION) throw new PiiKeyError(`Unsupported envelope version ${env.v}`);
-  const master = getMasterKey();
 
   const dek = gcmDecrypt(
     master,
@@ -127,4 +133,24 @@ export function encryptJson(value: unknown, aad?: string): EncryptedEnvelope {
 
 export function decryptJson<T = unknown>(env: EncryptedEnvelope, aad?: string): T {
   return JSON.parse(decryptPii(env, aad)) as T;
+}
+
+// Separate first-time setup and new authenticator factors from customer PII.
+// Untagged envelopes from the operator CLI and earlier releases keep their original key.
+type StaffEnvelope = EncryptedEnvelope & { keyId?: "staff-v1" };
+function staffKey() {
+  const raw = process.env.STAFF_ENVELOPE_KEY;
+  if (!raw || !/^[A-Za-z0-9+/]{43}=$/.test(raw.trim())) throw new PiiKeyError("Staff key unavailable");
+  return Buffer.from(raw.trim(), "base64");
+}
+
+export function sealStaff(value: string, context: string): StaffEnvelope {
+  if (process.env.STAFF_ENVELOPE_KEY === undefined) return encryptPii(value, context);
+  return { ...seal(value, staffKey(), context), keyId: "staff-v1" };
+}
+
+export function openStaff(env: StaffEnvelope, context: string): string {
+  if (env.keyId === undefined) return decryptPii(env, context);
+  if (env.keyId !== "staff-v1") throw new PiiKeyError("Unsupported staff key");
+  return openEnvelope(env, staffKey(), context);
 }
