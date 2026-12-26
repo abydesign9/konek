@@ -1,296 +1,225 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 
 type DocumentType =
-  | "National ID"
-  | "International Passport"
-  | "Driver&apos;s License";
+  | "national_id"
+  | "passport"
+  | "driver_license";
 
+interface UploadResponse {
+  ok?: boolean;
+  documentId?: string;
+  status?: string;
+  error?: string;
+}
 
-export default function GovernmentUploadPage() {
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
-  const [documentType, setDocumentType] =
-    useState<DocumentType>("National ID");
+export default function GovernmentUploadPage({searchParams}:{searchParams:{type?:string}}) {
+  const router=useRouter();
+  const docType:DocumentType=searchParams.type==="passport"||searchParams.type==="driver_license"?searchParams.type:"national_id";
+  const [frontFile, setFrontFile] =
+    useState<File | null>(null);
 
-  const [frontUploaded, setFrontUploaded] =
+  const [backFile, setBackFile] =
+    useState<File | null>(null);
+
+  const [uploading, setUploading] =
     useState(false);
 
-  const [backUploaded, setBackUploaded] =
-    useState(false);
+  const [error, setError] =
+    useState<string | null>(null);
 
-  const [submitted, setSubmitted] =
-    useState(false);
+  function validateFile(
+    file: File | null
+  ): string | null {
+    if (!file) return null;
 
+    if (file.size > MAX_FILE_BYTES) {
+      return `${file.name} is larger than 8 MB.`;
+    }
 
+    const supported = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+    ];
 
-  function submitDocuments() {
+    if (
+      file.type &&
+      !supported.includes(file.type)
+    ) {
+      return `${file.name} must be a PDF, JPEG or PNG file.`;
+    }
 
-    if (!frontUploaded) return;
-
-    setSubmitted(true);
-
+    return null;
   }
 
+  async function handleContinue() {
+    setError(null);
 
+    if (!docType) {
+      setError("Please select a document type.");
+      return;
+    }
 
-  if (submitted) {
+    if (!frontFile) {
+      setError(
+        "Please upload the front side of your document."
+      );
+      return;
+    }
 
-    return (
+    const frontError =
+      validateFile(frontFile);
 
-      <main className="min-h-screen bg-background">
+    const backError =
+      validateFile(backFile);
 
-        <PageHeader
-          title="Government Documents"
-          backHref="/kyc/identity-checks"
-        />
+    if (frontError || backError) {
+      setError(frontError ?? backError);
+      return;
+    }
 
+    setUploading(true);
 
-        <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
+    try {
+      const formData = new FormData();
 
+      formData.append(
+        "documentType",
+        docType
+      );
 
-          <div className="rounded-2xl bg-white border border-raviion-green/30 p-6">
+      formData.append(
+        "front",
+        frontFile
+      );
 
+      if (backFile) {
+        formData.append(
+          "back",
+          backFile
+        );
+      }
 
-            <div className="text-5xl mb-4">
-              ✅
-            </div>
+      const response = await fetch(
+        "/api/kyc/documents",
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
 
+      const data: UploadResponse =
+        await response
+          .json()
+          .catch(() => ({}));
 
-            <h1 className="text-xl font-bold text-indigo mb-3">
-              Documents Submitted
-            </h1>
+      if (!response.ok || !data.ok || !data.documentId) {
+        setError(
+          data.error ??
+            "Could not upload your document."
+        );
+        return;
+      }
 
-
-            <p className="text-sm text-indigo/60 mb-6">
-
-              Your government documents have been
-              submitted for verification.
-
-              Our team will review them before
-              approving your KYC.
-
-            </p>
-
-
-
-            <Link
-
-              href="/kyc/review"
-
-              className="block w-full rounded-xl bg-indigo text-white text-center py-3 font-semibold"
-
-            >
-              Continue to Review
-
-            </Link>
-
-
-          </div>
-
-
-        </div>
-
-      </main>
-
-    );
-
+      router.push("/kyc/identity-checks");
+    } catch {
+      setError(
+        "Could not connect to the document service. Please try again."
+      );
+    } finally {
+      setUploading(false);
+    }
   }
-
-
 
   return (
+    <main>
+      <PageHeader title="Upload identification" backHref="/kyc/document"/>
+      <div className="v7-stack"><section className="rv-panel">
+        <p className="text-xs">Step 5 of 7</p><progress max={7} value={5} className="mb-4 h-2 w-full accent-indigo"/>
+        <h2>{{national_id:"National ID",passport:"Passport",driver_license:"Driver’s licence"}[docType]}</h2>
+        <p className="mb-4 text-sm">Use a clear, uncropped test image with all four corners visible. Do not upload real identification.</p>
+        <div className="flex flex-col gap-4 mb-6">
+          <div>
+            <label className="mb-1 block text-sm font-semibold text-indigo">
+              Front document
+            </label>
 
-    <main className="min-h-screen bg-background">
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              onChange={(event) =>
+                setFrontFile(
+                  event.target.files?.[0] ??
+                    null
+                )
+              }
+              className="w-full border border-indigo/20 rounded-xl px-4 py-3"
+            />
 
-
-      <PageHeader
-
-        title="Government Uploads"
-
-        backHref="/kyc/identity-checks"
-
-      />
-
-
-
-      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
-
-
-
-        <div className="mb-6">
-
-          <p className="text-sm text-indigo/60 mb-3">
-            Step 3 of 4
-          </p>
-
-
-          <div className="h-2 rounded-full bg-indigo/10">
-
-            <div className="h-2 w-3/4 rounded-full bg-indigo" />
-
+            {frontFile && (
+              <p className="mt-1 text-xs text-indigo/60">
+                {frontFile.name}
+              </p>
+            )}
           </div>
 
+          <div>
+            <label className="mb-1 block text-sm font-semibold text-indigo">
+              Back document, when applicable
+            </label>
+
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              onChange={(event) =>
+                setBackFile(
+                  event.target.files?.[0] ??
+                    null
+                )
+              }
+              className="w-full border border-indigo/20 rounded-xl px-4 py-3"
+            />
+
+            {backFile && (
+              <p className="mt-1 text-xs text-indigo/60">
+                {backFile.name}
+              </p>
+            )}
+          </div>
         </div>
 
+        <p className="text-xs text-indigo/50 mb-6">
+          Files are encrypted before being stored.
+          Maximum size is 8 MB per file.
+        </p>
 
-
-
-        <div className="rounded-2xl bg-white border border-indigo/10 p-6">
-
-
-          <div className="text-4xl mb-4">
-            🪪
-          </div>
-
-
-          <h1 className="text-xl font-bold text-indigo mb-2">
-            Upload your identity document
-          </h1>
-
-
-          <p className="text-sm text-indigo/60 mb-6">
-
-            Upload a valid government-issued document
-            to complete your identity verification.
-
+        {error && (
+          <p className="mb-4 text-sm text-red-600">
+            {error}
           </p>
-
-
-
-
-
-          <label className="block text-sm font-semibold text-indigo mb-2">
-
-            Document Type
-
-          </label>
-
-
-
-          <select
-
-            value={documentType}
-
-            onChange={(e) =>
-              setDocumentType(
-                e.target.value as DocumentType
-              )
-            }
-
-            className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-5"
-
-          >
-
-            <option>
-              National ID
-            </option>
-
-            <option>
-              International Passport
-            </option>
-
-            <option>
-              Driver&apos;s License
-            </option>
-
-          </select>
-
-
-
-
-
-          <div className="space-y-4 mb-6">
-
-
-            <button
-
-              onClick={() => setFrontUploaded(true)}
-
-              className={`w-full rounded-xl border p-4 text-left ${
-                frontUploaded
-                  ? "border-raviion-green bg-raviion-green/10"
-                  : "border-indigo/20"
-              }`}
-
-            >
-
-              <p className="font-semibold text-indigo">
-                Front Document
-              </p>
-
-              <p className="text-sm text-indigo/60">
-
-                {frontUploaded
-                  ? "✓ Uploaded"
-                  : "Tap to upload"}
-
-              </p>
-
-            </button>
-
-
-
-
-            <button
-
-              onClick={() => setBackUploaded(true)}
-
-              className={`w-full rounded-xl border p-4 text-left ${
-                backUploaded
-                  ? "border-raviion-green bg-raviion-green/10"
-                  : "border-indigo/20"
-              }`}
-
-            >
-
-              <p className="font-semibold text-indigo">
-                Back Document
-              </p>
-
-
-              <p className="text-sm text-indigo/60">
-
-                {backUploaded
-                  ? "✓ Uploaded"
-                  : "Tap to upload (if required)"}
-
-              </p>
-
-
-            </button>
-
-
-          </div>
-
-
-
-
-
-          <button
-
-            onClick={submitDocuments}
-
-            disabled={!frontUploaded}
-
-            className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-40"
-
-          >
-
-            Submit Documents
-
-          </button>
-
-
-        </div>
-
-
-      </div>
-
-
+        )}
+
+        <button
+          type="button"
+          onClick={handleContinue}
+          disabled={
+            uploading ||
+            !docType ||
+            !frontFile
+          }
+          className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50"
+        >
+          {uploading
+            ? "Encrypting and uploading..."
+            : "Upload identification"}
+        </button>
+      </section></div>
     </main>
-
   );
 }

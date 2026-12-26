@@ -81,7 +81,7 @@ export function PreferencesClient() {
         </section>
         <BalancePrivacy />
         <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Notifications</p>
+          <p id="notifications" className="mb-3 scroll-mt-20 text-xs font-bold uppercase tracking-wide text-indigo/40">Notifications</p>
           <div className="mb-2.5">
             <PushToggle />
           </div>

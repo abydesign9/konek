@@ -1,5 +1,6 @@
 "use client";
 
+import {V7Icon} from "./V7Icon";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -58,8 +59,8 @@ export function BottomNav() {
   const desktop=tools.find(t=>pathname===t.href||pathname.startsWith(t.href+"/"))?.href??current;
   return <>
     <nav className="rv-dock" aria-label="Main navigation">
-      {TABS.map(({label,href,icon:Icon})=><Link key={href} href={href} aria-current={current===href?"page":undefined}>
-        <Icon aria-hidden className="h-5 w-5"/>{label}</Link>)}
+      {TABS.map(({label,href},i)=><Link key={href} href={href} aria-current={current===href?"page":undefined}>
+        <V7Icon name={(["house","layout-grid","wallet","credit-card","user"] as const)[i]}/>{label}</Link>)}
     </nav>
     <aside className="rv-side">
       <Link href="/home" className="rv-wordmark" aria-label="Raviion home">

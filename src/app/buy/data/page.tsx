@@ -204,10 +204,10 @@ return (
 
 
 <PageHeader
-title="Buy Data"
+title="Mobile data"
 backHref="/home"
 />
-<Favourites kind="data" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setSelected(null);setPin("");setError("");}}/>
+<h2 className="mx-auto max-w-lg px-4 pt-2 text-2xl">Find a data plan</h2>
 
 
 
@@ -368,6 +368,7 @@ Continue
 </div>
 
 
+<Favourites kind="data" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 </main>
 
 );

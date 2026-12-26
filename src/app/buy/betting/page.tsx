@@ -106,7 +106,7 @@ export default function BettingPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Betting" backHref="/home" />
+      <PageHeader title="Betting wallet" backHref="/home" />
       <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">Fund your betting wallet instantly.</p>
 

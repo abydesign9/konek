@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 export default function HistoryLoading() {
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Transactions" backHref="/home" />
+      <PageHeader title="Transaction history" backHref="/home" />
       <div className="max-w-lg mx-auto px-6 py-6">
         <div className="mb-6 flex gap-2">
           <div className="h-8 w-16 animate-pulse rounded-full bg-indigo/10" />

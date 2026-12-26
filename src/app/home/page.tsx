@@ -18,82 +18,8 @@ import PromoCarousel from "@/components/PromoCarousel";
 import { SetupCard } from "@/components/SetupCard";
 import { BalanceHero } from "@/components/BalanceHero";
 import { OnboardingWrapper } from "@/components/OnboardingWrapper";
-import {
-  IconAirtime,
-  MONEY_SHORTCUTS, IconBusiness, IconSchool,
-  IconData,
-  IconElectricity,
-  IconEsim,
-  IconGlobe,
-  IconDollar,
-  IconCard,
-  IconGift,
-  IconCable,
-  IconExam,
-  IconBetting,
-  IconLink,
-  IconBell,
-  IconChevronRight,
-  SERVICE_COLORS,
-} from "@/components/icons";
-
-
-const GLOBAL_ACTIONS = [
-  { key: "esim", label: "eSIM", Icon: IconEsim, href: "/marketplace" },
-  { key: "intl", label: "Int'l Top-Up", Icon: IconGlobe, href: "/buy/intl-topup" },
-  { key: "global-data", label: "Data Top-Up", Icon: IconData, href: "/buy/data-topup" },
-  { key: "dollar", label: "Global Accounts", Icon: IconDollar, href: "/wallet/dollar-account" },
-  { key: "card", label: "Card", Icon: IconCard, href: "/cards" },
-];
-
-
-const LOCAL_ACTIONS = [
-  { key: "airtime", label: "Airtime", Icon: IconAirtime, href: "/buy/airtime" },
-  { key: "data", label: "Data", Icon: IconData, href: "/buy/data" },
-  { key: "cable", label: "Cable TV", Icon: IconCable, href: "/buy/cable" },
-  { key: "electricity", label: "Electricity", Icon: IconElectricity, href: "/buy/electricity" },
-  { key: "router", label: "Router / MiFi", Icon: IconLink, href: "/buy/router-mifi" },
-  { key: "exam", label: "Exam Pins", Icon: IconExam, href: "/buy/exam-pin" },
-  { key: "betting", label: "Betting", Icon: IconBetting, href: "/buy/betting" },
-  { key: "gift", label: "Gift Cards", Icon: IconGift, href: "/buy/gift-card" },
-];
-
-
-function Services() {
-  const global = [...GLOBAL_ACTIONS, {key: "exam", label: "Education", Icon: IconSchool, href: "/education"}];
-  return <>
-    <nav aria-label="Money and business" className="mt-2 grid grid-cols-4 gap-1">
-      {[...MONEY_SHORTCUTS, {key:"business", label:"Business", href:"/business", Icon:IconBusiness, tint:SERVICE_COLORS.gift}].map(({key, label, href, Icon, tint}) => (
-        <Link key={key} href={href} className="raviion-tile flex min-w-0 flex-col items-center gap-2 py-1 text-center text-[11px] font-semibold text-indigo sm:text-xs">
-          <span className="grid h-11 w-11 place-items-center rounded-full" style={{backgroundColor:tint.bg,color:tint.fg}}>
-            <Icon aria-hidden className="h-[22px] w-[22px]" />
-          </span>
-          {label}
-        </Link>
-      ))}
-    </nav>
-    {[{title: "Bills & top-ups", items: LOCAL_ACTIONS}, {title: "Global services", items: global}].map(({title, items}, index) => (
-      <div key={title} className="mt-4 border-t border-indigo/10 pt-3">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-bold text-indigo">{title}</h2>
-          {index === 0 && <Link href="/connect" className="flex min-h-11 items-center gap-1 text-xs font-semibold text-raviion-green">More <IconChevronRight className="h-4 w-4" /></Link>}
-        </div>
-        <div className={`grid grid-cols-3 gap-x-1 gap-y-4 ${index === 0 ? "min-[360px]:grid-cols-4" : global.length === 6 ? "sm:grid-cols-3" : "sm:grid-cols-5"}`}>
-          {items.map(({key, label, Icon, href}) => {
-            const tone = SERVICE_COLORS[key] ?? SERVICE_COLORS.more;
-            return <Link key={key} href={href} className="raviion-tile group flex min-w-0 flex-col items-center gap-2 text-center">
-              <span className="grid h-11 w-11 place-items-center rounded-full transition-transform group-hover:scale-105" style={{backgroundColor: tone.bg, color: tone.fg}}>
-                <Icon aria-hidden className="h-[22px] w-[22px]" />
-              </span>
-              <span className="text-[11px] font-semibold leading-4 text-indigo sm:text-xs">{label}</span>
-            </Link>;
-          })}
-        </div>
-      </div>
-    ))}
-  </>;
-}
-
+import {QuickActions} from "@/components/V7Panels";
+import {V7Icon} from "@/components/V7Icon";
 interface RecentPurchase {
   type:
     | "airtime"
@@ -124,18 +50,6 @@ interface Beneficiary {
     phone?: string;
     network?: string;
   };
-}
-
-
-
-function greeting() {
-
-  const h = new Date().getHours();
-
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-
-  return "Good evening";
 }
 
 
@@ -272,7 +186,7 @@ export default async function HomeDashboard() {
 
 
   const firstName =
-    rows[0]?.full_name?.split(" ")[0]
+    rows[0]?.full_name
     ||
     phone?.slice(-4)
     ||
@@ -377,14 +291,14 @@ export default async function HomeDashboard() {
 
     <main className="rv-home min-h-screen bg-background pb-28">
 
-      <div className="mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
+      <div className="relative mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
 
       <header className="flex items-center justify-between px-4 pb-3 pt-5 sm:px-2 lg:pb-6 lg:pt-10">
 
         <Link href="/profile" className="flex min-w-0 items-center gap-3">
           <Avatar value={rows[0]?.avatar_url} name={firstName} size={44}/>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-text-secondary">{greeting()},</p>
+            <p className="text-xs font-medium text-text-secondary">Welcome back</p>
             <h1 className="truncate text-xl font-bold capitalize text-indigo">{firstName}</h1>
           </div>
         </Link>
@@ -397,35 +311,10 @@ export default async function HomeDashboard() {
             className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-white raviion-card-shadow"
           >
 
-            <IconBell className="h-5 w-5 text-indigo" />
-
+            <V7Icon name="bell"/>
           </Link>
-
-
-
-          <Link
-            href="/rewards"
-            aria-label="Rewards"
-            className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-raviion-green/10 raviion-card-shadow"
-          >
-
-            <IconGift className="h-5 w-5 text-raviion-green" />
-
-          </Link>
-
-
         </div>
-
-
       </header>
-      <div className="px-5 sm:px-2">
-        <WorkspaceSwitcher/>
-      </div>
-
-
-
-
-
       {!walletAllowed && (
 
         <section className="mb-4 px-5 sm:px-2">
@@ -466,11 +355,6 @@ export default async function HomeDashboard() {
         <BalanceHero balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
       </section>
 
-      {/* Complete your setup (hides itself at 100%) */}
-      <div>
-        <SetupCard />
-      </div>
-
       {carousel.length > 0 && (
 
         <section className="flex gap-3 overflow-x-auto">
@@ -503,22 +387,12 @@ export default async function HomeDashboard() {
 
       )}
       </div>} widgets={{
-        actions: <section className="rounded-2xl border border-indigo/10 bg-white px-3 pb-5 pt-2 shadow-sm sm:px-5">
-
-        <Services /></section>,
+        actions: <QuickActions/>,
         favourites: beneficiaries.length > 0 ? (
 
         <section className="rv-panel">
 
-          <div className="mb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Family Hub</p>
-          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
-
-            Favourites
-
-          </h2>
-          </div>
-
+          <div className="v7-between"><h2>Favourites</h2><Link href="/wallet/money?tab=Send">Manage</Link></div>
           <div className="flex gap-3 overflow-x-auto">
 
             {beneficiaries.map((b)=>(
@@ -567,7 +441,7 @@ export default async function HomeDashboard() {
 
       ) : <section className="rv-panel"><h2>Favourites</h2>
           <p className="my-2 text-sm text-text-secondary">Your saved recipients will appear here.</p>
-          <Link href="/connect" className="text-sm font-semibold text-[#5144dc]">Explore services →</Link>
+          <Link href="/wallet/money?tab=Send" className="text-sm font-semibold text-[#5144dc]">Add</Link>
         </section>,
         plan: <SpendingPlan account={userId} spent={spend}/>,
         recent: <section className="rv-panel">
@@ -692,6 +566,7 @@ export default async function HomeDashboard() {
 
       </div>
 
+      <div className="mt-4 px-4"><SetupCard/><WorkspaceSwitcher/></div>
       <OnboardingWrapper />
 
 

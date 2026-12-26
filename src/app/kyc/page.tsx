@@ -4,6 +4,7 @@ import { IdentityCard, type Identity } from "./status/IdentityCard";
 import { CheckConsent } from "./CheckConsent";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {MenuPanel,Orb} from "@/components/V7Panels";
 import { PageHeader } from "@/components/PageHeader";
 
 interface MethodOption {
@@ -88,7 +89,7 @@ export default function KycPage() {
 
   if (!["none","verified","renewing"].includes(data.identity.status)) {
     return <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Identity verification" backHref="/home"/>
+      <PageHeader title="Verify identity" backHref="/home"/>
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6"><IdentityCard data={data.identity}/><Link href="/kyc/status" className="mt-5 block text-center font-semibold text-indigo underline">View review requests and appeals</Link></div>
     </main>;
   }
@@ -97,19 +98,22 @@ export default function KycPage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Identity verification" backHref="/home" />
+      <PageHeader title="Verify identity" backHref="/home" />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
-        <div className="raviion-hero mb-6 rounded-2xl p-5 text-white">
-          <p className="text-sm text-white/60">Raviion verification · {data.country}</p>
-          <h1 className="mt-2 text-2xl font-bold">{data.tierLabel}</h1>
-          <div role="progressbar" aria-label="Verification progress" aria-valuenow={progress} className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full bg-[#d3ffae] transition-all" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-white/70">{progress}% complete</p>
-        </div>
-
-        <Link href="/kyc/status" className="mb-4 flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-sm font-semibold text-indigo raviion-card-shadow">View status and expiry <span aria-hidden>›</span></Link>
+        <section className="rv-balance v7-hero mb-4">
+          <Orb/><div className="text-xs">Current tier · {data.country}</div>
+          <h2 className="mt-2 text-2xl font-bold">{data.tierLabel}</h2>
+          <small>{progress}% complete</small>
+        </section>
+        <div className="mb-4"><MenuPanel title="Verification steps" items={[
+          ["01 Personal details","Name and date of birth","/kyc/personal-information","contact"],
+          ...(data.country==="NG"?[
+            ["02 Identity check","BVN or NIN","/kyc/bvn","badge-check"] as [string,string,string,"contact"|"badge-check"],
+            ["03 Government document","Choose identification","/kyc/document","contact"] as [string,string,string,"contact"|"badge-check"]
+          ]:[])
+        ]}/></div>
+        <Link href="/kyc/status" className="mb-4 flex min-h-12 items-center justify-between rounded-2xl bg-white px-4 text-sm font-semibold text-indigo raviion-card-shadow">Status & appeals <span aria-hidden>›</span></Link>
         <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">Internal test only. Use synthetic details. Never enter a real identity number or upload a real document.</p>
         <CheckConsent checked={consent} change={setConsent}/>
         {notice && <p className="mb-4 rounded-xl bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">{notice}</p>}
@@ -211,7 +215,7 @@ function MethodRow({
     );
   }
 
-  const href = method.kind === "biometric" ? "/kyc/identity-checks" : "/kyc/government-upload";
+  const href = method.kind === "biometric" ? "/kyc/identity-checks" : "/kyc/document";
   return (
     <Link
       href={href}

@@ -33,7 +33,7 @@ return (
 <main className="min-h-screen bg-background">
 
 <PageHeader
-title="Global Accounts"
+title="Dollar account"
 backHref="/wallet"
 />
 

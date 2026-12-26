@@ -31,7 +31,7 @@ export default function IdentityChecksPage() {
     <PageHeader title="Identity checks" backHref="/kyc"/>
     <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
       <div className="space-y-5 rounded-3xl border border-indigo/10 bg-white p-6 text-indigo">
-        <p className="text-xs font-semibold uppercase tracking-widest">Internal test · Liveness</p>
+        <p className="text-xs font-semibold uppercase tracking-widest">Step 6 of 7 · Test only</p>
         <h1 className="font-heading text-2xl font-bold">{complete?"Simulated check passed":"Check your identity"}</h1>
         {complete ? <p className="text-sm">Your test result is on record. Each service requires separate approval.</p> : <>
           <p className="text-sm leading-relaxed">Complete your identity number check first. This simulation uses a test reference. No camera or real biometric data is needed.</p>
@@ -41,6 +41,7 @@ export default function IdentityChecksPage() {
           </button>
           {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         </>}
+        <Link href="/kyc/review" className="v7-custom">Review your details</Link>
         <Link href="/kyc/status" className="block text-center text-sm font-semibold underline">View verification status</Link>
       </div>
     </div>

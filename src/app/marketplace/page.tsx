@@ -191,8 +191,8 @@ export default function MarketplacePage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Travel eSIM" backHref="/connect" />
-      <section className="rv-travel mx-auto max-w-lg"><h2>Where are you heading?</h2><p>Compare travel data, validity and coverage. Check your phone supports eSIM before choosing a plan.</p><a href="/esim">My eSIMs →</a></section>
+      <PageHeader title="Travel eSIMs" backHref="/connect" />
+      <section className="rv-travel mx-auto max-w-lg"><strong className="text-xs text-lime-200">RAVIION TRAVEL</strong><h2 className="mt-4">Where are you heading?</h2><p>Compare travel data, validity and coverage. Check your phone supports eSIM before choosing a plan.</p><a href="/esim">My eSIMs →</a></section>
 
       <div className="mx-auto max-w-lg px-5 py-4">
         <StoreStatus state={state}/>

@@ -296,3 +296,94 @@ main :is(.rounded-2xl,.rounded-3xl).bg-white,.raviion-card-shadow,.rv-panel{bord
 .rv-personal[data-theme="dark"] .rv-balance button[aria-pressed=true] span {color:#191932}
 .rv-personal[data-theme="dark"] .rv-dock a[aria-current] {border-radius:12px}
 .rv-personal[data-theme="dark"] :is(input,textarea)::placeholder {color:#aeb6d1}
+
+/* V7 personal shell */
+.rv-personal{--accent:#5042ed;--v-paper:white;--v-ink:#14152e;--v-bg:#f5f6fa;--edge:#e3e4eb;color:var(--v-ink);background:var(--v-bg);min-height:100dvh}
+.rv-personal[data-theme=dark]{--v-paper:#1c2139;--v-bg:#0e1020;--v-ink:#f7f7ff;--edge:#353952;--accent:#7062ff}
+.rv-personal main.bg-background,.rv-personal .v7-header{background:var(--v-bg)}
+.rv-personal .rv-panel{padding:16px;background:var(--v-paper);box-shadow:none}
+.rv-personal .rv-panel h2{font:780 18px/1.35 var(--font-manrope),sans-serif;letter-spacing:-.045em;margin-bottom:12px}
+.rv-personal .v7-header{border:0;position:sticky;top:0;z-index:21}
+.rv-personal .v7-header>div{height:64px;padding:0 18px}
+.v7-open,.rv-personal .v7-header>div>button,.v7-edit,.rv-home header a[aria-label=Notifications]{width:41px;height:41px;display:grid;place-items:center;border-radius:50%;background:var(--v-paper);border:1px solid var(--edge);color:var(--v-ink);box-shadow:none}
+.v7-dialog{background:var(--v-paper);color:var(--v-ink);padding:20px;border-radius:22px;width:min(90vw,380px);margin:auto}
+.v7-dialog::backdrop{background:#16173566}
+.v7-dialog a{display:block;padding:13px 0;border-top:1px solid var(--edge)}
+.v7-dialog button{padding-block:10px}
+.v7-stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:660px;margin:auto;padding:6px 17px 20px}
+.v7-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.v7-tiles a{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;line-height:1.25;gap:7px;font-weight:600;overflow-wrap:anywhere}
+.v7-icon{display:grid;place-items:center;flex:none;height:46px;width:46px;border-radius:15px;background:#eeebff;color:#5041f6}
+:is(.v7-tiles,.v7-menu)>:nth-of-type(6n+2) .v7-icon{background:#daf8f0;color:#008967}
+:is(.v7-tiles,.v7-menu)>:nth-of-type(6n+3) .v7-icon{background:#fff0da;color:#ce6400}
+:is(.v7-tiles,.v7-menu)>:nth-of-type(6n+4) .v7-icon,.v7-trip .v7-icon{background:#e5f1ff;color:#0074ed}
+.v7-menu>:nth-of-type(6n+5) .v7-icon{background:#ffe6f1;color:#ce116a}
+.v7-menu>a,.v7-account,.v7-trip{display:flex;align-items:center;gap:11px;min-height:66px;font-size:14px;font-weight:650;border-top:1px solid var(--edge)}
+.v7-menu>a .v7-icon,.v7-account .v7-icon,.v7-trip .v7-icon{width:40px;height:40px;border-radius:12px}
+.v7-menu small,.v7-trip small{display:block;color:var(--muted);font-size:12px;font-weight:450;margin-top:2px}
+.v7-menu .v7-account{font-size:13px;flex-wrap:wrap}
+.v7-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rv-panel .v7-between{margin-bottom:12px}
+.rv-panel .v7-between h2{margin:0}
+.v7-between>a{color:#5042ed;font-size:13px;font-weight:650}
+.v7-custom{display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;width:100%;font-weight:650;font-size:14px;background:var(--v-paper);border:1px solid var(--edge);border-radius:14px;margin:14px auto 0}
+.rv-home header{height:64px;padding:0 5px}
+.rv-home header h1{font-size:17px;letter-spacing:-.04em}
+.rv-home header>a:first-child{max-width:calc(100% - 102px)}
+.rv-home>div:first-child{padding:0 12px}
+.rv-home>div:first-child>div.px-3{padding:6px 5px}
+.v7-edit{position:absolute;top:12px;right:67px}
+.rv-balance.v7-hero{isolation:isolate;position:relative;color:white;overflow:hidden;padding:19px 20px 18px;border-radius:24px;background:radial-gradient(ellipse at 82% 110%,#8262ff,transparent 72%),linear-gradient(135deg,#15154e 0%,#3924b6 65%,#6541f5)}
+.v7-hero button,.v7-hero label,.v7-hero footer a{display:flex;align-items:center;gap:7px;font-size:13px}
+.v7-hero label{position:relative;border-radius:12px;padding:5px 10px;background:#ffffff21}
+.v7-hero select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.v7-hero label:focus-within{outline:2px solid white}
+.v7-hero p{font:800 clamp(28px,9vw,35px)/1.2 var(--font-manrope),sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere;margin:14px 0 3px}
+.v7-hero p span{opacity:.65;font-size:.76em}
+.v7-hero small{display:block;font-size:11px;margin:8px 0 17px}
+.v7-hero footer{display:flex;gap:10px}
+.v7-hero footer a{flex:1;justify-content:center;color:#171c37;border-radius:100px;min-height:41px;padding:8px 4px;background:white;font-weight:650}
+.v7-hero footer a+a{background:#d0ffad}
+.v7-orb{position:absolute;z-index:-1;width:68%;right:-16%;top:-3%;aspect-ratio:1;opacity:.85;transform:rotate(-34deg);pointer-events:none}
+.v7-orb i{display:block;position:absolute;border-radius:50%;width:76%;height:42%;left:10%;top:27%;border:1.4px solid;border-color:#edffee #a2f4ee #c09eff #927fff;box-shadow:inset 0 0 14px #c4c2ff20}
+@media(prefers-reduced-motion:no-preference){.v7-orb{animation:v7-spin 18s linear infinite}}
+@keyframes v7-spin{to{transform:rotate(326deg)}}
+.rv-personal .v7-profile{background:linear-gradient(120deg,var(--v-paper),#bfaaff20);padding:20px}
+.v7-profile p{color:var(--muted);margin:-8px 0 6px}
+.v7-profile div>span{background:#dbfbef;color:#00664b;font-size:11px;font-weight:650;border-radius:30px;padding:4px 8px}
+.v7-filter{display:flex;overflow:auto;gap:6px}
+.v7-filter a{flex:none;padding-inline:10px}
+.rv-personal .v7-filter [aria-current]{border:1px solid var(--accent);color:var(--accent);background:#6552ff10}
+.rv-personal .rv-dock{width:100%;padding:8px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--edge);box-shadow:none}
+.rv-dock a{position:relative;min-height:45px}
+.rv-dock a[aria-current]:before{content:"";position:absolute;top:-9px;width:34px;height:3px;border-radius:2px;background:currentColor}
+.rv-personal[data-theme=dark] :is(.v7-menu small,.v7-trip small,.v7-profile p,.v7-between>a,.v7-filter [aria-current]){color:#c7cbef}
+.rv-personal[data-theme=dark] .v7-hero footer a{color:#161632}
+.rv-personal[data-theme=dark] .v7-hero button{color:white}
+@media(max-width:360px){.v7-tiles a{font-size:11px}.v7-hero footer a{font-size:12px}.v7-stack{padding-inline:12px}}
+@media(min-width:768px){.rv-home header{height:84px}.v7-edit{top:22px}.rv-personal .v7-header>div{height:82px}.rv-personal .v7-header h1{font-size:24px}.rv-personal .rv-panel{padding:20px}.v7-stack{max-width:800px}}
+@media(min-width:1100px){.rv-personal[data-screen="/connect"] .v7-stack{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1150px}.v7-trip{grid-column:1/-1}}
+
+.rv-personal[data-screen="/marketplace"] .rv-travel{margin:6px auto 0;width:calc(100% - 34px);padding:20px;border-radius:20px}
+.rv-travel h2{max-width:13ch}
+.rv-personal[data-screen="/cards"] [data-preview=true]>div:first-child{
+ background:radial-gradient(ellipse at 76% 0,#c9ffeb,transparent 58%),linear-gradient(130deg,#bda6ff,#f2e6ff 55%,#8f79ff);color:#191546;aspect-ratio:1.74}
+.rv-personal[data-screen="/cards"] [data-preview=true]>div:first-child :is(p,strong){color:#191546}
+.rv-personal .v7-hero .text-indigo{color:white}
+.rv-personal .v7-hero .v7-between{height:28px}
+.rv-personal .v7-hero footer a{min-height:41px}
+.rv-personal .v7-hero p{line-height:1.1}
+.rv-personal[data-screen="/connect"] .v7-stack>section{padding-block:18px}
+.rv-personal[data-screen="/connect"] .v7-tiles{margin-top:14px}
+.rv-personal[data-screen="/transactions"] .v7-filter a{font-size:13px;padding-inline:11px;min-height:40px}
+.rv-personal[data-screen="/transactions"] .v7-filter a[aria-current]{background:#eeebff;color:#4031d6}
+.rv-personal .v7-header:has(+.v7-stack) h1{letter-spacing:-.045em}
+
+.v7-card{background:radial-gradient(ellipse at 76% 0,#c9ffeb,transparent 58%),linear-gradient(130deg,#bda6ff,#f2e6ff 55%,#8f79ff);color:#191546;min-height:190px}
+.rv-personal .v7-card :is(h1,p){color:#191546}
+.rv-personal .v7-custom:focus-visible,.rv-personal a.v7-open:focus-visible{outline-offset:2px}
+@media(min-width:1100px){
+ .rv-personal[data-screen="/profile"] main>.v7-stack,.rv-personal[data-screen="/settings"] main>.v7-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;max-width:1100px}
+ .rv-personal[data-screen="/profile"] .v7-profile{grid-column:1/-1}
+ .rv-personal[data-screen="/connect"] main>.v7-stack>section.rv-panel{padding:22px}
+}

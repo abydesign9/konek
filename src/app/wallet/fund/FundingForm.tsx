@@ -6,15 +6,17 @@ import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {Orb} from "@/components/V7Panels";
+import BalanceVisibility from "@/components/BalanceVisibility";
 import { PageHeader } from "@/components/PageHeader";
 
-const PRESETS_MINOR = [100000, 200000, 500000, 1000000];
+const PRESETS_MINOR = [100000, 500000, 1000000];
 
 function formatNaira(minor: number) {
   return `₦${(minor / 100).toLocaleString()}`;
 }
 
-export default function FundWalletPage({enabled}:{enabled:boolean}) {
+export default function FundWalletPage({enabled,name,balance}:{enabled:boolean;name:string;balance:number|null}) {
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [customNaira, setCustomNaira] = useState("");
   const [loading, setLoading] = useState(false);
@@ -150,13 +152,17 @@ export default function FundWalletPage({enabled}:{enabled:boolean}) {
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
-        <p className="text-sm text-indigo/60 mb-8">
-          Personal NGN wallet · Minimum ₦100. Choose a preset or enter your amount to review the total. {enabled?"Test deposits only.":"Live funding is paused."}
-        </p>
-
-
-        <div className="grid grid-cols-2 gap-3 mb-4">
-
+        <section className="rv-balance v7-hero mb-4"><Orb/>
+          <div className="text-xs">Destination wallet</div>
+          <h2 className="break-words text-lg">Naira · {name}</h2>
+          {balance!==null&&<strong className="text-2xl"><BalanceVisibility amount={formatNaira(balance)}/></strong>}
+        </section>
+        <section className="rv-panel">
+        <label className="block text-sm font-semibold" htmlFor="amount">Amount to add (₦)</label>
+        <input id="amount" type="number" inputMode="decimal" min={100} step="0.01" value={customNaira}
+          onChange={e=>{setCustomNaira(e.target.value);setAmountMinor(null)}}
+          placeholder="Enter your own amount" className="my-3 w-full rounded-xl border border-indigo/20 px-4 py-3 text-base"/>
+        <div className="grid grid-cols-3 gap-2 mb-4 text-xs">
           {PRESETS_MINOR.map((minor) => (
 
             <button
@@ -183,26 +189,13 @@ export default function FundWalletPage({enabled}:{enabled:boolean}) {
 
 
 
-        <label className="block text-sm text-indigo/60 mb-2">
-          Or enter a custom amount (₦)
-        </label>
-
-
-        <input
-          type="number"
-          inputMode="decimal"
-          min={100}
-          value={customNaira}
-          onChange={(e) => {
-            setCustomNaira(e.target.value);
-            setAmountMinor(null);
-          }}
-          placeholder="e.g. 1500"
-          className="w-full rounded-xl border border-indigo/20 px-4 py-3 text-base mb-6"
-        />
-
-
-
+        <p className="mb-3 text-xs">Minimum ₦100 · Verified identity required</p>
+        <dl className="mb-4 grid grid-cols-2 gap-3 text-sm">
+          <dt>Method</dt><dd className="text-right font-semibold">Hosted checkout</dd>
+          <dt>Provider</dt><dd className="text-right font-semibold">{enabled?"Test only":"Unavailable"}</dd>
+          <dt>Currency</dt><dd className="text-right font-semibold">NGN</dd>
+        </dl>
+        <p className="mb-4 rounded-xl bg-indigo/5 p-3 text-sm">{enabled?"Test deposits only.":"Live funding is paused."} Check fees and the amount credited before confirming.</p>
         {selected!==null&&selected>0&&selected<10000&&<p role="status" className="text-sm text-red-700">Minimum deposit is ₦100.</p>}
         {!!selected&&selected>=10000&&(enabled?<NgnQuote amount={selected}/>:<section className="rv-panel">
           <h2>Deposit preview</h2>
@@ -213,7 +206,7 @@ export default function FundWalletPage({enabled}:{enabled:boolean}) {
           </dl>
           <p className="mt-4 text-sm">No deposit has been started. For an earlier transfer, check its status before trying again.</p>
         </section>)}
-        <Link className="block py-4 text-indigo underline" href="/wallet/activity">Check NGN activity</Link>
+
         <button
           onClick={fundWallet}
 
@@ -240,6 +233,8 @@ export default function FundWalletPage({enabled}:{enabled:boolean}) {
         )}
 
 
+        </section>
+        <Link className="block py-4 text-center text-sm font-semibold text-indigo" href="/wallet/activity">Find a payment</Link>
       </div>
 
     </main>

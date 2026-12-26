@@ -1,8 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useCallback } from "react";
-import { IconArrowLeft } from "./icons";
+import { V7Icon } from "./V7Icon";
+import { useRef } from "react";
+import Link from "next/link";
 
 // Consistent in-app page header: back button + centered title + optional
 // right-side action, sticky so it stays reachable while scrolling.
@@ -23,6 +25,8 @@ export function PageHeader({
   backLabel?: string;
   right?: React.ReactNode;
 }) {
+  const menu=useRef<HTMLDialogElement>(null);
+  const staff=usePathname().startsWith("/admin");
   const router = useRouter();
 
   const goBack = useCallback(() => {
@@ -36,7 +40,7 @@ export function PageHeader({
   }, [router, backHref]);
 
   return (
-    <nav className="border-b border-indigo/10 bg-background">
+    <nav className="v7-header border-b border-indigo/10 bg-background">
       <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3 sm:px-6">
         <button
           type="button"
@@ -45,10 +49,16 @@ export function PageHeader({
           className="raviion-card-shadow flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo transition-transform duration-100 active:scale-90"
           style={{ touchAction: "manipulation" }}
         >
-          <IconArrowLeft className="h-6 w-6" />
+          <V7Icon name="arrow-left"/>
         </button>
         <h1 className="min-w-0 flex-1 truncate text-center font-heading text-lg font-bold text-indigo">{title}</h1>
-        <div className="flex min-w-[2.75rem] shrink-0 justify-end text-sm">{right}</div>
+        <div className="flex min-w-[2.75rem] shrink-0 justify-end text-sm">{right??(staff?null:<>
+          <button className="v7-open" type="button" aria-label="Menu" onClick={()=>menu.current?.showModal()}><V7Icon name="menu"/></button>
+          <dialog className="v7-dialog" aria-label="Menu" ref={menu}>
+            <div className="v7-between"><b>Menu</b><button type="button" onClick={()=>menu.current?.close()}>Close</button></div>
+            {[["Activity","/transactions"],["Notifications","/notifications"],["Send & convert","/wallet/money"],["Agent dashboard","/agent"],["Rewards","/rewards"],["Settings","/settings"],["Support","/support"],["Business","/business"]].map(([label,url])=><Link key={url} href={url} onClick={()=>menu.current?.close()}>{label}</Link>)}
+          </dialog>
+        </>)}</div>
       </div>
     </nav>
   );

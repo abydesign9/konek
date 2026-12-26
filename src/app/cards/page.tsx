@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {CardDesk} from "@/components/CardDesk";
+import {V7Icon} from "@/components/V7Icon";
 import { PageHeader } from "@/components/PageHeader";
 
 interface Card {
@@ -42,8 +43,7 @@ export default function CardsPage() {
         title="My cards"
         backHref="/home"
         right={
-          <Link href="/cards/new" className="inline-flex min-h-11 items-center rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white">
-            + New card
+          <Link href="/cards/new" aria-label="New card" className="v7-open"><V7Icon name="plus"/>
           </Link>
         }
       />

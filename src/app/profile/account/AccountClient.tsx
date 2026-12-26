@@ -77,7 +77,7 @@ export function AccountClient() {
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
       <section>
-        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Avatar</p>
+        <p id="photo" className="mb-3 scroll-mt-20 text-sm font-bold">Profile photo</p>
         <div className="raviion-card-shadow rounded-2xl bg-white px-5 py-5">
           <div className="mb-4 flex items-center gap-4">
             <Avatar value={avatarUrl} name={fullName || username} size={56} />

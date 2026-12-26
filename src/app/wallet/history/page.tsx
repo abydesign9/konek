@@ -55,7 +55,7 @@ export default async function HistoryPage({
   return (
     <main className="min-h-screen bg-background">
       <PageHeader
-        title="Transactions"
+        title="Transaction history"
         backHref="/home"
         right={
           <a

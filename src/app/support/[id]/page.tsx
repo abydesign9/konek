@@ -78,14 +78,14 @@ export default function SupportThreadPage() {
         </div>
 
         <div className="flex flex-col gap-3 mb-6">
-          <div className="rounded-2xl bg-white border border-indigo/10 px-4 py-3 self-start max-w-[85%]">
+          <div className="rounded-2xl bg-white border border-indigo/10 px-4 py-3 self-start break-words max-w-[85%]">
             <p className="text-sm text-indigo">{message.body}</p>
             <p className="text-[11px] text-indigo/40 mt-1">{formatDateTime(message.created_at)}</p>
           </div>
           {replies.map((r) => (
             <div
               key={r.id}
-              className={`rounded-2xl px-4 py-3 max-w-[85%] ${
+              className={`rounded-2xl px-4 py-3 break-words max-w-[85%] ${
                 r.author_type === "admin"
                   ? "bg-raviion-green/10 border border-raviion-green/20 self-start"
                   : "bg-indigo text-white self-end"
@@ -103,8 +103,8 @@ export default function SupportThreadPage() {
           <input
             value={reply}
             onChange={(e) => setReply(e.target.value)}
-            placeholder="Write a reply…"
-            className="flex-1 rounded-xl border border-indigo/20 px-4 py-2.5 text-sm"
+            aria-label="Write a reply" placeholder="Write a reply…"
+            className="min-w-0 flex-1 rounded-xl border border-indigo/20 px-4 py-2.5 text-sm"
           />
           <button
             onClick={send}

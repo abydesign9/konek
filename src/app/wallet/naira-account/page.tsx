@@ -54,7 +54,7 @@ export default function NairaAccountPage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Naira Account" backHref="/wallet" />
+      <PageHeader title="Naira account" backHref="/wallet" />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">

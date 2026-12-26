@@ -45,9 +45,10 @@ function Login() {
       <AuthStory />
 
       {/* Form panel */}
-      <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">
+      <section className="flex min-h-screen flex-col items-center justify-start px-6 py-9 md:justify-center md:min-h-0">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-10 flex items-center justify-center gap-2 md:hidden">
+          <Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
+          <Link href="/" className="mb-10 flex items-center gap-2 md:hidden">
             <Image src="/brand/raviion-v7.svg" alt="raviion logo" width={30} height={37} className="mix-blend-multiply" />
             <span className="font-heading text-xl font-bold text-indigo">raviion</span>
           </Link>
@@ -105,7 +106,7 @@ function Login() {
                 )}
               </button>
             </div>
-            <Link href="/recover" className="text-right text-sm text-indigo underline">Forgot your password?</Link>
+
             {challenge && <label className="text-sm text-indigo">Enter the six-digit code sent to your email
               <input value={code} onChange={e=>setCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/>
               <button type="button" className="mt-2 underline" onClick={()=>{setChallenge(false);setCode("");}}>Start again</button>
@@ -115,22 +116,16 @@ function Login() {
               disabled={loading}
               className="mt-2 w-full rounded-xl bg-indigo py-3.5 font-semibold text-white transition-colors hover:bg-indigo/90 disabled:opacity-50"
             >
-              {loading ? "Logging in…" : "Log in"}
+              {loading ? "Logging in…" : "Sign in"}
             </button>
           </form>
 
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
-          <p className="mt-8 text-center text-sm text-indigo/60">
-            New to raviion?{" "}
-            <Link href={referralCode ? `/signup?ref=${referralCode}` : "/signup"} className="font-semibold text-indigo underline">
-              Create an account
-            </Link>
-          </p>
-
-          <p className="mt-8 text-center text-xs text-indigo/40">
-            Clear pricing. No hidden fees. Just the essentials you use.
-          </p>
+          <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
+            <Link href="/recover">Forgot password?</Link>
+            <Link href={referralCode ? `/signup?ref=${referralCode}` : "/signup"}>Create account</Link>
+          </div>
         </div>
       </section>
     </main>

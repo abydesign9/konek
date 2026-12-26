@@ -173,7 +173,7 @@ return (
 title="Cable TV"
 backHref="/home"
 />
-<Favourites kind="cable" choose={item=>{setProvider(item.network.toUpperCase());setSmartcard(item.subscriber);setSelected(null);setPin("");setError("");}}/>
+<h2 className="mx-auto max-w-lg px-4 pt-2 text-2xl">Renew a TV package</h2>
 
 
 
@@ -307,6 +307,7 @@ selected?.id===plan.id
 </div>
 
 
+<Favourites kind="cable" choose={item=>{setProvider(item.network.toUpperCase());setSmartcard(item.subscriber);setSelected(null);setPin("");setError("");}}/>
 </main>
 
 );

@@ -1,5 +1,6 @@
 "use client";
 
+import {V7Icon} from "./V7Icon";
 import { useEffect, useState, type ReactNode } from "react";
 
 const names = {
@@ -13,7 +14,7 @@ const names = {
 type Widget = keyof typeof names;
 const defaults = Object.keys(names) as Widget[];
 type Layout = { order: Widget[]; hidden: Widget[] };
-const initial: Layout = { order: defaults, hidden: [] };
+const initial: Layout = { order: defaults, hidden: ["repeat","discover"] };
 
 export function HomeLayout({ account, summary, widgets }: {
   account: string; summary: ReactNode; widgets: Record<Widget, ReactNode>;
@@ -45,14 +46,10 @@ export function HomeLayout({ account, summary, widgets }: {
     setDraft(null);
   }
   return <div className="px-3 sm:px-2">
-    <div className="mb-2 flex items-center justify-between">
-      <h2 className="font-heading text-xl font-bold tracking-tight text-indigo">Overview</h2>
-      <button className="min-h-11 text-sm font-semibold text-[#5144dc]" aria-expanded={!!draft}
-        onClick={() => setDraft(draft ? null : layout)}>{draft ? "Cancel" : "Edit home"}</button>
-    </div>
+    <button aria-label={draft?"Close editor":"Edit home"} className="v7-edit" aria-expanded={!!draft} onClick={()=>setDraft(draft?null:layout)}><V7Icon name="sliders-horizontal"/></button>
     {temporary && <p role="status">Changes only apply to this visit.</p>}
     {draft && <section className="rv-panel mx-auto mb-5 max-w-lg text-sm">
-      <h2>Customise home</h2>
+      <div className="v7-between"><h2>Customise home</h2><button className="mb-3" onClick={()=>setDraft(null)}>Cancel</button></div>
       <p className="mb-4 text-text-secondary">Choose what to show on this device. Drag or use the arrows to reorder.</p>
       {draft.order.map((id, index) => <div className="flex items-center border-t border-border-soft" key={id}
         draggable onDragStart={e => e.dataTransfer.setData("text/plain", id)}
@@ -74,10 +71,11 @@ export function HomeLayout({ account, summary, widgets }: {
         <button className="rounded-xl bg-indigo px-5 py-3 text-white" onClick={save}>Save layout</button>
       </div>
     </section>}
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+    <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2 lg:gap-6">
       {summary}
       {layout.order.map(id => !layout.hidden.includes(id) && widgets[id] &&
         <div key={id} className="min-w-0 only:col-span-full">{widgets[id]}</div>)}
     </div>
+    <button className="v7-custom" onClick={()=>{setDraft(layout);window.scrollTo(0,0)}}>Customise home</button>
   </div>;
 }

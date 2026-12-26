@@ -130,7 +130,7 @@ export default function SupportPage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Help & support" backHref="/profile" />
+      <PageHeader title="Support" backHref="/profile" />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         {/* Hero */}

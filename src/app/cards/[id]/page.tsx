@@ -101,7 +101,7 @@ export default function CardSettingsPage() {
   if (notFound) {
     return (
       <main className="min-h-screen bg-background">
-        <PageHeader title="Card Settings" backHref="/cards" />
+        <PageHeader title="Virtual card" backHref="/cards" />
         <div className="max-w-lg mx-auto px-5 py-10 text-center">
           <p className="font-semibold text-indigo mb-1">Card not found</p>
           <p className="text-sm text-indigo/60">
@@ -132,7 +132,7 @@ export default function CardSettingsPage() {
     <main className="min-h-screen bg-background pb-28">
 
       <PageHeader
-        title="Card Settings"
+        title="Virtual card"
         backHref="/cards"
       />
 
@@ -140,10 +140,10 @@ export default function CardSettingsPage() {
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
-        <div className="rounded-3xl bg-indigo text-white p-6 mb-6">
+        <div className="v7-card rounded-3xl p-6 mb-6">
 
-          <p className="text-xs text-white/60">
-            Virtual Card
+          <p className="text-xs font-semibold">
+            raviion · {card.currency}
           </p>
 
           <h1 className="text-2xl font-bold mt-3">

@@ -1,6 +1,7 @@
 "use client";
 import { MoneyPreview } from "@/components/MoneyPreview";
 import {useEffect,useState,useRef} from "react";
+import {PageHeader} from "@/components/PageHeader";
 import Link from "next/link";
 import {parseNaira} from "@/lib/wallet/parseNaira";
 import {ReceiveCard,QuoteCard,StageCard,RequestCard,CreditCard,money,time,stages,type Account,type Quote,type RequestInfo,type Receipt} from "@/components/MoneyCards";
@@ -71,9 +72,8 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
   const {id}=await call({action:"quote",from:code,amountMinor,...(tab==="Send"?{beneficiaryId:target,purpose:"family_support"}:{})});
   select(id);
  };
- return <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-32 pt-7 text-sm text-indigo">
-  <Link className="py-2" href="/wallet">← Wallet</Link>
-  <h1 className="font-heading text-2xl font-bold">International money</h1>
+ return <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-32 text-sm text-indigo">
+  <PageHeader title="Send & convert" backHref="/wallet"/>
   <p className="rounded-xl bg-amber-50 p-3">{data?.enabled?"Simulation only. Use test details and test balances. No real money moves.":"New transactions are unavailable. You can still view records."}</p>
   <nav aria-label="International money" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow min-[440px]:grid-cols-5">{tabs.map(t=><button key={t} disabled={busy} aria-pressed={t===tab} className={"min-h-11 rounded-xl px-1 text-xs font-semibold "+(tab===t?"bg-indigo text-white":"bg-white")} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {notice&&<p role="status" className="rounded-xl bg-white p-4 font-semibold">{notice}</p>}

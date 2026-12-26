@@ -72,7 +72,7 @@ export default function InvitePage() {
   if (!data) {
     return (
       <main className="min-h-screen bg-background pb-28">
-        <PageHeader title="Invite & Earn" backHref="/home" />
+        <PageHeader title="Invite friends" backHref="/home" />
         <div className="mx-auto max-w-lg animate-pulse px-5 py-6">
           <div className="mb-5 h-36 rounded-3xl bg-indigo/10" />
           <div className="mb-5 h-40 rounded-3xl bg-indigo/5" />
@@ -87,7 +87,7 @@ export default function InvitePage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Invite & Earn" backHref="/home" />
+      <PageHeader title="Invite friends" backHref="/home" />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-5 rounded-2xl bg-indigo p-5 text-white">

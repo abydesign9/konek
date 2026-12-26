@@ -1,7 +1,7 @@
 "use client";
 
 import { BalanceEye } from "./BalanceHero";
-import { useState } from "react";
+import { useBalancePrivacy } from "./BalancePrivacy";
 
 export default function BalanceVisibility({
   amount,
@@ -9,7 +9,7 @@ export default function BalanceVisibility({
   amount: string;
 }) {
 
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useBalancePrivacy();
 
   return (
     <span className="inline-flex max-w-full items-center">

@@ -11,7 +11,7 @@ export default async function AppTermsPage() {
   if (!userId) redirect("/login");
 
   return (
-    <AppLegalShell title="Terms of Service" updated="July 2026" backHref="/settings">
+    <AppLegalShell title="Terms of use" updated="July 2026" backHref="/settings">
       <TermsOfServiceContent />
     </AppLegalShell>
   );

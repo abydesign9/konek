@@ -7,7 +7,10 @@ import { getUserWalletAccount } from "@/lib/ledger/accounts";
 import { getBalance } from "@/lib/ledger/balance";
 import { IconHistory, IconWallet, IconGlobe, IconChevronRight } from "@/components/icons";
 import { getKycStatus } from "@/lib/kyc/kycService";
-import WalletBalanceCard from "@/components/WalletBalanceCard";
+import {BalanceHero} from "@/components/BalanceHero";
+import {Tiles} from "@/components/V7Panels";
+import {V7Icon} from "@/components/V7Icon";
+import {PageHeader} from "@/components/PageHeader";
 import WalletInsights from "@/components/WalletInsights";
 import BalanceVisibility from "@/components/BalanceVisibility";
 
@@ -24,12 +27,14 @@ interface RecentTxn {
 function WalletActions() {
   return (
       <section className="mt-5 px-4">
-        <h2 className="mb-2 text-base font-bold text-indigo">Manage money</h2>
+        <h2 className="mb-2 text-base font-bold text-indigo">Wallet tools</h2>
         <div className="divide-y divide-indigo/10 overflow-hidden rounded-2xl bg-white raviion-card-shadow">
           {[
+            {href: "/wallet/recurring", title:"Recurring payments",Icon:IconHistory},
+            {href: "/wallet/history", title:"Wallet history",Icon:IconWallet},
             {href: "/wallet/money", title: "Receive, exchange and send money", Icon: IconGlobe},
             {href: "/wallet/activity", title: "NGN deposits and withdrawals", Icon: IconWallet},
-            {href: "/wallet/recovery", title: "Find a bill or eSIM payment", Icon: IconHistory},
+            {href: "/wallet/recovery", title: "Find a payment", Icon: IconHistory},
           ].map(({href,title,Icon}) => <Link key={href} href={href} className="raviion-tile flex items-center gap-3 px-3 py-3 text-sm font-semibold text-indigo">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo/5"><Icon aria-hidden className="h-5 w-5" /></span>
             <span className="flex-1">{title}</span>
@@ -63,13 +68,7 @@ export default async function WalletPage() {
       <main className="min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-lg">
 
-        <header className="px-4 pb-3 pt-6">
-
-          <h1 className="font-heading text-2xl font-bold text-indigo">
-            Wallets
-          </h1>
-
-        </header>
+        <PageHeader title="Wallets" backHref="/home" right={<Link className="v7-open" href="/transactions" aria-label="Search activity"><V7Icon name="search"/></Link>}/>
 
 
 
@@ -122,7 +121,7 @@ export default async function WalletPage() {
 
 
         <WalletActions />
-        <WalletInsights account={userId} />
+        <div id="goals" className="scroll-mt-20"><WalletInsights account={userId} /></div>
 
         </div>
 
@@ -146,22 +145,15 @@ export default async function WalletPage() {
 
 
 
-  const { rows: usdAccountRows } =
-    await query<{ id: string }>(
-      `SELECT la.id
-       FROM ledger_accounts la
-       WHERE la.owner_type = 'user'
-       AND la.owner_id = $1
-       AND la.currency = 'USD'
-       AND la.kind = 'wallet'`,
-      [userId]
-    );
+  const { rows: accounts } = await query<{id:string;currency:"USD"|"EUR"|"GBP"}>(
+    "SELECT id,currency FROM ledger_accounts WHERE owner_type='user' AND owner_id=$1 AND currency IN ('USD','EUR','GBP') AND kind='wallet' ORDER BY currency='USD' DESC,currency DESC",
+    [userId]
+  );
+  const flags={USD:"🇺🇸",GBP:"🇬🇧",EUR:"🇪🇺"};
+  const balances=[{currency:"NGN" as const,flag:"🇳🇬",minor:ngnBalanceMinor},...await Promise.all(accounts.map(async a=>({
+    currency:a.currency,flag:flags[a.currency],minor:await getBalance(a.id)
+  })))];
 
-
-  const usdBalanceMinor =
-    usdAccountRows[0]
-      ? await getBalance(usdAccountRows[0].id)
-      : null;
 
 
 
@@ -182,99 +174,32 @@ export default async function WalletPage() {
     <main className="min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-lg">
 
-      <header className="px-4 pb-3 pt-6">
-
-        <h1 className="font-heading text-2xl font-bold text-indigo">
-          Wallets
-        </h1>
-
-      </header>
+      <PageHeader title="Wallets" backHref="/home" right={<Link className="v7-open" href="/transactions" aria-label="Search activity"><V7Icon name="search"/></Link>}/>
 
 
 
 
       <div className="rv-wallet-grid">
       <div>
-      <WalletBalanceCard balanceMinor={ngnBalanceMinor} />
-
-
-
-
-      <section className="mt-4 px-4">
-
-
-        <div className="grid grid-cols-2 gap-3">
-
-
-          <div
-
-            className="rounded-2xl bg-white raviion-card-shadow relative px-4 py-3.5"
-
-          >
-
-            <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-indigo/10">
-
-              <IconGlobe className="h-5 w-5 text-indigo" />
-
-            </span>
-
-
-            <p className="text-sm font-semibold text-indigo">
-              <Link href="/wallet/dollar-account" className="after:absolute after:inset-0">USD account</Link>
-            </p>
-
-
-            <div className="text-xs text-indigo/70">
-
-              {usdBalanceMinor !== null
-                ? <BalanceVisibility amount={formatMoney(usdBalanceMinor, "USD")} />
-                : "Set up →"}
-
-            </div>
-
-          </div>
-
-
-
-
-
-          <Link
-
-            href="/cards"
-
-            className="rounded-2xl bg-white raviion-card-shadow px-4 py-3.5 raviion-tile"
-
-          >
-
-            <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-raviion-green/10">
-
-              <IconWallet className="h-5 w-5 text-raviion-green" />
-
-            </span>
-
-
-            <p className="text-sm font-semibold text-indigo">
-              Virtual card
-            </p>
-
-
-            <p className="text-xs text-indigo/55">
-              Spend online →
-            </p>
-
-
-          </Link>
-
-
-        </div>
-
-
-      </section>
-
-
-
-
-
+      <div className="v7-stack">
+        <BalanceHero balances={balances} walletAllowed={walletAllowed} streak={0}/>
+        <Tiles items={[
+          ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
+          ["Activity","/transactions","history"],["Goals","#goals","target"]
+        ]}/>
+        <section className="rv-panel v7-menu"><h2>Your accounts</h2>
+          {(["NGN","USD","GBP","EUR"] as const).map(currency=>{
+            const balance=balances.find(b=>b.currency===currency);
+            return <div key={currency} className="v7-account">
+              <Link className="flex flex-1 items-center gap-2" href={currency==="NGN"?"/wallet/naira-account":currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+currency}>
+                <span className="v7-icon"><V7Icon name="landmark"/></span>
+                <span>{currency==="NGN"?"Naira":currency==="USD"?"Dollar":"Global"} account<small>{currency}</small></span>
+              </Link>
+              {balance&&<BalanceVisibility amount={formatMoney(balance.minor,currency)}/>}
+            </div>;
+          })}
+        </section>
+      </div>
       <WalletActions />
 
       </div>
@@ -377,7 +302,7 @@ export default async function WalletPage() {
 
 
 
-      <WalletInsights account={userId} />
+      <div id="goals" className="scroll-mt-20"><WalletInsights account={userId} /></div>
       </div>
       </div>
 

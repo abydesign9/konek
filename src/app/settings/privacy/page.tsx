@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
-import { AppLegalShell } from "@/components/AppLegalShell";
+import {BalancePrivacy} from "@/components/BalancePrivacy";
+import {PageHeader} from "@/components/PageHeader";
 import { PrivacyPolicyContent } from "@/app/privacy/PrivacyPolicyContent";
 
 // Signed-in equivalent of the public /privacy page — same content, rendered
@@ -11,8 +12,16 @@ export default async function AppPrivacyPage() {
   if (!userId) redirect("/login");
 
   return (
-    <AppLegalShell title="Privacy Policy" updated="July 2026" backHref="/settings">
-      <PrivacyPolicyContent />
-    </AppLegalShell>
+    <main>
+      <PageHeader title="Privacy controls" backHref="/settings"/>
+      <div className="v7-stack">
+        <BalancePrivacy/>
+        <details className="rv-panel">
+          <summary className="cursor-pointer font-semibold">Read privacy notice</summary>
+          <p className="my-4 text-sm">Last updated July 2026</p>
+          <PrivacyPolicyContent/>
+        </details>
+      </div>
+    </main>
   );
 }

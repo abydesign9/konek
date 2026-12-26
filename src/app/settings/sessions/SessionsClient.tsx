@@ -60,7 +60,7 @@ export function SessionsClient() {
 
   return (
     <main className="min-h-screen bg-background pb-12">
-      <PageHeader title="Device and session management" backHref="/settings" />
+      <PageHeader title="Your devices" backHref="/settings" />
 
       <div className="mx-auto flex max-w-lg flex-col gap-2.5 px-5 py-6">
         {sessions === null && <p className="text-sm text-indigo/50">Loading…</p>}

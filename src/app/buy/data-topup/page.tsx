@@ -196,7 +196,7 @@ function BuyDataTopup() {
 
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Data top-up" backHref="/home" />
+      <PageHeader title="International data" backHref="/home" />
       <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">
           Send a mobile data bundle to any number abroad. Priced in USD, charged from your NGN wallet

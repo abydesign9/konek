@@ -15,12 +15,8 @@ export function LiveChatBubble() {
 
   const hidden =
     HIDE_EXACT.includes(pathname) || HIDE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  // Only show on real app pages (anything under the customer shell).
-  const isAppPage =
-    ["/home", "/wallet", "/connect", "/buy", "/cards", "/esim", "/agent", "/invite", "/rewards", "/profile", "/notifications", "/business"].some(
-      (p) => pathname === p || pathname.startsWith(`${p}/`)
-    );
-
+  // Personal support is available from the menu.
+  const isAppPage = pathname==="/business" || pathname.startsWith("/business/");
   if (hidden || !isAppPage) return null;
 
   return (

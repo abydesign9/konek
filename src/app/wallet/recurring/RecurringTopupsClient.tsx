@@ -99,7 +99,7 @@ export function RecurringTopupsClient() {
   return (
     <main className="min-h-screen bg-background pb-12">
       <PageHeader
-        title="Recurring top-ups"
+        title="Recurring payments"
         backHref="/buy/intl-topup"
         right={
           !showForm && (

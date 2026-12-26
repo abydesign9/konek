@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckConsent } from "../CheckConsent";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
@@ -13,18 +13,21 @@ interface IdentityResponse {
   error?: string;
 }
 
-export default function BvnVerificationPage() {
+export default function BvnVerificationPage({searchParams}:{searchParams:{method?:string}}) {
+  const method=searchParams.method==="nin"?"nin":"bvn";
+  const label=method.toUpperCase();
   const [consent,setConsent] = useState(false);
   const [bvn, setBvn] = useState("");
   const [loading, setLoading] = useState(false);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(()=>{setBvn("");setConsent(false);setVerified(false);setError("")},[method]);
   async function verifyBvn() {
     setError("");
 
     if (!/^\d{11}$/.test(bvn)) {
-      setError("BVN must contain exactly 11 digits");
+      setError("Identity number must contain exactly 11 digits");
       return;
     }
 
@@ -38,7 +41,7 @@ export default function BvnVerificationPage() {
         },
         body: JSON.stringify({
           consent, version:"identity-check-v1",
-          type: "bvn",
+          type: method,
           value: bvn,
         }),
       });
@@ -48,17 +51,16 @@ export default function BvnVerificationPage() {
         .catch(() => ({}));
 
       if (!res.ok) {
-        setError(data.error ?? "BVN verification failed");
+        setError(data.error ?? "Identity verification failed");
         return;
       }
 
       const identityVerified =
-        data.bvnVerified === true ||
-        Number(data.tier ?? 0) >= 1;
+        (method==="bvn"?data.bvnVerified:data.ninVerified) === true;
 
       if (!identityVerified) {
         setError(
-          "The verification provider did not confirm this BVN. Please try again."
+          "The verification provider did not confirm this number. Please try again."
         );
         return;
       }
@@ -76,32 +78,27 @@ export default function BvnVerificationPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader
-        title="BVN Verification"
+        title="Bank verification"
         backHref="/kyc"
       />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6">
           <p className="text-sm text-indigo/60 mb-3">
-            Identity Setup
+            Step 3 of 7
           </p>
 
           <div className="h-2 rounded-full bg-indigo/10">
-            <div className="h-2 w-1/3 rounded-full bg-indigo" />
+            <div className="h-2 w-[42.86%] rounded-full bg-indigo" />
           </div>
         </div>
 
         <div className="rounded-2xl bg-white border border-indigo/10 p-6">
           {!verified ? (
             <>
-              <div className="text-4xl mb-4">
-                🏦
+              <div className="mb-4 flex gap-3">
+                {["bvn","nin"].map(m=><Link key={m} onClick={e=>{if(loading)e.preventDefault()}} aria-current={m===method?"page":undefined} className="v7-custom aria-[current=page]:border-indigo" href={"/kyc/bvn?method="+m}>{m.toUpperCase()}</Link>)}
               </div>
-
-              <h1 className="text-xl font-bold text-indigo mb-2">
-                Verify your BVN
-              </h1>
-
               <p className="text-sm text-indigo/60 mb-4">
                 This internal check uses synthetic details only.
               </p>
@@ -110,12 +107,12 @@ export default function BvnVerificationPage() {
               <div className="mb-6 flex items-start gap-2 rounded-xl border border-gold/30 bg-gold/10 px-3.5 py-3 text-xs text-indigo/70">
                 <span className="mt-0.5 shrink-0 text-sm">ⓘ</span>
                 <span>
-                  Never enter a real BVN. Use a synthetic 11-digit test number.
+                  Never enter a real BVN or NIN. Use a synthetic 11-digit test number.
                 </span>
               </div>
 
               <label className="block text-sm font-semibold text-indigo mb-2">
-                BVN Number
+                {label} number
               </label>
 
               <input
@@ -126,7 +123,7 @@ export default function BvnVerificationPage() {
                 maxLength={11}
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder="Enter your 11 digit BVN"
+                placeholder="11-digit test number"
                 className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-4 outline-none"
               />
 
@@ -144,7 +141,7 @@ export default function BvnVerificationPage() {
                 disabled={!consent || loading || bvn.length !== 11}
                 className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50"
               >
-                {loading ? "Verifying..." : "Verify BVN"}
+                {loading ? "Verifying..." : "Verify "+label}
               </button>
             </>
           ) : (
@@ -154,7 +151,7 @@ export default function BvnVerificationPage() {
               </div>
 
               <h1 className="text-xl font-bold text-indigo mb-2">
-                BVN Verified
+                {label} verified
               </h1>
 
               <p className="text-sm text-indigo/60 mb-6">
@@ -169,7 +166,7 @@ export default function BvnVerificationPage() {
               </Link>
 
               <Link
-                href="/kyc/personal-information"
+                href="/kyc/document"
                 className="block text-center text-sm text-indigo mt-4"
               >
                 Continue KYC Verification

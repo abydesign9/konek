@@ -4,6 +4,20 @@
 
 The initial production revision was 0636929. The comparison used its source and a local production build with isolated test accounts, followed by targeted reruns on the updated screens. Each of the 136 route templates was opened at phone and desktop widths. The additional 45 entries include dialogs, shared states, report aliases and prototype-only examples. This inventory records coverage, not a pixel match or a live end-to-end transaction certification.
 
+## Customer V7 follow-up
+
+The reference was the saved Raviion_V7.html. The starting GitHub revision was 73d63c1. Local Chromium runs used a production build, isolated PostgreSQL and synthetic records with live providers and mocks disabled. The first 71 rows below cover personal screens, access, invoice and referral routes. The 390 px and 1440 px checks cover rendering, navigation and page width. Side-by-side visual review included Home, Services, Profile, Settings, Wallets, Add money, Activity, travel, Cards, Airtime and sign-in. A route visit does not prove pixel equality or exercise every dialog.
+
+The V7 review toolbar, screen directory, fictional customer balances, approval results, country examples and sample transactions are excluded. The approved mobile dock applies to personal app pages only. Desktop keeps its sidebar. Account-dependent screens show real availability and ownership checks. The V7 sample card and payment confirmations are not displayed for an account without records.
+
+- Home and Wallets use the V7 balance panel, currency selection, balance masking and two primary actions. The app retains all four supported wallets and shows account data in place of simulated growth.
+- The Services grid follows the four V7 groups. Activity separates money, mobile purchases and other bills. Additional filters remain accessible. Support replaces the floating personal chat shortcut.
+- Profile and Settings use grouped navigation. Account information handles photo selection and saving. The privacy page includes balance masking and the existing notice.
+- The personal details form saves through the profile endpoint. The Nigerian identity path supports BVN and NIN. Document selection uses the existing upload handler. The review reads evidence from the account. No mock upload confirmation or unconditional success ticks.
+- Local interaction checks covered choosing GBP, hiding and showing balances, cancelling Home edits, arbitrary funding amounts, preset selection, an airtime review without entering a PIN, personal details save, NIN selection, invalid document rejection, and review without documents. Funding, purchase, withdrawal, transfer, card and three verification requests returned HTTP 503 with programme_unavailable.
+
+Run scripts/check_customer_v7.py with an isolated verified test account and a local production build for the repeatable route checks. Product-specific detail states and legitimate missing-resource views are separate checks. The public invoice requires a private invoice link, the development checkout stays disabled and new card issuance remains paused.
+
 ## Production browser check at 969596f
 
 These entries record desktop navigation in the deployed site. The authenticated customer and business sessions were separate from the staff login. A visit confirms the visible route or entry state only. Payment execution, verification submissions, sensitive changes and provider activation were excluded. No account identifiers or private record values are included.
@@ -42,7 +56,7 @@ The staff dashboard redirected to staff sign-in. The local admin route checks be
 | Wallets | `/wallet` | Rendered. Navigation and page width checked. |
 | Add money | `/wallet/fund` | Custom amount and disabled funding button tested. |
 | Test checkout | `/wallet/fund/mock-checkout` | Expected 404. Development checkout stays off in production. |
-| Money added | `/wallet/fund/success` | Missing-reference state. No deposit initiated. |
+| Money added | `/wallet/fund/success` | Synthetic delivered reference and missing-reference states. No deposit initiated. |
 | Withdraw | `/wallet/withdraw` | Rendered. Navigation and page width checked. |
 | Naira account | `/wallet/naira-account` | Rendered. Navigation and page width checked. |
 | Dollar account | `/wallet/dollar-account` | Rendered. Navigation and page width checked. |
@@ -54,7 +68,7 @@ The staff dashboard redirected to staff sign-in. The local admin route checks be
 | Find a payment | `/wallet/recovery` | Rendered. Navigation and page width checked. |
 | Recurring payments | `/wallet/recurring` | Rendered. Navigation and page width checked. |
 | My cards | `/cards` | Rendered. Navigation and page width checked. |
-| Virtual card | `/cards/[id]` | Missing-card state only. No customer card accessed. |
+| Virtual card | `/cards/[id]` | Synthetic virtual card and missing-card states. No customer card accessed. |
 | Choose a card | `/cards/new` | Rendered. Navigation and page width checked. |
 | Create a virtual card | `/cards/new/[id]` | Unavailable product state. Issuance paused. |
 | Airtime | `/buy/airtime` | Rendered. Navigation and page width checked. |
@@ -93,7 +107,7 @@ The staff dashboard redirected to staff sign-in. The local admin route checks be
 | Terms of use | `/settings/terms` | Rendered. Navigation and page width checked. |
 | Privacy controls | `/settings/privacy` | Rendered. Navigation and page width checked. |
 | Support | `/support` | Rendered. Navigation and page width checked. |
-| Payment pending | `/support/[id]` | Missing-ticket state. No customer messages accessed. |
+| Payment pending | `/support/[id]` | Synthetic support conversation and missing-ticket states. No reply sent. |
 | Quick answers | `/support/faq` | Rendered. Navigation and page width checked. |
 | Rewards | `/rewards` | Rendered. Navigation and page width checked. |
 | Invite friends | `/referrals` | Rendered. Navigation and page width checked. |

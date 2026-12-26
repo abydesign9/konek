@@ -31,7 +31,7 @@ export default function SetupPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Complete your setup" backHref="/home" />
+      <PageHeader title="Set up Raviion" backHref="/home" />
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         {/* Progress hero */}
         <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">

@@ -17,7 +17,7 @@ export default async function AboutPage() {
 
   return (
     <main className="min-h-screen bg-background pb-12">
-      <PageHeader title="About raviion" backHref="/profile" />
+      <PageHeader title="About Raviion" backHref="/profile" />
       <div className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
         <section className="raviion-card-shadow flex items-center gap-3 rounded-2xl bg-white px-5 py-5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo/10">

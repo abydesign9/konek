@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -15,6 +15,23 @@ export default function KycReviewPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [summary,setSummary]=useState<string[][]>();
+  useEffect(()=>{
+    let active=true;
+    Promise.all(["/api/profile","/api/kyc/status","/api/kyc/documents"].map(async url=>{
+      const r=await fetch(url,{cache:"no-store"});
+      if(!r.ok)throw Error();
+      return r.json();
+    })).then(([profile,status,docs])=>{
+      if(active)setSummary([
+        ["Name",profile.full_name||"Not provided","/kyc/personal-information"],
+        ["Identity check",status.bvnVerified?"BVN verified":status.ninVerified?"NIN verified":"Not confirmed","/kyc"],
+        ["Document",docs.document?docs.document.document_type.replace(/_/g," ")+" · "+docs.document.status:"Not uploaded","/kyc/document"],
+        ["Face check",status.livenessVerified?"Verified":"Not confirmed","/kyc/identity-checks"]
+      ]);
+    }).catch(()=>{if(active)setError("Could not load verification details. Please reload before submitting.")});
+    return ()=>{active=false};
+  },[]);
   async function submitKyc() {
     setSubmitting(true);
     setError(null);
@@ -105,14 +122,14 @@ export default function KycReviewPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader
-        title="KYC Review"
-        backHref="/kyc/document"
+        title="Review your details"
+        backHref="/kyc/identity-checks"
       />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6">
           <p className="text-sm text-indigo/60 mb-3">
-            Final step
+            Step 7 of 7
           </p>
 
           <div className="h-2 rounded-full bg-indigo/10">
@@ -121,12 +138,9 @@ export default function KycReviewPage() {
         </div>
 
         <div className="rounded-2xl bg-white border border-indigo/10 p-6">
-          <div className="text-4xl mb-4">
-            📋
-          </div>
 
           <h1 className="text-xl font-bold text-indigo mb-2">
-            Review Your Verification
+            Verification details
           </h1>
 
           <p className="text-sm text-indigo/60 mb-6">
@@ -134,28 +148,11 @@ export default function KycReviewPage() {
             been provided before submitting your Tier 2 request.
           </p>
 
-          <div className="space-y-3 mb-6">
-            <ReviewItem
-              title="Personal Information"
-              description="Profile details completed"
-            />
-
-            <ReviewItem
-              title="BVN or NIN Verification"
-              description="Identity verification completed"
-            />
-
-            <ReviewItem
-              title="Identity Information"
-              description="Information matching completed"
-            />
-
-            <ReviewItem
-              title="Government Document"
-              description="Document selected for submission"
-            />
+          <div className="mb-6">
+            {summary?.map(([label,value,href])=><Link key={label} href={href} className="flex justify-between gap-3 border-b py-4 text-sm">
+              <span>{label}</span><strong className="break-words text-right">{value}</strong>
+            </Link>)}
           </div>
-
           {error && (
             <p className="mb-4 text-sm text-red-600">
               {error}
@@ -165,7 +162,7 @@ export default function KycReviewPage() {
           <button
             type="button"
             onClick={submitKyc}
-            disabled={submitting}
+            disabled={submitting||!summary}
             className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50"
           >
             {submitting
@@ -175,31 +172,5 @@ export default function KycReviewPage() {
         </div>
       </div>
     </main>
-  );
-}
-
-function ReviewItem({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-xl bg-indigo/5 p-4">
-      <div className="h-8 w-8 rounded-full bg-raviion-green/20 flex items-center justify-center text-raviion-green font-bold">
-        ✓
-      </div>
-
-      <div>
-        <p className="font-semibold text-indigo">
-          {title}
-        </p>
-
-        <p className="text-xs text-indigo/60">
-          {description}
-        </p>
-      </div>
-    </div>
   );
 }

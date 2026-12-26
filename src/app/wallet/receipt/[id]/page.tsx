@@ -131,7 +131,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
   return (
     <main className="min-h-screen bg-background">
       <PageHeader
-        title="Receipt"
+        title="Transaction receipt"
         backHref="/wallet/history"
         backLabel="Transactions"
         right={

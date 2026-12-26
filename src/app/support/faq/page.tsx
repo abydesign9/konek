@@ -13,7 +13,7 @@ export default async function AppFaqPage() {
 
   return (
     <main className="min-h-screen bg-background pb-12">
-      <PageHeader title="FAQs" backHref="/support" />
+      <PageHeader title="Quick answers" backHref="/support" />
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <FaqList />
       </div>

@@ -91,9 +91,10 @@ function Signup() {
       <AuthStory />
 
       {/* Form panel */}
-      <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">
+      <section className="flex min-h-screen flex-col items-center justify-start px-6 py-9 md:justify-center md:min-h-0">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-10 flex items-center justify-center gap-2 md:hidden">
+          <Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
+          <Link href="/" className="mb-10 flex items-center gap-2 md:hidden">
             <Image src="/brand/raviion-v7.svg" alt="Raviion logo" width={30} height={37} className="mix-blend-multiply" />
             <span className="font-heading text-xl font-bold text-indigo">Raviion</span>
           </Link>

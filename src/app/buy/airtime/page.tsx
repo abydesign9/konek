@@ -10,7 +10,7 @@ import { PinPad } from "@/components/PinPad";
 import { CustomAmountField } from "@/components/CustomAmountField";
 
 const NETWORKS = ["MTN", "Airtel", "Glo", "9mobile"];
-const AMOUNTS = [10000, 50000, 100000, 200000];
+const AMOUNTS = [50000, 100000, 250000];
 
 function naira(minor: number) {
   return `₦${(minor / 100).toLocaleString()}`;
@@ -72,27 +72,15 @@ export default function AirtimePage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Buy Airtime" backHref="/home" />
-<Favourites kind="airtime" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setAmount(null);setPin("");setError("");}}/>
-      <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
-        <p className="text-sm text-indigo/60 mb-6">Buy airtime from your Raviion wallet.</p>
-
-        <label className="mb-2 block text-sm font-semibold text-indigo">Network</label>
-        <div className="mb-5 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
-          {NETWORKS.map((item) => (
-            <button
-              key={item}
-              onClick={() => setNetwork(item)}
-              className={`rounded-xl py-3 text-sm font-semibold ${
-                network === item ? "bg-indigo text-white" : "bg-white border border-indigo/15 text-indigo"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <label htmlFor="subscriber" className="mb-2 block text-sm font-semibold text-indigo">Phone number</label>
+      <PageHeader title="Airtime" backHref="/home" />
+      <h2 className="mx-auto max-w-lg px-4 pt-2 text-2xl">Top up a phone</h2>
+      <div className="mx-auto mb-4 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
+        <label htmlFor="network" className="mb-2 block text-sm font-semibold">Network</label>
+        <select id="network" className="mb-5 w-full rounded-xl border border-indigo/20 px-3 py-3" value={network} onChange={e=>setNetwork(e.target.value)}>
+          <option value="">Select a network</option>
+          {NETWORKS.map(item=><option key={item}>{item}</option>)}
+        </select>
+        <label htmlFor="subscriber" className="mb-2 block text-sm font-semibold text-indigo">Recipient phone</label>
         <input id="subscriber"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -101,8 +89,9 @@ export default function AirtimePage() {
           className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-6"
         />
 
-        <label className="mb-2 block text-sm font-semibold text-indigo">Amount</label>
-        <div className="grid grid-cols-2 gap-2">
+        <label className="mb-2 block text-sm font-semibold text-indigo">Amount (NGN)</label>
+        <CustomAmountField value={amount} onChange={setAmount} presets={AMOUNTS} minMinor={10000} />
+        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
           {AMOUNTS.map((item) => (
             <button
               key={item}
@@ -115,16 +104,15 @@ export default function AirtimePage() {
             </button>
           ))}
         </div>
-        <CustomAmountField value={amount} onChange={setAmount} presets={AMOUNTS} minMinor={10000} />
-
         <button
           onClick={continuePurchase}
           className="mt-6 min-h-12 w-full rounded-xl bg-indigo text-white py-3.5 font-semibold"
         >
-          Continue
+          Review purchase
         </button>
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       </div>
+<Favourites kind="airtime" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setAmount(null);setPin("");setError("");}}/>
     </main>
   );
 }

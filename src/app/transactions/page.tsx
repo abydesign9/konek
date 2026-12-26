@@ -1,4 +1,5 @@
 import { formatMoney, formatDateTime, txnTypeLabel, isCredit, TXN_STATUS_CLASS, TXN_STATUS_LABEL } from "@/lib/format";
+import {V7Icon} from "@/components/V7Icon";
 import { IconHistory } from "@/components/icons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,7 +17,7 @@ interface Transaction {
 }
 
 
-const filters = ["All", "Completed", "Money In", "Money Out", "Bills"] as const;
+const filters = ["All", "Money", "Mobile", "Bills", "Completed", "Money In", "Money Out"] as const;
 const bills = new Set(["airtime", "data", "cable", "electricity", "exam_pin", "betting", "gift_card", "intl_topup", "intl_data", "esim", "esim_topup", "router_mifi"]);
 
 export default async function TransactionsPage({searchParams}: {searchParams: {filter?: string; q?: string}}) {
@@ -36,6 +37,7 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
   );
 
 
+  const mobile = new Set(["airtime","data","intl_topup","intl_data","esim","esim_topup","router_mifi"]);
   const active = filters.find(name => name === searchParams.filter) ?? "All";
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
   const terms = q.toLowerCase().replace(/,/g, "").replace(/₦/g, "");
@@ -47,24 +49,26 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
     const haystack = [type,txnTypeLabel(type),status,TXN_STATUS_LABEL[status],id,currency,value,bills.has(type)?"bills":""].join(" ").toLowerCase();
     if (!words.every(word => haystack.includes(word))) return false;
     if (active === "Completed") return status === "delivered";
-    if (active === "Bills") return bills.has(type);
+    if (active === "Money") return !bills.has(type);
+    if (active === "Mobile") return mobile.has(type);
+    if (active === "Bills") return bills.has(type) && !mobile.has(type);
     if (active === "Money In") return isCredit(type);
     if (active === "Money Out") return !isCredit(type);
     return true;
   });
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Transactions" backHref="/wallet" />
+      <PageHeader title="Activity" backHref="/wallet" />
       <div className="mx-auto max-w-lg px-4 py-4">
-        <form className="mb-4 flex gap-2" action="/transactions" method="get">
+        <form className="mb-4 flex flex-row-reverse items-center rounded-xl border bg-white px-2" action="/transactions" method="get">
           <input type="hidden" name="filter" value={active}/>
           <input key={q} aria-label="Search transactions" type="search" name="q" defaultValue={q} maxLength={100}
-            className="min-w-0 flex-1 rounded-xl border border-border-soft px-3 text-sm" placeholder="Try bills over 10,000"/>
-          <button className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white">Search</button>
+            className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-sm" placeholder="Try amount or bills over 10,000"/>
+          <button aria-label="Search" className="p-2"><V7Icon name="search"/></button>
         </form>
         {q && <Link className="mb-2 inline-block text-sm font-semibold" href={"/transactions?filter="+encodeURIComponent(active)}>Clear search</Link>}
-        <nav aria-label="Filter transactions" className="grid grid-cols-3 sm:grid-cols-5 rounded-2xl bg-white p-1 raviion-card-shadow">
-          {filters.map(name => (
+        <nav aria-label="Filter transactions" className="v7-filter">
+          {filters.slice(0,4).map(name => (
             <Link key={name} href={"/transactions?filter="+encodeURIComponent(name)+(q ? "&q="+encodeURIComponent(q) : "")}
               aria-current={active === name ? "page" : undefined}
               className={`grid min-h-11 place-items-center rounded-xl text-center text-xs font-semibold ${active === name ? "bg-indigo text-white" : "text-indigo/70"}`}>
@@ -72,7 +76,11 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
             </Link>
           ))}
         </nav>
-        <p className="mb-3 mt-5 text-xs font-medium text-indigo/70">Showing {visible.length} of your latest {rows.length} transactions</p>
+        <div className="v7-between mt-4 mb-3"><h2 className="text-lg">{visible.length} {visible.length===1?"result":"results"}{rows.length===50?" · Latest 50 transactions":""}</h2>
+          <details className="relative text-xs"><summary className="cursor-pointer p-2">{filters.slice(4).includes(active)?active:"Filters"}</summary>
+            <div className="rv-panel absolute right-0 z-10 w-36">{filters.slice(4).map(name=><Link className="block py-2" href={"/transactions?filter="+encodeURIComponent(name)+"&q="+encodeURIComponent(q)} key={name}>{name}</Link>)}</div>
+          </details>
+        </div>
         {visible.length === 0 ? (
           <div className="rounded-2xl bg-white px-4 py-9 text-center">
             <IconHistory className="mx-auto mb-3 h-8 w-8 text-indigo/60" />
@@ -99,6 +107,7 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
             ))}
           </ul>
         )}
+        <Link href="/wallet/recovery" className="v7-custom">Find a missing payment</Link>
       </div>
     </main>
   );

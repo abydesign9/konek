@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {MenuPanel} from "@/components/V7Panels";
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 import { IconChevronRight } from "@/components/icons";
@@ -474,20 +475,33 @@ function CloseAccountCard() {
 export function SettingsClient() {
   return (
     <main className="min-h-screen bg-background pb-12">
-      <PageHeader title="Privacy and security" backHref="/profile" />
+      <PageHeader title="Settings" backHref="/profile" />
 
-      <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-4">
-        <section>
-          <nav className="rv-links mb-6" aria-label="Quick settings">
-          <Link href="/profile/account">Account</Link><Link href="/settings/preferences">Preferences</Link><Link href="/settings/payout">Payout accounts</Link><Link href="/settings/connected-accounts">Connected accounts</Link><Link href="/support/faq">FAQs</Link>
-          </nav>
+      <div className="v7-stack">
+        <MenuPanel title="Account & security" items={[
+          ["Account information","Name, phone, email and address","/profile/account","contact"],
+          ["Verify identity","See requirements and progress","/kyc","badge-check"],
+          ["Transaction PIN","Set or change your four digits","#pin","lock"],
+          ["Payout account","Review bank details","/settings/payout","landmark"],
+          ["Security & devices","Password and unlock preferences","#security","shield"],
+          ["Sessions","Review your devices","/settings/sessions","monitor"]
+        ]}/>
+        <MenuPanel title="Preferences" items={[
+          ["Notifications & accessibility","Receipts and reminders","/settings/preferences#notifications","layers"],
+          ["Appearance & currency","Theme and defaults","/settings/preferences","sliders-horizontal"],
+          ["Connected accounts","Account connections","/settings/connected-accounts","link"],
+          ["Privacy controls","Manage your privacy","/settings/privacy","shield"],
+          ["Account recovery","Get help signing in","/recover","key-round"],
+          ["About Raviion","FAQs and support","/profile/about","info"]
+        ]}/>
+        <section className="scroll-mt-20" id="pin">
           <p className="mb-2 text-base font-bold text-indigo">Transaction PIN</p>
           <div className="flex flex-col gap-2.5">
             <ChangePinCard />
           </div>
         </section>
 
-        <section>
+        <section id="security" className="scroll-mt-20">
           <p className="mb-2 text-base font-bold text-indigo">Password</p>
           <div className="flex flex-col gap-2.5">
             <ChangePasswordCard />

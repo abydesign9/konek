@@ -1,3 +1,6 @@
+import {PageHeader} from "@/components/PageHeader";
+import Link from "next/link";
+import {V7Icon} from "@/components/V7Icon";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -19,9 +22,7 @@ export default async function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <header className="mx-auto max-w-lg px-4 pb-3 pt-6">
-        <h1 className="font-heading text-2xl font-bold text-indigo">Profile</h1>
-      </header>
+      <PageHeader title="Profile" backHref="/home" right={<Link className="v7-open" href="/settings" aria-label="Settings"><V7Icon name="settings"/></Link>}/>
       {/* ProfileClient's own null-profile branches double as the loading
           skeleton — same hero layout, pulsing placeholders, no extra
           skeleton component to keep in sync with the real one. */}

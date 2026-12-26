@@ -69,7 +69,7 @@ export default function ElectricityPage() {
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Electricity" backHref="/home" />
-<Favourites kind="electricity" choose={item=>{setProvider(item.network.toUpperCase());setMeter(item.subscriber);setMeterType(item.meter||"prepaid");resetVerification();setAmount(null);setPin("");setError("");}}/>
+<h2 className="mx-auto max-w-lg px-4 pt-2 text-2xl">Pay for power</h2>
       <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="text-sm text-indigo/60 mb-6">Pay electricity bills instantly from your raviion wallet.</p>
 
@@ -131,6 +131,7 @@ export default function ElectricityPage() {
         <BillLookup key={JSON.stringify(lookup)} input={lookup} confirmed={result=>{setCheck(result);setError("");setShowPin(true);}}/>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </div>
-    </main>
+    <Favourites kind="electricity" choose={item=>{setProvider(item.network.toUpperCase());setMeter(item.subscriber);setMeterType(item.meter||"prepaid");resetVerification();setAmount(null);setPin("");setError("");}}/>
+</main>
   );
 }

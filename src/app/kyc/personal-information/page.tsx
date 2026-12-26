@@ -1,200 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import {useEffect,useState} from "react";
 import Link from "next/link";
-import { PageHeader } from "@/components/PageHeader";
+import {PageHeader} from "@/components/PageHeader";
 
-export default function PersonalInformationPage() {
-
-  const [form, setForm] = useState({
-    fullName: "",
-    dateOfBirth: "",
-    country: "",
-    address: "",
-  });
-
-  const [saving, setSaving] = useState(false);
-
-
-  function updateField(
-    field: keyof typeof form,
-    value: string
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  }
-
-
-  async function submit() {
-
+export default function PersonalInformationPage(){
+  const [name,setName]=useState("");
+  const [dob,setDob]=useState("");
+  const [ready,setReady]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const [next,setNext]=useState(false);
+  const [country,setCountry]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/profile",{cache:"no-store",signal:controller.signal}).then(async r=>{
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      setName(data.full_name??"");
+      setDob(data.date_of_birth?.slice(0,10)??"");
+      setCountry(data.country_code);
+      setReady(true);
+    }).catch(()=>{if(!controller.signal.aborted)setError("Could not load your profile. Please reopen this page.")});
+    return ()=>controller.abort();
+  },[]);
+  async function submit(e:React.FormEvent){
+    e.preventDefault();
+    if(!ready||saving||!name.trim()||!dob)return;
+    setError("");
     setSaving(true);
-
-    // Placeholder connection.
-    // API integration will be added after the flow is complete.
-
-    await new Promise((resolve) =>
-      setTimeout(resolve, 500)
-    );
-
-    setSaving(false);
-
+    try{
+      const r=await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName:name.trim(),dob})});
+      if(!r.ok)throw Error();
+      setNext(true);
+    }catch{setError("Could not save your details. Check your information and try again.")}
+    finally{setSaving(false)}
   }
-
-
-  return (
-    <main className="min-h-screen bg-background">
-
-      <PageHeader
-        title="Identity Verification"
-        backHref="/kyc"
-      />
-
-
-      <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
-
-
-        {/* Step Progress */}
-
-        <div className="mb-6">
-
-          <p className="text-sm text-indigo/60 mb-3">
-            Step 1 of 3
-          </p>
-
-
-          <div className="flex gap-2">
-
-            <div className="h-2 flex-1 rounded-full bg-indigo" />
-
-            <div className="h-2 flex-1 rounded-full bg-indigo/10" />
-
-            <div className="h-2 flex-1 rounded-full bg-indigo/10" />
-
-          </div>
-
-        </div>
-
-
-
-
-        <div className="rounded-2xl bg-white border border-indigo/10 p-6">
-
-
-          <h1 className="text-xl font-bold text-indigo mb-2">
-            Personal Information
-          </h1>
-
-
-          <p className="text-sm text-indigo/60 mb-6">
-            Tell us about yourself to verify your identity.
-          </p>
-
-
-
-          {/* Full Name */}
-
-          <label className="block text-sm font-semibold text-indigo mb-2">
-            Full Name
-          </label>
-
-          <input
-            value={form.fullName}
-            onChange={(e) =>
-              updateField(
-                "fullName",
-                e.target.value
-              )
-            }
-            placeholder="Enter your full name"
-            className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-5 outline-none"
-          />
-
-
-
-
-          {/* Date */}
-
-          <label className="block text-sm font-semibold text-indigo mb-2">
-            Date of Birth
-          </label>
-
-          <input
-            type="date"
-            value={form.dateOfBirth}
-            onChange={(e) =>
-              updateField(
-                "dateOfBirth",
-                e.target.value
-              )
-            }
-            className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-5 outline-none"
-          />
-
-
-
-
-          {/* Country */}
-
-          <label className="block text-sm font-semibold text-indigo mb-2">
-            Country
-          </label>
-
-          <input
-            value={form.country}
-            onChange={(e) =>
-              updateField(
-                "country",
-                e.target.value
-              )
-            }
-            placeholder="Select country"
-            className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-5 outline-none"
-          />
-
-
-
-
-
-          {/* Address */}
-
-          <label className="block text-sm font-semibold text-indigo mb-2">
-            Residential Address
-          </label>
-
-          <textarea
-            value={form.address}
-            onChange={(e) =>
-              updateField(
-                "address",
-                e.target.value
-              )
-            }
-            placeholder="Enter your address"
-            rows={3}
-            className="w-full rounded-xl border border-indigo/20 px-4 py-3 mb-6 outline-none"
-          />
-
-
-
-
-          <Link
-            href="/kyc/document"
-            onClick={submit}
-            className="block w-full rounded-xl bg-indigo text-white text-center py-3 font-semibold"
-          >
-            {saving
-              ? "Saving..."
-              : "Continue"}
-          </Link>
-
-
-        </div>
-
-
-      </div>
-
-    </main>
-  );
+  return <main>
+    <PageHeader title={next?"Identity check":"Personal information"} backHref="/kyc"/>
+    <div className="v7-stack">
+      <section className="rv-panel">
+        <p className="text-xs">Step {next?2:1} of 7</p>
+        <progress className="mb-5 h-2 w-full accent-indigo" max={7} value={next?2:1}/>
+        {next?<div className="grid gap-4">
+          {country==="NG"?<>
+            <h2>Choose a method</h2>
+            <div className="grid grid-cols-2 gap-3">{["BVN","NIN"].map(m=><Link className="v7-custom" key={m} href={"/kyc/bvn?method="+m.toLowerCase()}>{m}</Link>)}</div>
+            <p className="text-sm">Use the name and date of birth on your identification. Only test checks are supported.</p>
+          </>:<Link href="/kyc">View available verification methods</Link>}
+          <button onClick={()=>setNext(false)}>Edit personal information</button>
+        </div>:<form onSubmit={submit} className="grid gap-5">
+          <label className="text-sm font-semibold">Full name<input className="mt-2 block w-full rounded-xl border p-3 text-base" value={name} onChange={e=>setName(e.target.value)} required disabled={!ready||saving}/></label>
+          <label className="text-sm font-semibold">Date of birth<input className="mt-2 block w-full rounded-xl border p-3 text-base" type="date" max={new Date().toISOString().slice(0,10)} value={dob} onChange={e=>setDob(e.target.value)} required disabled={!ready||saving}/></label>
+          <p className="text-xs">Continuing saves these details to your profile.</p>
+          {error&&<p role="alert">{error}</p>}
+          <button className="rv-action disabled:opacity-50" disabled={!ready||!name.trim()||!dob||saving}>{saving?"Saving…":"Continue"}</button>
+        </form>}
+      </section>
+      <Link className="text-center text-sm" href="/kyc">All checks</Link>
+    </div>
+  </main>;
 }

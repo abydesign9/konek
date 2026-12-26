@@ -140,7 +140,7 @@ export default function ExamPinPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <PageHeader title="Exam pins" backHref="/connect" />
+      <PageHeader title="Exam PIN" backHref="/connect" />
       <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
         <p className="mb-5 text-sm text-indigo/60">WAEC, NECO, JAMB and more — buy up to {MAX_QTY} pins per order.</p>
 

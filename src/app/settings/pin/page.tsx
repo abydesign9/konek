@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import {PageHeader} from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 
 function SetPin() {
@@ -41,10 +42,11 @@ function SetPin() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-6 py-8 flex flex-col items-center justify-center">
-      <div className="w-full max-w-xs">
+    <main className="min-h-screen bg-background">
+      <PageHeader title="Transaction PIN" backHref="/settings"/>
+      <div className="rv-panel mx-auto mt-5 w-full max-w-xs">
         <h1 className="font-heading text-xl font-bold text-indigo mb-1 text-center">
-          {step === "enter" ? "Set a transaction PIN" : "Confirm your PIN"}
+          {step === "enter" ? "Create a transaction PIN" : "Confirm your PIN"}
         </h1>
         <p className="text-sm text-indigo/60 mb-8 text-center">
           {step === "enter"

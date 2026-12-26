@@ -21,7 +21,7 @@ export default async function FundSuccessPage({
   const txn = rows[0];
 
   const statusCopy: Record<string, string> = {
-    delivered: "Wallet funded!",
+    delivered: "Money added",
     pending_vendor: "Still processing…",
     initiated: "Still processing…",
     failed: "Payment did not complete",
