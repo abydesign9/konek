@@ -15,6 +15,7 @@ interface BankAccount {
 
 export default function PayoutAccountPage() {
   const [accounts, setAccounts] = useState<BankAccount[] | null>(null);
+  const [canVerify,setCanVerify]=useState(false);
   const [review,setReview]=useState(false);
   const [adding, setAdding] = useState(false);
   const [bankCode, setBankCode] = useState("");
@@ -26,6 +27,7 @@ export default function PayoutAccountPage() {
     fetch("/api/bank-accounts")
       .then((r) => r.json())
       .then((d) => {
+        setCanVerify(d.fixture===true);
         setAccounts(d.accounts ?? []);
         setAdding((d.accounts ?? []).length === 0);
       })
@@ -37,6 +39,7 @@ export default function PayoutAccountPage() {
     if (!bankCode) return setError("Choose your bank");
     if (!/^\d{10}$/.test(accountNumber)) return setError("Enter a valid 10-digit account number");
     if(!review){setError(null);setReview(true);return}
+    if(!canVerify)return;
     setBusy(true);
     setError(null);
     const res = await fetch("/api/bank-accounts", {
@@ -116,10 +119,10 @@ export default function PayoutAccountPage() {
                 </>}
                 <button
                   onClick={addBank}
-                  disabled={busy}
+                  disabled={busy || (review && !canVerify)}
                   className="w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {busy ? "Verifying…" : review ? "Verify & add account" : "Review details"}
+                  {busy ? "Verifying…" : review ? (canVerify ? "Verify & add account" : "Account verification paused") : "Review details"}
                 </button>
                 {accounts.length > 0 && (
                   <button disabled={busy} onClick={() => {setReview(false);setAdding(false)}} className="mt-2 w-full text-center text-xs text-indigo/50">

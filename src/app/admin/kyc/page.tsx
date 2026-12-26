@@ -1,3 +1,4 @@
+import {newOrdersAllowed} from "@/lib/security/programmes";
 import { CasePanel } from "../../kyc/status/CasePanel";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -13,7 +14,7 @@ export default async function AdminKycPage() {
 
   return (
     <AdminShell adminEmail={session.email}>
-      <CasePanel staff/>
+      {newOrdersAllowed()?<CasePanel staff/>:<p className="mb-4 text-sm text-text-secondary">The identity case workflow is paused. Existing review records are listed below.</p>}
       <KycReviewConsole />
     </AdminShell>
   );

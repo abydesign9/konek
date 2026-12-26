@@ -1,3 +1,4 @@
+import {simulationAllowed} from "@/lib/security/programmes";
 import {roleHasPermission} from "@/lib/admin/permissions";
 import {logAudit} from "@/lib/audit";
 import {educationCases} from "@/lib/education/evidence";
@@ -61,7 +62,7 @@ export default async function FinanceDashboardPage() {
           <StatCard label="FX conversions" value={usd(m.fxConversionsMtd.usdMinor)} sub={`${m.fxConversionsMtd.count.toLocaleString()} USD→NGN conversions`} />
         </Section>
 
-        <SupplierQueue/>
+        {simulationAllowed()?<SupplierQueue/>:<p className="text-sm text-text-secondary">Supplier recovery cases are available only in the test environment.</p>}
         {education.length>0 && <section className="my-5 rounded-xl bg-white p-5">
           <h2 className="font-heading font-bold">Education · Awaiting confirmation</h2>
           <p>Oldest 50 requests. Check provider delivery and school allocation independently.</p>
