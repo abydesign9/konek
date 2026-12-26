@@ -21,7 +21,7 @@ const PRODUCTS: Item[] = [
 const PRODUCT_LINKS: Item[] = [
   { label: "USD & multi-currency accounts", href: "/personal#accounts", desc: "Receive and hold USD, GBP, EUR and NGN" },
   { label: "Virtual cards", href: "/personal#cards", desc: "Spend online anywhere, in any currency" },
-  { label: "Global eSIM", href: "/connectivity#esim", desc: "Data in 190+ countries, activated in seconds" },
+  { label: "Global eSIM", href: "/connectivity#esim", desc: "Explore destinations, data plans and validity" },
   { label: "Bills & VAS", href: "/connectivity#bills", desc: "Airtime, data, electricity, cable & exams" },
 ];
 

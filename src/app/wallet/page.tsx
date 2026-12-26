@@ -66,7 +66,7 @@ export default async function WalletPage() {
         <header className="px-4 pb-3 pt-6">
 
           <h1 className="font-heading text-2xl font-bold text-indigo">
-            Wallet
+            Wallets
           </h1>
 
         </header>
@@ -86,7 +86,7 @@ export default async function WalletPage() {
 
             <h2 className="text-xl font-bold text-indigo mb-2">
 
-              Verify BVN to activate your wallet
+              Verify your identity
 
             </h2>
 
@@ -94,7 +94,7 @@ export default async function WalletPage() {
 
             <p className="text-sm text-indigo/60 mb-6">
 
-              Your BVN verification is required before
+              Choose an available identity check before
               creating and funding your Raviion wallet.
 
             </p>
@@ -103,13 +103,13 @@ export default async function WalletPage() {
 
             <Link
 
-              href="/kyc/bvn"
+              href="/kyc"
 
               className="block rounded-xl bg-indigo text-white text-center py-3 font-semibold"
 
             >
 
-              Verify BVN
+              View verification options
 
             </Link>
 
@@ -122,7 +122,7 @@ export default async function WalletPage() {
 
 
         <WalletActions />
-        <WalletInsights />
+        <WalletInsights account={userId} />
 
         </div>
 
@@ -185,7 +185,7 @@ export default async function WalletPage() {
       <header className="px-4 pb-3 pt-6">
 
         <h1 className="font-heading text-2xl font-bold text-indigo">
-          Wallet
+          Wallets
         </h1>
 
       </header>
@@ -377,7 +377,7 @@ export default async function WalletPage() {
 
 
 
-      <WalletInsights />
+      <WalletInsights account={userId} />
       </div>
       </div>
 

@@ -19,7 +19,7 @@ interface Transaction {
 const filters = ["All", "Completed", "Money In", "Money Out", "Bills"] as const;
 const bills = new Set(["airtime", "data", "cable", "electricity", "exam_pin", "betting", "gift_card", "intl_topup", "intl_data", "esim", "esim_topup", "router_mifi"]);
 
-export default async function TransactionsPage({searchParams}: {searchParams: {filter?: string}}) {
+export default async function TransactionsPage({searchParams}: {searchParams: {filter?: string; q?: string}}) {
 
   const userId = await getSessionUserId();
 
@@ -37,7 +37,15 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
 
 
   const active = filters.find(name => name === searchParams.filter) ?? "All";
-  const visible = rows.filter(({type,status}) => {
+  const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
+  const terms = q.toLowerCase().replace(/,/g, "").replace(/₦/g, "");
+  const threshold = terms.match(/(?:^|\s)(over|above|under|below)\s+(\d+(?:\.\d{1,2})?)$/);
+  const words = terms.slice(0, threshold?.index ?? terms.length).trim().split(/\s+/);
+  const visible = rows.filter(({type,status,id,currency,amount_minor}) => {
+    const value = Number(amount_minor) / 100;
+    if (threshold && (["over","above"].includes(threshold[1]) ? value <= Number(threshold[2]) : value >= Number(threshold[2]))) return false;
+    const haystack = [type,txnTypeLabel(type),status,TXN_STATUS_LABEL[status],id,currency,value,bills.has(type)?"bills":""].join(" ").toLowerCase();
+    if (!words.every(word => haystack.includes(word))) return false;
     if (active === "Completed") return status === "delivered";
     if (active === "Bills") return bills.has(type);
     if (active === "Money In") return isCredit(type);
@@ -48,9 +56,16 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Transactions" backHref="/wallet" />
       <div className="mx-auto max-w-lg px-4 py-4">
+        <form className="mb-4 flex gap-2" action="/transactions" method="get">
+          <input type="hidden" name="filter" value={active}/>
+          <input key={q} aria-label="Search transactions" type="search" name="q" defaultValue={q} maxLength={100}
+            className="min-w-0 flex-1 rounded-xl border border-border-soft px-3 text-sm" placeholder="Try bills over 10,000"/>
+          <button className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white">Search</button>
+        </form>
+        {q && <Link className="mb-2 inline-block text-sm font-semibold" href={"/transactions?filter="+encodeURIComponent(active)}>Clear search</Link>}
         <nav aria-label="Filter transactions" className="grid grid-cols-3 sm:grid-cols-5 rounded-2xl bg-white p-1 raviion-card-shadow">
           {filters.map(name => (
-            <Link key={name} href={name === "All" ? "/transactions" : "/transactions?filter="+encodeURIComponent(name)}
+            <Link key={name} href={"/transactions?filter="+encodeURIComponent(name)+(q ? "&q="+encodeURIComponent(q) : "")}
               aria-current={active === name ? "page" : undefined}
               className={`grid min-h-11 place-items-center rounded-xl text-center text-xs font-semibold ${active === name ? "bg-indigo text-white" : "text-indigo/70"}`}>
               {name}

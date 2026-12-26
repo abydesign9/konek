@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteHeader } from "./SiteHeader";
+import { FieldGuide } from "@/components/marketing/FieldGuide";
 import { SiteFooter } from "./SiteFooter";
 
 // Server-safe presentational primitives shared by every marketing page, so the
@@ -12,6 +13,7 @@ export function MarketingPage({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>{children}</main>
+      <FieldGuide />
       <SiteFooter />
     </div>
   );

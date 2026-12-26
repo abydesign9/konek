@@ -1,3 +1,4 @@
+import { HomeLayout } from "@/components/HomeLayout";
 import { simulationAllowed } from "@/lib/security/programmes";
 import {SpendingPlan} from "@/components/SpendingPlan";
 import {Avatar} from "@/components/Avatar";
@@ -463,15 +464,10 @@ export default async function HomeDashboard() {
 
 
 
-      <div className="grid grid-cols-1 gap-4 px-3 pt-3 sm:px-2 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,.96fr)] lg:items-start lg:gap-8">
-      <div className="min-w-0 space-y-4">
+      <HomeLayout account={userId} summary={<div className="min-w-0 space-y-4">
       <section>
         <BalanceHero balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
       </section>
-
-
-
-
 
       {/* Complete your setup (hides itself at 100%) */}
       <div>
@@ -481,7 +477,6 @@ export default async function HomeDashboard() {
       {carousel.length > 0 && (
 
         <section className="flex gap-3 overflow-x-auto">
-
 
           {carousel.map((m)=>(
 
@@ -499,55 +494,95 @@ export default async function HomeDashboard() {
                 {m.title}
               </p>
 
-
               <p className="mt-1 text-xs text-indigo/60">
                 {m.message}
               </p>
-
 
             </Link>
 
           ))}
 
-
         </section>
 
       )}
-      </div>
-      <div className="space-y-6">
-      <section className="rounded-2xl border border-indigo/10 bg-white px-3 pb-5 pt-2 shadow-sm sm:px-5">
+      </div>} widgets={{
+        actions: <section className="rounded-2xl border border-indigo/10 bg-white px-3 pb-5 pt-2 shadow-sm sm:px-5">
 
-        <Services />
-      </section>
+        <Services /></section>,
+        favourites: beneficiaries.length > 0 ? (
 
+        <section className="rv-panel">
 
+          <div className="mb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Family Hub</p>
+          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
 
+            Favourites
 
+          </h2>
+          </div>
 
-      <div>
+          <div className="flex gap-3 overflow-x-auto">
 
-        <SpendingPlan account={userId} spent={spend}/>
-        <PromoCarousel />
+            {beneficiaries.map((b)=>(
 
-      </div>
-      </div>
-      </div>
+              <Link
 
+                key={b.id}
 
+                href={beneficiaryHref(b)}
 
+                className="raviion-tile flex shrink-0 items-center gap-3 rounded-2xl border border-indigo/[0.06] bg-white px-4 py-3 shadow-sm"
 
+              >
 
-      <section className="rv-panel mt-6">
+                <NetworkLogo
+
+                  network={b.details.network}
+
+                  size={40}
+
+                />
+
+                <div>
+
+                  <p className="max-w-[96px] truncate text-sm font-semibold text-indigo">
+
+                    {b.label}
+
+                  </p>
+
+                  <p className="text-xs text-indigo/55">
+
+                    Renew {b.service_type.replace("_"," ")}
+
+                  </p>
+
+                </div>
+
+              </Link>
+
+            ))}
+
+          </div>
+
+        </section>
+
+      ) : <section className="rv-panel"><h2>Favourites</h2>
+          <p className="my-2 text-sm text-text-secondary">Your saved recipients will appear here.</p>
+          <Link href="/connect" className="text-sm font-semibold text-[#5144dc]">Explore services →</Link>
+        </section>,
+        plan: <SpendingPlan account={userId} spent={spend}/>,
+        recent: <section className="rv-panel">
         <div className="flex items-center justify-between"><h2>Recent activity</h2><Link href="/transactions" className="text-sm font-semibold text-raviion-green">View all →</Link></div>
         {!latest.length&&<p>Your completed transactions will appear here.</p>}
         {latest.map(t=><Link className="flex justify-between gap-3 border-t border-border-soft py-3 text-sm" key={t.id} href={"/wallet/receipt/"+t.id}>
         <div><b>{txnTypeLabel(t.type)}</b><p className="text-xs text-text-secondary">{formatDateTime(t.updated_at)}</p></div>
         <div className="text-right"><strong>{formatMoney(t.amount_minor,t.currency)}</strong><p className="text-xs text-emerald-700">Completed</p></div></Link>)}
-      </section>
-      {recent.length > 0 && (
+      </section>,
+        repeat: recent.length > 0 && (
 
-        <section className="mt-8 px-5 sm:px-2">
-
+        <section className="rv-panel">
 
           <div className="mb-4 flex items-center justify-between">
           <div>
@@ -561,13 +596,9 @@ export default async function HomeDashboard() {
           <Link href="/transactions" className="text-sm font-semibold text-indigo/55 hover:text-indigo">See all →</Link>
           </div>
 
-
-
           <div className="grid gap-3 sm:grid-cols-2">
 
-
             {recent.map((txn,i)=>(
-
 
               <Link
 
@@ -587,7 +618,6 @@ export default async function HomeDashboard() {
 
                 />
 
-
                 <div>
 
                   <p className="text-sm font-semibold capitalize text-indigo">
@@ -595,7 +625,6 @@ export default async function HomeDashboard() {
                     {txn.type.replace("_"," ")}
 
                   </p>
-
 
                   <p className="text-xs text-indigo/55">
 
@@ -605,107 +634,19 @@ export default async function HomeDashboard() {
 
                   </p>
 
-
                 </div>
-
 
               </Link>
 
-
             ))}
 
-
           </div>
-
 
         </section>
 
-      )}
-
-
-
-
-
-
-      {beneficiaries.length > 0 && (
-
-        <section className="mt-8 px-5 sm:px-2">
-
-
-          <div className="mb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">People</p>
-          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
-
-            Family Hub
-
-          </h2>
-          </div>
-
-
-
-          <div className="flex gap-3 overflow-x-auto">
-
-
-            {beneficiaries.map((b)=>(
-
-
-              <Link
-
-                key={b.id}
-
-                href={beneficiaryHref(b)}
-
-                className="raviion-tile flex shrink-0 items-center gap-3 rounded-2xl border border-indigo/[0.06] bg-white px-4 py-3 shadow-sm"
-
-              >
-
-
-                <NetworkLogo
-
-                  network={b.details.network}
-
-                  size={40}
-
-                />
-
-
-
-                <div>
-
-                  <p className="max-w-[96px] truncate text-sm font-semibold text-indigo">
-
-                    {b.label}
-
-                  </p>
-
-
-                  <p className="text-xs text-indigo/55">
-
-                    Renew {b.service_type.replace("_"," ")}
-
-                  </p>
-
-
-                </div>
-
-
-              </Link>
-
-
-            ))}
-
-
-          </div>
-
-
-        </section>
-
-      )}
-
-
-
-
-
+      ),
+        discover: <PromoCarousel />,
+      }}/>
 
       {business && (
 

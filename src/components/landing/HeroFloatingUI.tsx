@@ -9,7 +9,7 @@ export default function HeroFloatingUI() {
 
       <div className={styles.imageFrame}>
         <Image
-          src="/landing/raviion_hero_image.jpg"
+          src="/landing/raviion_family_day.jpg"
           alt="raviion global connectivity platform showing eSIM, global receiving accounts, virtual cards, airtime, data and business connectivity"
           fill
           priority

@@ -69,7 +69,13 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
  const fee=f?Math.min(f.cap??Number.MAX_SAFE_INTEGER,Math.max(f.floor,Math.ceil(amount*f.fundRate/100000))):0;
  const closed=card&&["terminated","rejected"].includes(card.state);
  const active=card?.state==="active"&&!card.blocked;
- return <section className="mx-auto mb-5 flex w-full max-w-lg flex-col gap-3 text-sm text-indigo">
+ return <section data-preview={!!(data&&!card&&!data.products.length&&!company)} className="mx-auto mb-5 flex w-full max-w-lg flex-col gap-3 text-sm text-indigo">
+  {data&&!card&&!data.products.length&&!company&&<div className="relative flex aspect-[1.85] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#191740] via-[#38318a] to-[#6961ec] p-6 text-white">
+    <span aria-hidden className="absolute -right-14 -top-20 h-72 w-72 rounded-full border-[36px] border-white/10"/>
+    <strong className="font-heading text-xl tracking-tight">raviion</strong>
+    <div><p className="text-xs uppercase tracking-widest text-white/75">Card preview</p>
+    <p className="mt-1 text-lg font-semibold">Your card will appear here</p></div>
+  </div>}
   <p className="rounded-xl bg-amber-50 p-3">{data?.products.length||card?.enabled?"Simulation only · No real cards, shipping or payments.":"New card orders are unavailable."}</p>
   {notice&&<p role="status" className="rounded-xl bg-white p-4 font-semibold">{notice}</p>}
   {data&&<fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">

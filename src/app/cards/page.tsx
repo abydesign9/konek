@@ -39,7 +39,7 @@ export default function CardsPage() {
   return (
     <main className="min-h-screen bg-background pb-28">
       <PageHeader
-        title="Cards"
+        title="My cards"
         backHref="/home"
         right={
           <Link href="/cards/new" className="inline-flex min-h-11 items-center rounded-xl bg-indigo px-3 py-2 text-xs font-semibold text-white">

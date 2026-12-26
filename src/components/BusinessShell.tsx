@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -43,8 +44,8 @@ export const BizIcons = {
 };
 
 const NAV = [
-  { label: "Invoices & payroll", href: "/business/commerce", Icon: BizIcons.Invoice },
   { label: "Overview", href: "/business", Icon: BizIcons.Overview },
+  { label: "Invoices & payroll", href: "/business/commerce", Icon: BizIcons.Invoice },
   { label: "Cards", href: "/business/cards", Icon: BizIcons.Cards },
   { label: "Vendors", href: "/business/vendors", Icon: BizIcons.Vendors },
   { label: "Employees", href: "/business/employees", Icon: BizIcons.Employees },
@@ -67,9 +68,7 @@ function SidebarContent({ pathname, businessName, onNavigate }: { pathname: stri
   return (
     <nav aria-label="Business navigation" className="flex h-full flex-col px-3 py-6">
       <Link href="/business" className="mb-1 flex items-center gap-2 px-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo font-heading text-sm font-bold text-white">
-          {(businessName ?? "K").charAt(0).toUpperCase()}
-        </div>
+        <Image src="/brand/raviion-v7.svg" width={32} height={32} alt="" className="rounded-lg bg-white p-1"/>
         <span className="min-w-0 truncate font-heading text-sm font-bold text-indigo">{businessName ?? "Business"}</span>
       </Link>
       <p className="mb-6 px-3 text-[11px] text-indigo/40">Raviion Business</p>

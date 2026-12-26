@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FloatingBadge } from "@/components/FloatingBadge";
+import { AuthStory } from "@/components/AuthStory";
 
 import { Availability, SaveKey } from "./PersonalAccess";
 import { legalVersion } from "@/lib/auth/intake";
@@ -88,51 +88,7 @@ function Signup() {
   return (
     <main className="min-h-screen bg-background md:grid md:grid-cols-[1.1fr_1fr]">
       {/* Brand panel */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-indigo p-12 md:flex">
-        <div aria-hidden className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-raviion-green/20 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-gold/20 blur-3xl" />
-
-        <Link href="/" className="relative flex w-fit items-center gap-3">
-          <span className="flex h-12 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-            <Image src="/brand/raviion-v7.svg" alt="Raviion logo" width={32} height={40} />
-          </span>
-          <span className="font-heading text-2xl font-bold text-white">Raviion</span>
-        </Link>
-
-        <div className="relative">
-          <div className="relative mb-8 aspect-[2000/1125] w-full max-w-md overflow-hidden rounded-3xl shadow-2xl shadow-black/40">
-            <Image
-              src="/landing/raviion_hero_image.jpg"
-              alt="The raviion app connecting a phone to family, money, travel, bills, eSIM and card"
-              fill
-              sizes="400px"
-              className="object-cover"
-            />
-            <FloatingBadge icon="📶" className="-left-4 -top-4" size="md" />
-            <FloatingBadge icon="👨‍👩‍👧" className="-right-4 top-6" delay={0.7} size="md" />
-            <FloatingBadge icon="💳" className="-bottom-4 -left-4" delay={1.4} size="md" />
-          </div>
-          <h1 className="mb-4 font-heading text-4xl font-bold leading-tight text-white">
-            Everything you send home, in one place
-          </h1>
-          <p className="max-w-md text-white/70">
-            Explore services for home and travel. Availability depends on your country and verification.
-          </p>
-        </div>
-
-        <figure className="relative max-w-md rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur">
-          <blockquote className="mb-4 text-sm leading-relaxed text-white/90">
-            &ldquo;I landed in Dubai and had data before I left the airport. That is the whole point.&rdquo;
-          </blockquote>
-          <figcaption className="flex items-center gap-3">
-            <Image src="/brand/avatar_4.png" alt="Portrait of Bola A." width={36} height={36} className="rounded-full" />
-            <div>
-              <p className="text-sm font-semibold text-white">Bola A.</p>
-              <p className="text-xs text-white/50">Dubai</p>
-            </div>
-          </figcaption>
-        </figure>
-      </aside>
+      <AuthStory />
 
       {/* Form panel */}
       <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">

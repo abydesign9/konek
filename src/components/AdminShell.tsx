@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -25,32 +26,39 @@ import {
 // on mobile. Nav points at the real, fully-built pages (not stubs).
 const NAV_GROUPS = [
   {
-    label: "Overview",
+    label: "Performance",
     items: [
       { label: "Sales overview", href: "/admin/dashboard", icon: DashboardIcon },
       { label: "Transactions", href: "/admin/dashboard/transactions", icon: RatesIcon },
       { label: "Fee revenue", href: "/admin/dashboard/revenue", icon: RatesIcon },
       { label: "Product sales", href: "/admin/dashboard/gmv", icon: DashboardIcon },
-      { label: "Finance review", href: "/admin/dashboard/finance", icon: RatesIcon },
-      { label: "Approvals", href: "/admin/approvals", icon: UsersIcon },
-      { label: "Audit trail", href: "/admin/audit", icon: SettingsIcon },
-      { label: "Operations centre", href: "/admin", icon: DashboardIcon },
     ],
   },
   {
     label: "Operations",
     items: [
-      { label: "Rates", href: "/admin/rates", icon: RatesIcon },
+      { label: "Operations centre", href: "/admin", icon: DashboardIcon },
+      { label: "Finance review", href: "/admin/dashboard/finance", icon: RatesIcon },
+      { label: "Approvals", href: "/admin/approvals", icon: UsersIcon },
       { label: "Customers", href: "/admin/customers", icon: UsersIcon },
-      { label: "Funding", href: "/admin/funding", icon: RatesIcon },
-      { label: "KYC review", href: "/admin/kyc", icon: UsersIcon },
-      { label: "KYC config", href: "/admin/kyc-config", icon: SettingsIcon },
-      { label: "Users & Roles", href: "/admin/users", icon: UsersIcon },
-      { label: "Agents", href: "/admin/agents", icon: UsersIcon },
-      { label: "Agent program", href: "/admin/agent-program", icon: ReferralsIcon },
-      { label: "Referrals", href: "/admin/referrals", icon: ReferralsIcon },
+      { label: "Identity checks", href: "/admin/kyc", icon: UsersIcon },
+      { label: "Agent network", href: "/admin/agents", icon: UsersIcon },
+      { label: "Agent programme", href: "/admin/agent-program", icon: ReferralsIcon },
+      { label: "Businesses", href: "/admin/dashboard/business", icon: UsersIcon },
+      { label: "Risk", href: "/admin/dashboard/ops", icon: DashboardIcon },
       { label: "Case management", href: "/admin/operations", icon: SupportIcon },
       { label: "Support", href: "/admin/support", icon: SupportIcon },
+    ],
+  },
+  {
+    label: "Management",
+    items: [
+      { label: "Access & roles", href: "/admin/users", icon: UsersIcon },
+      { label: "Audit trail", href: "/admin/audit", icon: SettingsIcon },
+      { label: "Rates", href: "/admin/rates", icon: RatesIcon },
+      { label: "Funding", href: "/admin/funding", icon: RatesIcon },
+      { label: "KYC config", href: "/admin/kyc-config", icon: SettingsIcon },
+      { label: "Referrals", href: "/admin/referrals", icon: ReferralsIcon },
       { label: "Providers", href: "/admin/providers", icon: ProvidersIcon },
       { label: "Marketplace", href: "/admin/marketplace", icon: ProvidersIcon },
     ],
@@ -85,9 +93,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
   return (
     <nav aria-label="Administration" className="flex h-full flex-col px-3 py-6">
       <div className="mb-5 flex items-center gap-2 px-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 font-heading text-sm font-bold text-white">
-          R
-        </div>
+        <Image src="/brand/raviion-v7.svg" width={32} height={32} alt="" className="rounded-lg bg-white p-1"/>
         <span className="font-heading text-base font-bold text-white">raviion</span>
       </div>
 

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -93,7 +94,19 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">This workspace is unavailable. Choose another workspace or <a className="underline" href="/home">return home</a>.</main>;
   if (business === undefined) return <main role="status" className="min-h-screen bg-ivory p-5 text-indigo">Loading your business…</main>;
 
-  if (!business && document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.registration!=="enabled") return <main className="mx-auto max-w-lg p-6 text-indigo">Registration is paused. Your existing workspaces remain available.</main>;
+  if (!business && document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.registration!=="enabled") return <main className="mx-auto max-w-6xl px-5 py-10 text-indigo">
+    <section className="grid overflow-hidden rounded-3xl bg-white shadow-sm md:grid-cols-2">
+      <div className="p-7 lg:p-14">
+        <Image src="/brand/raviion-v7.svg" width={42} height={42} alt="Raviion"/>
+        <p className="mt-8 text-sm font-semibold text-[#5144dc]">Raviion Business</p>
+        <h1 className="mt-3 font-heading text-4xl font-bold tracking-tight">Your team workspace</h1>
+        <p className="my-5 leading-7">Registration is paused. Your existing workspaces remain available. Use the workspace menu above to switch teams or check invitations.</p>
+        <Link className="inline-block rounded-xl bg-indigo px-5 py-3 font-semibold text-white" href="/business-solutions">Explore business tools</Link>
+        <div className="mt-7 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/home">Personal home</Link><Link href="/support">Get support</Link></div>
+      </div>
+      <div className="relative min-h-64"><Image src="/landing/raviion_business_day.jpg" fill sizes="(min-width:768px) 50vw,100vw" className="object-cover" alt=""/></div>
+    </section>
+  </main>;
   if (!business) return <main className="min-h-screen bg-ivory"><Registration submit={apply}/></main>;
 
   if (business.kyb_status!=="verified") return <BusinessShell businessName={business.legal_name}>

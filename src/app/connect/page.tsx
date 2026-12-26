@@ -77,7 +77,7 @@ export default async function ConnectPage() {
     <main className="min-h-screen bg-background pb-28">
       <div className="mx-auto w-full max-w-lg">
         <header className="px-4 pb-1 pt-6">
-          <h1 className="text-2xl font-bold text-indigo">Connect</h1>
+          <h1 className="text-2xl font-bold text-indigo">Services</h1>
         </header>
         <section className="mt-4 px-4">
           <h2 className="mb-2 text-base font-bold text-indigo">Money & payments</h2>

@@ -1,4 +1,7 @@
 "use client";
+import { SiteHeader } from "@/components/marketing/SiteHeader";
+import { FieldGuide } from "@/components/marketing/FieldGuide";
+import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { Campaign } from "@/components/marketing/Campaign";
 
 import Image from "next/image";
@@ -174,7 +177,6 @@ const BUSINESS_CAPABILITIES = [
 
 export default function RaviionHomePage() {
   const [activeCard, setActiveCard] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const elements = Array.from(
@@ -230,112 +232,9 @@ export default function RaviionHomePage() {
   };
 
   return (
+    <>
+    <SiteHeader />
     <main className={styles.page}>
-      <nav className={styles.navigation}>
-        <Link href="/" className={styles.brand}>
-          <span className={styles.logoWrap}>
-            <Image
-              src="/brand/raviion-v7.svg"
-              unoptimized
-              alt="raviion logo"
-              fill
-              sizes="42px"
-              className={styles.logoImage}
-            />
-          </span>
-
-          <strong>raviion</strong>
-        </Link>
-
-        <div className={styles.desktopLinks}>
-          <div className={styles.navItem}>
-            <button type="button" className={styles.navTrigger}>
-              Products
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <div className={styles.navDropdown}>
-              <Link href="/personal"><strong>Personal</strong><span>Accounts, cards &amp; connectivity</span></Link>
-              <Link href="/business-solutions"><strong>Business</strong><span>Collect globally, pay your team</span></Link>
-              <Link href="/connectivity"><strong>Connectivity</strong><span>eSIM, airtime, data, bills &amp; TV</span></Link>
-            </div>
-          </div>
-
-          <div className={styles.navItem}>
-            <button type="button" className={styles.navTrigger}>
-              Company
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <div className={styles.navDropdown}>
-              <Link href="/about"><strong>About us</strong></Link>
-              <Link href="/company/careers"><strong>Careers</strong></Link>
-              <Link href="/company/blog"><strong>Blog</strong></Link>
-              <Link href="/referrals"><strong>Referrals</strong></Link>
-              <Link href="/ambassadors"><strong>Campus Ambassadors</strong></Link>
-              <Link href="/influencers"><strong>Influencers</strong></Link>
-              <Link href="/creator-club"><strong>Creator Club</strong></Link>
-            </div>
-          </div>
-
-          <Link href="/pricing" className={styles.navTrigger}>Pricing</Link>
-
-          <div className={styles.navItem}>
-            <button type="button" className={styles.navTrigger}>
-              Support
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-            <div className={styles.navDropdown}>
-              <Link href="/help"><strong>Help Center</strong><span>We&apos;re here 24/7</span></Link>
-              <Link href="/faq"><strong>FAQs</strong><span>Answers to common questions</span></Link>
-              <Link href="/help/videos"><strong>Video Guides</strong><span>Step-by-step how-tos</span></Link>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.navActions}>
-          <Link href="/login" className={styles.login}>
-            Log in
-          </Link>
-
-          <Link href="/signup" className={styles.getStarted}>
-            Get started
-          </Link>
-
-          <button
-            type="button"
-            className={styles.menuButton}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((current) => !current)}
-          >
-            <span />
-            <span />
-          </button>
-        </div>
-
-        {menuOpen ? (
-          <div className={styles.mobileMenu}>
-            <p className={styles.mobileLabel}>Products</p>
-            <Link href="/personal" onClick={() => setMenuOpen(false)}>Personal</Link>
-            <Link href="/business-solutions" onClick={() => setMenuOpen(false)}>Business</Link>
-            <Link href="/connectivity" onClick={() => setMenuOpen(false)}>Connectivity</Link>
-            <p className={styles.mobileLabel}>Company</p>
-            <Link href="/about" onClick={() => setMenuOpen(false)}>About us</Link>
-            <Link href="/company/careers" onClick={() => setMenuOpen(false)}>Careers</Link>
-            <Link href="/company/blog" onClick={() => setMenuOpen(false)}>Blog</Link>
-            <Link href="/referrals" onClick={() => setMenuOpen(false)}>Referrals</Link>
-            <Link href="/ambassadors" onClick={() => setMenuOpen(false)}>Campus Ambassadors</Link>
-            <Link href="/influencers" onClick={() => setMenuOpen(false)}>Influencers</Link>
-            <Link href="/creator-club" onClick={() => setMenuOpen(false)}>Creator Club</Link>
-            <p className={styles.mobileLabel}>Support</p>
-            <Link href="/help" onClick={() => setMenuOpen(false)}>Help Center</Link>
-            <Link href="/faq" onClick={() => setMenuOpen(false)}>FAQs</Link>
-            <Link href="/help/videos" onClick={() => setMenuOpen(false)}>Video Guides</Link>
-            <Link href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</Link>
-            <Link href="/login">Log in</Link>
-            <Link href="/signup">Create account</Link>
-          </div>
-        ) : null}
-      </nav>
 
       <Campaign/>
       <section
@@ -779,182 +678,9 @@ export default function RaviionHomePage() {
           <span>→</span>
         </Link>
       </section>
-<footer id="about" className={styles.richFooter}>
-        <div className={styles.footerMain}>
-          <div className={styles.footerIdentity}>
-            <Link href="/" className={styles.footerLogo}>
-              <span className={styles.footerLogoImage}>
-                <Image
-                  src="/brand/raviion-v7.svg"
-                  unoptimized
-                  alt="raviion logo"
-                  fill
-                  sizes="58px"
-                  className={styles.logoImage}
-                />
-              </span>
-
-              <div>
-                <strong>raviion</strong>
-                <small>Global connectivity, simplified.</small>
-              </div>
-            </Link>
-
-            <p>
-              Global payment receiving and digital connectivity
-              for individuals, travellers, professionals and
-              modern businesses. raviion is a product of Topton
-              Global Consult.
-            </p>
-
-            <div className={styles.footerAppButtons}>
-              <Link href="/signup" aria-label="Create your raviion account">
-                <span>✓</span>
-
-                <div>
-                  <small>Start with</small>
-                  <strong>Sign up</strong>
-                </div>
-              </Link>
-
-              <Link href="/pricing" aria-label="Explore raviion pricing">
-                <span>→</span>
-
-                <div>
-                  <small>See our</small>
-                  <strong>Pricing</strong>
-                </div>
-              </Link>
-            </div>
-
-            <div className={styles.footerSocials}>
-              <Link href="/about" aria-label="About raviion">
-                About
-              </Link>
-
-              <Link href="/company/blog" aria-label="raviion blog">
-                Blog
-              </Link>
-
-              <Link href="/company/careers" aria-label="Careers at raviion">
-                Careers
-              </Link>
-
-              <Link href="/faq" aria-label="raviion help and FAQs">
-                Help
-              </Link>
-            </div>
-          </div>
-
-          <div className={styles.footerLinks}>
-            <div>
-              <strong>Personal</strong>
-              <a href="#experience">Everything in one app</a>
-              <a href="#coverage">Global eSIM</a>
-              <a href="#experience">Virtual cards</a>
-              <a href="#experience">Airtime and data</a>
-              <a href="#experience">Bill payments</a>
-            </div>
-
-            <div>
-              <strong>Global accounts</strong>
-              <a href="#experience">USD account</a>
-              <a href="#experience">GBP account</a>
-              <a href="#experience">EUR account</a>
-              <a href="#experience">Payment receiving</a>
-              <a href="#coverage">Country coverage</a>
-            </div>
-
-            <div>
-              <strong>Business</strong>
-              <a href="#business">raviion Business</a>
-              <a href="#business">Bulk airtime</a>
-              <a href="#business">Bulk mobile data</a>
-              <a href="#business">Business eSIM</a>
-              <a href="#business">Virtual cards</a>
-            </div>
-
-            <div>
-              <strong>Company</strong>
-              <Link href="/about">About raviion</Link>
-              <Link href="/company/careers">Careers</Link>
-              <Link href="/influencers">Partners</Link>
-              <Link href="/company/blog">Newsroom</Link>
-              <Link href="/help">Contact</Link>
-            </div>
-
-            <div>
-              <strong>Support</strong>
-              <Link href="/help">Help centre</Link>
-              <Link href="/faq">eSIM support</Link>
-              <Link href="/faq">Account support</Link>
-              <Link href="/help">Business support</Link>
-              <Link href="/help">Service status</Link>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.footerCoverage}>
-          <div>
-            <span>🇳🇬</span>
-            Nigeria
-          </div>
-
-          <div>
-            <span>🇬🇭</span>
-            Ghana
-          </div>
-
-          <div>
-            <span>🇰🇪</span>
-            Kenya
-          </div>
-
-          <div>
-            <span>🇿🇦</span>
-            South Africa
-          </div>
-
-          <div>
-            <span>🇬🇧</span>
-            United Kingdom
-          </div>
-
-          <div>
-            <span>🇺🇸</span>
-            United States
-          </div>
-
-          <div>
-            <span>🇦🇪</span>
-            UAE
-          </div>
-
-          <div>
-            <span>🇸🇬</span>
-            Singapore
-          </div>
-        </div>
-
-        <div className={styles.footerBottom}>
-          <p>
-            © 2026 raviion. Global connectivity for people and
-            businesses. raviion is a product of Topton Global Consult.
-          </p>
-
-          <div>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Cookies</Link>
-            <Link href="/terms">Acceptable use</Link>
-          </div>
-
-          <span>
-            Made for a connected world
-            <i />
-          </span>
-        </div>
-      </footer>
     </main>
+    <FieldGuide />
+      <SiteFooter />
+    </>
   );
 }

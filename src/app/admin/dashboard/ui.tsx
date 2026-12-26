@@ -104,11 +104,11 @@ export function TableCard({
 }
 
 export const DASHBOARDS = [
-  { key: "executive", label: "Overview", href: "/admin/dashboard" },
-  { key: "fees", label: "Revenue", href: "/admin/dashboard/revenue" },
-  { key: "products", label: "Products", href: "/admin/dashboard/gmv" },
-  { key: "ops", label: "Operations", href: "/admin/dashboard/ops" },
-  { key: "finance", label: "Finance", href: "/admin/dashboard/finance" },
+  { key: "executive", label: "Sales overview", href: "/admin/dashboard" },
+  { key: "fees", label: "Fee revenue", href: "/admin/dashboard/revenue" },
+  { key: "products", label: "Product sales", href: "/admin/dashboard/gmv" },
+  { key: "ops", label: "Risk & operations", href: "/admin/dashboard/ops" },
+  { key: "finance", label: "Finance review", href: "/admin/dashboard/finance" },
   { key: "growth", label: "Growth", href: "/admin/dashboard/growth" },
   { key: "business", label: "Business", href: "/admin/dashboard/business" },
   { key: "agents", label: "Agents", href: "/admin/dashboard/agents" },
@@ -117,10 +117,10 @@ export const DASHBOARDS = [
 
 export function DashboardTabs({ active }: { active: (typeof DASHBOARDS)[number]["key"] }) {
   return (
-    <nav aria-label="Reports" className="mb-6 flex flex-wrap gap-1 rounded-2xl bg-white p-1 raviion-card-shadow">
+    <nav aria-label="Reports" className="mb-6 flex overflow-x-auto gap-1 rounded-2xl bg-white p-1 raviion-card-shadow">
       {DASHBOARDS.map(d => (
         <Link key={d.key} href={d.href} aria-current={d.key === active ? "page" : undefined}
-          className={`grid min-h-11 min-w-[5rem] flex-1 place-items-center rounded-xl px-1 text-center text-xs font-semibold sm:text-sm ${
+          className={`grid min-h-11 min-w-fit whitespace-nowrap flex-1 place-items-center rounded-xl px-3 text-center text-xs font-semibold sm:text-sm ${
             d.key === active ? "bg-indigo text-white" : "text-indigo/70 hover:bg-indigo/5"
           }`}>{d.label}</Link>
       ))}
