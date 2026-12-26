@@ -1,21 +1,17 @@
-// Provision a customer + admin identity. Local/dev helper — run against
-// whatever DATABASE_URL points at (localhost by default). To run against a
-// live DB, set DATABASE_URL to that connection string first.
-//
-//   node -r dotenv/config scripts/provision_admin.mjs dotenv_config_path=.env.local
-//
-// Env it reads (with sensible fallbacks matching this request):
-//   PROVISION_PHONE   default +2347040147477
-//   PROVISION_EMAIL   default toptonmedia@gmail.com
-//   PROVISION_SECRET  default 739333   (used as the customer PIN)
+// Local phone/PIN fixture only. This does not enroll or recover staff.
+// See docs/HANDOVER.md section 8 for admin sign-in.
 import pg from "pg";
 import bcrypt from "bcryptjs";
 
-const PHONE = process.env.PROVISION_PHONE ?? "+2347040147477";
-const EMAIL = (process.env.PROVISION_EMAIL ?? "toptonmedia@gmail.com").toLowerCase();
-const PIN = process.env.PROVISION_SECRET ?? "739333";
+const PHONE = process.env.PROVISION_PHONE ?? "";
+const EMAIL = (process.env.PROVISION_EMAIL ?? "").trim().toLowerCase();
+const PIN = process.env.PROVISION_SECRET ?? "";
+if (!process.env.DATABASE_URL || !["localhost","127.0.0.1","[::1]"].includes(new URL(process.env.DATABASE_URL).hostname)
+    || process.env.VERCEL || process.env.NODE_ENV === "production") {
+  throw new Error("Local fixture only. For staff enrollment use scripts/admin-factor.mjs.");
+}
 
-if (!/^\+\d{7,15}$/.test(PHONE)) throw new Error(`PHONE must be E.164, got ${PHONE}`);
+if (!/^\+\d{7,15}$/.test(PHONE)) throw new Error("PROVISION_PHONE must be E.164");
 if (!/^\d{4,6}$/.test(PIN)) throw new Error("PIN must be 4-6 digits");
 if (!EMAIL.includes("@")) throw new Error("EMAIL must be a real email address");
 
@@ -59,7 +55,7 @@ try {
   console.log("Provisioned:");
   console.log(`  customer  phone=${PHONE}  userId=${userId}  PIN set (${PIN.length} digits)`);
   console.log(`  admin     email=${EMAIL}  role=super_admin  active`);
-  console.log(`Reminder: admin login needs ADMIN_SECRET=${PIN} and ADMIN_ALLOWLIST_EMAILS to include ${EMAIL}.`);
+  console.log("Admin login requires a matching account password and enrolled authenticator. See docs/HANDOVER.md section 8.");
 } catch (err) {
   await client.query("ROLLBACK");
   throw err;

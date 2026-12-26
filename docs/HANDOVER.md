@@ -294,15 +294,16 @@ To onboard a new admin:
 1. The person signs up on raviion normally with the email that should be an admin.
 2. A super admin opens Users and Roles in the admin console and adds that email
    with a role.
-3. They log in at `/admin` with the same email and password they use for raviion.
+3. The operator verifies the individual and existing grant. On a private trusted workstation with Node 24, load the correct environment securely. Use the existing DATABASE_URL, ADMIN_SECRET and PII_MASTER_KEY for that environment. Never rotate keys to resolve a login error. Confirm database migrations through 0064 and run `node scripts/admin-factor.mjs status staff@example.org` with the staff email.
+4. For first enrollment only, run `node scripts/admin-factor.mjs enroll staff@example.org` in a private, unrecorded interactive terminal. Confirm the verified address. Have the staff member scan the QR into their authenticator and enter its code directly in the terminal. Keep QR codes out of tickets and chat. The operator tool only inserts a new factor after confirmation, records an audit event and consumes that code. It cannot override disabled or existing factors or grant access.
+5. Wait for the next code. Use the staff email, Raviion account password and fresh code at `/admin/login`. After repeated failures wait 15 minutes. Escalate lost devices for verified recovery. Never fall back to a shared secret or transaction PIN.
 
 Notes:
 
 - To change an admin login password, change the raviion account password in the app.
   There is no separate admin password.
 - The very first admin can bootstrap: put the email in `ADMIN_ALLOWLIST_EMAILS`,
-  sign up on raviion with that email, then log in at `/admin` once to create the
-  super admin grant automatically.
+  sign up on raviion with that email, then an initial password-verified login attempt can create the grant. Access still requires operator enrollment and a valid authenticator code.
 - `ADMIN_SECRET` is only the key that signs the admin session cookie. It is not a
   login credential.
 
