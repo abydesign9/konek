@@ -44,7 +44,7 @@ const FINANCE = [
 ];
 
 const EARN = [
-  { key: "agent", label: "Become an Agent", sub: "Sell Konek services, earn commission", Icon: IconWallet, href: "/agent" },
+  { key: "agent", label: "Become an Agent", sub: "Sell Raviion services, earn commission", Icon: IconWallet, href: "/agent" },
   { key: "invite", label: "Invite & Earn", sub: "Refer friends, get rewarded", Icon: IconGift, href: "/invite" },
 ];
 

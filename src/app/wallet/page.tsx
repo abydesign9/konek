@@ -95,7 +95,7 @@ export default async function WalletPage() {
             <p className="text-sm text-indigo/60 mb-6">
 
               Your BVN verification is required before
-              creating and funding your Konek wallet.
+              creating and funding your Raviion wallet.
 
             </p>
 

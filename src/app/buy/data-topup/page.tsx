@@ -237,7 +237,7 @@ function BuyDataTopup() {
 
         <label className="block text-sm text-indigo/60 mb-2">Country</label>
         <select
-          value={countryCode}
+          value={visiblePlans.length?countryCode:""}
           onChange={(e) => {
             setManualCountry(true);
             setCountryCode(e.target.value);
@@ -245,7 +245,8 @@ function BuyDataTopup() {
           }}
           className="w-full rounded-xl border border-indigo/20 bg-white px-4 py-3 text-base mb-6 focus:outline-none focus:ring-2 focus:ring-raviion-green"
         >
-          {COUNTRIES.map((c) => (
+          <option value="" disabled>Choose an available destination</option>
+          {COUNTRIES.filter(c=>plans.some(p=>p.network===c.code)).map((c) => (
             <option key={c.code} value={c.code}>
               {c.flag} {c.name} ({c.dialCode})
             </option>

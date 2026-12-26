@@ -79,6 +79,7 @@ fetch("/api/catalog?serviceType=data")
 
 
 
+const [budget,setBudget]=useState("");
 const visiblePlans =
 plans.filter(
 (plan)=>
@@ -274,7 +275,11 @@ className="w-full rounded-xl border px-4 py-3 mb-5"
 <div className="flex flex-col gap-3">
 
 
-{visiblePlans.map(plan=>(
+<label className="block text-sm font-semibold">Your budget (₦)
+<input type="number" min="0" step="0.01" inputMode="decimal" placeholder="Enter a maximum amount" value={budget} onChange={e=>{setBudget(e.target.value);setSelected(null)}} className="mt-2 w-full rounded-xl border p-3"/>
+<span className="mt-1 block text-xs font-normal text-text-secondary">Only available plans within your budget are shown. The provider sets the final price.</span></label>
+{budget&&!visiblePlans.some(p=>Number(p.price_minor)<=Math.round(Number(budget)*100))&&<p role="status">No matching plans. Try a higher amount.</p>}
+{visiblePlans.filter(p=>!budget||Number(p.price_minor)<=Math.round(Number(budget)*100)).map(plan=>(
 
 <button
 

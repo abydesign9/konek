@@ -20,11 +20,13 @@ export const SPEND_TYPES = [
   "esim",
 ] as const;
 
-export type Range = "today" | "yesterday" | "mtd";
+export type Range = "week" | "today" | "yesterday" | "mtd";
 
 // now()-relative window bounds per range, as SQL fragments bound by params.
-function rangeBounds(range: Range): { from: string; to: string } {
+export function rangeBounds(range: Range): { from: string; to: string } {
   switch (range) {
+    case "week":
+      return { from: "date_trunc('day', now()) - interval '6 days'", to: "now()" };
     case "today":
       return { from: "date_trunc('day', now())", to: "now()" };
     case "yesterday":

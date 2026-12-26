@@ -64,7 +64,7 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
  </>;
  const addressField=<label className="py-3"><input checked={address} onChange={e=>confirm(e.target.checked)} type="checkbox"/> Confirm delivery to 1 Test Lane, Lagos · synthetic address only</label>;
  const limits={single:parseNaira(single),monthly:parseNaira(monthly),categories:allowed};
- const pinField=<label>Fresh Konek payment PIN<input className={field} type="password" autoComplete="off" inputMode="numeric" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>;
+ const pinField=<label>Fresh Raviion payment PIN<input className={field} type="password" autoComplete="off" inputMode="numeric" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>;
  const amount=parseNaira(value)??0,f=card?.fees;
  const fee=f?Math.min(f.cap??Number.MAX_SAFE_INTEGER,Math.max(f.floor,Math.ceil(amount*f.fundRate/100000))):0;
  const closed=card&&["terminated","rejected"].includes(card.state);

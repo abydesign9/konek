@@ -15,6 +15,7 @@ interface BankAccount {
 
 export default function PayoutAccountPage() {
   const [accounts, setAccounts] = useState<BankAccount[] | null>(null);
+  const [review,setReview]=useState(false);
   const [adding, setAdding] = useState(false);
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -35,6 +36,7 @@ export default function PayoutAccountPage() {
   async function addBank() {
     if (!bankCode) return setError("Choose your bank");
     if (!/^\d{10}$/.test(accountNumber)) return setError("Enter a valid 10-digit account number");
+    if(!review){setError(null);setReview(true);return}
     setBusy(true);
     setError(null);
     const res = await fetch("/api/bank-accounts", {
@@ -48,6 +50,7 @@ export default function PayoutAccountPage() {
       setError(data.error ?? "Could not add that account");
       return;
     }
+    setReview(false);
     setBankCode("");
     setAccountNumber("");
     setAdding(false);
@@ -87,6 +90,7 @@ export default function PayoutAccountPage() {
 
             {adding ? (
               <div className="rounded-2xl border border-indigo/15 bg-white p-4">
+                {review?<div className="mb-4"><h2 className="text-lg">Review payout account</h2><p>{BANKS.find(b=>b.code===bankCode)?.name}</p><p className="text-xl font-semibold">{accountNumber}</p><p className="text-sm">Check the number before verification. Adding an account does not send money.</p><button className="rv-action mt-3" disabled={busy} onClick={()=>setReview(false)}>Edit details</button></div>:<>
                 <p className="mb-3 text-sm font-semibold text-indigo">Add a payout account</p>
                 <label className="mb-1 block text-xs font-semibold text-indigo/50">Bank</label>
                 <select
@@ -109,15 +113,16 @@ export default function PayoutAccountPage() {
                   placeholder="0123456789"
                   className="mb-3 w-full rounded-xl border border-indigo/20 px-3 py-3 text-sm"
                 />
+                </>}
                 <button
                   onClick={addBank}
                   disabled={busy}
                   className="w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {busy ? "Verifying…" : "Verify & add account"}
+                  {busy ? "Verifying…" : review ? "Verify & add account" : "Review details"}
                 </button>
                 {accounts.length > 0 && (
-                  <button onClick={() => setAdding(false)} className="mt-2 w-full text-center text-xs text-indigo/50">
+                  <button disabled={busy} onClick={() => {setReview(false);setAdding(false)}} className="mt-2 w-full text-center text-xs text-indigo/50">
                     Cancel
                   </button>
                 )}

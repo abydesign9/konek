@@ -8,7 +8,8 @@ import { PinPad } from "@/components/PinPad";
 function SetPin() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/home";
+  const target=params.get("next")||"";
+  const next=/^\/(?:home|wallet|settings|profile|buy|cards|kyc|connect)(?:[/?]|$)/.test(target)&&!target.includes("\\")?target:"/settings";
 
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const [pin, setPin] = useState("");

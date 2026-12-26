@@ -45,7 +45,7 @@ backHref="/wallet"
 
 
 <p className="text-xs uppercase tracking-wide text-white/60">
-Konek · International money
+Raviion · International money
 </p>
 
 

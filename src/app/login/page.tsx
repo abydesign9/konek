@@ -48,7 +48,7 @@ function Login() {
 
         <Link href="/" className="relative flex w-fit items-center gap-3">
           <span className="flex h-12 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-            <Image src="/brand/logo.png" alt="raviion logo" width={32} height={40} />
+            <Image src="/brand/raviion-v7.svg" alt="raviion logo" width={32} height={40} />
           </span>
           <span className="font-heading text-2xl font-bold text-white">raviion</span>
         </Link>
@@ -75,8 +75,8 @@ function Login() {
           <figcaption className="flex items-center gap-3">
             <Image src="/brand/avatar_2.png" alt="Portrait of Ada O." width={36} height={36} className="rounded-full" />
             <div>
-              <p className="text-sm font-semibold text-white">Ada O.</p>
-              <p className="text-xs text-white/50">London</p>
+              <p className="text-sm font-semibold text-white">Illustrative example</p>
+              <p className="text-xs text-white/50">Pilot preview</p>
             </div>
           </figcaption>
         </figure>
@@ -86,7 +86,7 @@ function Login() {
       <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">
         <div className="w-full max-w-sm">
           <Link href="/" className="mb-10 flex items-center justify-center gap-2 md:hidden">
-            <Image src="/brand/logo.png" alt="raviion logo" width={30} height={37} className="mix-blend-multiply" />
+            <Image src="/brand/raviion-v7.svg" alt="raviion logo" width={30} height={37} className="mix-blend-multiply" />
             <span className="font-heading text-xl font-bold text-indigo">raviion</span>
           </Link>
 

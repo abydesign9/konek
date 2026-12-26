@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MarketingPage, Hero, Section, FeatureGrid, CTA } from "@/components/marketing/ui";
 
 export const metadata: Metadata = {
-  title: "Konek for Business | Product preview",
+  title: "Raviion for Business | Product preview",
   description: "Explore planned invoicing, team permissions and payment controls.",
   alternates: { canonical: "/business-solutions" },
 };
@@ -11,7 +11,7 @@ export default function BusinessSolutionsPage() {
   return (
     <MarketingPage>
       <Hero
-        eyebrow="Konek for Business · Preview"
+        eyebrow="Raviion for Business · Preview"
         title={<>Manage invoices and <span className="text-raviion-green">team access.</span></>}
         subtitle="Business payments are in internal testing. Live collections, payroll and cards are unavailable."
         primary={{ label: "Explore help", href: "/help" }}

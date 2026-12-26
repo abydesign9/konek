@@ -202,7 +202,7 @@ backHref="/wallet/dollar-account"
 
 
 <p className="text-xs uppercase text-white/60">
-Konek · Test receiving
+Raviion · Test receiving
 </p>
 
 

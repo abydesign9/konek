@@ -450,7 +450,7 @@ export function AdminConsole() {
       </section>
 
       <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
-        <p className="text-base font-bold text-indigo mb-3">Business accounts (KYB)</p>
+        <p className="text-base font-bold text-indigo mb-3" id="business-review">Business accounts (KYB)</p>
         <div className="flex flex-col gap-2">
           {businesses.map((b) => (
             <div key={b.id} className="flex items-center justify-between rounded-xl border border-indigo/10 bg-white px-4 py-3">

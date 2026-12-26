@@ -34,10 +34,10 @@ export function SplashGate() {
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center transition-opacity duration-300 ${
         leaving ? "opacity-0" : "opacity-100"
       }`}
-      style={{ backgroundColor: "#1F3864" }}
+      style={{ backgroundColor: "#17172e" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon-512.png" alt="raviion" className="h-24 w-24 rounded-3xl shadow-lg" />
+      <img src="/brand/raviion-v7.svg" alt="raviion" className="h-24 w-24 rounded-3xl bg-white p-4 shadow-lg" />
       <p className="mt-4 font-heading text-2xl font-bold tracking-wide text-white">raviion</p>
       <div className="mt-6 h-1 w-24 overflow-hidden rounded-full bg-white/20">
         <div className="h-full w-1/2 animate-pulse rounded-full bg-white/70" />

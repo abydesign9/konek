@@ -1,3 +1,4 @@
+import {RangePicker,Metrics,Trend,period,report} from "./Performance";
 import Link from "next/link";
 import {roleHasPermission} from "@/lib/admin/permissions";
 import {logAudit} from "@/lib/audit";
@@ -11,43 +12,25 @@ import { DashboardTabs, Section, StatCard, TableCard, naira, pct } from "./ui";
 export const dynamic = "force-dynamic";
 
 // Executive dashboard — the first page after admin login. Answers "how is
-// Konek performing today?" at a glance; every card drills down.
-export default async function ExecutiveDashboardPage() {
+// Raviion performing today?" at a glance; every card drills down.
+export default async function ExecutiveDashboardPage({searchParams}:{searchParams:{range?:string}}) {
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
   if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
   await logAudit(session.adminUserId,"dashboard_view","dashboard","dashboard",{reason:"Staff report"});
 
-  const m = await executiveMetrics();
-  const gmvDelta = m.gmvYesterdayMinor
-    ? (m.gmvTodayMinor - m.gmvYesterdayMinor) / m.gmvYesterdayMinor
-    : null;
-
+  const range=period(searchParams.range);
+  const [m,rows]=await Promise.all([executiveMetrics(),report(range)]);
   return (
     <AdminShell adminEmail={session.email}>
       <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="min-w-0">
-        <h1 className="mb-4 text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Executive dashboard</h1>
+        <h1 className="mb-4">Sales overview</h1>
         <DashboardTabs active="executive" />
-
-        <section className="raviion-hero mb-5 rounded-2xl p-5 text-white sm:p-6">
-          <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
-            <Link href="/admin/dashboard/gmv?range=today" className="min-w-0">
-              <span className="text-sm font-medium text-white/85">Gross merchandise value today</span>
-              <strong className="mt-1 block break-all text-3xl font-bold tracking-tight sm:text-4xl">{naira(m.gmvTodayMinor)}</strong>
-            </Link>
-            {gmvDelta !== null && <span className="rounded-full bg-white/15 px-3 py-2 text-xs font-semibold">
-              {gmvDelta >= 0 ? "+" : "−"}{Math.abs(gmvDelta * 100).toFixed(1)}% vs yesterday
-            </span>}
-          </div>
-          <div className="relative z-10 mt-5 grid grid-cols-2 gap-4 border-t border-white/20 pt-4 sm:grid-cols-3">
-            <Link href="/admin/dashboard/gmv?range=yesterday" className="min-w-0 text-xs text-white/80">Yesterday<strong className="mt-1 block break-all text-base text-white">{naira(m.gmvYesterdayMinor)}</strong></Link>
-            <Link href="/admin/dashboard/gmv?range=mtd" className="min-w-0 text-xs text-white/80">Month to date<strong className="mt-1 block break-all text-base text-white">{naira(m.gmvMtdMinor)}</strong></Link>
-            <Link href="/admin/dashboard/gmv?range=mtd" className="col-span-full text-xs text-white/80 sm:col-span-1">Top product this month
-              <strong className="mt-1 block break-words text-base text-white">{m.revenueByProduct[0] ? txnTypeLabel(m.revenueByProduct[0].product)+" · "+naira(m.revenueByProduct[0].gmvMinor) : "—"}</strong>
-            </Link>
-          </div>
-        </section>
+        <RangePicker url="/admin/dashboard" range={range}/>
+        <Metrics mode="overview" rows={rows} range={range}/>
+        <Trend rows={rows} range={range}/>
+        <div className="rv-links mb-6"><Link href={"/admin/dashboard/transactions?range="+range}>Latest transactions →</Link><Link href={"/admin/dashboard/gmv?range="+range}>Product ranking →</Link></div>
         <Section title="Financial activity">
           <TableCard
             title="Transaction value by product this month"

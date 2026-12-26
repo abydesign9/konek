@@ -1,0 +1,19 @@
+import {redirect} from "next/navigation";
+import {getAdminSession} from "@/lib/admin/session";
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {logAudit} from "@/lib/audit";
+import {AdminShell} from "@/components/AdminShell";
+import {RangePicker,Metrics,Trend,Contributions,period,report} from "../Performance";
+
+export const dynamic="force-dynamic";
+export default async function Revenue({searchParams}:{searchParams:{range?:string}}){
+ const session=await getAdminSession();
+ if(!session)redirect("/admin/login");
+ if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
+ const range=period(searchParams.range);
+ await logAudit(session.adminUserId,"dashboard_view","dashboard","fees",{range});
+ const rows=await report(range);
+ return <AdminShell adminEmail={session.email}><h1>Fee revenue</h1>
+ <p className="mb-5 text-sm text-text-secondary">NGN spend only. Gross fees use the amounts recorded on delivered orders. Net revenue requires reconciled costs and adjustments.</p>
+ <RangePicker url="/admin/dashboard/revenue" range={range}/><Metrics mode="fees" rows={rows} range={range}/><Trend rows={rows} fees range={range}/><Contributions rows={rows} range={range}/></AdminShell>
+}

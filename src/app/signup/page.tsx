@@ -94,9 +94,9 @@ function Signup() {
 
         <Link href="/" className="relative flex w-fit items-center gap-3">
           <span className="flex h-12 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-            <Image src="/brand/logo.png" alt="Konek logo" width={32} height={40} />
+            <Image src="/brand/raviion-v7.svg" alt="Raviion logo" width={32} height={40} />
           </span>
-          <span className="font-heading text-2xl font-bold text-white">Konek</span>
+          <span className="font-heading text-2xl font-bold text-white">Raviion</span>
         </Link>
 
         <div className="relative">
@@ -138,8 +138,8 @@ function Signup() {
       <section className="flex min-h-screen flex-col items-center justify-center px-6 py-12 md:min-h-0">
         <div className="w-full max-w-sm">
           <Link href="/" className="mb-10 flex items-center justify-center gap-2 md:hidden">
-            <Image src="/brand/logo.png" alt="Konek logo" width={30} height={37} className="mix-blend-multiply" />
-            <span className="font-heading text-xl font-bold text-indigo">Konek</span>
+            <Image src="/brand/raviion-v7.svg" alt="Raviion logo" width={30} height={37} className="mix-blend-multiply" />
+            <span className="font-heading text-xl font-bold text-indigo">Raviion</span>
           </Link>
 
           {key ? <SaveKey value={key} done={()=>{router.replace("/settings/pin?next=/home");router.refresh();}}/> :
@@ -229,7 +229,7 @@ function Signup() {
                 className="mt-0.5 h-4 w-4 rounded border-indigo/30 text-raviion-green focus:ring-raviion-green"
               />
               <span>
-                I agree to Konek&rsquo;s{" "}
+                I agree to Raviion&rsquo;s{" "}
                 <Link href="/terms" className="text-indigo underline">
                   Terms of Service
                 </Link>{" "}

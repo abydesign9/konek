@@ -1,4 +1,5 @@
 "use client";
+import {RosterUpload} from "@/components/RosterUpload";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { postPayout } from "@/lib/payout/browserRequest";
@@ -127,6 +128,7 @@ export function VendorsClient() {
         </button>
       </div>
 
+      <RosterUpload vendor={(vendor,bank,number)=>{setShowAddVendor(true);setName(vendor);setBankCode(bank);setAccountNumber(number);setAddError(null)}}/>
       {showAddVendor && (
         <div className="raviion-card-shadow mb-5 rounded-2xl border border-border-soft bg-white p-4">
           <div className="grid gap-2 sm:grid-cols-3">

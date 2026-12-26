@@ -91,7 +91,7 @@ export default function FundWalletPage() {
   if (checkingKyc) {
     return (
       <main className="min-h-screen bg-background">
-        <PageHeader title="Fund wallet" backHref="/home" />
+        <PageHeader title="Add money" backHref="/home" />
 
         <div className="p-6 text-center text-indigo/60">
           Checking verification status...
@@ -106,7 +106,7 @@ export default function FundWalletPage() {
     return (
       <main className="min-h-screen bg-background">
 
-        <PageHeader title="Fund wallet" backHref="/home" />
+        <PageHeader title="Add money" backHref="/home" />
 
 
         <div className="max-w-lg mx-auto px-5 py-8">
@@ -143,14 +143,14 @@ export default function FundWalletPage() {
   return (
     <main className="min-h-screen bg-background">
 
-      <PageHeader title="Fund wallet" backHref="/home" />
+      <PageHeader title="Add money" backHref="/home" />
 
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
 
 
         <p className="text-sm text-indigo/60 mb-8">
-          Choose an amount to add to your NGN wallet.
+          Personal NGN wallet · Minimum ₦100. Choose a preset or enter your amount to review the total. Live funding is paused.
         </p>
 
 

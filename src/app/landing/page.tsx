@@ -1,4 +1,5 @@
 "use client";
+import { Campaign } from "@/components/marketing/Campaign";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -103,99 +104,6 @@ const STORY_CARDS: StoryCard[] = [
   },
 ];
 
-
-const COVERAGE_COUNTRIES = [
-  {
-    name: "Nigeria",
-    flag: "🇳🇬",
-    region: "Africa",
-  },
-  {
-    name: "Ghana",
-    flag: "🇬🇭",
-    region: "Africa",
-  },
-  {
-    name: "Kenya",
-    flag: "🇰🇪",
-    region: "Africa",
-  },
-  {
-    name: "South Africa",
-    flag: "🇿🇦",
-    region: "Africa",
-  },
-  {
-    name: "Egypt",
-    flag: "🇪🇬",
-    region: "Africa",
-  },
-  {
-    name: "United States",
-    flag: "🇺🇸",
-    region: "Americas",
-  },
-  {
-    name: "Canada",
-    flag: "🇨🇦",
-    region: "Americas",
-  },
-  {
-    name: "Brazil",
-    flag: "🇧🇷",
-    region: "Americas",
-  },
-  {
-    name: "United Kingdom",
-    flag: "🇬🇧",
-    region: "Europe",
-  },
-  {
-    name: "Germany",
-    flag: "🇩🇪",
-    region: "Europe",
-  },
-  {
-    name: "France",
-    flag: "🇫🇷",
-    region: "Europe",
-  },
-  {
-    name: "Spain",
-    flag: "🇪🇸",
-    region: "Europe",
-  },
-  {
-    name: "United Arab Emirates",
-    flag: "🇦🇪",
-    region: "Middle East",
-  },
-  {
-    name: "Saudi Arabia",
-    flag: "🇸🇦",
-    region: "Middle East",
-  },
-  {
-    name: "India",
-    flag: "🇮🇳",
-    region: "Asia",
-  },
-  {
-    name: "Singapore",
-    flag: "🇸🇬",
-    region: "Asia",
-  },
-  {
-    name: "Japan",
-    flag: "🇯🇵",
-    region: "Asia",
-  },
-  {
-    name: "Australia",
-    flag: "🇦🇺",
-    region: "Oceania",
-  },
-];
 
 const BUSINESS_CAPABILITIES = [
   {
@@ -327,7 +235,7 @@ export default function RaviionHomePage() {
         <Link href="/" className={styles.brand}>
           <span className={styles.logoWrap}>
             <Image
-              src="/brand/raviion-logo.svg"
+              src="/brand/raviion-v7.svg"
               unoptimized
               alt="raviion logo"
               fill
@@ -429,155 +337,7 @@ export default function RaviionHomePage() {
         ) : null}
       </nav>
 
-      <section className={styles.hero}>
-        <div className={styles.heroGlowOne} />
-        <div className={styles.heroGlowTwo} />
-
-        <div className={styles.heroContent}>
-          <p className={styles.heroEyebrow}>
-            GLOBAL PAYMENTS AND CONNECTIVITY
-          </p>
-
-          <h1>
-            One app for
-            <span> life across borders.</span>
-          </h1>
-
-          <p className={styles.heroDescription}>
-            Receive money, stay online, manage cards and keep your everyday essentials covered with one simple raviion account.
-          </p>
-
-          <div className={styles.heroActions}>
-            <Link href="/signup" className={styles.primaryButton}>
-              Create your account
-              <span>→</span>
-            </Link>
-
-            <a
-              href="#experience"
-              className={styles.secondaryButton}
-            >
-              Explore raviion
-            </a>
-          </div>
-
-          <div className={styles.heroTrust}>
-            <div>
-              <strong>USD · GBP · EUR</strong>
-              <span>Global receiving accounts</span>
-            </div>
-
-            <div>
-              <strong>190+ destinations</strong>
-              <span>Travel eSIM connectivity</span>
-            </div>
-
-            <div>
-              <strong>One connected app</strong>
-              <span>Personal and business access</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.heroOrbit} aria-hidden="true">
-          <div className={styles.orbitCircleOne} />
-          <div className={styles.orbitCircleTwo} />
-
-          <div className={styles.heroPhone}>
-            <div className={styles.phoneTop}>
-              <span>9:41</span>
-              <i />
-            </div>
-
-            <div className={styles.phoneBrand}>
-              <span className={styles.phoneLogo}>
-                <Image
-                  src="/brand/raviion-logo.svg"
-                  unoptimized
-                  alt=""
-                  fill
-                  sizes="30px"
-                  className={styles.phoneLogoImage}
-                />
-              </span>
-
-              <strong>raviion</strong>
-              <button type="button" aria-label="Notifications">
-                •
-              </button>
-            </div>
-
-            <p>Good morning</p>
-            <h2>Your everyday essentials</h2>
-
-            <div className={styles.phoneBalance}>
-              <span>Available balance</span>
-              <strong>₦485,240.00</strong>
-
-              <div>
-                <button type="button">Add funds</button>
-                <button type="button">Accounts</button>
-              </div>
-            </div>
-
-            <div className={styles.phoneServices}>
-              <span>eSIM</span>
-              <span>Cards</span>
-              <span>Airtime</span>
-              <span>Data</span>
-            </div>
-
-            <div className={styles.phoneActivity}>
-              <div>
-                <strong>Recent activity</strong>
-                <span>View all</span>
-              </div>
-
-              <p>
-                <i>✓</i>
-                Mobile data
-                <strong>₦5,000</strong>
-              </p>
-
-              <p>
-                <i>$</i>
-                USD account
-                <strong>Active</strong>
-              </p>
-            </div>
-          </div>
-
-          <div className={styles.heroFloatingCardOne}>
-            <span>✓</span>
-
-            <div>
-              <small>GLOBAL ACCOUNT</small>
-              <strong>USD account ready</strong>
-            </div>
-          </div>
-
-          <div className={styles.heroFloatingCardTwo}>
-            <span>eSIM</span>
-
-            <div>
-              <small>CONNECTED</small>
-              <strong>Travel data active</strong>
-            </div>
-          </div>
-
-          <div className={styles.heroVirtualCard}>
-            <small>raviion VIRTUAL</small>
-            <strong>•••• 4827</strong>
-            <span>GLOBAL</span>
-          </div>
-        </div>
-
-        <a href="#experience" className={styles.heroScroll}>
-          <span />
-          Scroll to explore
-        </a>
-      </section>
-
+      <Campaign/>
       <section
         id="experience"
         className={styles.experienceIntroduction}
@@ -590,8 +350,7 @@ export default function RaviionHomePage() {
         </h2>
 
         <div>
-          Keep scrolling. Each raviion experience will rise from the
-          bottom and cover the previous one.
+          Explore payments, accounts and travel data in one place.
         </div>
       </section>
 
@@ -713,129 +472,11 @@ export default function RaviionHomePage() {
       </aside>
 
 
-      <section
-        id="coverage"
-        className={styles.coverageSection}
-      >
-        <div className={styles.coverageGlowOne} />
-        <div className={styles.coverageGlowTwo} />
-
-        <div className={styles.coverageHeading}>
-          <div>
-            <p>GLOBAL COVERAGE</p>
-
-            <h2>
-              Your world is bigger with
-              <span> raviion.</span>
-            </h2>
-          </div>
-
-          <div className={styles.coverageSummary}>
-            <strong>190+</strong>
-
-            <span>
-              eSIM destinations across Africa, Europe, Asia,
-              the Americas, the Middle East and Oceania.
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.coverageBody}>
-          <div className={styles.worldVisual}>
-            <div className={styles.worldCircle}>
-              <div className={styles.worldGrid} />
-
-              <span className={styles.worldPinOne} />
-              <span className={styles.worldPinTwo} />
-              <span className={styles.worldPinThree} />
-              <span className={styles.worldPinFour} />
-              <span className={styles.worldPinFive} />
-
-              <div className={styles.worldCenter}>
-                <span className={styles.logoWrap}>
-                  <Image
-                    src="/brand/raviion-logo.svg"
-                    unoptimized
-                    alt=""
-                    fill
-                    sizes="56px"
-                    className={styles.logoImage}
-                  />
-                </span>
-
-                <strong>raviion</strong>
-                <small>Globally connected</small>
-              </div>
-            </div>
-
-            <div className={styles.coverageFloatingOne}>
-              <span>✓</span>
-
-              <div>
-                <small>CONNECTED</small>
-                <strong>Global eSIM active</strong>
-              </div>
-            </div>
-
-            <div className={styles.coverageFloatingTwo}>
-              <span>◎</span>
-
-              <div>
-                <small>GLOBAL ACCESS</small>
-                <strong>USD · GBP · EUR</strong>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.countryPanel}>
-            <div className={styles.countryPanelHeading}>
-              <div>
-                <p>Featured destinations</p>
-                <span>
-                  Explore local and regional connectivity.
-                </span>
-              </div>
-
-              <Link href="/signup">
-                View in app
-                <span>→</span>
-              </Link>
-            </div>
-
-            <div className={styles.countryMarquee}>
-              <div className={styles.countryTrack}>
-                {[...COVERAGE_COUNTRIES, ...COVERAGE_COUNTRIES].map((country, i) => (
-                  <article key={`${country.name}-${i}`}>
-                    <span className={styles.countryFlag}>
-                      {country.flag}
-                    </span>
-
-                    <div>
-                      <strong>{country.name}</strong>
-                      <small>{country.region}</small>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.regionTicker}>
-          <span>Africa</span>
-          <i />
-          <span>Europe</span>
-          <i />
-          <span>Asia</span>
-          <i />
-          <span>Middle East</span>
-          <i />
-          <span>North America</span>
-          <i />
-          <span>South America</span>
-          <i />
-          <span>Oceania</span>
-        </div>
+      <section id="coverage" className="rv-campaign">
+        <Image src="/landing/raviion_esim_travel.jpg" fill sizes="100vw" alt=""/>
+        <p>Travel eSIM</p><h1>Pack your data before you fly.</h1>
+        <p>Check your device, choose a destination and compare validity. Your account shows the plans currently available to you.</p>
+        <div className="flex gap-3 flex-wrap"><Link href="/marketplace">Find a plan</Link><Link href="/esim">My eSIMs</Link></div>
       </section>
 
       <section className={styles.ecosystemSection}>
@@ -929,7 +570,7 @@ export default function RaviionHomePage() {
             <div>
               <span className={styles.logoWrap}>
                 <Image
-                  src="/brand/raviion-logo.svg"
+                  src="/brand/raviion-v7.svg"
                   unoptimized
                   alt=""
                   fill
@@ -1108,7 +749,7 @@ export default function RaviionHomePage() {
           </article>
 
           <article>
-            <strong>190+</strong>
+            <strong>Explore</strong>
             <span>eSIM destinations</span>
           </article>
 
@@ -1144,7 +785,7 @@ export default function RaviionHomePage() {
             <Link href="/" className={styles.footerLogo}>
               <span className={styles.footerLogoImage}>
                 <Image
-                  src="/brand/raviion-logo.svg"
+                  src="/brand/raviion-v7.svg"
                   unoptimized
                   alt="raviion logo"
                   fill

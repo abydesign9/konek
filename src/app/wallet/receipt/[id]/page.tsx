@@ -136,10 +136,10 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         backLabel="Transactions"
         right={
           <ShareReceiptButton
-            title="Konek receipt"
+            title="Raviion receipt"
             text={`${txnTypeLabel(txn.type)} · ${credit ? "+" : "−"}${formatMoney(txn.amount_minor, txn.currency)} · ${
               TXN_STATUS_LABEL[txn.status] ?? txn.status
-            } · Konek`}
+            } · Raviion`}
           />
         }
       />
@@ -224,7 +224,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         )}
 
         <p className="text-center text-xs text-indigo/40 mt-8">
-          Konek · <Link href="/support" className="underline">Support</Link> · Keep this receipt for your records
+          Raviion · <Link href="/support" className="underline">Support</Link> · Keep this receipt for your records
         </p>
       </div>
     </main>

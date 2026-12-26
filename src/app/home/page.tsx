@@ -1,4 +1,8 @@
 import { simulationAllowed } from "@/lib/security/programmes";
+import {SpendingPlan} from "@/components/SpendingPlan";
+import {Avatar} from "@/components/Avatar";
+import {formatMoney,txnTypeLabel,formatDateTime} from "@/lib/format";
+import {SPEND_TYPES} from "@/lib/admin/metrics";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -155,6 +159,8 @@ export default async function HomeDashboard() {
     bizRows,
     carousel,
     recent,
+    latest,
+    spend,
     beneficiaries,
     kyc,
   ] = await Promise.all([
@@ -163,8 +169,9 @@ export default async function HomeDashboard() {
     query<{
       phone: string;
       full_name: string | null;
+      avatar_url:string|null;
     }>(
-      `SELECT phone, full_name FROM users WHERE id = $1`,
+      `SELECT phone, full_name, avatar_url FROM users WHERE id = $1`,
       [userId]
     ).then((r)=>r.rows),
 
@@ -196,9 +203,9 @@ export default async function HomeDashboard() {
 
 
     query<RecentPurchase>(
-      `SELECT DISTINCT ON (recipient->>'phone', type)
+      `SELECT * FROM (SELECT DISTINCT ON (recipient->>'phone', type)
        type,
-       amount_minor,
+       amount_minor,created_at,
        recipient
        FROM transactions
        WHERE user_id = $1
@@ -214,13 +221,17 @@ export default async function HomeDashboard() {
        AND status='delivered'
        ORDER BY recipient->>'phone',
        type,
-       created_at DESC
+       created_at DESC) AS purchases ORDER BY created_at DESC
        LIMIT 4`,
        [userId]
     ).then((r)=>r.rows),
 
 
 
+    query<{id:string;type:string;amount_minor:string;currency:string;updated_at:string}>(
+      "SELECT id,type,amount_minor,currency,updated_at FROM transactions WHERE user_id=$1 AND status='delivered' AND recipient->>'businessAccountId' IS NULL ORDER BY updated_at DESC,id DESC LIMIT 4",[userId]
+    ).then(r=>r.rows),
+    query<{spent:string}>("SELECT COALESCE(SUM(amount_minor),0) spent FROM transactions WHERE user_id=$1 AND type=ANY($2::text[]) AND currency='NGN' AND status='delivered' AND created_at>=date_trunc('month',now()) AND recipient->>'businessAccountId' IS NULL",[userId,SPEND_TYPES]).then(r=>Number(r.rows[0].spent)),
     query<Beneficiary>(
       `SELECT id,
       label,
@@ -366,14 +377,14 @@ export default async function HomeDashboard() {
 
   return (
 
-    <main className="min-h-screen bg-background pb-28">
+    <main className="rv-home min-h-screen bg-background pb-28">
 
       <div className="mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
 
       <header className="flex items-center justify-between px-4 pb-3 pt-5 sm:px-2 lg:pb-6 lg:pt-10">
 
         <Link href="/profile" className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-raviion-green/10 text-lg font-bold uppercase text-indigo">{firstName.slice(0, 1)}</span>
+          <Avatar value={rows[0]?.avatar_url} name={firstName} size={44}/>
           <div className="min-w-0">
             <p className="text-xs font-medium text-text-secondary">{greeting()},</p>
             <h1 className="truncate text-xl font-bold capitalize text-indigo">{firstName}</h1>
@@ -515,6 +526,7 @@ export default async function HomeDashboard() {
 
       <div>
 
+        <SpendingPlan account={userId} spent={spend}/>
         <PromoCarousel />
 
       </div>
@@ -525,6 +537,13 @@ export default async function HomeDashboard() {
 
 
 
+      <section className="rv-panel mt-6">
+        <div className="flex items-center justify-between"><h2>Recent activity</h2><Link href="/transactions" className="text-sm font-semibold text-raviion-green">View all →</Link></div>
+        {!latest.length&&<p>Your completed transactions will appear here.</p>}
+        {latest.map(t=><Link className="flex justify-between gap-3 border-t border-border-soft py-3 text-sm" key={t.id} href={"/wallet/receipt/"+t.id}>
+        <div><b>{txnTypeLabel(t.type)}</b><p className="text-xs text-text-secondary">{formatDateTime(t.updated_at)}</p></div>
+        <div className="text-right"><strong>{formatMoney(t.amount_minor,t.currency)}</strong><p className="text-xs text-emerald-700">Completed</p></div></Link>)}
+      </section>
       {recent.length > 0 && (
 
         <section className="mt-8 px-5 sm:px-2">
@@ -535,7 +554,7 @@ export default async function HomeDashboard() {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Activity</p>
           <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
 
-            Recent transactions
+            Repeat a purchase
 
           </h2>
           </div>

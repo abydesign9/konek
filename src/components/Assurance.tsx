@@ -15,7 +15,7 @@ export function Evidence({reference,body}:{reference:string;body:string}){
  return <Checkpoint section="SUPPORTING MEMO" title="Review before approval" rows={[["Reference",reference],["Review window","15 minutes"]]} detail={body}/>;
 }
 export function Reminder({onClick}:{onClick?:()=>void}){
- return <Checkpoint section="OPTIONAL" title="Invoice reminders" rows={[["Frequency","Daily"],["Delivery","Konek inbox"]]} detail="Sign in to receive a reminder. No automatic debit. Notices stop when the invoice is paid, disputed or cancelled." action="Remind me in Konek" onClick={onClick}/>;
+ return <Checkpoint section="OPTIONAL" title="Invoice reminders" rows={[["Frequency","Daily"],["Delivery","Raviion inbox"]]} detail="Sign in to receive a reminder. No automatic debit. Notices stop when the invoice is paid, disputed or cancelled." action="Remind me in Raviion" onClick={onClick}/>;
 }
 export function Restriction({category,scope,due,onClick}:{category:string;scope:string;due:string;onClick?:()=>void}){
  return <Checkpoint warning section="RESTRICTED" title="Review business hold" rows={[["Review area",category],["Blocked",scope],["Review by",due]]} detail="The hold stays active until an independent reviewer releases it. Existing payment records remain accessible." action={onClick?"Review and release hold":undefined} onClick={onClick}/>;

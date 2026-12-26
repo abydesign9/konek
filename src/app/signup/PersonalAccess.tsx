@@ -25,7 +25,7 @@ export function Availability({onContinue, initialCountry="", initialUse=""}: {
         <option value="GB">United Kingdom</option><option value="other">Another country</option>
       </select>
     </label>
-    <label className="block font-medium">What brings you to Konek?
+    <label className="block font-medium">What brings you to Raviion?
       <select className={field} required value={use} onChange={e=>setUse(e.target.value)}>
         <option value="">Choose your main interest</option>
         {Object.entries(interests).map(([id,label])=><option key={id} value={id}>{label}</option>)}
@@ -54,6 +54,7 @@ export function SaveKey({value,done}:{value:string;done:()=>void}) {
 
 export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"}) {
   const [step,setStep] = useState(initialStep);
+  const [byPhone,setByPhone]=useState(false);
   const [email,setEmail] = useState("");
   const [key,setKey] = useState("");
   const [error,setError] = useState("");
@@ -67,7 +68,7 @@ export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"
     setError("");
     try {
       const res = await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...data,email,action:step})});
+        body:JSON.stringify({...data,...(byPhone?{phone:email}:{email}),action:step})});
       const result = await res.json();
       if (!res.ok) { setError(result.error); return; }
       if (step==="request") setStep("reset");
@@ -76,8 +77,9 @@ export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"
     finally { setBusy(false); }
   }}>
     <h1 className="font-heading text-2xl font-bold">{step==="request"?"Recover your account":"Set a new password"}</h1>
-    <p>{step==="request"?"Use your account email and the recovery key you saved at signup.":"Your code expires in 10 minutes. A reset signs out all devices and pauses new payouts for 24 hours."}</p>
-    <label className="block">Account email<input className={field} type="email" required autoComplete="email" value={email} readOnly={busy || step==="reset"} onChange={e=>setEmail(e.target.value)}/></label>
+    <p>{step==="request"?"Use your registered email or phone number. The code goes to your account email. You will also need your recovery key.":"Your code expires in 10 minutes. A reset signs out all devices and pauses new payouts for 24 hours."}</p>
+    {step==="request"&&<div className="rv-links">{["Email","Phone"].map((label,i)=><button key={label} type="button" className="rv-action" aria-pressed={byPhone===!!i} disabled={busy} onClick={()=>{setByPhone(!!i);setEmail("");setError("")}}>{label}</button>)}</div>}
+    <label className="block">{byPhone?"Registered phone with country code":"Account email"}<input className={field} type={byPhone?"tel":"email"} placeholder={byPhone?"+234…":undefined} required autoComplete={byPhone?"tel":"email"} value={email} readOnly={busy || step==="reset"} onChange={e=>setEmail(e.target.value)}/></label>
     {step==="reset" && <>
       <label className="block">Email code<input className={field} name="code" required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}/></label>
       <label className="block">Recovery key<input className={field} name="key" required type="password" autoComplete="off"/></label>

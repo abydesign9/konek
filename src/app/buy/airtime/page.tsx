@@ -75,7 +75,7 @@ export default function AirtimePage() {
       <PageHeader title="Buy Airtime" backHref="/home" />
 <Favourites kind="airtime" choose={item=>{setNetwork(NETWORKS.find(n=>n.toLowerCase()===item.network.toLowerCase())||"");setPhone(item.subscriber);setAmount(null);setPin("");setError("");}}/>
       <div className="mx-auto mb-28 mt-4 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 raviion-card-shadow sm:p-6">
-        <p className="text-sm text-indigo/60 mb-6">Buy airtime from your Konek wallet.</p>
+        <p className="text-sm text-indigo/60 mb-6">Buy airtime from your Raviion wallet.</p>
 
         <label className="mb-2 block text-sm font-semibold text-indigo">Network</label>
         <div className="mb-5 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">

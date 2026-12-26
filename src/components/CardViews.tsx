@@ -14,7 +14,7 @@ export function CardFace({card:c,business=false}:{card:Face;business?:boolean}){
  return <section style={panel}>
   <div style={{display:"flex",position:"relative",overflow:"hidden",flexDirection:"column",backgroundColor:color,color:"#fff",padding:18,borderRadius:17}}>
    {[0,1,2,3].map(i=><div key={i} style={{position:"absolute",right:8+i*7,top:9+i*7,borderRadius:90,width:126-i*14,height:126-i*14,border:"1px solid #ffffff35"}}/>)}
-   <div style={{...row,marginTop:0}}><strong style={{fontSize:23}}>Konek</strong><span style={{fontSize:12}}>{business?"BUSINESS":"PERSONAL"}</span></div>
+   <div style={{...row,marginTop:0}}><strong style={{fontSize:23}}>Raviion</strong><span style={{fontSize:12}}>{business?"BUSINESS":"PERSONAL"}</span></div>
    <div style={{display:"flex",fontSize:13,marginTop:19,color:"#d4eae6"}}>{c.currency+" · "+c.form}</div>
    <div style={{display:"flex",fontSize:16,marginTop:8,letterSpacing:0.5}}> {"••••   ••••   ••••   "+c.ending}</div>
    <div style={{...row,fontSize:13,marginTop:20,gap:6,overflowWrap:"anywhere"}}><span>{c.full_name}</span><span>{c.lost?"Lost":c.blocked&&c.state==="active"?"Locked":c.state}</span></div>

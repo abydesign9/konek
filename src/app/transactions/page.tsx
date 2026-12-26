@@ -16,7 +16,7 @@ interface Transaction {
 }
 
 
-const filters = ["All", "Money In", "Money Out", "Bills"] as const;
+const filters = ["All", "Completed", "Money In", "Money Out", "Bills"] as const;
 const bills = new Set(["airtime", "data", "cable", "electricity", "exam_pin", "betting", "gift_card", "intl_topup", "intl_data", "esim", "esim_topup", "router_mifi"]);
 
 export default async function TransactionsPage({searchParams}: {searchParams: {filter?: string}}) {
@@ -30,14 +30,15 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
     `SELECT id, type, status, amount_minor, currency, created_at
      FROM transactions
      WHERE user_id = $1
-     ORDER BY created_at DESC
+     ORDER BY updated_at DESC, id DESC
      LIMIT 50`,
     [userId]
   );
 
 
   const active = filters.find(name => name === searchParams.filter) ?? "All";
-  const visible = rows.filter(({type}) => {
+  const visible = rows.filter(({type,status}) => {
+    if (active === "Completed") return status === "delivered";
     if (active === "Bills") return bills.has(type);
     if (active === "Money In") return isCredit(type);
     if (active === "Money Out") return !isCredit(type);
@@ -47,7 +48,7 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Transactions" backHref="/wallet" />
       <div className="mx-auto max-w-lg px-4 py-4">
-        <nav aria-label="Filter transactions" className="grid grid-cols-4 rounded-2xl bg-white p-1 raviion-card-shadow">
+        <nav aria-label="Filter transactions" className="grid grid-cols-3 sm:grid-cols-5 rounded-2xl bg-white p-1 raviion-card-shadow">
           {filters.map(name => (
             <Link key={name} href={name === "All" ? "/transactions" : "/transactions?filter="+encodeURIComponent(name)}
               aria-current={active === name ? "page" : undefined}

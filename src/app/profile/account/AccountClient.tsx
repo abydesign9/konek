@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { Avatar } from "@/components/Avatar";
 import { AVATAR_PRESETS, emojiValue } from "@/lib/avatars";
 
@@ -80,8 +81,8 @@ export function AccountClient() {
         <div className="raviion-card-shadow rounded-2xl bg-white px-5 py-5">
           <div className="mb-4 flex items-center gap-4">
             <Avatar value={avatarUrl} name={fullName || username} size={56} />
-            <p className="text-xs text-indigo/55">Pick an avatar for your profile.</p>
-          </div>
+            <p className="text-xs text-indigo/55">Choose a photo or an avatar, then save your details.</p>
+          </div><PhotoPicker onChange={setAvatarUrl}/>
           <div className="flex flex-wrap gap-2.5">
             {AVATAR_PRESETS.map((emoji) => {
               const val = emojiValue(emoji);

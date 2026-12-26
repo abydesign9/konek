@@ -6,17 +6,18 @@ import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import { gmvByProduct, type Range } from "@/lib/admin/metrics";
 import { txnTypeLabel } from "@/lib/format";
-import { naira } from "../ui";
+import {cash as naira,Metrics,report} from "../Performance";
 
 export const dynamic = "force-dynamic";
 
 const RANGES: { key: Range; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
+  { key: "week", label: "Last 7 days" },
   { key: "mtd", label: "Month to date" },
 ];
 
-// Drill-down level 1: GMV by product. Each row drills into the product's
+// Drill-down level 1: Product sales. Each row drills into the product's
 // network/provider split.
 export default async function GmvByProductPage({ searchParams }: { searchParams: { range?: string } }) {
   const session = (await getAdminSession());
@@ -24,11 +25,11 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
   if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
   await logAudit(session.adminUserId,"dashboard_view","dashboard","gmv",{reason:"Staff report"});
 
-  const range: Range = (["today", "yesterday", "mtd"] as const).includes(searchParams.range as Range)
+  const range: Range = (["today", "yesterday", "mtd", "week"] as const).includes(searchParams.range as Range)
     ? (searchParams.range as Range)
-    : "today";
+    : "mtd";
 
-  const slices = await gmvByProduct(range);
+  const [slices,rows] = await Promise.all([gmvByProduct(range),report(range)]);
   const total = slices.reduce((s, p) => s + p.gmvMinor, 0);
 
   return (
@@ -38,12 +39,12 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
         <p className="mb-1 text-xs text-indigo/45">
           <Link href="/admin/dashboard" className="hover:underline">Executive</Link> / GMV
         </p>
-        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">GMV by product</h1>
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Product sales</h1>
         <p className="mb-5 text-sm text-text-secondary">
           {naira(total)} across {slices.reduce((s, p) => s + p.txns, 0).toLocaleString()} delivered transactions
         </p>
 
-        <div className="mb-6 flex gap-2">
+        <div className="mb-6 flex flex-wrap gap-2">
           {RANGES.map((r) => (
             <Link
               key={r.key}
@@ -57,6 +58,7 @@ export default async function GmvByProductPage({ searchParams }: { searchParams:
           ))}
         </div>
 
+        <Metrics rows={rows} range={range} mode="products"/>
         {slices.length === 0 ? (
           <p className="text-sm text-indigo/50">No delivered transactions in this period.</p>
         ) : (

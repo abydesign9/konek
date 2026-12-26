@@ -7,8 +7,8 @@ import { SplashGate } from "@/components/SplashGate";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 
-const sora = localFont({ src: "./fonts/sora.woff2", weight: "100 800", variable: "--font-sora" });
-const inter = localFont({ src: "./fonts/inter.woff2", weight: "100 900", variable: "--font-inter" });
+const manrope = localFont({ src: [{ path: "./fonts/manrope-latin.woff2", weight: "200 800"}, { path: "./fonts/manrope-latin-ext.woff2", weight: "200 800"}],variable:"--font-manrope",display:"swap",adjustFontFallback:false });
+const inter = localFont({ src: [{ path: "./fonts/inter.woff2", weight: "100 900"}, { path: "./fonts/inter-latin-ext.woff2", weight: "100 900"}],variable:"--font-inter",display:"swap",adjustFontFallback:false });
 
 export const metadata: Metadata = {
   title: "raviion",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#22315C",
+  themeColor: "#5144dc",
   width: "device-width",
   initialScale: 1,
   // Native-app feel: no pinch-zoom jumps when focusing inputs, and the layout
@@ -58,7 +58,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${sora.variable} ${inter.variable} font-body antialiased`}>
+      <body className={`${manrope.variable} ${inter.variable} font-body antialiased`}>
         <SplashGate />
         <NavProgress />
         {children}

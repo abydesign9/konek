@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-6 bg-background">
       <section className="w-full max-w-sm rounded-2xl bg-white p-5 raviion-card-shadow sm:p-7">
-      <h1 className="mb-2 text-2xl font-bold text-indigo">Konek Admin</h1>
+      <h1 className="mb-2 text-2xl font-bold text-indigo">Raviion Admin</h1>
       <p className="text-sm text-indigo/60 mb-8">Use your staff email, password and authenticator code.</p>
       <form onSubmit={submit} className="flex w-full flex-col gap-4">
         <input

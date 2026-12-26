@@ -20,7 +20,7 @@ function completeness(p: ProfileData): { pct: number; nextHref: string; nextLabe
   const items: { done: boolean; href: string; label: string }[] = [
     { done: !!p.full_name, href: "/profile/account", label: "Add your name" },
     { done: !!p.username, href: "/profile/account", label: "Pick a username" },
-    { done: !!p.avatar_url, href: "/profile/account", label: "Choose an avatar" },
+    { done: !!p.avatar_url, href: "/profile/account", label: "Add a profile photo" },
     { done: !!p.email, href: "/profile/account", label: "Add your email" },
     { done: !!p.date_of_birth, href: "/profile/account", label: "Add your date of birth" },
     { done: !!p.address, href: "/profile/account", label: "Add your address" },
@@ -54,17 +54,20 @@ const GROUPS: { title: string; rows: { icon: typeof IconProfile; label: string; 
     title: "Money",
     rows: [
       { icon: IconCard, label: "Cards", href: "/cards" },
-      { icon: IconHistory, label: "Transactions", href: "/wallet/history" },
+      { icon: IconHistory, label: "Transactions", href: "/transactions" },
       { icon: IconWallet, label: "Payout account", href: "/settings/payout" },
     ],
   },
   {
     title: "More",
     rows: [
-      { icon: IconGlobe, label: "Partner with Konek", href: "/agent" },
+      { icon: IconGlobe, label: "My eSIMs", href: "/esim" },
+      { icon: IconProfile, label: "Invite friends", href: "/invite" },
+      { icon: IconSliders, label: "Preferences", href: "/settings/preferences" },
+      { icon: IconGlobe, label: "Partner with Raviion", href: "/agent" },
       { icon: IconSliders, label: "Settings", href: "/settings" },
       { icon: IconHelp, label: "Support", href: "/support" },
-      { icon: IconInfo, label: "About Konek", href: "/profile/about" },
+      { icon: IconInfo, label: "About Raviion", href: "/profile/about" },
     ],
   },
 ];

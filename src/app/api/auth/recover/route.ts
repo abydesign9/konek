@@ -10,10 +10,18 @@ import { simulationAllowed, unavailable } from "@/lib/security/programmes";
 export async function POST(req: NextRequest) {
   if (!simulationAllowed()) return unavailable();
   const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!isValidEmail(email) || email.length > 254) return NextResponse.json({error:"Check your email address."},{status:400});
+  let email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const phone = typeof body?.phone==="string" && !email && ["request","reset"].includes(body.action) ? body.phone.trim() : "";
+  if (phone ? !/^\+\d{7,15}$/.test(phone) : !isValidEmail(email) || email.length > 254) return NextResponse.json({error:"Check your email address."},{status:400});
   try {
     await checkRateLimit("recover:ip:"+clientIp(req), 20, 900000);
+    if (phone) {
+      await checkRateLimit("recover:phone:"+phone,6,900000);
+      // The number is a lookup key only. Keep the email challenge and recovery key.
+      const {rows}=await query<{email:string}>("SELECT email FROM users WHERE phone=$1 AND status='active' AND email IS NOT NULL",[phone]);
+      email=rows[0]?.email?.trim().toLowerCase()||"";
+      if(!email) return body.action==="request"?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});
+    }
     await checkRateLimit("recover:"+email, 6, 900000);
     if (body.action==="help_code") {
       await requestEmailOtp(email,"assisted_recovery");

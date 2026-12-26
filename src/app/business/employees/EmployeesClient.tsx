@@ -1,4 +1,5 @@
 "use client";
+import {RosterUpload} from "@/components/RosterUpload";
 import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ export function EmployeesClient() {
   const [department, setDepartment] = useState("");
   const [phone, setPhone] = useState("");
   const [network, setNetwork] = useState("mtn");
-  const [bulkText, setBulkText] = useState("David Johnson, Sales, mtn, 08011112222\nSarah James, Operations, airtel, 08022223333");
+  const [bulkText, setBulkText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -154,6 +155,7 @@ export function EmployeesClient() {
           )}
         </div>
 
+        {canManage && <RosterUpload employees={text=>{setBulkText(text);setShowAdd("bulk");setError(null)}}/>}
         {showAdd === "single" && (
           <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-5">
             <p className="mb-3 font-heading text-sm font-bold text-indigo">Add employee</p>

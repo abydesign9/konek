@@ -1,10 +1,10 @@
 .page {
   --nav-height: 68px;
   font-family: var(--font-inter), sans-serif;
-  --raviion-green: #0f5f6a;
-  --raviion-green-deep: #0a4656;
+  --raviion-green: #5144dc;
+  --raviion-green-deep: #3428a7;
   --raviion-green-soft: #edf9fb;
-  --raviion-gold: #c9975d;
+  --raviion-gold: #d3ffae;
   --raviion-gold-soft: #f4ead8;
   --raviion-dark: #0f1d36;
   --raviion-ink: #13213a;
@@ -12,7 +12,7 @@
   --raviion-soft: #f7f3ee;
   min-height: 100vh;
   color: var(--raviion-ink);
-  background: linear-gradient(180deg, #f5f1eb 0%, #eef3f7 100%);
+  background: #ffffff;
 }
 
 .navigation {
@@ -25,7 +25,7 @@
   justify-content: space-between;
   padding: 0 clamp(18px, 4vw, 64px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(17, 27, 44, 0.75);
+  background: #15182a;
   backdrop-filter: blur(18px);
 }
 
@@ -3201,3 +3201,12 @@
     flex-wrap: wrap;
   }
 }
+
+.navigation{background:white;border-bottom:1px solid #e6e7ef}
+.navigation .brand,.navigation .navTrigger,.navigation .login{color:#15162a}
+.navigation .getStarted{background:#5144dc;color:white;border-radius:32px}
+.navigation .menuButton{border-color:#e6e7ef}
+.navigation .menuButton span{background:#16162e}
+.navigation .brand strong{font-family:var(--font-manrope),var(--font-inter),sans-serif;letter-spacing:-.05em}
+.page :is(h2,h3){font-family:var(--font-manrope),var(--font-inter),sans-serif}
+.page .experienceIntroduction>p{color:#5144dc}

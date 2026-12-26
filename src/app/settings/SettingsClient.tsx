@@ -478,6 +478,9 @@ export function SettingsClient() {
 
       <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-4">
         <section>
+          <nav className="rv-links mb-6" aria-label="Quick settings">
+          <Link href="/profile/account">Account</Link><Link href="/settings/preferences">Preferences</Link><Link href="/settings/payout">Payout accounts</Link><Link href="/settings/connected-accounts">Connected accounts</Link><Link href="/support/faq">FAQs</Link>
+          </nav>
           <p className="mb-2 text-base font-bold text-indigo">Transaction PIN</p>
           <div className="flex flex-col gap-2.5">
             <ChangePinCard />

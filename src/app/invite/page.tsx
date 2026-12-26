@@ -46,7 +46,7 @@ export default function InvitePage() {
   // Default the link to the username (readable) — falls back to the code.
   const handle = data?.referralHandle ?? data?.referralCode ?? null;
   const inviteLink =
-    handle && typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${handle}` : "";
+    handle && typeof window !== "undefined" ? `${window.location.origin}/signup?ref=${encodeURIComponent(handle)}` : "";
   const shareText = `Join me on raviion for airtime, data, bills, eSIMs and a USD account: ${inviteLink}`;
 
   async function copyLink() {

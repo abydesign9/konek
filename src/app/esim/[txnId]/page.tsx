@@ -20,6 +20,6 @@ export default async function EsimUsagePage({params:{txnId}}:{params:{txnId:stri
   return <main className="mx-auto min-h-screen max-w-lg px-5 pb-24 text-indigo">
     <PageHeader title="eSIM" backHref="/esim" backLabel="My eSIMs"/>
     <OrderDetails key={txnId} id={txnId} place={place} status={status}/>
-    <ShareReceiptButton title="Konek eSIM" text={place+" eSIM"}/>
+    <ShareReceiptButton title="Raviion eSIM" text={place+" eSIM"}/>
   </main>;
 }

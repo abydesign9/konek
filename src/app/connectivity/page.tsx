@@ -4,7 +4,7 @@ import { MarketingPage, Hero, Section, FeatureGrid, Stats, CTA } from "@/compone
 export const metadata: Metadata = {
   title: "raviion Connectivity | eSIM, airtime, data and bills",
   description:
-    "Stay connected anywhere with raviion: instant eSIM data in 190+ countries, airtime and data for every major network and essential bills in one place.",
+    "Stay connected anywhere with raviion: instant eSIM data in supported destinations, airtime and data for every major network and essential bills in one place.",
   keywords: [
     "global eSIM", "buy eSIM Nigeria", "international airtime top up", "buy data online",
     "electricity token", "DStv GOtv subscription", "WAEC JAMB pin", "raviion connectivity",
@@ -32,7 +32,7 @@ export default function ConnectivityPage() {
       <Section id="esim" eyebrow="Global eSIM" title="Land, tap, connected" intro="Choose a destination, pick a plan and activate a digital SIM without swapping your physical one. No roaming bill surprises.">
         <FeatureGrid
           items={[
-            { icon: "🌍", title: "190+ countries", body: "Local, regional and global plans for wherever your journey goes — travel, study or work abroad." },
+            { icon: "🌍", title: "Check coverage", body: "Local, regional and global plans for wherever your journey goes — travel, study or work abroad." },
             { icon: "⚡", title: "Instant activation", body: "Buy and activate in seconds. Keep your main number for calls and texts while you browse on data." },
             { icon: "💸", title: "Pay only for what you use", body: "Right-sized plans and transparent pricing — no long contracts, no hidden roaming fees." },
           ]}
@@ -55,7 +55,7 @@ export default function ConnectivityPage() {
       <Section>
         <Stats
           items={[
-            { value: "190+", label: "Travel eSIM destinations" },
+            { value: "Explore", label: "Travel eSIM destinations" },
             { value: "4", label: "Networks supported" },
             { value: "10+", label: "Bill & VAS categories" },
             { value: "24/7", label: "Buy anytime" },

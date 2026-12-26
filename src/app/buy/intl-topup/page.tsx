@@ -2,32 +2,16 @@
 
 import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 
 
-const COUNTRIES = [
-  "USA",
-  "UK",
-  "Canada",
-  "Ghana",
-  "South Africa"
-];
-
-
-const AMOUNTS = [
-  50000,
-  100000,
-  200000,
-  500000
-];
-
-
+const AMOUNTS = [500,1000,2000,5000];
 function money(minor:number){
 
-  return `₦${(minor / 100).toLocaleString()}`;
+  return `US$${(minor / 100).toLocaleString()}`;
 
 }
 
@@ -36,6 +20,13 @@ function money(minor:number){
 export default function IntlTopupPage(){
 
 const router = useRouter();
+const [destinations,setDestinations]=useState<string[]|null>(null);
+useEffect(()=>{
+ fetch("/api/catalog?serviceType=intl_topup",{cache:"no-store"}).then(r=>r.json()).then(data=>{
+ const options=(data.plans??[]) as {network:string}[];
+ setDestinations(Array.from(new Set(options.map(x=>x.network).filter(Boolean))));
+ }).catch(()=>setDestinations([]));
+},[]);
 
 
 const [country,setCountry] =
@@ -314,7 +305,7 @@ backHref="/home"
 
 <p className="text-sm text-indigo/60 mb-6">
 
-Send mobile credit internationally from your raviion wallet.
+Choose a listed destination. Top-up values are in USD and your wallet is charged in NGN. Live vending is paused.
 
 </p>
 
@@ -325,7 +316,7 @@ Send mobile credit internationally from your raviion wallet.
 <div className="grid grid-cols-2 gap-2 mb-5">
 
 
-{COUNTRIES.map(item=>(
+{destinations===null?<p>Checking destinations…</p>:destinations.length===0?<p className="col-span-2">No destinations are listed for this service right now.</p>:destinations.map(item=>(
 
 <button
 

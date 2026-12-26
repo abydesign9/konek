@@ -62,7 +62,8 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
  const chosen=directory[bank];
  const currencyField=<label>Currency<select className={field} value={code} onChange={e=>{setCode(e.target.value);setPayer("self");select("");}}>
   {[...accountOptions,...(tab==="Request"?["NGN"]:[])].map(c=><option key={c}>{c}</option>)}</select></label>;
- const amountField=<label>Amount in {code}<input className={field} inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)}/></label>;
+ const amountField=<div><label>Amount in {code}<input className={field} inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)}/></label>
+ <div className="rv-links mt-2">{[25,50,100,250].map(n=><button type="button" key={n} className="rv-action" onClick={()=>setValue(String(n))}>{n}</button>)}</div></div>;
  const pinField=<label>Payment PIN<input className={field} autoComplete="off" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>;
  const copy=async(text:string)=>{await navigator.clipboard.writeText(text);say("Copied.");};
  const openQuote=async()=>{
@@ -89,7 +90,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
      <button className={field} onClick={()=>task(async()=>{
        const current=(await load()).accounts.find(x=>x.id===a.id);
        if(!current||Date.parse(current.receive_until)<=Date.now())throw Error("Details unavailable.");
-       await copy(["Konek simulation only",current.full_name,current.bank_name,current.account_number,current.routing_number,current.payer_class+" only",time(current.receive_until)].join("\n"));
+       await copy(["Raviion simulation only",current.full_name,current.bank_name,current.account_number,current.routing_number,current.payer_class+" only",time(current.receive_until)].join("\n"));
      })}>Copy current test details</button>
      {amountField}
      <button className={button} disabled={!amountMinor||amountMinor<500} onClick={()=>task(async()=>{
@@ -105,7 +106,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
    {(tab==="Exchange"||(tab==="Send"&&data.ukSender))&&(!q?<>
     {tab==="Exchange"?currencyField:<>
       <h2 className="text-lg font-bold">UK to Nigeria</h2>
-      <p>Family support · GBP wallet · Maximum GBP 1,000. No Konek account needed by the bank recipient.</p>
+      <p>Family support · GBP wallet · Maximum GBP 1,000. No Raviion account needed by the bank recipient.</p>
       <label>Recipient<select className={field} value={target} onChange={e=>{setTarget(e.target.value);setEdit("");}}>
        <option value="">New bank recipient</option>
        {data.recipients.map(r=><option key={r.id} value={r.id}>{r.display_name} •••• {r.ending}</option>)}
@@ -166,7 +167,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
     {x.events?.map(e=><p key={e.stage}>{stages[e.stage]} · {time(e.at)}</p>)}
     {data.enabled&&(x.state==="reserved"||x.state==="sent"||(x.state==="converted"&&x.recipient))&&
      <button disabled={busy} className={button} onClick={()=>task(async()=>{await call({action:"check",id:x.id});})}>Check original payment</button>}
-    <button className={field} onClick={()=>task(()=>copy(["Konek test receipt",x.id,stages[x.state],money(x.source,x.gross),"Fee "+money(x.source,x.fee),money("NGN",x.net),x.ending?"Bank •••• "+x.ending:"Own wallet"].join("\n")))}>Copy masked receipt</button>
+    <button className={field} onClick={()=>task(()=>copy(["Raviion test receipt",x.id,stages[x.state],money(x.source,x.gross),"Fee "+money(x.source,x.fee),money("NGN",x.net),x.ending?"Bank •••• "+x.ending:"Own wallet"].join("\n")))}>Copy masked receipt</button>
    </article>)}
    {data.history.map(r=><CreditCard key={r.id} r={r}/>)}
    {!data.history.length&&!data.quotes.some(x=>x.events?.length)&&<p>No payments yet.</p>}

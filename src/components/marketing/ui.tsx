@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteHeader } from "./SiteHeader";
@@ -30,7 +31,8 @@ export function Hero({
   secondary?: { label: string; href: string };
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-5 pt-16 pb-12 md:pt-24 md:pb-16">
+    <section className="rv-campaign">
+      <Image priority fill sizes="(max-width:1320px) 100vw,1320px" alt="" src={`/landing/raviion_${/Business/i.test(eyebrow)?"business_day":/connectivity/i.test(eyebrow)?"esim_travel":/campus|ambassador/i.test(eyebrow)?"app_day":/about|personal/i.test(eyebrow)?"family_day":"lifestyle_day"}.jpg`}/>
       <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-raviion-green">{eyebrow}</p>
       <h1 className="max-w-3xl font-heading text-4xl font-bold leading-[1.05] tracking-tight text-indigo md:text-6xl">
         {title}

@@ -71,7 +71,7 @@ export default function AboutPage() {
         <Stats
           items={[
             { value: "4", label: "Currencies supported" },
-            { value: "190+", label: "eSIM destinations" },
+            { value: "Explore", label: "eSIM destinations" },
             { value: "10+", label: "Bill categories" },
             { value: "1", label: "App for daily life" },
           ]}

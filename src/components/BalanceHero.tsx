@@ -38,7 +38,7 @@ export function BalanceHero({
   const compact = hidden || balances.every(b => fmt(b.minor, b.currency).length <= 11);
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white raviion-card-shadow">
+    <div className="rv-balance overflow-hidden rounded-2xl bg-white raviion-card-shadow">
       <div className="raviion-hero px-4 pb-4 pt-2 text-white sm:px-6">
         <div className="relative z-10 flex items-center justify-between gap-2">
           <button type="button" onClick={() => setHidden(h => !h)}
@@ -63,9 +63,10 @@ export function BalanceHero({
         </div>
         {streak > 0 && <p className="relative z-10 mt-1 text-xs font-semibold">{streak}-day streak</p>}
       </div>
-      <div className="grid grid-cols-3 divide-x divide-indigo/10 py-3 text-center text-xs font-semibold text-indigo">
+      <div className="grid grid-cols-4 gap-1 p-2 text-center text-xs font-semibold text-indigo">
         {[
           {href: walletAllowed ? "/wallet/fund" : "/kyc", label: walletAllowed ? "Add money" : "Verify to fund", path: "M12 5v14M5 12h14"},
+          {href: walletAllowed ? "/wallet/money?tab=Send" : "/kyc", label: "Send", path:"M5 19 19 5M5 5h14v14"},
           {href: walletAllowed ? "/wallet/withdraw" : "/kyc", label: "Withdraw", path: "M5 19 19 5M6 5h13v13"},
           {href: "/wallet/dollar-account", label: "Accounts", path: "M3 9 12 4 21 9H3ZM6 12v5m6-5v5m6-5v5M3 20h18"}
         ].map(({href,label,path}) => <Link key={label} href={href} className="raviion-tile flex flex-col items-center gap-1 px-1 hover:text-raviion-green">

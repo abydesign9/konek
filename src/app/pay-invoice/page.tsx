@@ -19,7 +19,7 @@ export default function Guest(){
   if(token!==location.hash.slice(1))return;
   say(response?.ok?(enabled?"Daily in-app reminders enabled.":"Reminders stopped."):"Sign in and check the original invoice link.");
  };
- return <main className="mx-auto grid grid-cols-1 max-w-md gap-4 p-5 text-indigo"><h1 className="font-heading text-2xl font-bold">Konek · Review invoice</h1>
+ return <main className="mx-auto grid grid-cols-1 max-w-md gap-4 p-5 text-indigo"><h1 className="font-heading text-2xl font-bold">Raviion · Review invoice</h1>
  {bill&&<Invoice bill={bill}/>}<p role="status" className="break-all">{msg}</p>
  {bill&&<p className="[overflow-wrap:anywhere]">{bill.notice}</p>}
  {bill?.paused&&<InvoicePause onStop={()=>reminders(false)}/>}

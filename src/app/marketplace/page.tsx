@@ -51,6 +51,7 @@ export default function MarketplacePage() {
   const [tab, setTab] = useState<TabType>("country");
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState("");
+  useEffect(()=>{setSearch(new URLSearchParams(location.search).get("destination")?.slice(0,90) ?? "")},[]);
   const [selected, setSelected] = useState<Product | null>(null);
 
   // purchase flow
@@ -190,7 +191,8 @@ export default function MarketplacePage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="eSIM Store" backHref="/connect" />
+      <PageHeader title="Travel eSIM" backHref="/connect" />
+      <section className="rv-travel mx-auto max-w-lg"><h2>Where are you heading?</h2><p>Compare travel data, validity and coverage. Check your phone supports eSIM before choosing a plan.</p><a href="/esim">My eSIMs →</a></section>
 
       <div className="mx-auto max-w-lg px-5 py-4">
         <StoreStatus state={state}/>

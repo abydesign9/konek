@@ -6,7 +6,7 @@ import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import { gmvByNetwork, SPEND_TYPES, type Range } from "@/lib/admin/metrics";
 import { txnTypeLabel } from "@/lib/format";
-import { naira } from "../../ui";
+import { cash as naira } from "../../Performance";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +27,9 @@ export default async function GmvByNetworkPage({
   const product = params.product;
   if (!(SPEND_TYPES as readonly string[]).includes(product)) redirect("/admin/dashboard/gmv");
 
-  const range: Range = (["today", "yesterday", "mtd"] as const).includes(searchParams.range as Range)
+  const range: Range = (["today", "yesterday", "mtd", "week"] as const).includes(searchParams.range as Range)
     ? (searchParams.range as Range)
-    : "today";
+    : "mtd";
 
   const slices = await gmvByNetwork(product, range);
   const total = slices.reduce((s, n) => s + n.gmvMinor, 0);
@@ -43,6 +43,7 @@ export default async function GmvByNetworkPage({
           <Link href={`/admin/dashboard/gmv?range=${range}`} className="hover:underline">GMV</Link> /{" "}
           {txnTypeLabel(product)}
         </p>
+        <Link className="rv-action mb-4" href={`/admin/dashboard/transactions?range=${range}&product=${product}`}>View orders →</Link>
         <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">{txnTypeLabel(product)} by network</h1>
         <p className="mb-6 text-sm text-indigo/55">
           {naira(total)} · {slices.reduce((s, n) => s + n.txns, 0).toLocaleString()} transactions ({range})

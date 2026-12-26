@@ -24,7 +24,7 @@ export default function PersonalPage() {
       <Hero
         eyebrow="raviion for Personal"
         title={<>The essentials you need, <span className="text-raviion-green">all in one account.</span></>}
-        subtitle="Hold four currencies, spend with virtual cards and stay online in 190+ countries. raviion keeps your money and daily essentials in one place."
+        subtitle="Hold four currencies, spend with virtual cards and stay online in supported destinations. raviion keeps your money and daily essentials in one place."
         secondary={{ label: "See connectivity", href: "/connectivity" }}
       />
 
@@ -62,7 +62,7 @@ export default function PersonalPage() {
         <Stats
           items={[
             { value: "4", label: "Currencies you can hold" },
-            { value: "190+", label: "Countries with eSIM data" },
+            { value: "Explore", label: "Countries with eSIM data" },
             { value: "60s", label: "To create a virtual card" },
             { value: "1", label: "App for all of it" },
           ]}

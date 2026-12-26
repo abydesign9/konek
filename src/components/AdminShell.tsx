@@ -27,8 +27,14 @@ const NAV_GROUPS = [
   {
     label: "Overview",
     items: [
-      { label: "Executive dashboard", href: "/admin/dashboard", icon: DashboardIcon },
-      { label: "Console", href: "/admin", icon: DashboardIcon },
+      { label: "Sales overview", href: "/admin/dashboard", icon: DashboardIcon },
+      { label: "Transactions", href: "/admin/dashboard/transactions", icon: RatesIcon },
+      { label: "Fee revenue", href: "/admin/dashboard/revenue", icon: RatesIcon },
+      { label: "Product sales", href: "/admin/dashboard/gmv", icon: DashboardIcon },
+      { label: "Finance review", href: "/admin/dashboard/finance", icon: RatesIcon },
+      { label: "Approvals", href: "/admin/approvals", icon: UsersIcon },
+      { label: "Audit trail", href: "/admin/audit", icon: SettingsIcon },
+      { label: "Operations centre", href: "/admin", icon: DashboardIcon },
     ],
   },
   {
@@ -71,7 +77,7 @@ const NAV_GROUPS = [
 ];
 
 function isActive(pathname: string, href: string) {
-  if (href === "/admin") return pathname === "/admin";
+  if (href === "/admin" || href === "/admin/dashboard") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -80,9 +86,9 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
     <nav aria-label="Administration" className="flex h-full flex-col px-3 py-6">
       <div className="mb-5 flex items-center gap-2 px-3">
         <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 font-heading text-sm font-bold text-white">
-          K
+          R
         </div>
-        <span className="font-heading text-base font-bold text-white">Konek Admin</span>
+        <span className="font-heading text-base font-bold text-white">raviion</span>
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
@@ -102,7 +108,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
-                      active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+                      active ? "bg-raviion-green text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px]" />
@@ -168,7 +174,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   }
 
   return (
-    <div className="min-h-screen bg-ivory">
+    <div className="rv-admin min-h-screen bg-ivory">
       {/* Desktop fixed sidebar — 272px, full height */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] bg-indigo lg:block">
         <SidebarContent pathname={pathname} />
@@ -195,7 +201,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
             <MenuIcon className="h-5 w-5" />
           </button>
 
-          <span className="min-w-0 flex-1 truncate font-bold text-indigo sm:hidden">Konek Admin</span>
+          <span className="min-w-0 flex-1 truncate font-bold text-indigo sm:hidden">raviion</span>
           <div className="relative mr-auto hidden max-w-md flex-1 sm:block"
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setQuery(""); }}
             onKeyDown={event => { if (event.key === "Escape") setQuery(""); }}>

@@ -88,7 +88,7 @@ export default function KycPage() {
 
   if (!["none","verified","renewing"].includes(data.identity.status)) {
     return <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Verification" backHref="/home"/>
+      <PageHeader title="Identity verification" backHref="/home"/>
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6"><IdentityCard data={data.identity}/><Link href="/kyc/status" className="mt-5 block text-center font-semibold text-indigo underline">View review requests and appeals</Link></div>
     </main>;
   }
@@ -97,14 +97,14 @@ export default function KycPage() {
 
   return (
     <main className="min-h-screen bg-background pb-28">
-      <PageHeader title="Verification" backHref="/home" />
+      <PageHeader title="Identity verification" backHref="/home" />
 
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
-        <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">
-          <p className="text-sm text-white/60">Konek verification · {data.country}</p>
+        <div className="raviion-hero mb-6 rounded-2xl p-5 text-white">
+          <p className="text-sm text-white/60">Raviion verification · {data.country}</p>
           <h1 className="mt-2 text-2xl font-bold">{data.tierLabel}</h1>
           <div role="progressbar" aria-label="Verification progress" aria-valuenow={progress} className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full bg-raviion-green transition-all" style={{ width: `${progress}%` }} />
+            <div className="h-full bg-[#d3ffae] transition-all" style={{ width: `${progress}%` }} />
           </div>
           <p className="mt-2 text-xs text-white/70">{progress}% complete</p>
         </div>
@@ -118,7 +118,7 @@ export default function KycPage() {
         <div className="space-y-4">
           <div className="rounded-2xl border border-indigo/10 bg-white p-4">
             <h2 className="font-bold text-indigo">Tier 0 · Browse</h2>
-            <p className="mt-1 text-sm text-indigo/60">Explore Konek and manage your account. No verification needed.</p>
+            <p className="mt-1 text-sm text-indigo/60">Explore Raviion and manage your account. No verification needed.</p>
           </div>
 
           {data.requirements

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { txnTypeLabel } from "@/lib/format";
 
@@ -46,6 +47,15 @@ function naira(minor: number) {
 
 export default function AgentPage() {
   const [agent, setAgent] = useState<AgentData | null | undefined>(undefined);
+  const [referral,setReferral]=useState("");
+  const [copyNote,setCopyNote]=useState("");
+  useEffect(()=>{
+    if(!agent)return;
+    fetch("/api/referrals/me",{cache:"no-store"}).then(r=>r.json()).then(x=>{
+      const handle=x.referralHandle||x.referralCode;
+      if(handle)setReferral(location.origin+"/signup?ref="+encodeURIComponent(handle));
+    }).catch(()=>setReferral(""));
+  },[agent]);
   const [applying, setApplying] = useState(false);
 
   function load() {
@@ -69,6 +79,9 @@ export default function AgentPage() {
     <main className="min-h-screen bg-background pb-12">
       <PageHeader title="Agent dashboard" backHref="/home" />
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-6">
+        {agent && <section className="rv-panel mb-4"><h2>Agent tools</h2>
+ {referral&&<div className="mb-4"><p className="mb-2 break-all text-sm">{referral}</p>
+ <button type="button" className="rv-action" onClick={async()=>{try{await navigator.clipboard.writeText(referral);setCopyNote("Copied")}catch{setCopyNote("Select the link to copy it.")}}}>Copy referral link</button> <span role="status">{copyNote}</span></div>}<div className="rv-links"><Link href="/invite">My referral link</Link><Link href="/transactions">Recent orders</Link><Link href="/wallet/recovery">Find a payment</Link><Link href="/support">Support</Link></div></section>}
         {!agent && (
           <div className="rounded-2xl border border-indigo/10 bg-white p-5">
             <h2 className="font-heading text-lg font-bold text-indigo mb-2">Become a raviion agent</h2>
@@ -122,14 +135,14 @@ export default function AgentPage() {
         {agent && agent.status === "active" && (
           <div className="flex flex-col gap-4">
             {/* Status header */}
-            <div className="rounded-3xl bg-indigo px-5 py-5 text-white">
+            <div className="raviion-hero rounded-3xl px-5 py-5 text-white">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-white/60 mb-1">raviion agent · <span className="capitalize">{agent.tier}</span> tier</p>
                   <p className="font-heading text-2xl font-bold">{naira(agent.unpaidMinor)}</p>
                   <p className="text-xs text-white/70">unpaid commission — paid out by raviion</p>
                 </div>
-                <span className="rounded-full bg-raviion-green/25 px-3 py-1.5 text-xs font-semibold text-raviion-green">
+                <span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
                   {(agent.commissionRate * 100).toFixed(1)}% rate
                 </span>
               </div>

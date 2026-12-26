@@ -32,7 +32,7 @@ export function QuoteCard({q}:{q:Quote}){
   <div style={line}><span>Rate</span><span>{"1 "+q.source+" = "+q.rate+" NGN"}</span></div>
   <div style={line}>{q.recipient?q.recipient+" •••• "+q.ending:"Your NGN wallet"}</div>
   <strong style={{...line,fontSize:20,color:"#087052"}}>{money("NGN",q.net)}</strong>
-  <div style={foot}>{"Konek Lab · Wallet · About 3 min"}</div>
+  <div style={foot}>{"Raviion Lab · Wallet · About 3 min"}</div>
   <span style={{display:"flex",marginTop:7,fontSize:13}}>{"Quote ends "+time(q.expires_at)}</span>
  </section>;
 }

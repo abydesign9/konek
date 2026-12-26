@@ -104,7 +104,9 @@ export function TableCard({
 }
 
 export const DASHBOARDS = [
-  { key: "executive", label: "Executive", href: "/admin/dashboard" },
+  { key: "executive", label: "Overview", href: "/admin/dashboard" },
+  { key: "fees", label: "Revenue", href: "/admin/dashboard/revenue" },
+  { key: "products", label: "Products", href: "/admin/dashboard/gmv" },
   { key: "ops", label: "Operations", href: "/admin/dashboard/ops" },
   { key: "finance", label: "Finance", href: "/admin/dashboard/finance" },
   { key: "growth", label: "Growth", href: "/admin/dashboard/growth" },

@@ -158,6 +158,7 @@ Browse eSIM Packs
 
 
 {rows.map((item)=>(
+<article key={item.id}>
 
 
 <Link
@@ -272,8 +273,8 @@ Validity
 
 
 </Link>
-
-
+{item.status==="delivered" && <Link className="rv-action" href={"/marketplace?destination="+encodeURIComponent(item.plan_meta?.place??"")}>Find current plans for this trip →</Link>}
+</article>
 ))}
 
 

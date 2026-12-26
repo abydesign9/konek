@@ -16,7 +16,7 @@ export function LegalShell({
         <div className="max-w-3xl mx-auto flex items-center justify-between px-6 py-3">
           <Link href="/" className="flex items-center gap-2">
             <Image
-              src="/brand/logo.png"
+              src="/brand/raviion-v7.svg"
               alt="raviion logo"
               width={30}
               height={37}

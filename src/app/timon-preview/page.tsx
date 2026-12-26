@@ -327,7 +327,7 @@ export default function RaviionHomePage() {
         <Link href="/" className={styles.brand}>
           <span className={styles.logoWrap}>
             <Image
-              src="/brand/raviion-logo.svg"
+              src="/brand/raviion-v7.svg"
               unoptimized
               alt="raviion logo"
               fill
@@ -494,7 +494,7 @@ export default function RaviionHomePage() {
             <div className={styles.phoneBrand}>
               <span className={styles.phoneLogo}>
                 <Image
-                  src="/brand/raviion-logo.svg"
+                  src="/brand/raviion-v7.svg"
                   unoptimized
                   alt=""
                   fill
@@ -756,7 +756,7 @@ export default function RaviionHomePage() {
               <div className={styles.worldCenter}>
                 <span className={styles.logoWrap}>
                   <Image
-                    src="/brand/raviion-logo.svg"
+                    src="/brand/raviion-v7.svg"
                     unoptimized
                     alt=""
                     fill
@@ -931,7 +931,7 @@ export default function RaviionHomePage() {
             <div>
               <span className={styles.logoWrap}>
                 <Image
-                  src="/brand/raviion-logo.svg"
+                  src="/brand/raviion-v7.svg"
                   unoptimized
                   alt=""
                   fill
@@ -1146,7 +1146,7 @@ export default function RaviionHomePage() {
             <Link href="/" className={styles.footerLogo}>
               <span className={styles.footerLogoImage}>
                 <Image
-                  src="/brand/raviion-logo.svg"
+                  src="/brand/raviion-v7.svg"
                   unoptimized
                   alt="raviion logo"
                   fill
