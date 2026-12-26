@@ -1,0 +1,131 @@
+import {createHmac, randomBytes, randomInt, randomUUID} from "node:crypto";
+import QRCode from "qrcode";
+import {NextRequest, NextResponse} from "next/server";
+import {matchingCounter} from "@/lib/admin/counter";
+import {prepareStaffSession} from "@/lib/admin/session";
+import {verifyPasswordLogin, InvalidCredentialsError} from "@/lib/auth/password";
+import {encryptPii, encryptJson, decryptJson} from "@/lib/crypto/pii";
+import {query, withTransaction} from "@/lib/db";
+import {emailSender} from "@/lib/email";
+import {checkRateLimit, clientIp, RateLimitExceededError} from "@/lib/rateLimit";
+
+const cookie = "raviion_staff_setup";
+const options = {path:"/api/admin/enroll", httpOnly:true, secure:process.env.NODE_ENV==="production", sameSite:"strict" as const};
+const context = "staff-first-enrollment-v1";
+const emailStage = "staff_enrollment_email";
+const qrStage = "staff_enrollment_qr";
+type Challenge = {id:string; email:string; admin:string; user:string; role:string; passwordTag:string; seed?:string};
+
+function tag(value:string) {
+  const key = process.env.ADMIN_SECRET;
+  if (!key) throw Error("Staff signing unavailable");
+  return createHmac("sha256",key).update(context+":"+value).digest("hex");
+}
+function reply(body:object,status=200) {
+  return NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
+}
+function pending(body:object,c:Challenge,lifetime:number) {
+  const res=reply(body);
+  const sealed=Buffer.from(JSON.stringify(encryptJson(c,context))).toString("base64url");
+  res.cookies.set(cookie,sealed,{...options,maxAge:lifetime});
+  return res;
+}
+function clear(body:object,status=200) {
+  const res=reply(body,status);
+  res.cookies.set(cookie,"",{...options,maxAge:0});
+  return res;
+}
+const expired=()=>clear({error:"Setup expired or unavailable. Start again. If already enrolled, use Sign in.",restart:true},409);
+const denied=()=>reply({error:"Check your staff email and password. Setup is only available before your first enrollment."},401);
+
+async function start(email:string,password:string) {
+  if (!email.includes("@") || email.length>254 || !password || password.length>1024) return denied();
+  await checkRateLimit("admin_login:email:"+email,5,900000);
+  const {userId,verifiedHash}=await verifyPasswordLogin(email,password);
+  // Never bootstrap a grant or replace a disabled factor through enrollment.
+  const {rows:[staff]}=await query<{id:string;role:string}>(`
+    SELECT a.id,a.role FROM admin_users a JOIN users u ON u.email=a.email
+    WHERE a.email=$1 AND u.id=$2 AND a.active AND u.status='active'
+    AND NOT EXISTS (SELECT 1 FROM admin_factors f WHERE f.admin_id=a.id)`,[email,userId]);
+  if (!staff) return denied();
+  await checkRateLimit("staff_setup_send:"+staff.id,3,900000);
+  const id=randomUUID();
+  const c={id,email,admin:staff.id,user:userId,role:staff.role,passwordTag:tag(verifiedHash)};
+  const res=pending({step:"email"},c,600);
+  const code=randomInt(1000000).toString().padStart(6,"0");
+  const message="Your Raviion Admin authenticator setup code is "+code+". It expires in 10 minutes. Enter it only on the Raviion Admin sign-in page. If you did not request this, contact your operator immediately.";
+  await emailSender.send(email,"Verify your Raviion Admin authenticator setup","<p>"+message+"</p>",message);
+  await withTransaction(async db=>{
+    await db.query("SELECT id FROM admin_users WHERE id=$1 FOR UPDATE",[staff.id]);
+    await db.query("UPDATE otp_codes SET consumed_at=now() WHERE email=$1 AND purpose IN ($2,$3) AND consumed_at IS NULL",[email,emailStage,qrStage]);
+    await db.query(`INSERT INTO otp_codes(id,email,purpose,code_hash,expires_at)
+      VALUES($1,$2,$3,$4,clock_timestamp()+interval '10 minutes')`,[id,email,emailStage,tag(id+":"+code)]);
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES($1,'staff_enrollment_requested','admin_user',$1)",[staff.id]);
+  });
+  return res;
+}
+
+async function advance(c:Challenge,code:string) {
+  const verifyingEmail=!c.seed;
+  const result=await withTransaction(async db=>{
+    const {rows:[staff]}=await db.query(`SELECT a.id,a.email,a.role,u.password_hash
+      FROM admin_users a JOIN users u ON u.email=a.email
+      WHERE a.id=$1 AND u.id=$2 AND a.email=$3 AND a.role=$4 AND a.active AND u.status='active'
+      AND NOT EXISTS (SELECT 1 FROM admin_factors f WHERE f.admin_id=a.id)
+      FOR UPDATE OF a FOR SHARE OF u`,[c.admin,c.user,c.email,c.role]);
+    if (!staff?.password_hash || tag(staff.password_hash)!==c.passwordTag) return {res:expired()};
+    const {rows:[row]}=await db.query(`UPDATE otp_codes SET attempt_count=attempt_count+1
+      WHERE id=$1 AND email=$2 AND purpose=$3 AND consumed_at IS NULL
+      AND expires_at>clock_timestamp() AND attempt_count<5 RETURNING attempt_count,code_hash`,
+      [c.id,c.email,verifyingEmail?emailStage:qrStage]);
+    if (!row) return {res:expired()};
+    const invalid=()=>({res:row.attempt_count>=5?expired():reply({error:verifyingEmail?"Check the latest email code.":"Enter a fresh code from the Raviion entry in your authenticator."},400)});
+    if (!c.seed) {
+      if (row.code_hash!==tag(c.id+":"+code)) return invalid();
+      const seed=randomBytes(20);
+      const bits=Array.from(seed,n=>n.toString(2).padStart(8,"0")).join("");
+      const secret=bits.match(/.{5}/g)!.map(b=>"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[parseInt(b,2)]).join("");
+      const uri="otpauth://totp/Raviion:"+encodeURIComponent(c.email)+"?secret="+secret+"&issuer=Raviion&digits=6&period=30";
+      const qr=await QRCode.toDataURL(uri,{width:300,margin:4});
+      await db.query(`UPDATE otp_codes SET purpose=$2,code_hash='',attempt_count=0,
+        expires_at=clock_timestamp()+interval '5 minutes' WHERE id=$1`,[c.id,qrStage]);
+      return {res:pending({step:"scan",qr,secret},{...c,seed:seed.toString("base64")},300)};
+    }
+    const counter=matchingCounter(Buffer.from(c.seed,"base64"),code,Date.now());
+    if (counter===null) return invalid();
+    const session=prepareStaffSession(staff);
+    const envelope=encryptPii(c.seed,"staff-factor:"+c.admin);
+    const {rows:[factor]}=await db.query(`INSERT INTO admin_factors(admin_id,seed_envelope,last_counter)
+      VALUES($1,$2,$3) ON CONFLICT (admin_id) DO NOTHING RETURNING id`,[c.admin,envelope,counter]);
+    if (!factor) return {res:expired()};
+    await db.query("UPDATE otp_codes SET consumed_at=now() WHERE id=$1",[c.id]);
+    await db.query("INSERT INTO admin_sessions(id,admin_id,user_id,expires_at,factor_id) VALUES($1,$2,$3,$4,$5)",
+      [session.id,c.admin,c.user,session.expires,factor.id]);
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES($1,'staff_factor_enrolled','admin_user',$1)",[c.admin]);
+    return {res:clear({ok:true}),session};
+  });
+  result.session?.publish();
+  return result.res;
+}
+
+export async function POST(req:NextRequest) {
+  const body=await req.json().catch(()=>null);
+  if (body?.action==="cancel") return clear({ok:true});
+  try {
+    await checkRateLimit("staff_setup_ip:"+clientIp(req),30,900000);
+    if (body?.action==="start" && typeof body.email==="string" && typeof body.password==="string")
+      return await start(body.email.trim().toLowerCase(),body.password);
+    const token=req.cookies.get(cookie)?.value;
+    if (!token) return expired();
+    let c:Challenge;
+    try {c=decryptJson(JSON.parse(Buffer.from(token,"base64url").toString()),context);}
+    catch {return expired();}
+    if (body?.action!==(c.seed?"scan":"email")) return expired();
+    if (typeof body.code!=="string" || !/^\d{6}$/.test(body.code)) return reply({error:"Enter six digits."},400);
+    return await advance(c,body.code);
+  } catch (e) {
+    if (e instanceof InvalidCredentialsError) return denied();
+    if (e instanceof RateLimitExceededError) return reply({error:"Too many attempts. Wait 15 minutes before trying again."},429);
+    return reply({error:"Could not complete setup. Ask your operator to check the email sender and staff configuration."},503);
+  }
+}

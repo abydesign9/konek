@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-// RFC 6238, SHA-1, six digits, 30 seconds. Only operator-enrolled keys.
+// RFC 6238, SHA-1, six digits, 30 seconds.
 export function matchingCounter(seed:Buffer,code:string,time:number) {
   if (seed.length<20 || !/^[0-9]{6}$/.test(code)) return null;
   const current=Math.floor(time/30000);

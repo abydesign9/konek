@@ -46,21 +46,25 @@ export async function createAdminSession(email: string, password: string, code: 
   const admin = await findActiveAdminByEmail(email);
   if (!admin) return false;
 
+  const pending = prepareStaffSession(admin);
+  if (!await issueStaffSession(admin.id,userId,code,pending.id,pending.expires)) return false;
+  pending.publish();
+  return true;
+}
+
+// Sign before committing a session, but publish only after the DB transaction succeeds.
+export function prepareStaffSession(admin: {id:string;email:string;role:string}) {
   const exp = Date.now() + ADMIN_TTL_HOURS * 60 * 60 * 1000;
   const payload: AdminSessionPayload = { sessionId:crypto.randomUUID(), adminUserId: admin.id, email: admin.email, role: admin.role, exp };
-  const payloadJson = JSON.stringify(payload);
-  const payloadB64 = Buffer.from(payloadJson).toString("base64url");
+  const payloadB64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = sign(payloadB64);
-
-  if (!await issueStaffSession(admin.id,userId,code,payload.sessionId,new Date(exp))) return false;
-  cookies().set(ADMIN_COOKIE, `${payloadB64}.${signature}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: ADMIN_TTL_HOURS * 60 * 60,
-    path: "/",
-  });
-  return true;
+  return {
+    id:payload.sessionId, expires:new Date(exp),
+    publish: () => cookies().set(ADMIN_COOKIE, `${payloadB64}.${signature}`, {
+      httpOnly:true, secure:process.env.NODE_ENV==="production",
+      sameSite:"strict", maxAge:ADMIN_TTL_HOURS*60*60, path:"/",
+    }),
+  };
 }
 
 export async function getAdminSession(): Promise<AdminSessionPayload | null> {
