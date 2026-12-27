@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {currencies,minor,money,totals,salary} from "@/lib/books/math";
-import {today,type Desk} from "@/lib/books/model";
+import {today,type Desk,type Doc,type Contact} from "@/lib/books/model";
 
 export type Run=(body:Record<string,unknown>)=>Promise<void>;
 export const names:Record<string,string>={customer:"Customer",supplier:"Supplier",item:"Product or service",quote:"Quotation",invoice:"Invoice",purchase:"Purchase order",expense:"Expense",payroll:"Payroll entry",settings:"Document settings",bill:"Supplier bill"};
@@ -13,10 +13,16 @@ export function Select({label,name,values,value}:{label:string;name:string;value
 }
 type Row={item:string;quantity:string;price:string;discount:string};
 const blank:Row={item:"",quantity:"1",price:"",discount:""};
-export function Compose({kind,data,run,cancel,busy}:{kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
-  const [rows,change]=useState<Row[]>([blank]);
-  const [currency,choose]=useState("NGN");
-  const [fields,set]=useState<Record<string,string>>({});
+export function Compose({kind,data,run,cancel,busy,existing,original,revise}:{existing?:Contact;original?:Doc;revise:boolean;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
+  const fixed=(v=0)=>(v/100).toFixed(2);
+  const originalBody=original?.body;
+  const defaults:Record<string,string>=originalBody?{
+    discount:fixed(originalBody.discount),delivery:fixed(originalBody.delivery),extra:fixed(originalBody.extra),
+    taxRate:fixed(originalBody.taxRate),depositFixed:fixed(originalBody.deposit),commission:fixed(originalBody.commission)
+  }:{};
+  const [rows,change]=useState<Row[]>(originalBody?.lines.map(l=>({item:l.item,quantity:String(l.quantity),price:fixed(l.price),discount:fixed(l.discount)}))||[blank]);
+  const [currency,choose]=useState(original?.currency||"NGN");
+  const [fields,set]=useState<Record<string,string>>(defaults);
   const [dirty,mark]=useState(false);
   const [error,warn]=useState("");
   const [review,preview]=useState(false);
@@ -49,18 +55,19 @@ export function Compose({kind,data,run,cancel,busy}:{kind:string;data:Desk;run:R
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
     if(calc.startsWith("Check"))return warn(calc);
     if(financial&&!review){preview(true);return;}
-    void run({...b,action:contact?"contact":kind,kind,currency,...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
+    void run({...b,action:existing?"correct":contact?"contact":kind,kind,currency,...(existing?{id:existing.id,version:existing.version}:{}),...(revise?{revises:original?.id}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
   }}>
     <div className="row"><h2>{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
+    {original&&<p className="alert">{revise?"Saving replaces the previous quotation and closes its link.":"This creates a separate document."} Check the new date, customer, prices and fixed deposit before saving.</p>}
     <fieldset disabled={busy}>
     <div className="fields">
       {contact&&<>
-        <Field label="Name or company" name="name" required/>
-        <Field label="Contact person" name="person"/><Field label="Email" name="email" type="email"/>
-        <Field label="Phone" name="phone" type="tel"/><Field label="WhatsApp" name="whatsapp" type="tel"/>
-        <Field label="Billing address" name="address" max={200}/><Field label="Delivery address" name="delivery" max={200}/>
-        <Field label="City" name="city"/><Field label="State" name="state"/><Field label="Country" name="country"/>
-        <Field label="Category" name="category"/><Field label="Tags" name="tags"/><Field label="Payment terms" name="terms"/>
+        <Field label="Name or company" name="name" value={existing?.name} required/>
+        <Field label="Contact person" name="person" value={existing?.details.person}/><Field label="Email" name="email" value={existing?.details.email} type="email"/>
+        <Field label="Phone" name="phone" value={existing?.details.phone} type="tel"/><Field label="WhatsApp" name="whatsapp" value={existing?.details.whatsapp} type="tel"/>
+        <Field label="Billing address" name="address" value={existing?.details.address} max={200}/><Field label="Delivery address" name="delivery" value={existing?.details.delivery} max={200}/>
+        <Field label="City" name="city" value={existing?.details.city}/><Field label="State" name="state" value={existing?.details.state}/><Field label="Country" name="country" value={existing?.details.country}/>
+        <Field label="Category" name="category" value={existing?.details.category}/><Field label="Tags" name="tags" value={existing?.details.tags}/><Field label="Payment terms" name="terms" value={existing?.details.terms}/>
       </>}
       {kind==="item"&&<>
         <Field label="Item name" name="name" required/><Field label="SKU or code" name="sku" required max={48}/>
@@ -76,7 +83,7 @@ export function Compose({kind,data,run,cancel,busy}:{kind:string;data:Desk;run:R
         <Select label="Approval policy" name="approval" values={["Independent","Owner operated"]} value={prefs.approval}/>
       </>}
       {(financial||kind==="item")&&<label>Currency<select value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
-      {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required><option value="">Choose a contact</option>
+      {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" defaultValue={original?.contact} required><option value="">Choose a contact</option>
         {data.contacts.filter(c=>!c.archived&&c.kind===(kind==="purchase"?"supplier":"customer")).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
         <Select label="Expense category" name="category" values={["Operating","Delivery","Direct cost","Reimbursement","Capital","Other"]}/></>}
@@ -87,7 +94,7 @@ export function Compose({kind,data,run,cancel,busy}:{kind:string;data:Desk;run:R
       </>}
       {financial&&<>
         <Field label={kind==="quote"?"Expiry date":"Due date"} name="due" type="date" value={today()} required/>
-        <Field label="Branch" name="branch"/><Field label="Project" name="project"/>
+        <Field label="Branch" name="branch" value={original?.branch}/><Field label="Project" name="project" value={original?.project}/>
         <Field label="Reference" name="reference" required={kind==="expense"}/>
       </>}
     </div>
@@ -104,12 +111,12 @@ export function Compose({kind,data,run,cancel,busy}:{kind:string;data:Desk;run:R
       </div>)}
       <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);preview(false);}}>Add line</button>
       <div className="fields">
-        {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate").map(([k,label])=><Field key={k} name={k} label={label} type="money"/>)}
-        {kind!=="purchase"&&<Field label="Salesperson" name="agent"/>}
+        {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate").map(([k,label])=><Field key={k} name={k} value={defaults[k]} label={label} type="money"/>)}
+        {kind!=="purchase"&&<Field label="Salesperson" name="agent" value={originalBody?.agent}/>}
       </div>
     </>}
-    {(document||kind==="settings")&&<label>Terms and payment instructions<textarea name="terms" maxLength={600} defaultValue={prefs.terms}/></label>}
-    {kind!=="settings"&&<label>Notes<textarea name="notes" maxLength={500}/></label>}
+    {(document||kind==="settings")&&<label>Terms and payment instructions<textarea name="terms" maxLength={600} defaultValue={originalBody?.terms??prefs.terms}/></label>}
+    {kind!=="settings"&&<label>Notes<textarea name="notes" defaultValue={existing?.details.notes??originalBody?.notes} maxLength={500}/></label>}
     <p className="my-3 muted">{kind==="settings"?"Owner operated allows the owner to approve their own entries. Independent requires another reviewer.":kind==="payroll"?"Enter reviewed deductions. No statutory rates are assumed. This creates a pay record only.":kind==="item"?"Stock tracks quantities. Order items are sourced after sale. Services need no stock.":"Recording a document never moves money."}</p>
     {calc&&<p className="my-3 font-semibold" aria-live="polite">{calc}</p>}
     {error&&<p role="alert" className="alert">{error}</p>}

@@ -125,6 +125,31 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    expect(attempts.filter(x=>x.status==="fulfilled")).toHaveLength(1);
    await expect(respond(token,"view")).rejects.toThrow();
  });
+ it("keeps original customer snapshots, rejects stale edits and retires replaced links",async()=>{
+   const c=await contact("First name"),sku=await item("Consulting");
+   const original=await issue("quote",c,sku,1000);
+   await send("send",{id:original});
+   const {token}=await command(scope,{action:"share",id:original},randomUUID()) as {token:string};
+   const version=(await read(scope)).contacts.find(x=>x.id===c)!.version;
+   const fix={id:c,version,kind:"customer",name:"Updated name"};
+   await send("correct",fix);
+   await expect(send("correct",fix)).rejects.toThrow();
+   const next=await issue("quote",c,sku,2000,{revises:original});
+   await expect(issue("quote",c,sku,2000,{revises:original})).rejects.toThrow();
+   await expect(respond(token,"accept")).rejects.toThrow();
+   const records=(await read(scope)).documents;
+   expect(records.find(d=>d.id===original)).toMatchObject({state:"superseded",body:{contact:"First name"}});
+   expect(records.find(d=>d.id===next)).toMatchObject({state:"draft",source:original,body:{contact:"Updated name"}});
+ });
+ it("imports a complete roster once and rolls back the entire batch on conflicts",async()=>{
+   const header=["type","name","email","phone","address"];
+   const rows=[header,["customer","Company A","","08011111111",""],["supplier","Company B","","",""]];
+   await send("importContacts",{rows});
+   await expect(send("importContacts",{rows:[header,["customer","Rollback","","",""],rows[1]]})).rejects.toThrow();
+   const names=(await read(scope)).contacts.map(c=>c.name);
+   expect(names).toContain("Company B");
+   expect(names).not.toContain("Rollback");
+ });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);
    await expect(read({actor:member,company:other})).rejects.toThrow();

@@ -1,3 +1,4 @@
+import {airtimeLive,vtpass} from "./vtpass";
 import { simulationAllowed, requireProgramme } from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 import { sendExternalAlert } from "@/lib/alerts/externalAlert";
@@ -37,6 +38,7 @@ const SERVICE_TYPE_TO_VENDOR_KIND: Record<VendorServiceType, string> = {
 // the vendor that originally fulfilled it, in reservation recovery). Returns
 // undefined if that vendor isn't registered in this build.
 export function getAdapterById(id: string): VendorAdapter | undefined {
+  if (id==="vtpass")return vtpass;
   if (!Object.hasOwn(ADAPTERS,id) || (id.startsWith("mock_") && !simulationAllowed())) return undefined;
   return ADAPTERS[id];
 }
@@ -60,6 +62,11 @@ export class NoHealthyVendorError extends Error {
 // future purchases with no deploy. The decision itself is delegated to a pure,
 // tested function so no routing logic leaks into the business layer.
 export async function selectVendor(serviceType: VendorServiceType): Promise<VendorAdapter> {
+  if(serviceType==="airtime"&&airtimeLive()){
+    const {rows}=await query("SELECT 1 FROM vendors WHERE id='vtpass' AND kind='vtu' AND enabled AND healthy AND NOT maintenance");
+    if(!rows.length||isCircuitOpen("vtpass"))throw new NoHealthyVendorError("vtu");
+    return vtpass;
+  }
   requireProgramme();
   const kind = SERVICE_TYPE_TO_VENDOR_KIND[serviceType];
 

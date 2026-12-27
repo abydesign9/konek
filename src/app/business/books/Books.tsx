@@ -4,6 +4,7 @@ import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {type Desk,editor,cashier,reviewer,status} from "@/lib/books/model";
 import {currencies,money} from "@/lib/books/math";
+import {Import} from "./Import";
 import {Review} from "./Review";
 import {report,csv} from "@/lib/books/report";
 import {Compose,names,type Run} from "./Compose";
@@ -26,6 +27,7 @@ export default function Books(){
  const [tab,switchTab]=useState("Summary"),[form,compose]=useState(""),[id,open]=useState(""),[query,search]=useState(""),[limit,more]=useState(20);
  const [currency,choose]=useState("NGN"),[project,job]=useState(""),[branch,site]=useState("");
  const [link,share]=useState("");
+ const [from,start]=useState(""),[until,end]=useState("");
  const retry=useRef({body:"",key:""}),pending=useRef(false);
  useEffect(()=>{let alive=true;warn("");request().then(x=>{if(alive)set(x);}).catch(e=>{if(alive)warn(e.status?e.message:"Could not load your records.");});return ()=>{alive=false;};},[refresh]);
  const run:Run=async input=>{
@@ -46,18 +48,18 @@ export default function Books(){
  };
  function navigate(t:string){
    if(form&&!confirm("Discard this form?"))return;
-   share("");switchTab(t);compose("");open("");search("");more(20);warn("");site("");job("");
+   share("");switchTab(t);compose("");open("");search("");more(20);warn("");site("");job("");start("");end("");
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
   const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
-  const docs=a.documents.filter(x=>c?x.contact===c.id:item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,status(x)].join(" ")));
+  const docs=a.documents.filter(x=>c?x.contact===c.id:item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||(!from||x.issued>=from)&&(!until||x.issued<=until)&&x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,status(x)].join(" ")));
   const contacts=a.contacts.filter(x=>match([x.name,x.kind,...Object.values(x.details)].join(" ")));
   const items=a.items.filter(x=>match(x.sku+" "+x.name));
   const count=c||item?docs.length:tab==="Contacts"?contacts.length:tab==="Inventory"?items.length:docs.length;
   const statement=docs.filter(x=>x.currency===currency&&x.state==="issued");
-  const numbers=report(a,currency,project,branch);
+  const numbers=report(reports?{...a,documents:docs}:a,currency,project,branch);
   const list=<><div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Paid","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),status(x)])])}>Export CSV</button>}</div>
     {docs.slice(0,limit).map(x=><div key={x.id} className="row entry"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill">{status(x)}</span></div>)}</>;
@@ -65,11 +67,15 @@ export default function Books(){
   <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {form?<Compose key={form} kind={form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+  {form?<Compose key={form} existing={c} original={d} revise={form==="revise"} kind={form==="revise"?"quote":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.kind==="quote"&&d.state==="sent"&&<div className="panel no-print">
   <label>Private quotation link<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
   <p>Anyone with this link can read the quotation terms and respond once. Share privately. A new link cancels the old one.</p>
   <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
+  </div>}
+  {!p&&edit&&d&&["invoice","quote","purchase"].includes(d.kind)&&<div className="bar no-print">
+    <button onClick={()=>compose(d.kind)}>Duplicate {names[d.kind].toLowerCase()}</button>
+    {d.kind==="quote"&&["draft","sent","rejected"].includes(d.state)&&<button onClick={()=>compose("revise")}>Revise quotation</button>}
   </div>}
   {d?<Document key={id} data={a} d={d} p={p} run={run} open={open}/>:<>
   {c&&<div className="panel"><h2>{c.name}</h2>{c.kind} {c.archived&&"· Archived"}
@@ -79,15 +85,17 @@ export default function Books(){
   {statement.length>0&&<article className="printable sheet Classic"><h2>{a.brand} · Account statement</h2><p>{c.name} · {currency} · Through {new Date().toISOString().slice(0,10)}</p>
   <table><thead><tr><th>Number</th><th>Total</th><th>Paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}</td><td>{money(x.paid,currency)}</td><td>{money(x.total-x.paid,currency)}</td></tr>)}</tbody></table>
   <strong>Balance · {money(statement.reduce((s,x)=>s+x.total-x.paid,0),currency)}</strong><p>Prepared with Ravion Business</p></article>}
+  {edit&&!c.archived&&<button onClick={()=>compose(c.kind)}>Edit contact</button>}
   {edit&&<button onClick={()=>void run({action:c.archived?"restore":"archive",id})}>{c.archived?"Restore":"Archive"}</button>}</div>}
   {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2>{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>
   {a.movements.filter(m=>m.item===id).map((m,i)=><div key={i} className="entry">{m.created_at.slice(0,10)} · {m.kind} · {m.quantity} {item.unit} · {money(m.cost,item.currency)}</div>)}</>}</div>}
   {list}{!count&&<p>No linked documents.</p>}</>}</>:<>
   <div className="bar my-4">{tabs[tab].filter(k=>edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}</div>
+  {edit&&tab==="Contacts"&&<Import run={run}/>}
   {(summary||reports)&&<><div className="bar"><label>Reporting currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label>
-  {reports&&<><label>Project<input value={project} onChange={e=>job(e.target.value)}/></label><label>Branch<input value={branch} onChange={e=>site(e.target.value)}/></label></>}</div>
+  {reports&&<><label>Issued from<input type="date" max={until} value={from} onChange={e=>start(e.target.value)}/></label><label>Issued through<input type="date" min={from} value={until} onChange={e=>end(e.target.value)}/></label><label>Project<input value={project} onChange={e=>job(e.target.value)}/></label><label>Branch<input value={branch} onChange={e=>site(e.target.value)}/></label></>}</div>
   <div className="tiles">{(Object.keys(metrics) as (keyof typeof metrics)[]).slice(0,summary?4:undefined).map(k=><div className="tile" key={k}>{metrics[k]}<strong>{money(numbers[k],currency)}</strong></div>)}</div>
-  <p className="muted mb-4">All time · {currency} only · Based on entries visible to you. {reports?"Contribution excludes payroll, capital costs and tax adjustments. Missing costs can overstate profit.":"Document list includes all currencies."}</p>
+  <p className="muted mb-4">{reports?"Current balances for documents matching the issue dates and search":"All time"} · {currency} only · Based on entries visible to you. {reports?"Contribution excludes payroll, capital costs and tax adjustments. Missing costs can overstate profit.":"Document list includes all currencies."}</p>
   {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>Monthly invoice due · {x.number}</button>)}
   {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
   {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}

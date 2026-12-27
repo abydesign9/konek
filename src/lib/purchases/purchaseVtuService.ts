@@ -1,3 +1,4 @@
+import {airtimeLive,requestId,validAirtime} from "@/vendors/vtpass";
 import {guardPersonalOrder} from "./recovery";
 import {consumeCheck} from "./billCheck";
 import { checkDistribution, legacyEsimAllowed } from "@/lib/security/capabilities";
@@ -52,7 +53,9 @@ export interface PurchaseInput {
 }
 
 export async function purchaseVtu(input: PurchaseInput) {
-  requireProgramme();
+  const live=airtimeLive()&&input.personalCheckout&&!input.business&&input.serviceType==="airtime";
+  if(!live)requireProgramme();
+  else if(!validAirtime({...input,reference:"",currency:"NGN"}))throw Error("Invalid airtime request");
   // Legacy VTU identifiers do not bind a catalog product, supplier and audience.
   if (input.serviceType==="esim" && !legacyEsimAllowed()) throw new Error("Use the controlled eSIM marketplace");
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("Invalid amount");
@@ -80,6 +83,11 @@ export async function purchaseVtu(input: PurchaseInput) {
         if (input.business) await checkDistribution(input.business.id,input.business.actor,input.amountMinor,client);
         if(!input.business && input.personalCheckout && ["electricity","cable","airtime","data"].includes(input.serviceType))
           await guardPersonalOrder(client,input.userId,input.serviceType,input.phone,input.amountMinor,input.repeatOf);
+        if(live){
+          await checkVelocityLimits(input.userId,input.amountMinor,CURRENCY);
+          const account=await client.query("SELECT 1 FROM users u WHERE id=$1 AND status='active' AND identity_tier(u)>=1 FOR UPDATE",[input.userId]);
+          if(!account.rowCount)throw Error("Verification required");
+        }
         const txnResult = await client.query<{ id: string }>(
           `INSERT INTO transactions (user_id, idempotency_key, type, status, currency, amount_minor, recipient)
            VALUES ($1, $2, $3, 'initiated', $4, $5, $6)
@@ -121,8 +129,8 @@ export async function purchaseVtu(input: PurchaseInput) {
   
   
         await client.query(
-          `UPDATE transactions SET vendor = $2, status = 'pending_vendor', updated_at = now() WHERE id = $1`,
-          [txnId, adapter.id]
+          `UPDATE transactions SET vendor = $2, vendor_ref=$3, status = 'pending_vendor', updated_at = now() WHERE id = $1`,
+          [txnId, adapter.id,live?requestId(txnId):null]
         );
         await client.query(
           `INSERT INTO transaction_events (txn_id, from_status, to_status, detail) VALUES ($1, 'initiated', 'pending_vendor', $2)`,
