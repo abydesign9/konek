@@ -32,3 +32,10 @@ Assisted prices use kobo. Statutory cost equals government, reservation and stat
 ## 27 December 2026 · 0099
 
 An invoice test balance starts at the real document’s outstanding amount on the isolated fixture. Subtract that tester’s simulated receipts and add linked reversals. Report a negative difference separately as excess. A 100,000,000-kobo invoice was reduced to 30,000,000 and then zero, followed by restoration of 70,000,000 after reversal. The invoice itself retained its original 100,000,000 balance. Never count test activity as settlement, sales, platform fees or a wallet credit. Registration test payments use the quoted application amount and the existing unique confirmation and refund rules.
+
+
+## 27 December 2026 · Billing through 0101
+
+For a ₦1,000,000 accepted quote with a 70% deposit, the first invoice is fixed at ₦700,000. A ₦200,000 review leaves ₦100,000 for handover. If the deposit and ₦50,000 of the review have been recorded, the open balance is ₦250,000. Reversing that partial payment restores ₦300,000 outstanding. Each receipt retains its original balance at issue.
+
+Allocate each stage from the remaining total using integer minor units and the existing rounded portion function. Allocate net, tax, delivery and other charges by differences of cumulative amounts. Apportion original service line values after their line discounts. Carry each rounding remainder, the remaining overall discount and the remaining commission into the next split. The final invoice gets the remainder. Never tax the rounded stages a second time. Collected, credited and delivered totals are still evaluated per invoice. No wallet, settlement or journal posting occurs.

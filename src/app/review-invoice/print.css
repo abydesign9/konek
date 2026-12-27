@@ -1,0 +1,9 @@
+@media print{
+  @page{size:A4;margin:15mm}
+  html:has(.buyer-invoice),body:has(.buyer-invoice){background:#fff!important}
+  .buyer-invoice{margin:0;max-width:none;padding:0}
+  .buyer-invoice article{padding:0;border:0;box-shadow:none}
+  .buyer-invoice :is(button,.test-checkout){display:none!important}
+  .buyer-invoice article:has(.receipt-only)>:not(.receipt-only){display:none!important}
+  .buyer-invoice .receipt-only{margin-top:2rem;padding-top:1rem;border-top:3px solid #5144dc}
+}

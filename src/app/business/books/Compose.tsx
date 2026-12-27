@@ -11,12 +11,12 @@ export function Field({label,name,value="",type="text",required=false,max=120}:{
 export function Select({label,name,values,value}:{label:string;name:string;values:string[];value?:string}){
   return <label>{label}<select name={name} defaultValue={value}>{values.map(v=><option key={v}>{v}</option>)}</select></label>;
 }
-type Row={item:string;quantity:string;price:string;discount:string};
-const blank:Row={item:"",quantity:"1",price:"",discount:""};
+type Row={description:string;item:string;quantity:string;price:string;discount:string};
+const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
 export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
   const format=(value:number)=>(value/100).toFixed(2);
-  const [rows,change]=useState<Row[]>(()=>prior?prior.lines.map(l=>({item:l.item,quantity:String(l.quantity),price:format(l.price),discount:format(l.discount)})):[blank]);
+  const [rows,change]=useState<Row[]>(()=>prior?prior.lines.map(l=>({description:l.description??"",item:l.item,quantity:String(l.quantity),price:format(l.price),discount:format(l.discount)})):[blank]);
   const editing=selected&&kind===selected.kind?selected:undefined;
   const profile=editing?.details??{};
   const [currency,choose]=useState(original?.currency||selected?.details.preferredCurrency||"NGN");
@@ -90,6 +90,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{or
         <Select label="Template" name="template" values={["Classic","Modern","Minimal"]} value={prefs.template}/>
         <Select label="Accent" name="accent" values={["Indigo","Emerald","Navy"]} value={prefs.accent}/>
         <Field label="Address and contact" name="address" value={prefs.address} max={240}/>
+        <Field label="Customer document footer" name="footer" value={prefs.footer} max={180}/>
         <Select label="Approval policy" name="approval" values={["Independent","Owner operated"]} value={prefs.approval}/>
       </>}
       {(financial||kind==="item")&&<label>Currency<select disabled={revise} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
@@ -110,23 +111,34 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{or
     </div>
     {document&&<>
       <h3>Items</h3><p className="muted">Choose records in {currency}. Add each item once. For stock purchases, apply discounts per line and record delivery costs separately.</p>
-      {rows.map((r,i)=><div className="line" key={i}>
-        <label>Item<select required value={r.item} onChange={e=>{const item=data.items.find(x=>x.id===e.target.value);update(i,{item:e.target.value,price:item?(item.price/100).toFixed(2):""});}}>
+      {kind!=="purchase"&&<p className="muted">Descriptions, customer order number and delivery and payment terms appear on private links.</p>}
+      {rows.map((r,i)=><div key={i} className="compose-line"><div className="line">
+        <label>Item<select required value={r.item} onChange={e=>{const item=data.items.find(x=>x.id===e.target.value);update(i,{item:e.target.value,description:"",price:item?(item.price/100).toFixed(2):""});}}>
           <option value="">Choose an item</option>{data.items.filter(x=>x.currency===currency).map(x=><option key={x.id} value={x.id}>{x.name} · {x.sku}</option>)}
         </select></label>
         <label>Quantity<input required type="number" min="1" value={r.quantity} onChange={e=>update(i,{quantity:e.target.value})}/></label>
         <label>Unit price<input required inputMode="decimal" value={r.price} onChange={e=>update(i,{price:e.target.value})}/></label>
         <label>Discount<input inputMode="decimal" value={r.discount} placeholder="0.00" onChange={e=>update(i,{discount:e.target.value})}/></label>
         <button type="button" disabled={rows.length===1} onClick={()=>{change(rows.filter((_,j)=>i!==j));preview(false);}}>Remove</button>
+      </div>
+      <label>Description for line {i+1} (optional)<input value={r.description} maxLength={300}
+        onChange={e=>update(i,{description:e.target.value})}/></label>
       </div>)}
       <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);preview(false);}}>Add line</button>
       <div className="fields">
         {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}
-        {kind!=="purchase"&&<Field label="Salesperson" name="agent" value={prior?.agent}/>}
+        {kind!=="purchase"&&<>
+          <Field label="Salesperson" name="agent" value={prior?.agent}/>
+          <Field label="Customer order number" name="customerOrder" value={prior?.customerOrder} max={80}/>
+        </>}
       </div>
     </>}
+    {(kind==="invoice"||kind==="quote")&&<div className="fields">
+      <label>Delivery terms<textarea name="deliveryTerms" maxLength={300} defaultValue={prior?.deliveryTerms}/></label>
+      <label>Payment terms<textarea name="paymentTerms" maxLength={300} defaultValue={prior?.paymentTerms}/></label>
+    </div>}
     {(document||kind==="settings")&&<label>Terms and payment instructions<textarea name="terms" maxLength={600} defaultValue={prior?.terms??prefs.terms}/></label>}
-    {kind!=="settings"&&<label>Notes<textarea name="notes" defaultValue={prior?.notes??profile.notes} maxLength={contact?500:600}/></label>}
+    {kind!=="settings"&&<label>{document?"Notes for the printed copy":"Notes"}<textarea name="notes" defaultValue={prior?.notes??profile.notes} maxLength={contact?500:600}/></label>}
     <p className="my-3 muted">{kind==="settings"?"Owner operated allows the owner to approve their own entries. Independent requires another reviewer.":kind==="payroll"?"Enter reviewed deductions. No statutory rates are assumed. This creates a pay record only.":kind==="item"?"Stock tracks quantities. Order items are sourced after sale. Services need no stock.":"Recording a document never moves money."}</p>
     {calc&&<p className="my-3 font-semibold" aria-live="polite">{calc}</p>}
     {error&&<p role="alert" className="alert">{error}</p>}

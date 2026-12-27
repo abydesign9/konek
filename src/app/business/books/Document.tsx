@@ -1,20 +1,28 @@
 import {useState} from "react";
 import type {CSSProperties} from "react";
-import {type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
+import {generationReasons,type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
 import {adjusted,outstanding} from "@/lib/books/balances";
+import {Milestones,MilestoneHistory} from "./Milestones";
 import {Collections} from "./Collections";
 import {CreditNotes} from "./CreditNotes";
 import {minor,money} from "@/lib/books/math";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
+ const [billing,selectBilling]=useState("Single invoice");
  const [frequency,choose]=useState("monthly");
+ const failures=(data.generationFailures??[]).filter(x=>x.series===d.id);
+ const retry=failures.some(x=>x.cycle===d.next_issue);
  const cycles=data.documents.filter(x=>x.series===d.id);
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
  const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
  const payments=data.payments.filter(x=>x.document===d.id);
  const source=data.documents.find(x=>x.id===(d.source||d.series)),children=data.documents.filter(x=>x.source===d.id);
+ const milestones=children.filter(child=>child.body.milestone);
+ const accepted=edit&&d.kind==="quote"&&d.state==="accepted"&&!children.length;
+ const activeBuyer=data.contacts.some(c=>c.id===d.contact&&!c.archived);
+ const canStage=accepted&&activeBuyer&&b.deposit<d.total&&d.total>=2&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"));
  const earned=adjusted(d).incentive;
  const action=(name:string,label:string)=><button onClick={()=>{if(confirm(label+" · "+d.number+"?"))void run({action:name,id:d.id});}}>{label}</button>;
  const color=b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
@@ -23,23 +31,29 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
  {source&&<button onClick={()=>open(source.id)}>From {source.number}</button>}
- {children.map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
+ {children.filter(child=>!child.body.milestone).map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
+ {milestones.length>0&&<MilestoneHistory invoices={milestones} open={open}/>}
  <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
  <div className="mast row"><div>{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&issued?"Payslip":names[d.kind]}</b>
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>Issued {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
- {b.stage&&<p className="entry">{b.stage==="deposit"?"Stage 1 of 2 · Deposit":"Stage 2 of 2 · Balance"} for {b.quotation}. Service amounts include the agreed line discounts.</p>}
+ {b.customerOrder&&<p>Customer order · {b.customerOrder}</p>}
+ {b.quotation&&!b.stage&&<p>Quotation · {b.quotation}</p>}
+ {b.stage&&<p className="entry">{b.milestone?"Milestone "+b.milestone.position+" of "+b.milestone.count+" · "+b.milestone.label:b.stage==="deposit"?"Stage 1 of 2 · Deposit":"Stage 2 of 2 · Balance"} for {b.quotation}. Service amounts include the agreed line discounts.</p>}
  {p?<><p>Ref. R-{p.receipt_no} · Recorded by {p.issuer_role}</p>{row(p.method,p.amount)}{row("Balance immediately after payment",p.balance_after)}{p.reversed_at&&<p>Reversed {new Date(p.reversed_at).toLocaleDateString("en-GB")}</p>}<p>Recorded by the business for an external payment.</p></>:<>
- {b.lines.length>0&&<><table className="invoice-lines"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td>{l.name}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td data-label="Quantity">{l.quantity} {l.unit}</td><td data-label="Rate"><span>{fmt(l.price)}</span></td><td data-label="Amount"><span>{fmt(l.quantity*l.price-l.discount)}</span></td></tr>)}</tbody></table>
- {row("Subtotal",b.subtotal)}{b.discount>0&&row("Discount",-b.discount)}{b.taxRate>0&&row("Tax · "+b.taxRate/100+"%",b.tax)}{b.delivery>0&&row("Delivery",b.delivery)}{b.extra>0&&row("Other charges",b.extra)}</>}
+ {b.lines.length>0&&<><table className="invoice-lines"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td><b>{l.name}</b>{l.description&&<p className="line-description">{l.description}</p>}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td data-label="Quantity">{l.quantity} {l.unit}</td><td data-label="Rate"><span>{fmt(l.price)}</span></td><td data-label="Amount"><span>{fmt(l.quantity*l.price-l.discount)}</span></td></tr>)}</tbody></table>
+ <div className="totals-start">{row("Subtotal",b.subtotal)}{b.discount>0&&row("Discount",-b.discount)}{b.taxRate>0&&row("Tax · "+b.taxRate/100+"%",b.tax)}{b.delivery>0&&row("Delivery",b.delivery)}{b.extra>0&&row("Other charges",b.extra)}</div></>}
  {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}</>}
- {row(pay?"Net pay":"Total · "+d.currency,d.total)}
+ <div className="invoice-total">{row(pay?"Net pay":"Total · "+d.currency,d.total)}
  {b.deposit>0&&row("Requested deposit",b.deposit)}
  {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row("Paid",d.paid)}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
- <p className="entry">{b.notes}</p>{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
- <p className="muted mt-5">Prepared with Konek Business</p>
+ </div>
+ {b.deliveryTerms&&<p className="entry whitespace-pre-wrap"><b>Delivery terms</b><br/>{b.deliveryTerms}</p>}
+ {b.paymentTerms&&<p className="entry whitespace-pre-wrap"><b>Payment terms</b><br/>{b.paymentTerms}</p>}
+ {b.notes&&<p className="entry whitespace-pre-wrap">{b.notes}</p>}{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
+ <div className="document-footer">{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
  </article>
  {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
@@ -60,22 +74,42 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {edit&&!d.disputed&&d.delivery!=="delivered"&&<>
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
- {edit&&!children.length&&(d.state==="accepted"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
- {edit&&d.kind==="quote"&&d.state==="accepted"&&b.deposit>0&&b.deposit<d.total&&
-   b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<form className="panel" onSubmit={e=>{
+ {accepted&&!activeBuyer&&<p className="alert">This customer has been archived. Review the customer record before billing.</p>}
+ {canStage&&<section className="billing-choice no-print">
+   <h3>How would you like to invoice?</h3>
+   <div role="group" aria-label="Billing method" className="bar">
+     {["Single invoice",...(b.deposit?["Deposit & balance"]:[]),"Milestones"].map(method=>
+       <button key={method} aria-pressed={billing===method} onClick={()=>selectBilling(method)}>{method}</button>)}
+   </div>
+ </section>}
+ {edit&&!children.length&&(accepted&&activeBuyer&&billing==="Single invoice"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();if(!po&&!confirm("Issue one invoice for "+fmt(d.total)+"? This converts the quotation once."))return;void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
+ {canStage&&billing==="Deposit & balance"&&<form className="panel" onSubmit={e=>{
      e.preventDefault();const form=new FormData(e.currentTarget);
      if(confirm("Issue both invoices now? This converts the quotation once. No funds will move."))
        void run({action:"splitQuote",id:d.id,due:form.get("due"),finalDue:form.get("finalDue")});
    }}>
-   <h3>Issue two invoices instead</h3>
+   <h3>Issue two invoices</h3>
    <p>Use the agreed deposit and remaining balance. Each invoice has its own due date and receipts.</p>
    <div className="fields"><Field label={"Deposit · "+fmt(b.deposit)} name="due" type="date" value={today()} required/>
      <Field label={"Balance · "+fmt(d.total-b.deposit)} name="finalDue" type="date" required/></div>
    <button>Issue deposit and balance invoices</button>
  </form>}
+ {canStage&&<div hidden={billing!=="Milestones"}><Milestones quote={d} run={run}/></div>}
  {sale&&issued&&edit&&<>
  {!d.series&&!b.stage&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
  <h3>Recurring service invoices</h3>
+ {failures.length>0&&<details className="entry" open={retry}>
+   <summary>Billing issues · {failures.length}</summary>
+   {failures.map(f=>{
+     const recovered=cycles.find(x=>x.cycle===f.cycle);
+     return <div className="entry" key={f.cycle+f.reason}>
+       <strong>Cycle {f.cycle}</strong> · {new Date(f.created_at).toLocaleString("en-GB")}
+       <p>{generationReasons[f.reason]}</p>
+       {recovered?<button onClick={()=>open(recovered.id)}>Resolved · {recovered.number}</button>:
+         <p className="muted">{d.repeat_state==="cancelled"?"Schedule cancelled.":"No invoice issued for this cycle."}</p>}
+     </div>;
+   })}
+ </details>}
  <p>Generate each invoice here when due. Check the original terms and contact details. No automatic debit or email.</p>
  {!d.repeat_state&&!d.disputed&&<form onSubmit={e=>{
    e.preventDefault();
@@ -105,7 +139,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  </div>}
  {!d.disputed&&d.repeat_state==="active"&&d.next_issue&&d.next_issue<=today()&&<form className="bar" onSubmit={e=>{
    e.preventDefault();void run({action:"generate",id:d.id,cycle:d.next_issue,due:new FormData(e.currentTarget).get("due")});
- }}><Field label="Next invoice due date" name="due" type="date" required/><button>Generate invoice</button></form>}
+ }}><Field label="Next invoice due date" name="due" type="date" required/><button>{retry?"Retry this cycle":"Generate invoice"}</button></form>}
  {cycles.length>0&&<><h3>Generation history</h3>{cycles.map(x=>
    <div key={x.id} className="row entry"><button onClick={()=>open(x.id)}>{x.number}</button>
      <span>Cycle {x.cycle} · Issued {x.issued}</span><span>{status(x)}</span></div>)}</>}

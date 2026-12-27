@@ -27,3 +27,8 @@ Both service billing actions use the existing editor, operational hold, verified
 ## 27 December 2026 · Customer controls and assisted registration
 
 Owner and finance roles handle credits, invoice requests, reminder configuration, duplicate links, tax IDs and private attachments. Editors can assign active staff in the same business. Management-only access is restricted to the verified owner. CAC roles and tested limitations are in 20. Assigned registration processors, managers, document reviewers, finance, support and auditors have distinct grants. Staff access requires a linked active user and excludes the owner and active team members. A file uploader cannot approve their own document.
+
+
+## 27 December 2026 · Billing through 0101
+
+Owners, finance, admins and preparers with current Books write access can convert accepted service quotes and retry due service cycles. Only owners set the document footer. Owners and finance retain receipt recording, reversal and payment-link controls. Viewers cannot issue invoices or inspect the editor-only failure history. No new staff grants. Guest receipt access ends when its invoice request becomes invalid.

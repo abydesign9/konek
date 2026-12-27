@@ -2,7 +2,8 @@ import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
-  managementOnly?:boolean;stage?:"deposit"|"balance";quotation?:string;stageCommission?:number;total?:number;
+  customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
+  managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;
   issuer:string;company:string;brand:string;registration:string;contact:string;address:string;email:string;
   lines:Line[];template:string;accent:string;terms:string;notes:string;reference:string;
   subtotal:number;net:number;tax:number;discount:number;delivery:number;extra:number;deposit:number;
@@ -17,7 +18,15 @@ export type Doc={
 export type Payment={receipt_no:string;balance_after:number;issuer_role:string;id:string;document:string;reference:string;amount:number;method:string;created_at:string;reversed_at:string|null;reason:string};
 export type Movement={item:string;document:string;kind:string;quantity:number;cost:number;created_at:string};
 export const reminderDays=[-7,-3,0,3,7,14,30];
+export const generationReasons={
+  dispute:"Resolve the dispute before continuing.",
+  archived:"The customer is archived. Review the customer record.",
+  contact_changed:"Customer details have changed. Check the original invoice and start a new schedule with current details.",
+  invalid_due:"Choose a valid due date today or later."
+};
+export type GenerationReason=keyof typeof generationReasons;
 export type Desk={
+  generationFailures:{series:string;cycle:string;reason:GenerationReason;created_at:string}[];
   assignees:{id:string;full_name:string}[];
   attachments:{id:string;contact:string;created_at:string;size_bytes:number;mime?:string}[];reminders:{document:string;day_offset:number;outcome:string;created_at:string}[];credits:CreditNote[];brand:string;name:string;role:string;actor:string;plan:string;preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
 export const editor=(role:string)=>["owner","finance","admin","preparer"].includes(role);
@@ -32,4 +41,13 @@ export function status(d:Doc){
   if(d.credited&&d.paid+d.credited===d.total)return d.paid?"settled with credit":"credited";
   if(d.total===d.paid)return "paid";
   return (d.due<today()?"overdue · ":"")+(d.paid?"partially paid":"unpaid");
+}
+
+// Only fields explicitly marked customer-facing at creation may cross a private link.
+// In particular do not expose a legacy free-form invoice note, reference or address.
+export function buyerDetails(b:Body){
+  return {
+    customerOrder:b.customerOrder,deliveryTerms:b.deliveryTerms,paymentTerms:b.paymentTerms,footer:b.footer,
+    lines:b.lines.map(({name,description,unit,quantity,price,discount})=>({name,description,unit,quantity,price,discount}))
+  };
 }

@@ -29,3 +29,10 @@ For recurring services, open an original issued service invoice, select the inte
 ## 27 December 2026 · Customer controls and assisted registration
 
 In Books, select a customer, open an issued invoice and record a credit within its unpaid balance. Reversal creates a linked entry. Generate the private invoice link, choose reminders and obtain consent from the signed-in customer whose verified email matches both records. Review current receipts after any reversal. For CAC choose an existing certificate or a verified personal-name workspace, then follow the Registration Centre. A completed application can request financial review. It cannot rename or move a financial account.
+
+
+## 27 December 2026 · Billing through 0101
+
+An editor opens an accepted service quote, chooses a single invoice, deposit and balance, or milestones, and checks the amounts before issue. The milestone plan creates all invoices together. Open the converted quotation for individual statuses and the net amount outstanding. A receipt, credit, payment or reversal is attached to one invoice. Customer copies never show the rest of the plan.
+
+For a due recurring invoice, review billing issues on the source invoice. Correct the due date, resolve the dispute or review the customer record as appropriate. If the billing identity has changed, cancel the old schedule and create a current invoice and schedule. After recovery, the history links to the generated invoice and leaves earlier events intact.

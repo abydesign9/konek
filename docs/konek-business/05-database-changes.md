@@ -24,3 +24,10 @@ Apply 0092_business_invoice_cycles.sql after 0091. This adds optional interval, 
 ## 27 December 2026 · 0099
 
 The additive migration 0099_assisted_case_controls.sql stores envelope-encrypted payloads inside assisted.files, with optional ticket links scoped to the same application. Existing filesystem keys remain readable. New staff_reads, feedback, test_decisions and test_access tables have row security enabled and public access revoked. The separate raviion_demo.invoice_events table uses a composite invoice foreign key, per-tester request IDs, one reversal per payment and an immutable event trigger. Test access rows and sample services are provisioned only on the designated isolated database. No real payment or identity change is in this migration.
+
+
+## 27 December 2026 · Billing through 0101
+
+Migration `0100_invoice_milestones.sql` adds nullable company-scoped quotation and ordinal fields for intermediate invoices. The original source and balance columns and unique conversion indexes still protect the first and last invoices. A partial unique index protects each intermediate position. Existing records are left in place. Dates, labels, counts and customer-facing details are kept in the issued document snapshot.
+
+Migration `0101_recurring_invoice_failures.sql` adds `business_books.generation_failures` with a company and series foreign key, a restricted reason list, an immutable history trigger, row-level security and no public grants. Its primary key records one event for each company, series, cycle and reason. A matching generated invoice is evidence of recovery. No financial tables, real accounts or provider grants changed.

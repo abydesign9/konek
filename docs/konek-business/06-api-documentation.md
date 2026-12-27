@@ -52,3 +52,12 @@ POST /api/business/apply accepts registered=false and a trading name for managem
 ## 27 December 2026 · 0099
 
 The existing registration POST handlers support testCheckout (applicant, exact quoted minor units, outcome, consent and revision), testDecision (verification officer after completion and any required authorisation), feedback (one rating from 1 to 5 and optional comment per resolved ticket), and ticket references on message file uploads. The protected Preview only accepts a server-generated sample. The invoice review POST accepts a testCommand on view for a signed-in eligible tester with an active link. Include a new UUID reference, integer amount, expected test balance and either a prior charge ID to reverse or null. A link alone gives no test payment authority. No live settlement endpoint was added.
+
+
+## 27 December 2026 · Billing through 0101
+
+Use the existing scoped `POST /api/business/books` session route and a unique `Idempotency-Key`. `issueMilestones` accepts an accepted service quotation ID and an ordered `plan` array with 2–12 objects. Each has a customer-visible `label` of up to 64 characters, an integer `amount` in minor units and a `due` calendar date. The result identifies the first invoice. A repeat of the same successful request returns its original ID. A conflicting key or second conversion is rejected. All children expose the parent as `source` in the workspace response. Existing `splitQuote` and `convert` remain supported.
+
+Line `description` accepts 300 characters. Sales documents accept `customerOrder` up to 80 characters and `paymentTerms` and `deliveryTerms` up to 300 each. Only the owner can update the 180-character `footer` via `settings`. Existing private review routes return these customer-facing fields. Invoice review includes the current milestone position, count, label and quotation number when applicable. Private links still do not provide a list of sibling invoices.
+
+The `generate` command retains its existing payload. On a blocked due cycle it can return 400 with a safe explanation and persist the reason. Editors see `generationFailures` via the existing GET. Successful corrections generate a single invoice. Stale cycles, missing sessions and permission failures do not add a failure event.

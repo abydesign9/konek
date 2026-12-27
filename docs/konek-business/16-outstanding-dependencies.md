@@ -20,3 +20,8 @@ Outstanding release dependencies include operational approval of services and pr
 ## 27 December 2026 · 0099
 
 This supersedes the earlier portal and refund notes. Private case payloads, individual staff read markers, ticket-linked files, feedback, simulated identity decisions and test checkout now exist. Independent review, incident clearance, durable legacy file access, scanning and retention, genuine provider decisions, approved prices, actual filings and remote signed-in acceptance remain open. See report 21 for the remaining Business and CAC scope.
+
+
+## 27 December 2026 · Billing through 0101
+
+Open B05–B08 work includes detailed invoice replacement and refund handling, quotation attachments, identity-reviewed logo and signature support, authorised payment instructions, reminder recovery after missed days and external settlement or messaging approvals. Milestone plans are for service quotations and issue together. Per-milestone approval and staggered future issuance are outside this change. A database outage cannot persist a generation failure in that same database. Infrastructure errors remain subject to operational logging and reconciliation. No new authority for live CAC filing, money movement or personal identity changes.

@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {withTransaction} from "@/lib/db";
 import {simulationAllowed} from "@/lib/security/programmes";
 import {check} from "./math";
-import {today,type Body} from "./model";
+import {buyerDetails,today,type Body} from "./model";
 import {outstanding} from "./balances";
 
 // Link possession allows a limited view only. Never accept a client settlement,
@@ -46,9 +46,11 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     const receipts=(await db.query(`SELECT receipt_no::text,amount::float8,method,created_at,balance_after::float8,issuer_role
       FROM business_books.payments WHERE company=$1 AND document=$2 AND reversed_at IS NULL ORDER BY created_at DESC`,[company,id])).rows as
       {receipt_no:string;amount:number;method:string;created_at:string;balance_after:number;issuer_role:string}[];
-    return {simulation,number,issued,due,currency,total,paid,credited,balance,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
+    return {simulation,number,issued,due,currency,total,paid,credited,balance,
+      milestone:b.milestone?{position:b.milestone.position,count:b.milestone.count,label:b.milestone.label,quotation:b.quotation}:undefined,
+      managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
       tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
-      lines:b.lines.map(({name,unit,quantity,price,discount})=>({name,unit,quantity,price,discount})),
+      ...buyerDetails(b),
       canFollow:Boolean(canFollow),following,days:d.reminder_days as number[]};
   });
 }

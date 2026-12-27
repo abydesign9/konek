@@ -1,0 +1,104 @@
+import {randomBytes,randomUUID} from "node:crypto";
+import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
+import {GET,POST} from "@/app/api/business/books/route";
+import {POST as quoteReview} from "@/app/api/review-quote/route";
+import {POST as invoiceReview} from "@/app/api/review-invoice/route";
+import {createSession} from "@/lib/auth/session";
+import {query} from "@/lib/db";
+import type {Desk} from "./model";
+
+// Substitute only the request-scoped cookie transport. All authorisation,
+// session validation, company selection and data storage use the real handlers.
+const browser=vi.hoisted(()=>({jar:new Map<string,string>()}));
+vi.mock("next/headers",()=>({cookies:()=>({
+  get:(name:string)=>browser.jar.has(name)?{value:browser.jar.get(name)}:undefined,
+  set:(name:string,value:string)=>browser.jar.set(name,value)
+})}));
+
+describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer routes",()=>{
+  const actor=randomUUID(),company=randomUUID();
+  const owner=new Map<string,string>();
+  beforeAll(async()=>{
+    const {rowCount}=await query("SELECT 1 WHERE current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AND current_setting('listen_addresses')=''");
+    if(!rowCount)throw Error("Synthetic socket fixture only");
+    vi.stubEnv("SESSION_SECRET",randomBytes(32).toString("base64"));
+    vi.stubEnv("BUSINESS_BOOKS","true");
+    await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES ($1,$2,'Synthetic owner',2,'verified',$3)",
+      [actor,actor+"@example.invalid",actor.slice(0,8)]);
+    await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,kyb_status,business_type) VALUES($1,$2,'Synthetic Studio','verified','sme')",[company,actor]);
+    browser.jar=owner;
+    await createSession(actor);
+  });
+  afterAll(()=>{owner.clear();browser.jar.clear();vi.unstubAllEnvs();});
+
+  async function books(input?:object,expected=200,key:string=randomUUID(),workspace:string=company){
+    const handler=input?POST:GET;
+    const response=await handler(new Request("https://fixture.invalid/api/business/books",{
+      method:input?"POST":"GET",headers:{"content-type":"application/json","x-konek-workspace":workspace,"Idempotency-Key":key},
+      body:input?JSON.stringify(input):undefined
+    }));
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    const data=await response.json();
+    expect(response.status,data.error).toBe(expected);
+    return data;
+  }
+  async function buyer(type:"quote"|"invoice",token:string,action:string,expected=200){
+    browser.jar=new Map();
+    try{
+      const handler=type==="quote"?quoteReview:invoiceReview;
+      const response=await handler(new Request("https://fixture.invalid/api/review-"+type,{
+        method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,action})
+      }));
+      expect(response.headers.get("Cache-Control")).toContain("no-store");
+      expect(response.status).toBe(expected);
+      return response.json();
+    }finally{browser.jar=owner;}
+  }
+
+  it("requires an active session and the correct workspace, including on retries",async()=>{
+    browser.jar=new Map();
+    await books(undefined,401);
+    await books({action:"issueMilestones"},401);
+    browser.jar=owner;
+    await books(undefined,403,randomUUID(),"");
+    await books({action:"issueMilestones"},403,randomUUID(),randomUUID());
+    await books({action:"issueMilestones"},400,"");
+    const desk:Desk=await books();
+    expect(desk.role).toBe("owner");
+    expect(desk.documents).toEqual([]);
+  });
+
+  it("follows an offer through buyer acceptance, milestone collection, reversal and private link revocation",async()=>{
+    const {id:contact}=await books({action:"contact",kind:"customer",name:"Synthetic client"});
+    const {id:item}=await books({action:"item",kind:"service",name:"Design",sku:"DESIGN",unit:"project",price:100000000,currency:"NGN"});
+    const {id}=await books({action:"quote",contact,due:"2099-01-01",currency:"NGN",customerOrder:"PO-77",depositRate:7000,
+      lines:[{item,quantity:1,price:100000000,description:"Artwork and delivery"}],reference:"Internal only"});
+    await books({action:"send",id});
+    const link=await books({action:"share",id});
+    expect(await buyer("quote",link.token,"accept")).toMatchObject({customerOrder:"PO-77",state:"accepted"});
+    await buyer("quote",link.token,"accept",404);
+    const plan=[{label:"Deposit",amount:70000000,due:"2098-01-01"},{label:"Review",amount:20000000,due:"2098-02-01"},
+      {label:"Handover",amount:10000000,due:"2098-03-01"}];
+    const key=randomUUID(),input={action:"issueMilestones",id,plan};
+    const first=await books(input,200,key);
+    expect(await books(input,200,key)).toMatchObject({id:first.id,replay:true});
+    await books({...input,plan:plan.slice(0,2)},409,key);
+    const desk:Desk=await books();
+    const stages=desk.documents.filter(d=>d.source===id);
+    expect(stages).toHaveLength(3);
+    const selected=stages.find(d=>d.body.milestone?.position===2)!;
+    const {token}=await books({action:"requestInvoice",id:selected.id,validDays:7});
+    const {id:receipt}=await books({action:"payment",id:selected.id,method:"Cash",amount:5000000,reference:randomUUID()});
+    const guest=await buyer("invoice",token,"view");
+    expect(guest).toMatchObject({number:selected.number,customerOrder:"PO-77",milestone:{label:"Review"},balance:15000000,
+      receipts:[{amount:5000000,balance_after:15000000}]});
+    expect(JSON.stringify(guest)).not.toMatch(/Internal only|Handover|Synthetic client/);
+    await books({action:"reverse",id:receipt,reason:"Synthetic correction"});
+    expect(await buyer("invoice",token,"view")).toMatchObject({balance:20000000,receipts:[]});
+    await books({action:"revokeInvoice",id:selected.id});
+    await buyer("invoice",token,"view",404);
+    await query("UPDATE sessions SET expires_at=now() WHERE user_id=$1",[actor]);
+    await books(input,401,key);
+    expect((await query("SELECT id FROM transactions WHERE user_id=$1",[actor])).rowCount).toBe(0);
+  });
+});

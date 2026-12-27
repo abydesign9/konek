@@ -18,3 +18,8 @@ Guest links keep only SHA-256 digests, expire after the selected 1–90 days and
 ## 27 December 2026 · 0099
 
 Document bytes are encrypted with the existing PII envelope implementation and associated with the application plus a unique object key. Case and file checks run before payload retrieval. The shared Preview only creates inert sample PDFs. Header, size, trailer and active-content checks do not replace a malware scanner. Keep confidential submissions disabled until retention, scanning, key recovery and operating controls are approved. Preview test access requires prelaunch mode, Vercel Preview, explicit CAC_TEST_MODE, disabled live providers, revoked programmes, ENABLE_MOCKS=false, the restricted Neon role and an active synthetic user with an unexpired grant. These conditions never authorise live financial actions.
+
+
+## 27 December 2026 · Billing through 0101
+
+The invoice serializer and quotation serializer share an explicit customer field list. Staff notes, employee identifiers, internal references, inventory keys and other invoices are excluded from private responses. Descriptions, customer purchase order number, delivery and payment terms, footer and milestone labels are visible to whoever holds a valid link. Staff must avoid entering secrets in them. Printed business copies continue to contain the printed notes and reference. The customer print view excludes simulated activity. Archived customers cannot be invoiced by any quotation conversion. Recurring billing refuses stale name, address or email snapshots. The failure table contains reason codes, actor and cycle only, with no raw inputs or exception text.

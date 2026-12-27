@@ -31,3 +31,10 @@ The public deployment still requires independent review evidence, incident clear
 ### Git deployment routing
 
 The first 0099 publication used a 321-character ignoreCommand. Both Git integrations rejected it before build because Vercel allows 256 characters. The revised rule is 202 characters. Prefix a commit subject with [preview-only] to hold its Git-triggered builds. Empty subjects fail closed. Normal main builds remain eligible only on konekapp and normal staging builds only on konek. All 30 local routing checks passed, including project-name fallback. A manual protected archive deployment overrides the Git ignore step in its upload only.
+
+
+## 27 December 2026 · Billing through 0101
+
+Apply through 0101 before using these writers. First verify a backup, rehearse on a restored isolated copy, compare migration history, and review table permissions. Use the existing `node scripts/migrate.mjs` runner only in a cleared environment with the correct isolated `DATABASE_URL`. Repeat to verify no changes. A restricted runtime needs read and insert access to the failure history, with no update or delete privileges. No new environment variables or provider approvals are needed for internal invoicing. Existing feature flags and denial controls remain in force.
+
+To roll back, pause writes and preserve the database and audit history. If no new plans have been issued, restore the 4aab394 application with the additive schema retained. Older builds do not understand intermediate milestone links. If plans exist, keep affected workflows paused until a compatible reader is restored and reconcile each quotation, invoice, receipt and credit. Never delete child invoices or replay a converted quote. The remote test and original environments were not changed in this step. The independent release and incident checks above remain open.

@@ -243,6 +243,40 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await send("pause",{id});await expect(send("resume",{id})).rejects.toThrow("archived");
    await send("stop",{id});
  });
+ it("retains one reason per blocked due cycle and safely reissues after recovery",async()=>{
+   const customer=await contact("Recover schedule"),id=await issue("invoice",customer,await item("Retainer"),71000);
+   const cycle=today(),key=randomUUID(),invalid={id,cycle,due:"2027-02-30"};
+   await send("schedule",{id,first:cycle,end:cycle});
+   await expect(send("generate",{...invalid,cycle:"2020-01-01"})).rejects.toThrow();
+   expect((await read(scope)).generationFailures.filter(x=>x.series===id)).toEqual([]);
+   for(let retry=0;retry<2;retry++)await expect(send("generate",invalid,actor,key)).rejects.toThrow("valid due date");
+   await send("dispute",{id});await expect(send("generate",{id,cycle,due})).rejects.toThrow("dispute");
+   await send("resolve",{id});
+   await send("archive",{id:customer});await expect(send("generate",{id,cycle,due})).rejects.toThrow("archived");
+   await send("restore",{id:customer});
+   const before=await read(scope);
+   expect(before.generationFailures.filter(x=>x.series===id).map(x=>x.reason).sort()).toEqual(["archived","dispute","invalid_due"]);
+   expect(before.documents.filter(x=>x.series===id)).toHaveLength(0);
+   expect(before.documents.find(x=>x.id===id)?.next_issue).toBe(cycle);
+   expect((await read({actor,company:other})).generationFailures).toEqual([]);
+   const generated=await send("generate",{id,cycle,due});
+   const desk=await read(scope);
+   expect(desk.documents.filter(x=>x.series===id)).toMatchObject([{id:generated,cycle,total:71000}]);
+   expect(desk.generationFailures.filter(x=>x.series===id)).toHaveLength(3);
+   expect((await query("SELECT id FROM audit_log WHERE entity_id=$1 AND action='book_generate_blocked'",[id])).rowCount).toBe(3);
+   await expect(query("DELETE FROM business_books.generation_failures WHERE company=$1 AND series=$2",[company,id])).rejects.toThrow();
+ });
+ it("blocks generation from stale customer details and permits cancellation",async()=>{
+   const customer=await contact("Scheduled buyer"),id=await issue("invoice",customer,await item("Subscription design"),8700);
+   const cycle=today();
+   await send("schedule",{id,first:cycle});
+   await send("editContact",{id:customer,kind:"customer",revision:1,name:"Scheduled buyer",email:"changed@example.invalid"});
+   await expect(send("generate",{id,cycle,due})).rejects.toThrow("details have changed");
+   const desk=await read(scope);
+   expect(desk.generationFailures.filter(x=>x.series===id)).toMatchObject([{cycle,reason:"contact_changed"}]);
+   expect(desk.documents.filter(x=>x.series===id)).toEqual([]);
+   await send("stop",{id});
+ });
  it("issues one 70/30 invoice pair, supports independent payments and keeps the quote out of revenue",async()=>{
    const customer=await contact("Staged service"),sku=await item("StagedDesign");
    const id=await issue("quote",customer,sku,100000000,{depositRate:7000,commission:500,project:"Stages"});
@@ -281,6 +315,117 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
      const invoices=(await read(scope)).documents.filter(d=>d.source===id);
      expect(invoices.reduce((s,x)=>s+x.total,0)).toBe(8000);
    }
+ });
+ const plan=[{amount:70000000,label:"Deposit",due:"2098-01-01"},
+   {amount:20000000,label:"Client review",due:"2098-04-01"},{amount:10000000,label:"Final files",due}];
+ it("converts once into independently payable milestones with private links, receipts and a single audit trail",async()=>{
+   const customer=await contact("Milestone Studio"),sku=await item("Illustrations");
+   const id=await issue("quote",customer,sku,100000000,{depositRate:7000,commission:500,project:"Mural",agent:"Internal staff"});
+   await send("send",{id});await send("accept",{id});
+   const key=randomUUID(),before=(await read(scope)).documents.find(x=>x.id===id)!;
+   const attempts=await Promise.all([send("issueMilestones",{id,plan},actor,key),send("issueMilestones",{id,plan},actor,key)]);
+   expect(attempts[0]).toBe(attempts[1]);
+   await expect(send("issueMilestones",{id,plan})).rejects.toThrow();
+   await expect(send("convert",{id,due})).rejects.toThrow();
+   await expect(send("splitQuote",{id,due:plan[0].due,finalDue:due})).rejects.toThrow();
+   const desk=await read(scope);
+   expect(desk.documents.find(d=>d.id===id)).toMatchObject({state:"converted",body:before.body});
+   const children=desk.documents.filter(d=>d.source===id).sort((a,b)=>a.due.localeCompare(b.due));
+   expect(children).toHaveLength(3);
+   expect(children[0].id).toBe(attempts[0]);
+   for(const [i,d] of children.entries()){
+     expect(d).toMatchObject({total:plan[i].amount,paid:0,due:plan[i].due,body:{quotation:before.number,
+       milestone:{position:i+1,count:3,label:plan[i].label}}});
+     await expect(send("schedule",{id:d.id,first:due})).rejects.toThrow();
+     await send("deliver",{id:d.id});
+   }
+   const {token}=await command(scope,{action:"requestInvoice",id:children[1].id,validDays:30},randomUUID());
+   await pay(children[0].id,children[0].total);
+   const receipt=await pay(children[1].id,12000000);
+   const guest=await reviewInvoice(token,"view",null);
+   expect(guest).toMatchObject({milestone:{position:2,count:3,label:"Client review",quotation:before.number},
+      total:20000000,balance:8000000,receipts:[{amount:12000000,balance_after:8000000}]});
+   for(const privateText of ["Internal staff",children[0].number,children[2].number,"Final files"])
+     expect(JSON.stringify(guest)).not.toContain(privateText);
+   expect(report(await read(scope),currency,"Mural")).toMatchObject({invoiced:100000000,received:82000000,commission:4100000});
+   await send("reverse",{id:receipt,reason:"Wrong payment reference"});
+   expect(report(await read(scope),currency,"Mural")).toMatchObject({receivable:30000000,commission:3500000});
+   const audit=await query("SELECT detail FROM audit_log WHERE entity_id=$1 AND action='book_invoice_milestones'",[id]);
+   expect(audit.rows.map(r=>r.detail.invoices)).toEqual([children.map(d=>d.id)]);
+   expect((await query("SELECT id FROM transactions WHERE user_id=$1",[actor])).rowCount).toBe(0);
+ });
+ it("rejects invalid plans, workspace mismatches, stock and archived buyers before issuing any invoice",async()=>{
+   const customer=await contact("Milestone controls");
+   const id=await issue("quote",customer,await item("Prototype"),100000000,{depositRate:7000});
+   await expect(send("issueMilestones",{id,plan})).rejects.toThrow();
+   await send("send",{id});await send("accept",{id});
+   await expect(command({company:other,actor},{action:"issueMilestones",id,plan},randomUUID())).rejects.toThrow();
+   for(const invalid of [null,[],[plan[0]],plan.slice(0,2),[plan[0],plan[1],plan[1]],
+     [{...plan[0],amount:60000000},{...plan[1],amount:30000000},plan[2]]]){
+     await expect(send("issueMilestones",{id,plan:invalid})).rejects.toThrow();
+   }
+   const stock=await issue("quote",customer,await item("Physical stock","stock"),100000000);
+   await send("send",{id:stock});await send("accept",{id:stock});
+   await expect(send("issueMilestones",{id:stock,plan})).rejects.toThrow("service");
+   await send("archive",{id:customer});
+   for(const action of ["issueMilestones","convert","splitQuote"])
+     await expect(send(action,{id,plan,due:plan[0].due,finalDue:due})).rejects.toThrow("archived");
+   const desk=await read(scope);
+   expect(desk.documents.filter(x=>[id,stock].includes(x.source))).toHaveLength(0);
+   expect(desk.documents.find(x=>x.id===id)?.state).toBe("accepted");
+ });
+ it("serialises simultaneous full, deposit and milestone conversion requests",async()=>{
+   const id=await issue("quote",await contact("Race for stages"),await item("Architecture"),100000000,{depositRate:7000});
+   await send("send",{id});await send("accept",{id});
+   const attempts=await Promise.allSettled([send("issueMilestones",{id,plan}),send("splitQuote",{id,due:plan[0].due,finalDue:due}),send("convert",{id,due})]);
+   expect(attempts.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+   const children=(await read(scope)).documents.filter(x=>x.source===id);
+   expect(children.reduce((sum,x)=>sum+x.total,0)).toBe(100000000);
+ });
+ it("preserves order details and owner footer while withholding private fields on both review links",async()=>{
+   const prefs={prefix:"INV",template:"Modern",accent:"Indigo",approval:"Independent",footer:"Studio support"};
+   await expect(send("settings",prefs,member)).rejects.toThrow("role");
+   await expect(send("settings",{...prefs,footer:"x".repeat(181)})).rejects.toThrow();
+   await send("settings",prefs);
+   const customer=await contact("Hidden buyer"),sku=await item("Packaging");
+   const fields={customerOrder:"PO-0042",deliveryTerms:"Deliver in Lagos",paymentTerms:"Within a week"};
+   const line={item:sku,quantity:1,price:25000,description:"Packaging artwork, two revisions"};
+   const body={...fields,lines:[line],notes:"Hidden print note",reference:"Internal reference",agent:"Private team",
+     footer:"Untrusted override",milestone:{label:"Injected"}};
+   for(const invalid of [{customerOrder:"a".repeat(81)},{paymentTerms:"a".repeat(301)},{deliveryTerms:12},
+     {lines:[{...line,description:"d".repeat(301)}]}])
+     await expect(issue("quote",customer,sku,25000,{...body,...invalid})).rejects.toThrow();
+   const id=await issue("quote",customer,sku,25000,body);
+   await send("settings",{...prefs,footer:"New footer"});
+   await send("send",{id});
+   const {token}=await command(scope,{action:"share",id},randomUUID());
+   const offer=await respond(token,"accept");
+   const invoice=await send("convert",{id,due});
+   const request=await command(scope,{action:"requestInvoice",id:invoice,validDays:15},randomUUID());
+   const guest=await reviewInvoice(request.token,"view",null);
+   for(const view of [offer,guest]){
+     expect(view).toMatchObject({...fields,footer:prefs.footer,lines:[{description:line.description}]});
+     expect(JSON.stringify(view)).not.toMatch(/Hidden|Internal|Private team|Untrusted|Injected|New footer/);
+     expect(JSON.stringify(view)).not.toContain(sku);
+   }
+   expect((await read(scope)).documents.find(d=>d.id===invoice)?.body).toMatchObject({...fields,quotation:offer.number,footer:prefs.footer});
+   await send("settings",{...prefs,template:"Classic",footer:""});
+ });
+ it("denies milestone writes to a viewer and reserves all twelve positions exactly once",async()=>{
+   const id=await issue("quote",await contact("Monthly brief"),await item("Annual delivery"),1200);
+   await send("send",{id});await send("accept",{id});
+   const stages=Array.from({length:12},(_,i)=>({label:"Month "+(i+1),amount:100,due:"2098-"+String(i+1).padStart(2,"0")+"-01"}));
+   await query("UPDATE business_team_members SET role='finance_viewer' WHERE business_account_id=$1 AND user_id=$2",[company,member]);
+   try{await expect(send("issueMilestones",{id,plan:stages},member)).rejects.toThrow("role");}
+   finally{await query("UPDATE business_team_members SET role='finance' WHERE business_account_id=$1 AND user_id=$2",[company,member]);}
+   await send("issueMilestones",{id,plan:stages},member);
+   const docs=(await read(scope)).documents.filter(x=>x.source===id);
+   expect(docs).toHaveLength(12);
+   expect(new Set(docs.map(d=>d.number)).size).toBe(12);
+   expect(new Set(docs.map(d=>d.body.milestone?.position)).size).toBe(12);
+   await expect(query(`INSERT INTO business_books.documents(company,kind,number,body,total,currency,author,contact,state,due,milestone_quote,milestone_position)
+     SELECT company,kind,'EXTRA-01',body,total,currency,author,contact,state,due,milestone_quote,milestone_position
+     FROM business_books.documents WHERE company=$1 AND milestone_quote=$2 AND milestone_position=2`,[company,id])).rejects.toMatchObject({code:"23505"});
  });
  it("applies a numbered credit once without changing the issued invoice, cash or earlier receipts",async()=>{
    const customer=await contact("Price correction"),id=await issue("invoice",customer,await item("Correction"),10000);

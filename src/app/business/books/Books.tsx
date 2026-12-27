@@ -45,6 +45,9 @@ export default function Books(){
   }catch(e){
    const err=e as {status:number;message:string};
    if(err.status===401||err.status===403&&/role|active verified|paused|workspace/i.test(err.message)){set(undefined);compose("");}
+   if(input.action==="generate"&&err.status===400){
+     try{set(await request());}catch{set(undefined);}
+   }
    warn(err.status?err.message:"Connection interrupted. Check activity before creating another record.");window.scrollTo(0,0);
   }finally{pending.current=false;lock(false);}
  };
@@ -57,7 +60,7 @@ export default function Books(){
   const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
   const aliases=new Set(c?a.contacts.filter(x=>x.merged_into===c.id).map(x=>x.id):[]);
-  const docs=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,status(x)].join(" ")));
+  const docs=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
   const contacts=a.contacts.filter(x=>(filter==="All"||(filter==="Archived"?x.archived:!x.archived&&(filter==="Active"||x.kind===filter)))&&match([x.name,x.kind,...Object.values(x.details)].join(" ")));
   const items=a.items.filter(x=>match(x.sku+" "+x.name));
   const count=c||item?docs.length:tab==="Contacts"?contacts.length:tab==="Inventory"?items.length:docs.length;
@@ -65,7 +68,7 @@ export default function Books(){
   const numbers=report(a,currency,project,branch);
   const list=<><div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Paid","Credited","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
-    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill">{status(x)}</span></div>)}</>;
+    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill">{status(x)}</span></div>)}</>;
   return <>
   <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
@@ -73,7 +76,7 @@ export default function Books(){
   {form?<Compose selected={c} original={d?.kind==="quote"?d:undefined} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
-  <p>{d.kind==="invoice"?"Anyone with this link can see invoice items, the current balance and confirmed receipts.":"Anyone with this link can read the quotation terms and respond once."} Share privately. A new link cancels the old one.</p>
+  <p>{d.kind==="invoice"?"Anyone with this link can see invoice items, the current balance and confirmed receipts.":"Anyone with this link can read the quotation terms and respond once."} The link includes customer order details, descriptions and the document footer. Share privately. A new link cancels the old one.</p>
   <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
   </div>}
   {d?.kind==="quote"&&edit&&<div className="bar no-print">
@@ -103,10 +106,10 @@ export default function Books(){
   {reports&&<><label>Project<input value={project} onChange={e=>job(e.target.value)}/></label><label>Branch<input value={branch} onChange={e=>site(e.target.value)}/></label></>}</div>
   <div className="tiles">{(Object.keys(metrics) as (keyof typeof metrics)[]).slice(0,summary?4:undefined).map(k=><div className="tile" key={k}>{metrics[k]}<strong>{money(numbers[k],currency)}</strong></div>)}</div>
   <p className="muted mb-4">All time · {currency} only · Based on entries visible to you. {reports?"Contribution excludes payroll, capital costs and tax adjustments. Missing costs can overstate profit.":"Document list includes all currencies."}</p>
-  {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>Recurring invoice due · {x.number}</button>)}
+  {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>{(a.generationFailures??[]).some(f=>f.series===x.id&&f.cycle===x.next_issue)?"Review blocked cycle":"Recurring invoice due"} · {x.number}</button>)}
   {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
   {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}
-  {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p></div>:<>
+  {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
     <ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></>}

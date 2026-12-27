@@ -30,3 +30,12 @@ For an existing registration, submit the certificate details and business applic
 Use the synthetic personal account and choose Sample Studio. Open the Registration Centre and choose either test service. Use fictional answers and Attach sample PDF. Review, submit and choose a test outcome. A pending payment needs finance review. A successful payment offers a test receipt and eligible refund request. No bank details are required.
 
 Open a private invoice link while signed in as the test owner or matching test customer. Try a partial amount, review the remaining test balance and reverse a test receipt. The business records remain unchanged. Use Try a demo for the separate example wallet, transfer, vendor and payroll flows.
+
+
+## 27 December 2026 · Billing through 0101
+
+In Business books, open Sales and select an accepted service quotation. Choose Milestones. An agreed deposit stays fixed. Enter the name and date for each stage and the amount for each intermediate invoice. The last amount is calculated for you. Choose Review invoices, check the dates and amounts and select Issue only when the plan is final. All invoices are issued immediately. Their due dates can differ. Reopen the quote to check the outstanding amount and choose an invoice.
+
+For a customer copy, include a description, order number and delivery or payment terms. The owner sets the footer in Preferences. A private invoice link lets the customer select one confirmed receipt to print or save to PDF. Simulated checkout activity stays off the printout.
+
+If a repeat is blocked, open Review blocked cycle on Summary. Check the cause, correct it and use Retry this cycle. If customer details changed, cancel the old schedule and create a current invoice before setting up another schedule. Review the billing period before issuing anything. There is no automatic debit.

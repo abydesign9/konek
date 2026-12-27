@@ -62,3 +62,16 @@
 ## 27 December 2026 · 0099
 
 B06–B08 and CAC 1–16 remain PARTIALLY COMPLETE for the full brief. Simulations and internal workflow coverage do not establish external settlement, legal registration or banking approval. Report 21 records the changed scope, limits and section references.
+
+
+## 27 December 2026 · Billing through 0101
+
+| ID | Priority | Previous coverage | Current status | Changes and evidence | Remaining |
+|---|---|---|---|---|---|
+| B05 | 1 | Single conversion or deposit pair | PARTIALLY COMPLETE | 0100, Books service, stages and milestone UI. Accepted quotations convert to 2–12 named service invoices. Concurrent conversion and retry checks. | Attachments and order conversion. |
+| B06 | 1 | 3 templates and basic fields | PARTIALLY COMPLETE | Compose, Document, templates and buyer projection. Added line descriptions, customer PO, payment and delivery terms and owner footer. Tested 50-line prints. | Logo, signature, replacement and refund workflows. |
+| B07 | 1 | Private invoice and simulated checkout | PARTIALLY COMPLETE | Private receipt printing, stage context and protection from simulated print entries. Signed session route tests. | Approved provider and remote end-to-end evidence. |
+| B08 | 1 | Manual cycles and reminder events | PARTIALLY COMPLETE | 0101, Books and Document. Immutable due-cycle failure reasons, retry and links to recovered invoices. | Automated generation, outage handling and missed-day reminders. |
+| CAC 1–16 | 0–5 | See report 21 | PARTIALLY COMPLETE | No CAC workflow changes. Existing service and route tests rerun. | Official filing and financial provider acceptance remain separate. |
+
+Report 22 contains the source manifest, evidence and acceptance boundaries.

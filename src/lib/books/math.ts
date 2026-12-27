@@ -20,7 +20,7 @@ export function minor(input:string){
   return Number(a+b.padEnd(2,"0"));
 }
 export const money=(amount:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,minimumFractionDigits:2}).format(amount/100);
-export type Line={item:string;name:string;unit:string;quantity:number;price:number;discount:number};
+export type Line={description?:string;item:string;name:string;unit:string;quantity:number;price:number;discount:number};
 export function totals(lines:Line[],discount:number,taxRate:number,delivery:number,extra:number,depositRate:number,depositFixed:number){
   check(lines.length>0&&lines.length<=50,"Choose between one and fifty items.");
   const subtotal=lines.reduce((sum,l)=>{

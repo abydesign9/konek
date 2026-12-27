@@ -65,3 +65,22 @@ Final follow-up result: 471 tests passed, comprising 306 unit and 165 integratio
 ## 27 December 2026 · 0099
 
 Branch codex/cac-test-payments from b9e4be4. Local checks passed 476 automated cases, build, type, lint, browser fixtures and migration replay. Test store upgraded to 0099. Read report 21 for the change manifest, section coverage and remaining release checks. The protected deployment and actual alias status are recorded in the local engineering progress log.
+
+## 27 December 2026 · Business priority 1 continued
+
+Starting from 4aab394 on local branch `codex/business-milestones`. Sections 9–11 allow controlled milestone billing. The existing implementation supports one full invoice or a fixed deposit and balance. Extend this with named service stages, independent due dates, protected review links and a reconciliation check for every component. Preserve original quotations and the existing one- and two-invoice paths. Verification pending in the isolated lab. No remote changes.
+
+First local milestone checkpoint. The synthetic lab passed 40 focused integration and 311 unit checks, TypeScript and lint. All 100 migrations applied to an empty fixture and a populated 0090 fixture upgraded without changing the sampled contact, invoice, repeat cycle or receipt. Replay made no changes. Offline Chrome confirmed the 70/20/10 payload, edit and excess checks and private invoice display. The stacked billing forms need a clearer choice on phones. Continue with customer-facing sales document details and long-form printing before final regression.
+
+Milestone follow-up. Billing choices are now selectable. Customer order numbers, individual descriptions, payment and delivery terms and the document footer are snapshotted. All 44 focused integration checks, type checks and lint passed. Two tests use the real session and route code with an in-memory cookie transport. Offline Chrome verified receipt-only printing, that mock checkout stays out of print, and the billing choices. Three 50-line samples printed to five A4 pages each. Prepared to extend recurring invoice exception handling in section 10.5. No deployment or shared database changes.
+
+
+## 27 December 2026 · Billing through 0101
+
+Added migration 0101 for deduplicated recurring invoice exceptions. The lab passed 46 focused integration tests, an empty installation, repeat migration and populated 0090–0101 upgrade. The initial type check caught a narrowed reason type that excluded invalid dates. Corrected the annotation and started the complete suite. No unattended invoice generation, payment or outbound delivery was enabled.
+
+### Verified local handoff · 0101
+
+487 automated checks passed, comprising 311 unit and 176 integration tests. Standalone TypeScript, lint, full production build, all 51 compiled financial denials, disabled route checks, synthetic upgrades and offline browser checks passed. See reports 12 and 22. Receipt-only printing excluded the simulation and all 15 pages of the final templates were inspected. The 60 captured views and three example PDFs are available in `outputs/Konek-Business-Preview-0101` beside the checkout.
+
+Next continue Priority 1 with traceable replacement invoices and refund documentation, then quotation attachment controls, approved identity branding and reminder recovery. Keep the existing wallet and live provider blocks. Report 21 still covers CAC sections 1–16. Neither migration was applied to any shared database and no new release was published. Do not resume from the older remote revision without carrying this branch forward.

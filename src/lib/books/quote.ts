@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {withTransaction} from "@/lib/db";
 import {check} from "./math";
-import {today,type Body} from "./model";
+import {buyerDetails,today,type Body} from "./model";
 
 export async function respond(token:unknown,action:unknown){
   check(typeof token==="string"&&/^[0-9a-f]{64}$/.test(token));
@@ -29,6 +29,6 @@ export async function respond(token:unknown,action:unknown){
     }
     return {number,due,currency,total,state,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,terms:b.terms,net:b.net,tax:b.tax,
       delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:b.deposit,
-      lines:b.lines.map(({name,quantity,unit,price,discount})=>({name,quantity,unit,price,discount}))};
+      ...buyerDetails(b)};
   });
 }

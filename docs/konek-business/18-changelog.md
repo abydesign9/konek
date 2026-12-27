@@ -194,3 +194,8 @@ Added invoice controls, customer directory extensions and assisted registration.
 ## 27 December 2026 · 0099
 
 Added 0099, encrypted case file storage, per-officer read positions, complaint files and feedback, isolated registration checkout and identity outcomes, and private invoice simulation with reversible receipts. Retained all live transaction denials.
+
+
+## 27 December 2026 · Billing through 0101
+
+Extended controlled quotation conversion, printable billing details, private receipts and recurring invoice recovery. Fixed the archived-customer single conversion path. Preserved existing deposit pairs, private link rules and provider denials. See report 22 for changed paths and remaining work.

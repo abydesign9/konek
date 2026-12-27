@@ -1,3 +1,4 @@
+import "./print.css";
 import {notFound} from "next/navigation";
 import ResponseForm from "./ResponseForm";
 export const dynamic="force-dynamic";

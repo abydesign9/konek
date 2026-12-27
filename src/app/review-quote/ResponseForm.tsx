@@ -30,10 +30,14 @@ export default function ResponseForm(){
  <p className="my-6 text-sm font-bold">Konek Business</p>
  {!q?<p role="status">{message}</p>:<article className="rounded-3xl border bg-white p-6 shadow-sm">
  {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}<p>{q.company} · {q.number} · Valid until {q.due}</p>
- {q.lines.map((l,i)=><div className="my-4 border-b py-4" key={i}><b>{l.name}</b><p>{l.quantity} {l.unit} × {fmt(l.price)} · Discount {fmt(l.discount)}</p></div>)}
+ {q.customerOrder&&<p>Customer order · {q.customerOrder}</p>}
+     {q.lines.map((l,i)=><div className="my-4 border-b py-4" key={i}><b>{l.name}</b>{l.description&&<p>{l.description}</p>}<p>{l.quantity} {l.unit} × {fmt(l.price)} · Discount {fmt(l.discount)}</p></div>)}
  <p>Overall discount {fmt(q.discount)}</p><p>Net {fmt(q.net)} · Tax {fmt(q.tax)}</p><p>Delivery {fmt(q.delivery)} · Extra {fmt(q.extra)}</p>
  <h2 className="my-4 text-xl font-bold">Total {fmt(q.total)}</h2>{q.deposit>0&&<p>Requested deposit {fmt(q.deposit)}</p>}
  <p className="my-6 whitespace-pre-wrap">{q.terms}</p>
+     {q.deliveryTerms&&<p className="my-3 whitespace-pre-wrap"><b>Delivery terms</b><br/>{q.deliveryTerms}</p>}
+     {q.paymentTerms&&<p className="my-3 whitespace-pre-wrap"><b>Payment terms</b><br/>{q.paymentTerms}</p>}
+     {q.footer&&<p className="my-4 border-t pt-3 text-sm">{q.footer}</p>}
  {q.state==="sent"?<><p>Respond only if you are authorised to decide for the customer. No payment will be taken.</p>
  <div className="mt-5 flex flex-wrap gap-3"><button disabled={busy} className="rounded-xl bg-indigo p-3 text-white" onClick={()=>void answer("accept")}>Accept quotation</button><button disabled={busy} className="rounded-xl border p-3" onClick={()=>void answer("decline")}>Decline quotation</button></div></>:<p role="status">Quotation {q.state}. Your response has been recorded.</p>}
  </article>}</main>;

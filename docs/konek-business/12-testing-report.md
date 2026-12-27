@@ -85,3 +85,23 @@ The first 36 focused cases and static checks passed. The populated migration tes
 The offline browser’s obsolete external-file probe was replaced with the current brief. It verified denied access before running. Chrome 159 exercised the customer, workspace, credit and schedule interactions and rendered registration, checkout, queue, builder and invoice views. All 38 images passed width and file checks. The sandbox blocked a Chrome updater Mach service during shutdown after the assertions. Browser components used controlled responses. Database and authenticated handler tests were separate. No end-to-end signed-in Vercel browser session was verified.
 
 The Neon test store was backed up across 197 tables. Migration 0099 verified original rows in the transaction, preserved 16 synthetic users and five staff factors, and verified the restricted role cannot edit schema history or tester grants. No claim of a production migration or full backup restore.
+
+
+## Billing through 0101 · 27 December 2026
+
+Final offline run on `codex/business-milestones` from 4aab394. The approved lab denied external and loopback TCP, the outside Unix socket and unrelated file reads. The PostgreSQL fixture used `konek_synthetic` and `konek_fixture` with TCP listeners off. The disposable database stopped after the suite. All 101 migrations applied from empty. A populated 0090 copy upgraded through 0101 with matching sampled contact, invoice, schedule and receipt values. Repeating the migration made no changes. No production or hosted database was used.
+
+| Check | Result |
+|---|---|
+| Unit suite | 311 passed in 63 files |
+| Database and handler integration suite | 176 passed in 36 files |
+| Focused checks | 46 passed and included in the integration count |
+| TypeScript, lint and local production build | Passed, no lint warnings, 319 of 319 static pages |
+| Compiled controls | All 51 financial requests denied as expected. Disabled Books GET and POST, both registration routes and invoice review returned 404 with no-store. |
+| Source comparison | All 1,096 compared source, script, asset, configuration and migration files matched the local checkout. |
+| Offline Chrome | 60 PNG captures across 16 views, full-screen layout checks at 320, 390, 768 and 1,440 pixels. Customer profile and review detail were saved at 390 and 1,440. |
+| Invoice printing | Each of Classic, Modern and Minimal printed 50 ordered lines over 5 A4 pages. All 15 pages inspected. Text assertions checked repeated headers, final payment terms, totals and absence of internal commission and controls. |
+
+The first 0101 type check flagged an inferred union that omitted the invalid date case. The explicit reason type fixed both errors. The initial request for a lab rerun was held by workspace credit review. A later authorised run succeeded. A browser print test left screen media forced after a receipt check. That invalid sample exposed screen-only controls. Clearing the emulation override restored actual print media and all final PDF checks passed. Chrome logged a DevTools pipe error during shutdown after the assertions. The runner exited successfully.
+
+Real route and PostgreSQL tests cover session expiry, workspace denial, quote acceptance, one-time conversion, duplicate and changed request keys, private review, recording and reversing an external receipt, and revocation. Only the Next cookie transport was substituted for these handler tests. The browser used controlled responses in a separate network-denied process. It checked desktop and phone display, the plan payload, over-allocation refusal, history, blocked-cycle retry, receipt print visibility, registration views, revoked access and session expiry. No signed-in remote browser session or approved live integration was tested.
