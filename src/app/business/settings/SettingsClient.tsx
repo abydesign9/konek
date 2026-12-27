@@ -281,7 +281,7 @@ export function SettingsClient() {
         <section className="mt-6">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">More</p>
           <div className="flex flex-col gap-2.5">
-            <LinkRow href="/business/billing" label="Billing" sub="Fee history — raviion has no subscription, just per-action fees" />
+            <LinkRow href="/business/billing" label="Billing" sub="Review recorded business fees" />
             <LinkRow href="/business/security" label="Security" sub="Activity log for your organization (SSO coming soon)" />
             <ComingSoonRow label="Integrations" sub="Connect your HRIS or payroll system — needs a partner decision" />
           </div>

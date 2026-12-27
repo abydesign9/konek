@@ -1,5 +1,6 @@
 "use client";
 
+import {useBooks} from "@/components/BooksFlag";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -48,6 +49,7 @@ function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (
 }
 
 export function OverviewClient({commerce=false}:{commerce?:boolean}) {
+  const books=useBooks();
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
   const [reviews,setReviews]=useState<{product:string;status:string}[]>([]);
   const [role, setRole] = useState<string | null>(null);
@@ -115,6 +117,8 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
         <p className="text-sm text-text-secondary">Business overview</p>
         <h1 className="break-words font-heading text-2xl font-bold text-indigo sm:text-3xl">{business.brand_name||business.legal_name}</h1>
         {business.brand_name&&<p className="mt-1 break-words text-sm">Registered as {business.legal_name}</p>}
+        {books&&<Link href="/business/books" className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[#211c52] p-5 text-white">
+          <div><strong>Business books</strong><p className="mt-1 text-sm text-white/80">Customers, quotes, invoices, inventory and expenses</p></div><span>Open →</span></Link>}
         <nav aria-label="Manage business" className="mt-5 grid gap-3 sm:grid-cols-3">
           {[["Invoices & payroll","Review payments and pay runs","commerce"],["Vendors","Keep supplier details together","vendors"],["Reports","Review team spending and delivery","reports"]].map(([title,info,path])=>
             <Link key={path} href={"/business/"+path} className="rounded-2xl border border-indigo/10 bg-white p-4 text-sm"><strong>{title} →</strong><span className="mt-2 block text-text-secondary">{info}</span></Link>)}

@@ -55,7 +55,7 @@ export default function BusinessStart({owner,submit}:{owner:string;submit:(body:
         <div className="absolute -right-14 -top-24 h-96 w-96 rounded-full bg-[#6253eb] opacity-60 blur-3xl"/>
         <div className="relative grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <p className="mb-4 text-xs font-bold uppercase tracking-[.18em] text-[#bbf6bc]">Raviion Business</p>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[.18em] text-[#bbf6bc]">Ravion Business</p>
             <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Open a business account tailored to your brand.</h1>
             <p className="mt-4 max-w-xl leading-7 text-white/85">Manage funds, receive payments, and conduct transactions under your company’s official name.</p>
             <p className="mt-4 text-sm text-[#dcd8ff]">Applications are open. Live payments and collections are coming soon.</p>
@@ -84,7 +84,7 @@ export default function BusinessStart({owner,submit}:{owner:string;submit:(body:
       {!eligible&&<p className="mt-5 rounded-xl bg-white p-4 text-sm">You can save a draft now. <Link href="/kyc" className="font-semibold underline">Verify your personal account</Link> before submitting.</p>}
       <div className="mt-6 flex flex-wrap items-center gap-5 text-sm font-semibold">
         <Link href="/business-solutions">Explore business tools →</Link><Link href="/home">Personal home</Link><Link href="/support">Get support</Link>
-        {draft&&<button disabled={busy} className="text-red-700" onClick={()=>{if(confirm("Remove your saved draft from Raviion? This won’t affect a CAC filing."))void save(null);}}>Remove draft</button>}
+        {draft&&<button disabled={busy} className="text-red-700" onClick={()=>{if(confirm("Remove your saved draft from Ravion Business? This won’t affect a CAC filing."))void save(null);}}>Remove draft</button>}
       </div>
     </>:<>
       <button className="mb-5 font-semibold" onClick={()=>{set(draft??clean);go("start");}} disabled={busy}>← Back to business setup</button>
@@ -98,7 +98,7 @@ export default function BusinessStart({owner,submit}:{owner:string;submit:(body:
           {!preparing&&<label>CAC registration number<input className={field} required minLength={3} maxLength={40} value={form.number} placeholder="As shown on your certificate" onChange={e=>set({...form,number:e.target.value})}/></label>}
           <label>Brand name (optional)<input className={field} minLength={2} maxLength={80} value={form.brand} onChange={e=>set({...form,brand:e.target.value})}/></label>
           <label>Main business activity<textarea className={field} placeholder="What do you sell or provide?" maxLength={300} value={form.activity} onChange={e=>set({...form,activity:e.target.value})}/></label>
-          <p className="leading-6">Your draft is private to your Raviion account. Saving it won’t reserve a name or submit a filing to CAC.</p>
+          <p className="leading-6">Your draft is private to your Ravion Business account. Saving it won’t reserve a name or submit a filing to CAC.</p>
           {message&&<p role="alert" className="text-red-700">{message}</p>}
           <button className={button} disabled={busy}>{busy?"Saving…":preparing?"Save preparation":eligible?"Continue to application":"Save certificate details"}</button>
           {!preparing&&!eligible&&<Link className="font-semibold underline" href="/kyc">Check personal verification</Link>}

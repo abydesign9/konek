@@ -1,0 +1,26 @@
+import {getSessionUserId} from "@/lib/auth/session";
+import {checkRateLimit,RateLimitExceededError} from "@/lib/rateLimit";
+import {command,read} from "@/lib/books/service";
+import {BookError} from "@/lib/books/math";
+
+const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+async function handle(req:Request){
+  if(process.env.BUSINESS_BOOKS!=="true")return reply({error:"Business records are not enabled."},404);
+  const actor=await getSessionUserId(),company=req.headers.get("x-konek-workspace");
+  if(!actor)return reply({error:"Sign in again."},401);
+  if(!company)return reply({error:"Choose a workspace."},403);
+  try{
+    if(req.method==="GET")return reply(await read({actor,company}));
+    await checkRateLimit("books:"+actor,60,60000);
+    const body=await req.text();
+    if(body.length>64000)return reply({error:"The document is too large."},413);
+    return reply(await command({actor,company},JSON.parse(body),req.headers.get("Idempotency-Key")??""));
+  }catch(e){
+    if(e instanceof BookError)return reply({error:e.message},e.status);
+    if(e instanceof RateLimitExceededError)return reply({error:"Please wait a minute."},429);
+    if(e instanceof SyntaxError)return reply({error:"Invalid request."},400);
+    return reply({error:"Refresh and check activity before retrying."},503);
+  }
+}
+export const GET=handle;
+export const POST=handle;

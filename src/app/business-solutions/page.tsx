@@ -3,15 +3,15 @@ import {MarketingPage,Hero,Section,FeatureGrid,CTA} from "@/components/marketing
 import Link from "next/link";
 
 export const metadata:Metadata={
-  title:"Raviion Business | CAC registration and business accounts",
+  title:"Ravion Business | CAC registration and business accounts",
   description:"Prepare your CAC registration, apply with your registered name and organise your team, suppliers and invoices.",
   alternates:{canonical:"/business-solutions"}
 };
 export default function BusinessSolutionsPage(){
   return <MarketingPage>
-    <Hero eyebrow="Raviion for Business" title={<>Open a business account <span className="text-raviion-green">tailored to your brand.</span></>}
+    <Hero eyebrow="Ravion Business" title={<>Open a business account <span className="text-raviion-green">tailored to your brand.</span></>}
       subtitle="Manage funds, receive payments, and conduct transactions under your company’s official name. Apply today. Live payments and collections are coming soon."
-      primary={{label:"Start your application",href:"/business"}} secondary={{label:"How it works",href:"#registration"}}/>
+      primary={{label:"Start your application",href:"/business"}} secondary={{label:"Sign in",href:"/login?next=/business"}}/>
     <div id="registration">
       <Section eyebrow="Getting started in Nigeria" title="From a business idea to a registered name" intro="Already registered? Go straight to your account application with the details on your certificate.">
         <div className="grid gap-4 md:grid-cols-3">
@@ -33,11 +33,12 @@ export default function BusinessSolutionsPage(){
     </Section>
     <Section eyebrow="Before you apply" title="What you’ll need">
       <div className="grid gap-3">{[
-        ["Can I start before registering?","Yes. Save a draft in Raviion. Name approval, filing and certificate issuance take place with CAC. Check the portal for current requirements and fees."],
-        ["What will Raviion check?","Verify your personal account first. Provide your CAC details, business activity, owners, authority document reference and estimated monthly volume."],
+        ["Can I track expenses?","Business books are in testing. They support quotes, invoices, supplier bills and project costs. Payment processing remains separate."],
+        ["Can I start before registering?","Yes. Save a draft in Ravion Business. Name approval, filing and certificate issuance take place with CAC. Check the portal for current requirements and fees."],
+        ["What will Ravion Business check?","Verify your personal account first. Provide your CAC details, business activity, owners, authority document reference and estimated monthly volume."],
         ["When can I receive payments?","A submitted application creates a workspace for review. Payment services need separate approval and are not live yet."]
       ].map(([q,a])=><details key={q} className="rounded-2xl border border-indigo/10 bg-white p-5 text-indigo"><summary className="cursor-pointer font-semibold">{q}</summary><p className="mt-3 leading-7">{a}</p></details>)}</div>
     </Section>
-    <CTA title="Bring your business to Raviion" subtitle="Start with your proposed name or continue with an existing CAC certificate." primary={{label:"Open business setup",href:"/business"}} secondary={{label:"Help centre",href:"/help"}}/>
+    <CTA title="Bring your business to Ravion Business" subtitle="Start with your proposed name or continue with an existing CAC certificate." primary={{label:"Open business setup",href:"/business"}} secondary={{label:"Help centre",href:"/help"}}/>
   </MarketingPage>;
 }
