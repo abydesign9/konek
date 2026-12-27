@@ -1,4 +1,4 @@
-import {createHash} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import type {Pool} from "pg";
 import {withTransaction} from "@/lib/db";
 import {check,integer,totals,currencies,portion,salary,BookError} from "./math";
@@ -24,7 +24,7 @@ function date(v:unknown){
 function data(v:unknown):Data{
   check(v&&typeof v==="object"&&!Array.isArray(v));return v as Data;
 }
-const docs="repeat_state,next_issue::text,series,cycle::text,id,number,kind,currency,contact,source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
+const docs="viewed_at,answered_at,link_digest IS NOT NULL AS shared,repeat_state,next_issue::text,series,cycle::text,id,number,kind,currency,contact,source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
 const products="id,name,sku,unit,kind,currency,price::float8,minimum,quantity,reserved,valuation::float8";
 async function access(db:DB,{company,actor}:Scope,write=false){
   check(uuid(company)&&uuid(actor),"Choose a business workspace.",403);
@@ -234,6 +234,13 @@ export async function command(scope:Scope,input:unknown,key:string){
       return create(quote?"invoice":"bill",d.body,d.total,due,d.currency,d.contact,d.id,d.project,d.branch);
     }
     if(d.kind==="quote"){
+      if(op==="share"||op==="revoke"){
+        check(d.state==="sent"&&(op==="revoke"||d.due>=today()),"Send an unexpired quote first.");
+        const token=op==="share"?randomBytes(32).toString("hex"):null;
+        const digest=token?createHash("sha256").update(token).digest("hex"):null;
+        await one("UPDATE business_books.documents SET link_digest=$3,viewed_at=NULL WHERE company=$1 AND id=$2",d.id,digest);
+        return {...await record(d.id),token};
+      }
       if(op==="send"&&d.state==="draft"&&d.due>=today())return transition("sent");
       if(op==="accept"&&d.state==="sent"&&d.due>=today())return transition("accepted");
       if(op==="decline"&&d.state==="sent")return transition("rejected");

@@ -85,3 +85,7 @@ ALTER TABLE business_books.documents
 INSERT INTO admin_permissions(key,type_key,label) VALUES ('books.manage','finance','Pause new business records or restore access');
 INSERT INTO admin_role_permissions(role_name,permission_key) VALUES ('super_admin','books.manage');
 ALTER TABLE business_books.config ADD COLUMN paused_by uuid REFERENCES admin_users(id);
+ALTER TABLE business_books.documents
+ ADD COLUMN link_digest text UNIQUE,
+ ADD COLUMN viewed_at timestamptz,
+ ADD COLUMN answered_at timestamptz;

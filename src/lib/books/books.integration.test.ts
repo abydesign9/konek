@@ -2,6 +2,7 @@ import {randomUUID} from "node:crypto";
 import {beforeAll,describe,expect,it} from "vitest";
 import {query} from "@/lib/db";
 import {command,read} from "./service";
+import {respond} from "./quote";
 import {manageBooks} from "./admin";
 import {report,aging} from "./report";
 
@@ -105,6 +106,20 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await expect(manageBooks(first,company,resume)).rejects.toThrow();
    await manageBooks(second,company,resume);
    expect((await query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='books_access'",[company])).rowCount).toBe(2);
+ });
+ it("keeps private quote fields hidden and consumes the decision link once",async()=>{
+   const id=await issue("quote",await contact("Confidential"),await item("Advice"),5000,{notes:"Internal"});
+   const share=async()=>(await command(scope,{action:"share",id},randomUUID()) as {token:string}).token;
+   await send("send",{id});
+   const old=await share();
+   await send("revoke",{id});
+   await expect(respond(old,"view")).rejects.toThrow();
+   const token=await share();
+   const detail=await respond(token,"view");
+   expect(JSON.stringify(detail)).not.toMatch(/Confidential|Internal|commission/);
+   const attempts=await Promise.allSettled([respond(token,"accept"),respond(token,"decline")]);
+   expect(attempts.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+   await expect(respond(token,"view")).rejects.toThrow();
  });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);

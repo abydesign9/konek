@@ -38,9 +38,10 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {sale&&issued&&b.commission>0&&<p className="panel">Internal commission · {b.agent} · {fmt(earned.earned)} earned of {fmt(earned.potential)}</p>}
  <div className="bar">
  {review&&d.state==="pending"&&<>{action("approve","Approve")}{action("reject","Reject")}</>}
+ {d.viewed_at&&<span className="pill">{d.answered_at?"Response via link":"Viewed via link"} · {new Date(d.answered_at||d.viewed_at).toLocaleString()}</span>}
  {edit&&d.kind==="quote"&&<>
  {d.state==="draft"&&d.due>=today()&&action("send","Mark as sent")}
- {status(d)==="sent"&&<>{action("accept","Record acceptance")}{action("decline","Record decline")}</>}
+ {status(d)==="sent"&&<>{action("share",d.shared?"Replace private link":"Create private link")}{d.shared&&action("revoke","Revoke link")}{action("accept","Record acceptance")}{action("decline","Record decline")}</>}
  {["draft","sent","accepted"].includes(d.state)&&action("cancel","Cancel quotation")}</>}
  {edit&&po&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
  {(sale||po)&&<span className="pill">{d.delivery}</span>}

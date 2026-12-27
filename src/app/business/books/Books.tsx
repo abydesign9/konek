@@ -25,6 +25,7 @@ export default function Books(){
  const [data,set]=useState<Desk>(),[error,warn]=useState(""),[busy,lock]=useState(false),[refresh,reload]=useState(0);
  const [tab,switchTab]=useState("Summary"),[form,compose]=useState(""),[id,open]=useState(""),[query,search]=useState(""),[limit,more]=useState(20);
  const [currency,choose]=useState("NGN"),[project,job]=useState(""),[branch,site]=useState("");
+ const [link,share]=useState("");
  const retry=useRef({body:"",key:""}),pending=useRef(false);
  useEffect(()=>{let alive=true;warn("");request().then(x=>{if(alive)set(x);}).catch(e=>{if(alive)warn(e.status?e.message:"Could not load your records.");});return ()=>{alive=false;};},[refresh]);
  const run:Run=async input=>{
@@ -34,6 +35,7 @@ export default function Books(){
   if(body!==retry.current.body)retry.current={body,key:crypto.randomUUID()};
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
+   share(result.token?location.origin+"/review-quote#"+result.token:"");
    compose("");open(result.id);set(undefined);retry.current.body="";
    set(await request());window.scrollTo(0,0);
   }catch(e){
@@ -44,7 +46,7 @@ export default function Books(){
  };
  function navigate(t:string){
    if(form&&!confirm("Discard this form?"))return;
-   switchTab(t);compose("");open("");search("");more(20);warn("");site("");job("");
+   share("");switchTab(t);compose("");open("");search("");more(20);warn("");site("");job("");
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
@@ -63,7 +65,12 @@ export default function Books(){
   <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {form?<Compose key={form} kind={form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>open("")}>← Back to {tab}</button>
+  {form?<Compose key={form} kind={form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+  {link&&d?.kind==="quote"&&d.state==="sent"&&<div className="panel no-print">
+  <label>Private quotation link<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
+  <p>Anyone with this link can read the quotation terms and respond once. Share privately. A new link cancels the old one.</p>
+  <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
+  </div>}
   {d?<Document key={id} data={a} d={d} p={p} run={run} open={open}/>:<>
   {c&&<div className="panel"><h2>{c.name}</h2>{c.kind} {c.archived&&"· Archived"}
   <div className="fields">{Object.entries(c.details).filter(([,v])=>v).map(([k,v])=><p key={k}><b>{k}</b><br/>{v}</p>)}</div>
