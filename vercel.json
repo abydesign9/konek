@@ -14,7 +14,7 @@
       "review/konek-phase-4": false
     }
   },
-  "ignoreCommand": "case \"${VERCEL_PROJECT_NAME:-${VERCEL_URL%%-*}}:$VERCEL_GIT_COMMIT_REF\" in konekapp:main|konek:staging) exit 1;; *) exit 0;; esac",
+  "ignoreCommand": "case \"$(git log -1 --format=%s)\" in ''|'Publish Business changes to main without deployment (66db331)') exit 0;; esac; case \"${VERCEL_PROJECT_NAME:-${VERCEL_URL%%-*}}:$VERCEL_GIT_COMMIT_REF\" in konekapp:main|konek:staging) exit 1;; *) exit 0;; esac",
   "env": {
     "ENABLE_MOCKS": "false",
     "KONEK_PROVIDER_DISABLED": "true",
