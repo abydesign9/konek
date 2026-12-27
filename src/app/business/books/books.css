@@ -43,3 +43,10 @@
  body:has(.books) :is(main,.lg\:pl-\[264px\]){padding:0!important;min-height:0!important}
  .books thead{display:table-header-group}
 }
+.books .sheet,.books .panel{overflow-wrap:anywhere}
+.books .sheet .mast{break-inside:avoid}
+.books .bar{row-gap:12px}
+@media print{
+ body:has(.books) .books .panel:has(.printable){position:static;border:0;padding:0}
+ body:has(.books) .books :is(fieldset,.panel):has(.printable)>:not(.printable):not(:has(.printable)){display:none}
+}

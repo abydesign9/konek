@@ -5,3 +5,5 @@ Baseline GitHub 3c7aa218d835db4774256c73672a9af90922db40, local 2ca63cf, tree 4e
 P0. Added timeout and explicit retry, storage fallback and invalid workspace handling. Failed report requests no longer produce zero metrics.
 
 P1–3 initial vertical flows. Added isolated books schema, workspace commands and screens for contacts, quotes, invoices, external payments, receipts, inventory, supplier purchases, expense approval and payroll entries. Five new calculation and database tests passed in disposable Postgres and Vitest. Type check, lint and 288 unit tests passed with UI. Browser review and extended cases pending. No live provider changes.
+
+P4–5 initial flows. Added contact statements and CSV, monthly service cycles with pause, resume and cancellation, email drafts, checks for inactive employees. Seven tests passed including concurrent generation. Integration with external delivery, automatic scheduling and broader administrative configuration remain open.

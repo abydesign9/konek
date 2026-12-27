@@ -61,6 +61,31 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    expect(report(desk,currency,"Hotel")).toMatchObject({commission:10000000,contribution:55000000,stockCost:120000000});
    expect(report(desk,"USD").invoiced).toBe(0);
  });
+ it("generates each service period once and enforces paused and cancelled states",async()=>{
+   const id=await issue("invoice",await contact("Monthly"),await item("Maintenance"),5000);
+   const cycle=new Date().toISOString().slice(0,10);
+   await send("schedule",{id,first:cycle});
+   await send("pause",{id});
+   await expect(send("generate",{id,cycle,due})).rejects.toThrow();
+   await send("resume",{id});
+   const attempts=await Promise.allSettled([send("generate",{id,cycle,due}),send("generate",{id,cycle,due})]);
+   expect(attempts.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+   expect((await read(scope)).documents.filter(x=>x.series===id)).toHaveLength(1);
+   await send("stop",{id});await expect(send("resume",{id})).rejects.toThrow();
+ });
+ it("checks employee status, approval, period uniqueness and partial net pay",async()=>{
+   const employee=randomUUID();
+   await query("INSERT INTO business_employees(id,business_account_id,full_name,phone,network,created_by) VALUES($1,$2,'Test','08030000000','mtn',$3)",[employee,company,actor]);
+   const body={employee,due,period:"2026-12",currency,base:10000,allowances:500,bonus:200,incentive:500,deductions:1000};
+   const id=await send("payroll",body);
+   await expect(send("payroll",body)).rejects.toThrow();
+   await expect(pay(id,100)).rejects.toThrow();
+   await send("approve",{id},member);
+   await pay(id,10000);
+   expect((await read(scope)).documents.find(x=>x.id===id)).toMatchObject({paid:10000,total:10200});
+   await query("UPDATE business_employees SET status='inactive' WHERE id=$1",[employee]);
+   await expect(pay(id,200)).rejects.toThrow();
+ });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);
    await expect(read({actor:member,company:other})).rejects.toThrow();

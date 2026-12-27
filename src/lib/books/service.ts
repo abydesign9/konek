@@ -24,7 +24,7 @@ function date(v:unknown){
 function data(v:unknown):Data{
   check(v&&typeof v==="object"&&!Array.isArray(v));return v as Data;
 }
-const docs="id,number,kind,currency,contact,source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
+const docs="repeat_state,next_issue::text,series,cycle::text,id,number,kind,currency,contact,source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
 const products="id,name,sku,unit,kind,currency,price::float8,minimum,quantity,reserved,valuation::float8";
 async function access(db:DB,{company,actor}:Scope,write=false){
   check(uuid(company)&&uuid(actor),"Choose a business workspace.",403);
@@ -183,6 +183,9 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.documents SET state=$3 WHERE company=$1 AND id=$2",d.id,state);return record(d.id);
     };
     const sale=d.kind==="invoice",purchase=d.kind==="purchase";
+    if(d.kind==="payroll"&&(op==="approve"||op==="payment")){
+      check(await one("SELECT 1 FROM business_employees WHERE business_account_id=$1 AND id=$2 AND status='active' FOR SHARE",d.body.employee),"This employee is no longer active.");
+    }
     if(op==="approve"||op==="reject"){
       allow(reviewer(role));
       check(d.state==="pending","This decision has already been made.",409);
@@ -202,6 +205,27 @@ export async function command(scope:Scope,input:unknown,key:string){
       return record(p.id);
     }
     edit();
+    if(["schedule","pause","resume","stop","generate"].includes(op)){
+      check(sale&&d.state==="issued"&&!d.disputed&&!d.series&&d.body.lines.every(l=>l.item&&l.quantity>0),"Choose an issued service invoice.");
+      check(await one("SELECT 1 FROM business_books.contacts WHERE company=$1 AND id=$2 AND NOT archived",d.contact),"The customer is archived.");
+      if(op==="schedule"){
+        check(!d.repeat_state&&d.body.lines.every(l=>l.item));
+        for(const line of d.body.lines)check((await item(line.item)).kind==="service","Monthly billing requires service items.");
+        const first=date(b.first);check(first>=today(),"Select today or later.");
+        await one("UPDATE business_books.documents SET repeat_state='active',next_issue=$3 WHERE company=$1 AND id=$2",d.id,first);
+      }else if(op==="generate"){
+        check(d.repeat_state==="active"&&d.next_issue===b.cycle&&d.next_issue&&d.next_issue<=today(),"This cycle is not due.",409);
+        const due=date(b.due);check(due>=today(),"Select today or later.");
+        const result=await create("invoice",{...d.body,reference:d.number+" / "+d.next_issue},d.total,due,d.currency,d.contact,null,d.project,d.branch);
+        await one("UPDATE business_books.documents SET series=$3,cycle=$4 WHERE company=$1 AND id=$2",result.id,d.id,d.next_issue);
+        await one("UPDATE business_books.documents SET next_issue=(next_issue + interval '1 month')::date WHERE company=$1 AND id=$2",d.id);
+        return result;
+      }else{
+        check(op==="stop"?["active","paused"].includes(d.repeat_state||""):d.repeat_state===(op==="pause"?"active":"paused"),"Schedule changed.",409);
+        await one("UPDATE business_books.documents SET repeat_state=$3 WHERE company=$1 AND id=$2",d.id,op==="stop"?"cancelled":op==="pause"?"paused":"active");
+      }
+      return record(d.id);
+    }
     if(op==="convert"||op==="bill"){
       const quote=op==="convert";
       check(quote?d.kind==="quote"&&d.state==="accepted":purchase&&d.state==="approved","Check the original document status.",409);
@@ -220,7 +244,7 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.documents SET disputed=$3 WHERE company=$1 AND id=$2",d.id,!d.disputed);return record(d.id);
     }
     if(op==="void"){
-      allow(cashier(role));check(sale&&d.state==="issued"&&!d.paid&&d.delivery==="open"&&!d.disputed,"Release any reservation and resolve payments first.");
+      allow(cashier(role));check(!["active","paused"].includes(d.repeat_state||""),"Cancel the schedule first.");check(sale&&d.state==="issued"&&!d.paid&&d.delivery==="open"&&!d.disputed,"Release any reservation and resolve payments first.");
       return transition("void");
     }
     if(["receive","reserve","release","deliver"].includes(op)){

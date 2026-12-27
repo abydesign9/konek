@@ -75,3 +75,10 @@ ALTER TABLE business_books.actions ENABLE ROW LEVEL SECURITY;
 CREATE UNIQUE INDEX one_stock_event ON business_books.movements(company,document,item,kind) WHERE kind IN ('receive','deliver');
 CREATE UNIQUE INDEX employee_period ON business_books.documents(company,(body->>'employee'),(body->>'period')) WHERE kind='payroll' AND state<>'rejected';
 CREATE UNIQUE INDEX expense_source ON business_books.documents(company,upper(body->>'reference')) WHERE kind='expense' AND state<>'rejected';
+ALTER TABLE business_books.documents
+ ADD COLUMN repeat_state text CHECK(repeat_state IN ('active','paused','cancelled')),
+ ADD COLUMN next_issue date,
+ ADD COLUMN series uuid,
+ ADD COLUMN cycle date,
+ ADD FOREIGN KEY(company,series) REFERENCES business_books.documents(company,id),
+ ADD UNIQUE(company,series,cycle);

@@ -8,7 +8,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const fmt=(v:number)=>money(v,d.currency),balance=d.total-d.paid;
  const edit=editor(data.role),cash=cashier(data.role),review=reviewer(data.role);
  const payments=data.payments.filter(x=>x.document===d.id);
- const source=data.documents.find(x=>x.id===d.source),child=data.documents.find(x=>x.source===d.id);
+ const source=data.documents.find(x=>x.id===(d.source||d.series)),child=data.documents.find(x=>x.source===d.id);
  const earned=commission(b.net,b.commission,d.paid,d.total);
  const action=(name:string,label:string)=><button onClick={()=>{if(confirm(label+" · "+d.number+"?"))void run({action:name,id:d.id});}}>{label}</button>;
  const color=b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
@@ -51,6 +51,16 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
  {edit&&!child&&(d.state==="accepted"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
+ {sale&&issued&&!d.disputed&&edit&&<>
+ {balance>0&&b.email&&<a className="button" href={"mailto:"+encodeURIComponent(b.email)+"?subject="+encodeURIComponent("Invoice "+d.number)+"&body="+encodeURIComponent("Hello "+b.contact+",\n\nThe outstanding balance for "+d.number+" is "+fmt(balance)+", due "+d.due+".\n"+b.terms+"\n\nThank you,\n"+b.brand)}>Draft payment reminder</a>}
+ {!d.series&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
+ <h3>Monthly service invoices</h3>
+ <p>Generate each cycle here when due. Check the original terms and customer details before reusing them.</p>
+ {!d.repeat_state?<form className="bar" onSubmit={e=>{e.preventDefault();void run({action:"schedule",id:d.id,first:new FormData(e.currentTarget).get("first")});}}><Field label="First repeat" name="first" type="date" required/><button>Schedule monthly</button></form>:<div className="bar">
+ {d.repeat_state}{d.repeat_state!=="cancelled"&&<> · Next cycle {d.next_issue}
+ {d.repeat_state==="active"?action("pause","Pause"):action("resume","Resume")}{action("stop","Cancel schedule")}</>}</div>}
+ {d.repeat_state==="active"&&d.next_issue&&d.next_issue<=today()&&<form className="bar" onSubmit={e=>{e.preventDefault();void run({action:"generate",id:d.id,cycle:d.next_issue,due:new FormData(e.currentTarget).get("due")});}}><Field label="Next invoice due date" name="due" type="date" required/><button>Generate invoice</button></form>}
+ </div>}</>}
  {cash&&issued&&!d.disputed&&balance>0&&<form className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
  <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
