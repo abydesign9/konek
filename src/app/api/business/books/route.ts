@@ -16,7 +16,7 @@ async function handle(req:Request){
     const body=await req.text();
     if(body.length>2900000)return reply({error:"The document is too large."},413);
     const input=JSON.parse(body);
-    if(body.length>64000&&input?.action!=="addFile")return reply({error:"The document is too large."},413);
+    if(body.length>64000&&!["addFile","addQuoteFile"].includes(input?.action))return reply({error:"The document is too large."},413);
     if(["saveTax","clearTax","addFile","readFile"].includes(input?.action))return reply(await customerRecord({actor,company},input));
     return reply(await command({actor,company},input,req.headers.get("Idempotency-Key")??""));
   }catch(e){

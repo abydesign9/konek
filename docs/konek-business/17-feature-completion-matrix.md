@@ -75,3 +75,16 @@ B06–B08 and CAC 1–16 remain PARTIALLY COMPLETE for the full brief. Simulatio
 | CAC 1–16 | 0–5 | See report 21 | PARTIALLY COMPLETE | No CAC workflow changes. Existing service and route tests rerun. | Official filing and financial provider acceptance remain separate. |
 
 Report 22 contains the source manifest, evidence and acceptance boundaries.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+| Feature | Priority | Before | Current status | Evidence and next boundary |
+|---|---|---|---|---|
+| B05 · quotation attachments | 1 | No draft file workflow | PARTIALLY COMPLETE | 0103, QuoteFiles, buyer projection, encrypted read and withdrawal checks. Shared binaries and order conversion remain open. |
+| B06 · identity and corrections | 1 | Templates and footer with no replacement action | PARTIALLY COMPLETE | 0102–0103, Branding, Compose, Document and service. Concurrent replacement and frozen branding checks. No verified digital signing or linked invoice replacement. |
+| B07 · refund records | 1 | Credit and receipt reversal only | PARTIALLY COMPLETE | 0102, Refunds, CreditNotes, Review and buyer receipt. Full and partial returns, redaction and race tests. External money movement excluded. |
+| B07 · test checkout | 1 | Immediate wallet simulation | PARTIALLY COMPLETE | 0104, development adapters and per-tester invoice events. Card, delayed transfer, replay and reversal checks. No provider acceptance. |
+| B08 · missed reminders | 1 | Exact date only | PARTIALLY COMPLETE | 0104, collection service and history. Consent, latest date and three-day boundary tests. Synthetic dispatch only. |
+| CAC 7 · payment instruments | 1 | Outcome selector | PARTIALLY COMPLETE | Shared adapters, Application and signed registration tests. Pending bank transfer still requires finance. No official fee collection. |
+
+Report 23 links the changed paths, API contracts, security checks, remaining dependencies and test evidence. All other feature rows retain their previous status.

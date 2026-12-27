@@ -31,3 +31,13 @@ The additive migration 0099_assisted_case_controls.sql stores envelope-encrypted
 Migration `0100_invoice_milestones.sql` adds nullable company-scoped quotation and ordinal fields for intermediate invoices. The original source and balance columns and unique conversion indexes still protect the first and last invoices. A partial unique index protects each intermediate position. Existing records are left in place. Dates, labels, counts and customer-facing details are kept in the issued document snapshot.
 
 Migration `0101_recurring_invoice_failures.sql` adds `business_books.generation_failures` with a company and series foreign key, a restricted reason list, an immutable history trigger, row-level security and no public grants. Its primary key records one event for each company, series, cycle and reason. A matching generated invoice is evidence of recovery. No financial tables, real accounts or provider grants changed.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+Apply in order after 0101. These migrations keep earlier invoices and test references intact.
+
+- `0102_invoice_corrections.sql` adds a same-workspace replacement link, at most one immediate successor, cumulative refunded amount and immutable numbered refunds. Foreign keys bind each refund to the original invoice, receipt and matching credit. External references are unique per business.
+- `0103_quotation_files.sql` adds encrypted quotation payloads, separate withdrawal history and workspace-scoped document logos. Existing documents without marks continue to render. Labels, visibility, types, byte counts and normalised logos are ordinary business metadata. Payloads use the existing PII envelope.
+- `0104_test_checkout_and_reminders.sql` adds method, outcome and resolution links to isolated test events. Earlier rows default to confirmed wallet entries. A transfer can have only one decision per tester and invoice. The migration also adds reminder consent time and delivery delay in UTC days. Earlier consent has no invented timestamp and cannot trigger delayed recovery.
+
+No shared schema was modified. See report 23 for verification and permissions.

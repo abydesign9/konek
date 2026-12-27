@@ -115,11 +115,15 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     const before=await detail(owner,id);
     vi.stubEnv("VERCEL_ENV","production");
     try{await call(owner,{...pay,id,revision:before.revision},403);}finally{vi.stubEnv("VERCEL_ENV","");}
-    await act(owner,id,{...pay,outcome:"Failed"});
-    await act(owner,id,{...pay,outcome:"Pending"});
+    const charge={action:"testCheckout",consent:true,amount:27500};
+    await act(owner,id,{...charge,adapter:"transfer",scenario:"approve"},400);
+    await act(owner,id,{...charge,adapter:"card",scenario:"decline"});
+    await act(owner,id,{...charge,adapter:"transfer"});
     await act(owner,id,pay,409);
     const result=await detail(owner,id);
     expect(result.payments.map(p=>p.kind)).toEqual(["Failed","Pending"]);
+    expect(result.payments[0].reference).toMatch(/^TEST-CARD-/);
+    expect(result.payments[1].reference).toMatch(/^TEST-TRANSFER-/);
     await act(finance,id,{action:"payment",amount:27500,status:"Failed",reference:"TEST-"+randomUUID()});
     const revision=(await detail(owner,id)).revision;
     const attempts=await Promise.all([1,2].map(()=>call(owner,{...pay,id,revision},[200,409])));

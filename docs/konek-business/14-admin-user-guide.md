@@ -16,3 +16,7 @@ Open /admin/registration with an authorised linked staff account. Configure term
 ## 27 December 2026 · 0099
 
 In the protected review environment, select CAC Registration in the admin portal. A finance officer can reconcile a pending test reference using the exact frozen quote and a new TEST- reference. A separate verifier must approve uploaded evidence. Once a case is completed and the applicant has authorised the review where required, simulate Pending before Rejected or Approved. An approved test name appears only in the application. Do not use it on a real payment instruction.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+In an approved synthetic registration case, choose bank transfer at test checkout. Finance must review the pending case before it can advance. Confirm or reject the test entry against the case total, then verify payment history and the next stage. No external settlement takes place. A printed signatory, logo or registration payment never upgrades business verification or enables banking.

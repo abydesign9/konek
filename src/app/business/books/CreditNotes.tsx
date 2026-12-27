@@ -1,9 +1,9 @@
-import {type Doc,type CreditNote} from "@/lib/books/model";
+import {type Doc,type CreditNote,type Refund} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
 import {minor,money} from "@/lib/books/math";
 import {Field,type Run} from "./Compose";
 
-export function CreditNotes({invoice:d,notes,canIssue,run}:{invoice:Doc;notes:CreditNote[];canIssue:boolean;run:Run}){
+export function CreditNotes({invoice:d,notes,canIssue,run,refunds}:{refunds:Refund[];invoice:Doc;notes:CreditNote[];canIssue:boolean;run:Run}){
  const entries=notes.filter(n=>n.document===d.id);
  const format=(n:number)=>money(n,d.currency);
  if(!entries.length&&(!canIssue||!outstanding(d)))return null;
@@ -31,7 +31,8 @@ export function CreditNotes({invoice:d,notes,canIssue,run}:{invoice:Doc;notes:Cr
          node.classList.add("printable","credit-print");
          try{window.print();}finally{node.classList.remove("printable","credit-print");}
        }}>Print credit record</button>
-       {canIssue&&!original&&!reversal&&<button onClick={()=>{
+       {refunds.some(r=>r.credit===n.id)&&<span>Linked to external refund</span>}
+       {canIssue&&!original&&!reversal&&!refunds.some(r=>r.credit===n.id)&&<button onClick={()=>{
          const reason=prompt("Why reverse this credit? This will restore "+format(n.amount)+" to the balance.");
          if(reason?.trim())void run({action:"reverseCredit",id:d.id,note:n.id,reason});
        }}>Reverse credit</button>}</div>

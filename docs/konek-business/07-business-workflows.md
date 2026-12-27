@@ -36,3 +36,11 @@ In Books, select a customer, open an issued invoice and record a credit within i
 An editor opens an accepted service quote, chooses a single invoice, deposit and balance, or milestones, and checks the amounts before issue. The milestone plan creates all invoices together. Open the converted quotation for individual statuses and the net amount outstanding. A receipt, credit, payment or reversal is attached to one invoice. Customer copies never show the rest of the plan.
 
 For a due recurring invoice, review billing issues on the source invoice. Correct the due date, resolve the dispute or review the customer record as appropriate. If the billing identity has changed, cancel the old schedule and create a current invoice and schedule. After recovery, the history links to the generated invoice and leaves earlier events intact.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+A correction starts from the issued invoice. The business supplies a reason, revises the lines and reviews the new amount. One transaction issues the successor and closes the original collection link and reminders. Only the successor contributes to open debt. Follow either document to the other.
+
+A completed outside refund starts from the original receipt. Confirm the return, enter the external reference and reason, then print the refund. The immutable matching credit prevents an artificial new debt. An ordinary credit reduces unpaid debt and does not imply a cash return.
+
+Draft quotation files are fixed when sent. Revisions require a fresh selection. A buyer sees only deliberately shared text on the private link. Recovered reminders use the latest eligible date only. The development payment journeys and acceptance limits are in report 23.

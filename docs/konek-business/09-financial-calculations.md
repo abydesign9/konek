@@ -39,3 +39,9 @@ An invoice test balance starts at the real document’s outstanding amount on th
 For a ₦1,000,000 accepted quote with a 70% deposit, the first invoice is fixed at ₦700,000. A ₦200,000 review leaves ₦100,000 for handover. If the deposit and ₦50,000 of the review have been recorded, the open balance is ₦250,000. Reversing that partial payment restores ₦300,000 outstanding. Each receipt retains its original balance at issue.
 
 Allocate each stage from the remaining total using integer minor units and the existing rounded portion function. Allocate net, tax, delivery and other charges by differences of cumulative amounts. Apportion original service line values after their line discounts. Carry each rounding remainder, the remaining overall discount and the remaining commission into the next split. The final invoice gets the remainder. Never tax the rounded stages a second time. Collected, credited and delivered totals are still evaluated per invoice. No wallet, settlement or journal posting occurs.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+All commands use integer minor units. A ₦1,000,000 invoice paid ₦700,000 has ₦300,000 open. Documenting a completed ₦25,000 return makes net receipts ₦675,000 and credits ₦25,000. The balance remains ₦300,000. A receipt cannot be refunded beyond its unreturned amount. A linked credit cannot be reversed separately. Adjusted sales, tax and commission use cumulative credits and net paid. External receipt exports retain original amounts and reports separately export refunds. Statements distinguish net paid and returned amounts.
+
+Test balance equals the current invoice balance less confirmed test receipts plus their reversals. Pending and declined events count as zero. A later real-world recording may create a test excess. Reverse test receipts to clear it. These entries never enter Books, a wallet or the settlement ledger.

@@ -11,7 +11,7 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
  return <section className="panel no-print">
    <h3>Request payment</h3>
    {d.shared&&d.request_expires_at&&<p>Private link · {Date.parse(d.request_expires_at)<=Date.now()?"Expired":"Expires"} {new Date(d.request_expires_at).toLocaleString()}</p>}
-   <p>Customers can review this invoice and print confirmed receipts. Online payments are disabled.</p>
+   <p>Customers can review this invoice and print confirmed receipts. Authorised testers can try checkout without moving money. Live payments are off.</p>
    <div className="bar">
      {cash&&active&&<form className="bar" onSubmit={e=>{
        e.preventDefault();
@@ -32,13 +32,13 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
       e.preventDefault();
       void run({action:"reminders",id:d.id,days:new FormData(e.currentTarget).getAll("day").map(Number)});
     }}>
-      <p>Adding dates requires fresh consent. Schedule uses UTC.</p>
+      <p>Adding dates requires fresh consent. Schedule uses UTC. After an interruption, only the latest eligible reminder can be sent, up to three days late.</p>
       <div className="fields">{reminderDays.map(n=><label key={n}><input type="checkbox" name="day" value={n} defaultChecked={days.includes(n)}/>{when(n)}</label>)}</div>
       <button>Save reminders</button>
     </form>
    </details>}
    {!d.body.email&&<p>This invoice has no customer email for consent matching.</p>}
    {cash&&days.length>0&&<button onClick={()=>void run({action:"reminders",id:d.id,days:[]})}>Disable reminders</button>}
-   {events.map(e=><p className="entry" key={e.day_offset+e.outcome}>{new Date(e.created_at).toLocaleString()} · {when(e.day_offset)} · {e.outcome}</p>)}
+   {events.map(e=><p className="entry" key={e.day_offset+e.outcome}>{new Date(e.created_at).toLocaleString()} · {when(e.day_offset)} · {e.outcome}{!!e.late_days&&" · "+e.late_days+" day"+(e.late_days===1?"":"s")+" late"}</p>)}
  </section>;
 }

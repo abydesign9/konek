@@ -22,6 +22,7 @@ function Inputs({f,value,change}:{f:Field;value:string;change:(s:string)=>void})
 }
 const date=(v:string)=>new Date(v).toLocaleString("en-GB");
 export function Application({data,d,staff,run,download}:{data:State;d:Detail;staff:boolean;run:Run;download:(file?:string,preview?:boolean)=>void}){
+ const [instrument,pickInstrument]=useState("card");
  const [answers,change]=useState<Answers>(d.answers??{});
  const [review,show]=useState(false),[progress,set]=useState(""),[target,select]=useState("");
  const can=(...roles:string[])=>roles.some(r=>data.grants.includes(r));
@@ -117,10 +118,14 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  <p className="eyebrow">Test checkout · No real charge</p><h2>{money(d.total,"NGN")}</h2>
  <p>{d.config.name} · CAC-{d.number}</p>
  {d.payment==="Pending"?<p role="status">Confirmation pending. Do not pay again. The finance team can reconcile your reference.</p>:
- <form onSubmit={e=>{e.preventDefault();const outcome=new FormData(e.currentTarget).get("outcome");
- if(confirm("Simulate payment of "+money(d.total,"NGN")+" for CAC-"+d.number+"? No money will move."))void run({action:"testCheckout",amount:d.total,consent:true,outcome});}}>
+ <form onSubmit={e=>{e.preventDefault();const scenario=new FormData(e.currentTarget).get("scenario")??undefined;
+ if(confirm("Simulate payment of "+money(d.total,"NGN")+" for CAC-"+d.number+"? No money will move."))void run({action:"testCheckout",amount:d.total,consent:true,adapter:instrument,scenario});}}>
  {d.payment==="Failed"&&<p role="alert">The test payment failed. You can retry safely.</p>}
- <label>Test wallet outcome<select name="outcome"><option value="Confirmed">Successful payment</option><option value="Pending">Awaiting confirmation</option><option value="Failed">Payment declined</option></select></label>
+ <label>Test payment method<select name="adapter" value={instrument} onChange={e=>pickInstrument(e.target.value)}>
+   <option value="card">Card</option><option value="transfer">Bank transfer</option><option value="wallet">Test wallet</option></select></label>
+ {instrument==="card"&&<label>Test card<select name="scenario"><option value="approve">Approved card · 4242</option>
+   <option value="decline">Declined card · 0002</option></select></label>}
+ {instrument==="transfer"&&<p>The transfer stays pending until a finance tester confirms or rejects it. No bank details are needed.</p>}
  <button className="primary">Review test payment</button></form>}
  </section>}
  <section className="panel"><h2>Payment history</h2><p>Live payments are disabled. No funds move in this workspace.</p>

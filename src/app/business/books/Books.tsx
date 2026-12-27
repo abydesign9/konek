@@ -67,18 +67,21 @@ export default function Books(){
   const statement=docs.filter(x=>x.currency===currency&&x.state==="issued");
   const numbers=report(a,currency,project,branch);
   const list=<><div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
-    {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Paid","Credited","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
+    {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
     {docs.slice(0,limit).map(x=><div key={x.id} className="row entry"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill">{status(x)}</span></div>)}</>;
   return <>
   <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {form?<Compose selected={c} original={d?.kind==="quote"?d:undefined} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+  {form?<Compose selected={c} original={form==="replaceInvoice"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
   <p>{d.kind==="invoice"?"Anyone with this link can see invoice items, the current balance and confirmed receipts.":"Anyone with this link can read the quotation terms and respond once."} The link includes customer order details, descriptions and the document footer. Share privately. A new link cancels the old one.</p>
   <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
   </div>}
+  {d?.kind==="invoice"&&!p&&edit&&cashier(a.role)&&d.state==="issued"&&!d.disputed&&d.delivery==="open"&&!d.source&&!d.series&&
+   !d.repeat_state&&!d.body.stage&&!d.paid&&!d.credited&&!a.payments.some(x=>x.document===d.id)&&!a.credits.some(x=>x.document===d.id)&&
+   a.contacts.some(x=>x.id===d.contact&&!x.archived)&&<button className="no-print" onClick={()=>compose("replaceInvoice")}>Replace invoice</button>}
   {d?.kind==="quote"&&edit&&<div className="bar no-print">
     <button onClick={()=>compose("quote")}>Duplicate quotation</button>
     {["draft","sent","rejected"].includes(d.state)&&!a.documents.some(x=>x.kind==="quote"&&x.source===d.id)&&
@@ -95,7 +98,7 @@ export default function Books(){
   {c.kind==="customer"&&<CustomerRecords key={c.id} data={a} c={c} run={run} open={open} refresh={()=>{set(undefined);reload(v=>v+1);}}/>}
   {c.kind==="customer"&&<CustomerActivity data={a} id={c.id} currency={currency} open={open}/>}
   {statement.length>0&&<article className="printable sheet Classic"><h2>{a.brand} · Account statement</h2><p>{c.name} · {currency} · Through {new Date().toISOString().slice(0,10)}</p>
-  <table><thead><tr><th>Number</th><th>Total</th><th>Paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}{!!x.credited&&<small className="block">Credit {money(x.credited,currency)}</small>}</td><td>{money(x.paid,currency)}</td><td>{money(outstanding(x),currency)}</td></tr>)}</tbody></table>
+  <table><thead><tr><th>Number</th><th>Total</th><th>Net paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}{!!x.credited&&<small className="block">Credit {money(x.credited,currency)}</small>}</td><td>{money(x.paid,currency)}{!!x.refunded&&<small className="block">Refunded {money(x.refunded,currency)}</small>}</td><td>{money(outstanding(x),currency)}</td></tr>)}</tbody></table>
   <strong>Balance · {money(statement.reduce((s,x)=>s+outstanding(x),0),currency)}</strong><p>Prepared with Konek Business</p></article>}
   {edit&&!c.merged_into&&<button onClick={()=>void run({action:c.archived?"restore":"archive",id})}>{c.archived?"Restore":"Archive"}</button>}</div>}
   {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2>{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>

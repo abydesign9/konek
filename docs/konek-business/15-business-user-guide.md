@@ -39,3 +39,12 @@ In Business books, open Sales and select an accepted service quotation. Choose M
 For a customer copy, include a description, order number and delivery or payment terms. The owner sets the footer in Preferences. A private invoice link lets the customer select one confirmed receipt to print or save to PDF. Simulated checkout activity stays off the printout.
 
 If a repeat is blocked, open Review blocked cycle on Summary. Check the cause, correct it and use Retry this cycle. If customer details changed, cancel the old schedule and create a current invoice before setting up another schedule. Review the billing period before issuing anything. There is no automatic debit.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+1. In **Preferences → Edit document settings**, choose a PNG or JPEG up to 2 MB, a dark document colour and an optional signatory. Save. Earlier documents keep their original appearance.
+2. Open a draft quotation. Label a file and select **Attach file**. Tick the buyer option only for text the customer may see. Withdraw mistakes before sending. A revised quotation starts without earlier attachments.
+3. On an eligible unpaid standalone invoice choose **Replace invoice**. Give a reason, review the corrected fields and confirm. Share the new link yourself. The old link stops working.
+4. For money already returned outside the app, open **External refunds → Document a completed refund**. Select the receipt and enter the amount, reference and reason. Confirm only after checking the outside transaction. The record is permanent. Print the refund and reconcile it against the external statement.
+5. Configure in-app reminders and have the matching customer opt in on the private link. Added dates require new consent. The test dispatcher can recover the latest eligible slot up to three UTC days late. Check history for the actual delay.
+6. In an authorised test environment, open the private invoice as an eligible signed-in tester. Choose an approved or declined sample card, a test wallet or bank transfer. Choose **Confirm receipt** or **Reject transfer** for a pending invoice transfer. Use **Reverse test payment** to undo a test receipt. Never enter a real card or make an actual transfer.

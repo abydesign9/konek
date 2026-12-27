@@ -1,3 +1,4 @@
+import {developmentAdapter} from "@/lib/payments/development";
 import {simulationAllowed} from "@/lib/security/programmes";
 import {check} from "@/lib/books/math";
 import {randomUUID} from "node:crypto";
@@ -20,6 +21,14 @@ export async function testAccess(one:(s:string,...args:unknown[])=>Promise<unkno
 export function testCharge(input:Record<string,unknown>,total:number,current:string){
  check(input.consent===true && input.amount===total && total>0,"Review the quoted amount again.");
  check(current==="Unpaid"||current==="Failed","Refresh the payment status before trying again.",409);
+ if(input.adapter!==undefined){
+   const adapter=developmentAdapter(input.adapter);
+   check(input.outcome===undefined,"Choose a test instrument only.");
+   const state=adapter.start(input.scenario);
+   const result=state==="confirmed"?"Confirmed":state==="pending"?"Pending":"Failed";
+   return {result,reference:"TEST-"+adapter.method.toUpperCase()+"-"+randomUUID()};
+ }
+ // Preserve requests from clients that predate the instrument chooser.
  const result=input.outcome;
  check(result==="Confirmed"||result==="Pending"||result==="Failed","Select a test outcome.");
  return {result,reference:"TEST-"+randomUUID()};

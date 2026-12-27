@@ -104,3 +104,9 @@
  .books .sheet .entry{padding-block:9px}
  .books .document-footer{break-before:avoid}
 }
+
+.books .brand-fields{border-block:1px solid #e8e6ef;padding-block:18px;margin:16px 0}
+.books .brand-logo{display:block;width:144px;max-width:100%;height:56px;background:white center/contain no-repeat;border-radius:8px;margin-bottom:10px;print-color-adjust:exact}
+.books input[type=file]{overflow:hidden;text-overflow:ellipsis}
+.books .panel summary{cursor:pointer;font-weight:600;color:#4134b7;margin-block:10px}
+.books .panel input[type=color]{padding:4px;max-width:180px}

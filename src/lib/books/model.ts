@@ -2,6 +2,7 @@ import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
+  replacementOf?:string;logo?:string;ink?:string;signer?:string;
   customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
   managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;
   issuer:string;company:string;brand:string;registration:string;contact:string;address:string;email:string;
@@ -12,7 +13,7 @@ export type Body={
 };
 export type CreditNote={id:string;document:string;number:string;amount:number;reason:string;reverses:string|null;created_at:string;balance_after:number};
 export type Doc={
-  credited?:number;request_expires_at?:string|null;reminder_days?:number[];subscribed?:boolean;
+  replaces?:string|null;refunded?:number;credited?:number;request_expires_at?:string|null;reminder_days?:number[];subscribed?:boolean;
   repeat_frequency:import("./recurrence").Frequency|null;repeat_start:string|null;repeat_days:number|null;repeat_end:string|null;
   viewed_at:string|null;answered_at:string|null;shared:boolean;repeat_state:string|null;next_issue:string|null;series:string|null;cycle:string|null;id:string;number:string;kind:"quote"|"invoice"|"purchase"|"bill"|"expense"|"payroll";currency:string;contact:string;source:string;project:string;branch:string;total:number;paid:number;state:string;delivery:string;disputed:boolean;due:string;issued:string;body:Body;author:string;reviewer:string};
 export type Payment={receipt_no:string;balance_after:number;issuer_role:string;id:string;document:string;reference:string;amount:number;method:string;created_at:string;reversed_at:string|null;reason:string};
@@ -25,19 +26,24 @@ export const generationReasons={
   invalid_due:"Choose a valid due date today or later."
 };
 export type GenerationReason=keyof typeof generationReasons;
+export type Refund={document:string;payment:string;credit:string;number:string;amount:number;reference:string;reason:string;created_at:string};
+export type QuoteFile={document:string;id:string;label:string;mime:string;size_bytes:number;shared:boolean};
 export type Desk={
+  logos:Record<string,string>;refunds:Refund[];quoteFiles:QuoteFile[];
   generationFailures:{series:string;cycle:string;reason:GenerationReason;created_at:string}[];
   assignees:{id:string;full_name:string}[];
-  attachments:{id:string;contact:string;created_at:string;size_bytes:number;mime?:string}[];reminders:{document:string;day_offset:number;outcome:string;created_at:string}[];credits:CreditNote[];brand:string;name:string;role:string;actor:string;plan:string;preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
+  attachments:{id:string;contact:string;created_at:string;size_bytes:number;mime?:string}[];reminders:{document:string;day_offset:number;late_days?:number;outcome:string;created_at:string}[];credits:CreditNote[];brand:string;name:string;role:string;actor:string;plan:string;preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
 export const editor=(role:string)=>["owner","finance","admin","preparer"].includes(role);
 export const reviewer=(role:string)=>["owner","finance","approver"].includes(role);
 export const cashier=(role:string)=>["owner","finance"].includes(role);
 export const today=()=>new Date().toISOString().slice(0,10);
 export function status(d:Doc){
+  if(d.state==="replaced")return "replaced";
   if(d.state==="void"||d.state==="cancelled")return d.state;
   if(d.disputed)return "disputed";
   if(d.kind==="quote")return d.state==="sent"&&d.due<today()?"expired":d.state;
   if(d.state!=="issued")return d.state;
+  if(d.refunded)return (d.paid?"partially refunded":"refunded")+(d.total>d.paid+(d.credited??0)?" · balance due":"");
   if(d.credited&&d.paid+d.credited===d.total)return d.paid?"settled with credit":"credited";
   if(d.total===d.paid)return "paid";
   return (d.due<today()?"overdue · ":"")+(d.paid?"partially paid":"unpaid");
@@ -47,7 +53,7 @@ export function status(d:Doc){
 // In particular do not expose a legacy free-form invoice note, reference or address.
 export function buyerDetails(b:Body){
   return {
-    customerOrder:b.customerOrder,deliveryTerms:b.deliveryTerms,paymentTerms:b.paymentTerms,footer:b.footer,
+    ink:b.ink,signer:b.signer,replacementOf:b.replacementOf,customerOrder:b.customerOrder,deliveryTerms:b.deliveryTerms,paymentTerms:b.paymentTerms,footer:b.footer,
     lines:b.lines.map(({name,description,unit,quantity,price,discount})=>({name,description,unit,quantity,price,discount}))
   };
 }

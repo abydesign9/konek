@@ -1,9 +1,11 @@
+import {QuoteFiles} from "./QuoteFiles";
 import {useState} from "react";
 import type {CSSProperties} from "react";
 import {generationReasons,type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
 import {adjusted,outstanding} from "@/lib/books/balances";
 import {Milestones,MilestoneHistory} from "./Milestones";
 import {Collections} from "./Collections";
+import {Refunds} from "./Refunds";
 import {CreditNotes} from "./CreditNotes";
 import {minor,money} from "@/lib/books/math";
 import {Field,Select,names,type Run} from "./Compose";
@@ -17,6 +19,8 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
  const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
+ const refunds=(data.refunds??[]).filter(x=>x.document===d.id);
+ const replaced=data.documents.find(x=>x.replaces===d.id);
  const payments=data.payments.filter(x=>x.document===d.id);
  const source=data.documents.find(x=>x.id===(d.source||d.series)),children=data.documents.filter(x=>x.source===d.id);
  const milestones=children.filter(child=>child.body.milestone);
@@ -25,20 +29,24 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const canStage=accepted&&activeBuyer&&b.deposit<d.total&&d.total>=2&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"));
  const earned=adjusted(d).incentive;
  const action=(name:string,label:string)=><button onClick={()=>{if(confirm(label+" · "+d.number+"?"))void run({action:name,id:d.id});}}>{label}</button>;
- const color=b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
+ const color=b.ink?b.ink:b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
  const row=(title:string,value:number)=><div className="row entry"><span>{title}</span><strong>{fmt(value)}</strong></div>;
  return <>
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
+ {replaced&&<button onClick={()=>open(replaced.id)}>Replacement · {replaced.number}</button>}
+ {d.replaces&&<button onClick={()=>open(d.replaces!)}>Original · {b.replacementOf}</button>}
  {source&&<button onClick={()=>open(source.id)}>From {source.number}</button>}
  {children.filter(child=>!child.body.milestone).map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
  {milestones.length>0&&<MilestoneHistory invoices={milestones} open={open}/>}
  <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
- <div className="mast row"><div>{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
+ <div className="mast row"><div>
+ {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&issued?"Payslip":names[d.kind]}</b>
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>Issued {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
+ {b.replacementOf&&<p className="entry">Replaces {b.replacementOf}</p>}
  {b.customerOrder&&<p>Customer order · {b.customerOrder}</p>}
  {b.quotation&&!b.stage&&<p>Quotation · {b.quotation}</p>}
  {b.stage&&<p className="entry">{b.milestone?"Milestone "+b.milestone.position+" of "+b.milestone.count+" · "+b.milestone.label:b.stage==="deposit"?"Stage 1 of 2 · Deposit":"Stage 2 of 2 · Balance"} for {b.quotation}. Service amounts include the agreed line discounts.</p>}
@@ -48,16 +56,19 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}</>}
  <div className="invoice-total">{row(pay?"Net pay":"Total · "+d.currency,d.total)}
  {b.deposit>0&&row("Requested deposit",b.deposit)}
- {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row("Paid",d.paid)}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
+ {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row(d.refunded?"Paid after refunds":"Paid",d.paid)}{!!d.refunded&&<p>Refunds included in credits · {fmt(d.refunded)}</p>}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
  </div>
  {b.deliveryTerms&&<p className="entry whitespace-pre-wrap"><b>Delivery terms</b><br/>{b.deliveryTerms}</p>}
  {b.paymentTerms&&<p className="entry whitespace-pre-wrap"><b>Payment terms</b><br/>{b.paymentTerms}</p>}
  {b.notes&&<p className="entry whitespace-pre-wrap">{b.notes}</p>}{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
- <div className="document-footer">{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
+ <div className="document-footer">{b.signer&&<p><b>Authorised by {b.signer}</b></p>}{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
  </article>
- {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
+ {p&&refunds.some(r=>r.payment===p.id)&&<p className="alert">This receipt has a later refund. Open the invoice for the refund record.</p>}
+ {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!refunds.some(r=>r.payment===p.id)&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
+ {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
- {sale&&issued&&<CreditNotes invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
+ {sale&&issued&&<CreditNotes refunds={refunds} invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
+ {sale&&issued&&<Refunds d={d} payments={payments} refunds={refunds} cash={cash&&!d.disputed} run={run}/>}
  {sale&&issued&&b.commission>0&&<p className="panel">Internal commission · {b.agent} · {fmt(earned.earned)} earned of {fmt(earned.potential)}</p>}
  <div className="bar">
  {review&&d.state==="pending"&&<>{action("approve","Approve")}{action("reject","Reject")}</>}

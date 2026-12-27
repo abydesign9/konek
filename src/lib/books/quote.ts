@@ -1,3 +1,5 @@
+import {buyerFiles} from "./quoteFiles";
+import {customerLogo} from "./branding";
 import {createHash} from "node:crypto";
 import {withTransaction} from "@/lib/db";
 import {check} from "./math";
@@ -27,7 +29,7 @@ export async function respond(token:unknown,action:unknown){
         link_digest=CASE WHEN $3='sent' THEN link_digest ELSE NULL END WHERE company=$1 AND id=$2`,[company,id,state]);
       await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES('quote_link',$1,'business_books',$2,$3)",["quote_"+action,id,{businessId:company}]);
     }
-    return {number,due,currency,total,state,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,terms:b.terms,net:b.net,tax:b.tax,
+    return {files:await buyerFiles(db,company,id),logo:await customerLogo(db,company,b.logo),number,due,currency,total,state,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,terms:b.terms,net:b.net,tax:b.tax,
       delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:b.deposit,
       ...buyerDetails(b)};
   });

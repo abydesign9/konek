@@ -25,3 +25,7 @@ This supersedes the earlier portal and refund notes. Private case payloads, indi
 ## 27 December 2026 · Billing through 0101
 
 Open B05–B08 work includes detailed invoice replacement and refund handling, quotation attachments, identity-reviewed logo and signature support, authorised payment instructions, reminder recovery after missed days and external settlement or messaging approvals. Milestone plans are for service quotations and issue together. Per-milestone approval and staggered future issuance are outside this change. A database outage cannot persist a generation failure in that same database. Infrastructure errors remain subject to operational logging and reconciliation. No new authority for live CAC filing, money movement or personal identity changes.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+Report 23 supersedes the earlier gaps for replacement of eligible standalone invoices, external refund records, draft quotation files, owner-managed logos, printed names, late test reminders and built-in checkout. Still open are approval of business identity and payment instructions, digital signing if required, controlled corrections of linked documents, an approved scanning and retention service, external delivery and settlement, scheduled dispatch outside the lab, order conversion, restricted-role verification and hosted acceptance. No release checks were waived.

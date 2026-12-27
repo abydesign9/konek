@@ -199,3 +199,7 @@ Added 0099, encrypted case file storage, per-officer read positions, complaint f
 ## 27 December 2026 · Billing through 0101
 
 Extended controlled quotation conversion, printable billing details, private receipts and recurring invoice recovery. Fixed the archived-customer single conversion path. Preserved existing deposit pairs, private link rules and provider denials. See report 22 for changed paths and remaining work.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+Added traceable standalone invoice replacement, external refund documentation with matching credit and net reporting, encrypted draft quotation attachments, owner branding with pinned logos, bounded missed reminder recovery and shared card, transfer and wallet test adapters. Added migrations 0102–0104. Existing real provider blocks remain in effect. See report 23 for test boundaries.

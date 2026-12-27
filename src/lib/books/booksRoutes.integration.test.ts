@@ -88,6 +88,18 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     expect(stages).toHaveLength(3);
     const selected=stages.find(d=>d.body.milestone?.position===2)!;
     const {token}=await books({action:"requestInvoice",id:selected.id,validDays:7});
+    const test=async(testCommand:object)=>{
+      const response=await invoiceReview(new Request("https://fixture.invalid/api/review-invoice",{
+        method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,action:"view",testCommand})
+      }));
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const transfer={reference:randomUUID(),adapter:"transfer",amount:20000000,reverses:null,expected:20000000};
+    expect((await test(transfer)).simulation.pending.amount).toBe(20000000);
+    const confirmed=await test({...transfer,resolves:transfer.reference,reference:randomUUID(),scenario:"receive"});
+    expect(confirmed.simulation.balance).toBe(0);
+    expect(confirmed.paid).toBe(0);
     const {id:receipt}=await books({action:"payment",id:selected.id,method:"Cash",amount:5000000,reference:randomUUID()});
     const guest=await buyer("invoice",token,"view");
     expect(guest).toMatchObject({number:selected.number,customerOrder:"PO-77",milestone:{label:"Review"},balance:15000000,

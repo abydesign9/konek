@@ -1,4 +1,5 @@
 "use client";
+import {Branding} from "./Branding";
 import {useEffect,useState} from "react";
 import {currencies,minor,money,totals,salary} from "@/lib/books/math";
 import {today,type Contact,type Doc,type Desk} from "@/lib/books/model";
@@ -13,7 +14,7 @@ export function Select({label,name,values,value}:{label:string;name:string;value
 }
 type Row={description:string;item:string;quantity:string;price:string;discount:string};
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
-export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
+export function Compose({kind,data,run,cancel,busy,selected,original,revise,replace}:{replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
   const format=(value:number)=>(value/100).toFixed(2);
   const [rows,change]=useState<Row[]>(()=>prior?prior.lines.map(l=>({description:l.description??"",item:l.item,quantity:String(l.quantity),price:format(l.price),discount:format(l.discount)})):[blank]);
@@ -54,12 +55,17 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{or
   return <form className="panel" onChange={e=>{mark(true);preview(false);set(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);}} onSubmit={e=>{
     e.preventDefault();warn("");
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
+    if(b.preparingLogo)return warn("Wait for the logo to finish loading.");
     if(calc.startsWith("Check"))return warn(calc);
     if(financial&&!review){preview(true);return;}
-    void run({...b,...(revise&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),action:revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
+    void run({...b,...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),action:replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
-    {original&&<p role="note" className="my-3">{revise?
+    {replace&&original&&<div className="panel">
+      <h3>Replace {original.number}</h3><p>The original stays in the history. Saving ends its payment link and reminders. Check all corrected amounts before issuing a new number.</p>
+      <Field label="Reason for replacement · internal" name="reason" max={300} required/>
+    </div>}
+    {original&&!replace&&<p role="note" className="my-3">{revise?
       "Saving a revision withdraws any outstanding offer and invalidates its private link. The original stays in the history.":
       "This copy will have its own number and decision. The original stays unchanged."} Source · {original.number}. Check the new expiry and the deposit, copied as a fixed amount.</p>}
     <fieldset disabled={busy}>
@@ -93,8 +99,8 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{or
         <Field label="Customer document footer" name="footer" value={prefs.footer} max={180}/>
         <Select label="Approval policy" name="approval" values={["Independent","Owner operated"]} value={prefs.approval}/>
       </>}
-      {(financial||kind==="item")&&<label>Currency<select disabled={revise} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
-      {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required disabled={revise} defaultValue={original?.contact||selected?.id||""}><option value="">Choose a contact</option>
+      {(financial||kind==="item")&&<label>Currency<select disabled={revise||replace} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
+      {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required disabled={revise||replace} defaultValue={original?.contact||selected?.id||""}><option value="">Choose a contact</option>
         {data.contacts.filter(c=>!c.archived&&c.kind===(kind==="purchase"?"supplier":"customer")).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
         <Select label="Expense category" name="category" values={["Operating","Delivery","Direct cost","Reimbursement","Capital","Other"]}/></>}
@@ -109,6 +115,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise}:{or
         <Field label="Reference" name="reference" value={prior?.reference} required={kind==="expense"}/>
       </>}
     </div>
+    {kind==="settings"&&<Branding data={data}/>}
     {document&&<>
       <h3>Items</h3><p className="muted">Choose records in {currency}. Add each item once. For stock purchases, apply discounts per line and record delivery costs separately.</p>
       {kind!=="purchase"&&<p className="muted">Descriptions, customer order number and delivery and payment terms appear on private links.</p>}

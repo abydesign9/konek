@@ -484,6 +484,56 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await command(scope,{action:"requestInvoice",id,validDays:1},randomUUID());
    await expect(charge(attempt)).rejects.toThrow();
  });
+ it("runs card decline, partial approval and asynchronous transfer with no live posting",async()=>{
+   const c=await contact("Adapter test"),id=await issue("invoice",c,await item("Adapter design"),10000);
+   const {token}=await command(scope,{action:"requestInvoice",id,validDays:7},randomUUID());
+   const run=async (input:object)=>(await reviewInvoice(token,"view",actor,input)).simulation!;
+   const card={adapter:"card",reference:randomUUID(),scenario:"decline",amount:7000,reverses:null,expected:10000};
+   await expect(run({...card,adapter:"live"})).rejects.toThrow();
+   await expect(run({...card,cardNumber:"fixture"})).rejects.toThrow();
+   await expect(run({...card,adapter:"transfer",scenario:"approve"})).rejects.toThrow();
+   const declined=await run(card);
+   expect(declined.balance).toBe(10000);expect(declined.events[0].outcome).toBe("failed");
+   await expect(run({...card,scenario:"approve"})).rejects.toThrow();
+   const accepted={...card,reference:randomUUID(),scenario:"approve"};
+   const charged=await run(accepted);
+   expect(charged.balance).toBe(3000);
+   const transfer={adapter:"transfer",reference:randomUUID(),amount:3000,reverses:null,expected:3000};
+   const pair=await Promise.all([run(transfer),run(transfer)]);
+   expect(pair[1].events).toHaveLength(3);
+   expect(pair[0].pending?.reference).toBe(transfer.reference);
+   expect((await reviewInvoice(token,"view",actor)).simulation?.pending?.amount).toBe(3000);
+   await expect(run({...transfer,reference:randomUUID()})).rejects.toThrow();
+   await expect(run({...transfer,reference:randomUUID(),resolves:transfer.reference,scenario:"receive",amount:1})).rejects.toThrow();
+   const reject={...transfer,reference:randomUUID(),resolves:transfer.reference,scenario:"reject"};
+   expect((await run(reject)).balance).toBe(3000);
+   const retry={...transfer,reference:randomUUID()};
+   await run(retry);
+   const received={...retry,reference:randomUUID(),resolves:retry.reference,scenario:"receive"};
+   const settled=await Promise.all([run(received),run(received)]);
+   expect(settled[1].balance).toBe(0);
+   expect(settled[1].pending).toBeUndefined();
+   expect(settled[1].events.filter(x=>x.outcome==="confirmed")).toHaveLength(2);
+   await expect(run({...received,reference:randomUUID(),expected:0})).rejects.toThrow();
+   const reversal={adapter:"transfer",reference:randomUUID(),amount:3000,expected:0,reverses:received.reference};
+   expect((await run(reversal)).balance).toBe(3000);
+   const guest=await reviewInvoice(token,"view",null);
+   expect(guest.simulation).toBeUndefined();
+   expect(guest).toMatchObject({balance:10000,paid:0,receipts:[]});
+   expect((await query("SELECT 1 FROM transactions WHERE user_id=$1",[actor])).rowCount).toBe(0);
+ });
+ it("prevents a pending transfer settling against a changed balance",async()=>{
+   const id=await issue("invoice",await contact("Transfer conflict"),await item("Conflict test"),10000);
+   const {token}=await command(scope,{action:"requestInvoice",id,validDays:1},randomUUID());
+   const transfer={adapter:"transfer",reference:randomUUID(),amount:10000,reverses:null,expected:10000};
+   await reviewInvoice(token,"view",actor,transfer);
+   await pay(id,1000);
+   const resolve={...transfer,resolves:transfer.reference,expected:9000,reference:randomUUID(),scenario:"receive"};
+   await expect(reviewInvoice(token,"view",actor,resolve)).rejects.toThrow();
+   const after=await reviewInvoice(token,"view",actor,{...resolve,scenario:"reject"});
+   expect(after.simulation?.balance).toBe(9000);
+   expect(after.simulation?.pending).toBeUndefined();
+ });
  it("scopes guest access, rotates links, hides private fields and shows only unreversed receipts",async()=>{
    const customer=await contact("Link customer"),id=await issue("invoice",customer,await item("Link item"),900,{notes:"Private memo"});
    const request=()=>command(scope,{action:"requestInvoice",id,validDays:3},randomUUID());
@@ -552,6 +602,132 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
      }
      expect((await query("SELECT 1 FROM notifications WHERE user_id=$1 AND title='Invoice reminder'",[member])).rowCount).toBe(1);
    }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;}
+ });
+ it("replaces a standalone invoice once, preserves the original and withdraws the old request",async()=>{
+   const c=await contact("Invoice corrections"),sku=await item("Correctable");
+   const id=await issue("invoice",c,sku,9100,{project:"Correction"});
+   const {token}=await command(scope,{action:"requestInvoice",id,validDays:10},randomUUID());
+   const original=(await read(scope)).documents.find(x=>x.id===id)!;
+   const body={id,contact:c,due,currency,lines:[{item:sku,quantity:1,price:7100}],project:"Correction",reason:"Original price entered incorrectly"};
+   await expect(send("replaceInvoice",{...body,reason:""})).rejects.toThrow();
+   await expect(send("replaceInvoice",{...body,contact:await contact("Other correction")})).rejects.toThrow();
+   const key=randomUUID();
+   const ids=await Promise.all([send("replaceInvoice",body,actor,key),send("replaceInvoice",body,actor,key)]);
+   expect(ids[0]).toBe(ids[1]);
+   await expect(send("replaceInvoice",body)).rejects.toThrow();
+   await expect(reviewInvoice(token,"view",null)).rejects.toThrow();
+   const desk=await read(scope);
+   expect(desk.documents.find(x=>x.id===id)).toMatchObject({body:original.body,total:9100,state:"replaced",shared:false});
+   expect(desk.documents.find(x=>x.id===ids[0])).toMatchObject({state:"issued",replaces:id,total:7100,body:{replacementOf:original.number}});
+   expect(report(desk,currency,"Correction")).toMatchObject({receivable:7100,invoiced:7100});
+   await expect(pay(id,1)).rejects.toThrow();
+   await pay(ids[0],100);
+   await expect(send("replaceInvoice",{...body,id:ids[0]})).rejects.toThrow();
+ });
+ it("links a partial and full external refund without reopening debt or modifying historical receipts",async()=>{
+   const c=await contact("Refund buyer"),id=await issue("invoice",c,await item("Returned work"),10000,{project:"Returned",commission:500});
+   const {token}=await command(scope,{action:"requestInvoice",id,validDays:14},randomUUID());
+   const payment=await pay(id,10000);
+   await send("deliver",{id});
+   const body={id,payment,amount:3000,reference:"RF-EXT-01",reason:"Internal refund reason",confirmed:true},key=randomUUID();
+   await expect(send("refund",{...body,confirmed:false})).rejects.toThrow();
+   await expect(send("refund",{...body,payment:randomUUID()})).rejects.toThrow();
+   await send("dispute",{id});await expect(send("refund",body)).rejects.toThrow();await send("resolve",{id});
+   await Promise.all([send("refund",body,actor,key),send("refund",body,actor,key)]);
+   const desk=await read(scope),rows=desk.refunds.filter(x=>x.document===id);
+   expect(rows).toHaveLength(1);
+   expect(report(desk,currency,"Returned")).toMatchObject({cash:7000,netSales:7000,receivable:0,credits:3000,commission:350});
+   expect(desk.payments.find(x=>x.id===payment)).toMatchObject({amount:10000,balance_after:0});
+   const view=await reviewInvoice(token,"view",null);
+   expect(view).toMatchObject({paid:7000,balance:0,refunds:[{amount:3000}]});
+   expect(JSON.stringify(view)).not.toMatch(/RF-EXT|Internal refund/);
+   await expect(send("refund",body)).rejects.toThrow();
+   await expect(send("reverse",{id:payment,reason:"Duplicate"})).rejects.toThrow();
+   await expect(send("reverseCredit",{id,note:rows[0].credit,reason:"Duplicate"})).rejects.toThrow();
+   const race=await Promise.allSettled(["02","03"].map(n=>send("refund",{...body,amount:7000,reference:"RF-EXT-"+n})));
+   expect(race.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+   expect(report(await read(scope),currency,"Returned")).toMatchObject({cash:0,netSales:0,commission:0,receivable:0});
+   await expect(query("DELETE FROM business_books.refunds WHERE company=$1 AND document=$2",[company,id])).rejects.toThrow();
+   expect((await query("SELECT 1 FROM transactions WHERE user_id=$1",[actor])).rowCount).toBe(0);
+ });
+ it("recovers only the latest missed reminder within three days after consent",async()=>{
+   const saved=process.env.BUSINESS_BOOKS;process.env.BUSINESS_BOOKS="true";
+   try{
+     await query(`INSERT INTO personal_access(user_id,residence,intended_use,adult_confirmed,terms_version,privacy_version,marketing_opt_in,recovery_hash)
+       VALUES($1,'NG','payments',true,'fixture','fixture',false,'fixture') ON CONFLICT DO NOTHING`,[member]);
+     const c=await send("contact",{kind:"customer",name:"Reminder catch up",email:member+"@example.invalid"});
+     const sku=await item("Reminder work");
+     async function missed(age:number,consent:number,days:number[]){
+       const id=await issue("invoice",c,sku,500);
+       await send("reminders",{id,days});
+       const {token}=await command(scope,{action:"requestInvoice",id,validDays:10},randomUUID());
+       await reviewInvoice(token,"subscribe",member);
+       await query(`UPDATE business_books.documents SET due=$3::date-$4::int,reminder_consent_at=now()-$5::int*interval '1 day'
+         WHERE company=$1 AND id=$2`,[company,id,today(),age,consent]);
+       return id;
+     }
+     const latest=await missed(5,6,[0,3]),boundary=await missed(3,5,[0]);
+     await missed(4,7,[0]);await missed(1,0,[0]);await missed(0,9,[-3]);
+     const disputed=await missed(1,7,[0]);await send("dispute",{id:disputed});
+     const runs=await Promise.all([invoiceReminders(),invoiceReminders()]);
+     expect(runs[0]+runs[1]).toBe(2);
+     expect(await invoiceReminders()).toBe(0);
+     const desk=await read(scope);
+     expect(desk.reminders.filter(r=>r.document===latest)).toMatchObject([{outcome:"delivered",late_days:2,day_offset:3}]);
+     expect(desk.reminders.filter(r=>r.document===boundary)).toMatchObject([{outcome:"delivered",late_days:3}]);
+   }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;}
+ });
+ it("freezes owner branding and exposes only explicitly shared plain text on the buyer link",async()=>{
+   const saved=process.env.PII_MASTER_KEY;
+   process.env.PII_MASTER_KEY=Buffer.alloc(32,12).toString("base64");
+   try{
+     const settings={prefix:"INV",template:"Modern",accent:"Indigo",approval:"Independent",signer:"M. Tester",ink:"#201C49",
+       logoPixels:Buffer.alloc(144*56*4,135).toString("base64")};
+     await expect(send("settings",settings,member)).rejects.toThrow("role");
+     await expect(send("settings",{...settings,ink:"#ffffff"})).rejects.toThrow("darker");
+     await expect(send("settings",{...settings,logoPixels:"https://example.invalid/icon"})).rejects.toThrow();
+     await send("settings",settings);
+     const customer=await contact("Artwork client"),sku=await item("Digital artwork");
+     const id=await issue("quote",customer,sku,440000);
+     const attachment={id,label:"Deliverables",value:"Two final illustrations",shared:true,binary:false};
+     const key=randomUUID();
+     await Promise.all([send("addQuoteFile",attachment,actor,key),send("addQuoteFile",attachment,actor,key)]);
+     const pdf={id,label:"Staff work order",value:Buffer.from("%PDF-1.4\nfixture\n%%EOF").toString("base64"),shared:false,binary:true};
+     await expect(send("addQuoteFile",{...pdf,shared:true})).rejects.toThrow();
+     await expect(send("addQuoteFile",{...pdf,value:"AAAA"})).rejects.toThrow();
+     await expect(send("addQuoteFile",{...attachment,value:"x".repeat(32769)})).rejects.toThrow();
+     await send("addQuoteFile",pdf);
+     await send("addQuoteFile",{...attachment,label:"Withdraw this"});
+     const desk=await read(scope),files=desk.quoteFiles.filter(f=>f.document===id);
+     expect(files).toHaveLength(3);
+     expect(JSON.stringify(files)).not.toContain(attachment.value);
+     const digest=desk.documents.find(d=>d.id===id)!.body.logo!;
+     expect(desk.logos[digest]).toMatch(/^iVBORw0KGgo/);
+     const withdrawn=files.find(x=>x.label==="Withdraw this")!.id;
+     await send("withdrawQuoteFile",{id,file:withdrawn});
+     await expect(send("readQuoteFile",{id,file:withdrawn})).rejects.toThrow();
+     const file=files.find(x=>x.label===pdf.label)!.id,readFile={action:"readQuoteFile",id,file};
+     expect(await command(scope,readFile,randomUUID())).toMatchObject({content:pdf.value,mime:"application/pdf"});
+     await expect(command({actor,company:other},readFile,randomUUID())).rejects.toThrow();
+     await send("settings",{...settings,signer:"",ink:"",logoPixels:""});
+     await send("send",{id});
+     await expect(send("addQuoteFile",attachment)).rejects.toThrow("fixed");
+     await expect(send("withdrawQuoteFile",{id,file})).rejects.toThrow("fixed");
+     const {token}=await command(scope,{action:"share",id},randomUUID());
+     const guest=await respond(token,"view");
+     expect(guest).toMatchObject({ink:settings.ink,logo:desk.logos[digest],signer:settings.signer,
+       files:[{label:attachment.label,content:attachment.value}]});
+     expect(guest.files).toHaveLength(1);
+     expect(JSON.stringify(guest)).not.toMatch(/Staff work order|Withdraw this/);
+     const stored=await query("SELECT payload FROM business_books.quote_files WHERE company=$1 AND document=$2",[company,id]);
+     expect(JSON.stringify(stored.rows)).not.toContain(attachment.value);
+     await respond(token,"accept");
+     await expect(respond(token,"view")).rejects.toThrow();
+     const invoice=await send("convert",{id,due});
+     const link=await command(scope,{action:"requestInvoice",id:invoice,validDays:10},randomUUID());
+     expect(await reviewInvoice(link.token,"view",null)).toMatchObject({logo:guest.logo,signer:guest.signer});
+     expect((await read(scope)).preferences.logo).toBe("");
+   }finally{if(saved===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=saved;}
  });
  it("assigns active local employees and links duplicate history without rewriting documents",async()=>{
    const employee=randomUUID();

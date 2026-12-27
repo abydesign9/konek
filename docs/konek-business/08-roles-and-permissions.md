@@ -32,3 +32,9 @@ Owner and finance roles handle credits, invoice requests, reminder configuration
 ## 27 December 2026 · Billing through 0101
 
 Owners, finance, admins and preparers with current Books write access can convert accepted service quotes and retry due service cycles. Only owners set the document footer. Owners and finance retain receipt recording, reversal and payment-link controls. Viewers cannot issue invoices or inspect the editor-only failure history. No new staff grants. Guest receipt access ends when its invoice request becomes invalid.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+The owner manages future document branding. Owner and finance can replace eligible invoices and document completed refunds. Owner, finance, admin and preparer can manage draft quotation files and retrieve retained attachments with the active Books write permission. Other Books roles receive no file list or content through the staff file interface. Existing role, plan, business, identity and operations restrictions remain in effect.
+
+A private link grants a redacted view. Invoice test checkout also requires an authorised test session for the issuing owner or the active customer whose email matches both dated invoice and customer record. A signed-in tester sees only their own test events. CAC transfer settlement remains a separate finance decision.

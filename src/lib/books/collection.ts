@@ -1,3 +1,4 @@
+import {customerLogo} from "./branding";
 import {checkout} from "./testCheckout";
 import {createHash} from "node:crypto";
 import {withTransaction} from "@/lib/db";
@@ -36,7 +37,8 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     if(action!=="view"){
       check(user&&(action==="subscribe"?canFollow:following),"Unavailable.",403);
       following=action==="subscribe";
-      await db.query("UPDATE business_books.documents SET reminder_user=$3 WHERE company=$1 AND id=$2",[company,id,following?user:null]);
+      await db.query(`UPDATE business_books.documents SET reminder_user=$3,
+        reminder_consent_at=CASE WHEN $3::uuid IS NULL THEN NULL WHEN reminder_user=$3 THEN coalesce(reminder_consent_at,now()) ELSE now() END WHERE company=$1 AND id=$2`,[company,id,following?user:null]);
     }
     if(!d.viewed_at||action!=="view"){
       await db.query("UPDATE business_books.documents SET viewed_at=coalesce(viewed_at,now()) WHERE company=$1 AND id=$2",[company,id]);
@@ -46,7 +48,11 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     const receipts=(await db.query(`SELECT receipt_no::text,amount::float8,method,created_at,balance_after::float8,issuer_role
       FROM business_books.payments WHERE company=$1 AND document=$2 AND reversed_at IS NULL ORDER BY created_at DESC`,[company,id])).rows as
       {receipt_no:string;amount:number;method:string;created_at:string;balance_after:number;issuer_role:string}[];
-    return {simulation,number,issued,due,currency,total,paid,credited,balance,
+    const refunds=(await db.query(`SELECT r.number::text,p.receipt_no::text,r.amount::float8,r.created_at
+      FROM business_books.refunds r JOIN business_books.payments p ON p.company=r.company AND p.id=r.payment AND p.document=r.document
+      WHERE r.company=$1 AND r.document=$2 ORDER BY r.created_at DESC`,[company,id])).rows as
+      {number:string;receipt_no:string;amount:number;created_at:string}[];
+    return {logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
       milestone:b.milestone?{position:b.milestone.position,count:b.milestone.count,label:b.milestone.label,quotation:b.quotation}:undefined,
       managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
       tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
@@ -61,16 +67,30 @@ export async function invoiceReminders(){
   if(!simulationAllowed()||process.env.BUSINESS_BOOKS!=="true")return 0;
   const day=today();
   return withTransaction(async db=>{
-    const {rows}=await db.query(`SELECT d.company,d.id,$1::date-d.due AS offset_days
+    // Only the latest eligible reminder can be delivered after an outage.
+    // Never backfill an earlier date after consent, or send a stale "before"
+    // reminder once the invoice is due. Scheduled-day checks remain unchanged.
+    const {rows}=await db.query(`SELECT d.company,d.id,slot.offset_days,$1::date-d.due-slot.offset_days AS late_days
       FROM business_books.documents d
+      CROSS JOIN LATERAL (
+        SELECT max(offset_day) AS offset_days FROM unnest(d.reminder_days) AS offset_day
+        WHERE offset_day <= $1::date-d.due
+      ) slot
       WHERE d.kind='invoice' AND d.state='issued' AND d.total>d.paid+d.credited
-        AND d.due BETWEEN $1::date-30 AND $1::date+7 AND cardinality(d.reminder_days)>0
-        AND ($1::date-d.due)=ANY(d.reminder_days)
+        AND d.due BETWEEN $1::date-33 AND $1::date+7 AND cardinality(d.reminder_days)>0
+        AND (slot.offset_days=$1::date-d.due OR (
+          d.reminder_user IS NOT NULL AND d.reminder_consent_at IS NOT NULL
+          AND $1::date-d.due-slot.offset_days BETWEEN 1 AND 3
+          AND (d.reminder_consent_at AT TIME ZONE 'UTC')::date<=d.due+slot.offset_days
+          AND (slot.offset_days>=0 OR d.due>$1::date)
+          AND NOT EXISTS(SELECT 1 FROM business_books.reminder_events e WHERE e.company=d.company
+            AND e.document=d.id AND e.day_offset=slot.offset_days AND e.outcome IN ('disputed','paused','link unavailable','inactive recipient'))
+        ))
         AND NOT EXISTS(SELECT 1 FROM business_books.reminder_events e WHERE e.company=d.company
-          AND e.document=d.id AND e.day_offset=$1::date-d.due AND e.outcome='delivered')
+          AND e.document=d.id AND e.day_offset=slot.offset_days AND e.outcome='delivered')
       ORDER BY (d.reminder_user IS NOT NULL AND d.request_expires_at>now() AND NOT d.disputed) DESC NULLS LAST,
         (SELECT count(*) FROM business_books.reminder_events e WHERE e.company=d.company
-        AND e.document=d.id AND e.day_offset=$1::date-d.due),d.id LIMIT 100 FOR UPDATE OF d SKIP LOCKED`,[day]);
+        AND e.document=d.id AND e.day_offset=slot.offset_days),d.id LIMIT 100 FOR UPDATE OF d SKIP LOCKED`,[day]);
     let sent=0;
     for(const row of rows){
       const args=[row.company,row.id,row.offset_days];
@@ -90,8 +110,8 @@ export async function invoiceReminders(){
         WHERE d.company=$1 AND d.id=$2 AND d.state='issued' AND d.total>d.paid+d.credited
          AND $3=ANY(d.reminder_days)`,args);
       if(!target)continue;
-      const result=await db.query(`INSERT INTO business_books.reminder_events(company,document,day_offset,outcome)
-        VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING document`,[...args,target.outcome]);
+      const result=await db.query(`INSERT INTO business_books.reminder_events(company,document,day_offset,outcome,late_days)
+        VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING document`,[...args,target.outcome,row.late_days]);
       if(result.rowCount&&target.outcome==="delivered"){
         await db.query(`INSERT INTO notifications(user_id,channel,kind,title,body,sent_at)
           VALUES($1,'in_app','support','Invoice reminder',$2,now())`,

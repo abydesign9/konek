@@ -23,3 +23,9 @@ Document bytes are encrypted with the existing PII envelope implementation and a
 ## 27 December 2026 · Billing through 0101
 
 The invoice serializer and quotation serializer share an explicit customer field list. Staff notes, employee identifiers, internal references, inventory keys and other invoices are excluded from private responses. Descriptions, customer purchase order number, delivery and payment terms, footer and milestone labels are visible to whoever holds a valid link. Staff must avoid entering secrets in them. Printed business copies continue to contain the printed notes and reference. The customer print view excludes simulated activity. Archived customers cannot be invoiced by any quotation conversion. Recurring billing refuses stale name, address or email snapshots. The failure table contains reason codes, actor and cycle only, with no raw inputs or exception text.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+Quotation content is encrypted with workspace, quotation and file IDs as associated context. Internal PDF, JPEG and PNG uploads allow only detected types up to 2 MiB. They are unscanned. Downloads use generated names and an octet-stream Blob. Shared content is limited to explicitly approved UTF-8 text up to 32 KiB, rendered as text. A withdrawal supersedes an original file. Draft history is capped at eight files including withdrawals. Keep secrets out of labels and logos.
+
+Logo uploads are decoded locally. The server accepts only fixed RGBA pixels and builds a fresh PNG without source metadata. A printed name does not authenticate a signature. Buyer refund records omit private references and reasons. No genuine payment data is collected. Reminder recovery rechecks the active link, customer eligibility, consent, account restrictions and open balance. Existing provider, preview and deployment gates remain in force.

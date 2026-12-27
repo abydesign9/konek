@@ -14,3 +14,7 @@ Sales enquiries open an authenticated in-app support form, avoiding unverified p
 ## 27 December 2026 · Customer controls and assisted registration
 
 No live financial provider or external CAC API was invoked. There is no approved Books guest checkout. The invoice page shows external receipts only. Registration reconciliation requires both the existing simulation policy and the socket-only konek_synthetic database with the konek_fixture role. It writes local evidence only. No live banking transition, payment collection, registration filing, refund, email, SMS or WhatsApp sender is connected.
+
+## 27 December 2026 · Billing and development checkout through 0104
+
+The shared development adapter module supports card approval or decline, a pending bank transfer, and immediate test wallet confirmation. Invoice transfers use an explicit receive or reject decision. CAC transfers use the existing finance review. Earlier mock clients remain supported. There is no payment SDK, gateway address, new API key, bank account or card input. These checks establish internal behaviour only. Future providers need separately authorised test credentials, authenticated callbacks, amount and currency checks, reconciliation, idempotency, failure handling and release review.
