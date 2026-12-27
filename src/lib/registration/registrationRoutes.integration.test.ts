@@ -1,0 +1,136 @@
+import {createHmac,randomBytes,randomUUID} from "node:crypto";
+import bcrypt from "bcryptjs";
+import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
+import {POST as customer} from "@/app/api/business/registration/route";
+import {POST as staff} from "@/app/api/admin/registration/route";
+import {createAdminSession} from "@/lib/admin/session";
+import {createSession} from "@/lib/auth/session";
+import {verifyPasswordLogin} from "@/lib/auth/password";
+import {applyAsBusiness} from "@/lib/business/businessService";
+import {sealStaff} from "@/lib/crypto/pii";
+import {query} from "@/lib/db";
+import {initial,type State} from "./model";
+
+// Stand in for Next's per-request cookie transport only. Production session
+// creation, signature checks, staff factors, grants and PostgreSQL are real.
+const browser=vi.hoisted(()=>({jar:new Map<string,string>()}));
+vi.mock("next/headers",()=>({cookies:()=>({
+  get:(name:string)=>browser.jar.has(name)?{value:browser.jar.get(name)}:undefined,
+  set:(name:string,value:string)=>browser.jar.set(name,value)
+})}));
+
+describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the synthetic socket",()=>{
+  const code="TEST_"+randomUUID().slice(0,8).toUpperCase();
+  const jars=new Map<string,Map<string,string>>();
+  const owner=randomUUID(),manager=randomUUID(),first=randomUUID(),second=randomUUID(),finance=randomUUID();
+  let company:string;
+  const cfg=initial("Synthetic registration","BN");
+  Object.assign(cfg,{eligibility:"Fixture",instructions:"Test only",terms:"Test terms",duration:"Test estimate",
+    description:"Fixture",requirements:"Initial requirements"});
+  cfg.fields.find(f=>f.type==="declaration")!.required=true;
+  cfg.costs.fixed=27500;
+  const publish={action:"publish",code,config:cfg,version:0,enabled:true,effective:"2020-01-01",authorised:true};
+  async function call(actor:string,input:object={},expected:number|number[]=200,workspace=company){
+    browser.jar=jars.get(actor)??new Map();
+    const handler=actor===owner?customer:staff;
+    const result=await handler(new Request("https://fixture.invalid/api/"+(actor===owner?"business":"admin")+"/registration",{
+      method:"POST",headers:{"content-type":"application/json","x-konek-workspace":workspace},body:JSON.stringify(input)
+    }));
+    expect(result.headers.get("Cache-Control")).toContain("no-store");
+    const data=await result.json();
+    if(Array.isArray(expected)){
+      expect(expected,data.error).toContain(result.status);
+      return result.status;
+    }
+    expect(result.status,data.error).toBe(expected);
+    return data;
+  }
+  const detail=async(actor:string,id:string)=>((await call(actor,{id})) as State).detail!;
+  async function act(actor:string,id:string,body:object,status=200){
+    return call(actor,{id,revision:(await detail(actor,id)).revision,...body},status);
+  }
+  beforeAll(async()=>{
+    const {rowCount}=await query("SELECT 1 WHERE current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AND current_setting('listen_addresses')=''");
+    if(!rowCount)throw Error("Synthetic fixture only");
+    for(const key of ["ADMIN_SECRET","SESSION_SECRET","PII_MASTER_KEY","STAFF_ENVELOPE_KEY"])
+      vi.stubEnv(key,randomBytes(32).toString("base64"));
+    vi.stubEnv("BUSINESS_BOOKS","true");
+    vi.stubEnv("ASSISTED_REGISTRATION","true");
+    for(const [id,role] of [[owner,""],[first,"cac_officer"],[second,"cac_officer"],[manager,"cac_manager"],[finance,"cac_finance"]]){
+      const email=id+"@example.invalid",password=randomUUID();
+      browser.jar=new Map();jars.set(id,browser.jar);
+      await query("INSERT INTO users(id,email,full_name,password_hash,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Test Person',$3,2,'verified',$4)",
+        [id,email,await bcrypt.hash(password,4),id.slice(0,8)]);
+      if(!role){
+        const login=await verifyPasswordLogin(email,password);
+        await createSession(login.userId,{verifiedHash:login.verifiedHash});
+        continue;
+      }
+      await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,$3)",[id,email,role]);
+      const seed=randomBytes(20);
+      await query("INSERT INTO admin_factors(admin_id,seed_envelope) VALUES($1,$2)",[id,sealStaff(seed.toString("base64"),"staff-factor:"+id)]);
+      const step=Buffer.alloc(8);step.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+      const mac=createHmac("sha1",seed).update(step).digest();
+      const otp=String((mac.readUInt32BE(mac[19]&15)&0x7fffffff)%1000000).padStart(6,"0");
+      expect(await createAdminSession(email,password,otp)).toBe(true);
+    }
+    company=(await applyAsBusiness(owner,{registered:false,brand:"Synthetic studio"})).businessAccountId;
+    await call(manager,publish);
+  },30000);
+  afterAll(()=>{jars.clear();browser.jar.clear();vi.unstubAllEnvs();});
+
+  it("transfers a submitted case, retains history and revokes the prior officer's message and file access",async()=>{
+    await call(owner,{},403,randomUUID());
+    const {id}=await call(owner,{action:"start",code,version:1});
+    await act(owner,id,{action:"upload",category:"customer",slot:"Proof",data:Buffer.from("%PDF-1.4\nTest\n%%EOF").toString("base64")});
+    await call(manager,{id},403);
+    await act(owner,id,{action:"submit",answers:{declaration:"yes"},consent:true});
+    await act(manager,id,{action:"assign",officer:finance},400);
+    await act(manager,id,{action:"assign",officer:first});
+    await act(first,id,{action:"message",message:"First officer reply"});
+    await act(first,id,{action:"note",message:"Private transfer detail"});
+    const before=await detail(first,id),file=before.files[0].id;
+    await call(second,{id,action:"download",file},403);
+    await act(manager,id,{action:"assign",officer:second});
+    await call(first,{id},403);
+    await call(first,{id,action:"download",file},403);
+    await call(first,{id,revision:before.revision,action:"message",message:"Stale reply"},403);
+    expect(((await call(first)) as State).cases.some(x=>x.id===id)).toBe(false);
+    const after=await detail(second,id);
+    expect(after.events.map(e=>e.message)).toContain("Private transfer detail");
+    expect((await call(second,{id,action:"download",file})).contents[0].id).toBe(file);
+    const publicView=await detail(owner,id);
+    expect(publicView.events.map(e=>e.message)).toContain("First officer reply");
+    expect(JSON.stringify(publicView)).not.toContain("Private transfer detail");
+    await act(owner,id,{action:"cancel",message:"End transfer fixture"});
+  },30000);
+
+  it("preserves the paid quote, records one full refund under contention and checks the next application version",async()=>{
+    const {id}=await call(owner,{action:"start",code,version:1});
+    await act(owner,id,{action:"submit",answers:{declaration:"yes",names:"First name"},consent:true});
+    const confirmed={action:"payment",status:"Confirmed",reference:"TEST-"+randomUUID(),amount:27500};
+    await act(finance,id,confirmed);
+    await call(manager,{...publish,version:1,config:{...cfg,requirements:"Changed requirements",costs:{...cfg.costs,fixed:49000}}});
+    expect(await detail(owner,id)).toMatchObject({total:27500,version:1,config:{requirements:"Initial requirements"},submitted:{names:"First name"}});
+    const refund={...confirmed,status:"Refunded",reference:"TEST-"+randomUUID()};
+    await act(finance,id,refund,400);
+    await act(owner,id,{action:"refund",message:"Cancel registration"});
+    await act(owner,id,{action:"refund",message:"Duplicate"},403);
+    await act(manager,id,refund,403);
+    await act(finance,id,{...refund,amount:49000},400);
+    const revision=(await detail(finance,id)).revision;
+    const requests=await Promise.all([0,1].map(()=>call(finance,{...refund,id,revision,reference:"TEST-"+randomUUID()},[200,409])));
+    expect(requests.sort()).toEqual([200,409]);
+    await act(finance,id,refund,400);
+    const result=await detail(owner,id);
+    expect(result).toMatchObject({stage:"Refunded",payment:"Refunded",total:27500});
+    expect(result.payments.map(p=>[p.kind,p.amount])).toEqual([["Confirmed",27500],["Refunded",27500]]);
+    await call(owner,{action:"start",code,version:1},409);
+    const next=await call(owner,{action:"start",code,version:2});
+    expect(await detail(owner,next.id)).toMatchObject({total:49000,config:{requirements:"Changed requirements"}});
+    await query("UPDATE admin_sessions SET revoked_at=now() WHERE admin_id=$1",[finance]);
+    await call(finance,{id},401);
+    await query("DELETE FROM sessions WHERE user_id=$1",[owner]);
+    await call(owner,{id},401);
+  },30000);
+});
