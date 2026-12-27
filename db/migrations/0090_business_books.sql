@@ -43,6 +43,8 @@ CREATE UNIQUE INDEX books_one_conversion ON business_books.documents(company,sou
 CREATE TABLE business_books.payments(
  company uuid, id uuid DEFAULT uuid_generate_v4(), document uuid NOT NULL,
  reference text NOT NULL, amount bigint NOT NULL CHECK(amount>0),
+ receipt_no bigint GENERATED ALWAYS AS IDENTITY UNIQUE, balance_after bigint NOT NULL CHECK(balance_after>=0),
+ issuer_role text NOT NULL CHECK(issuer_role IN ('owner','finance')),
  method text NOT NULL, recorded_by uuid NOT NULL REFERENCES public.users(id),
  reversed_by uuid REFERENCES public.users(id), reversed_at timestamptz, reason text,
  created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(company,id),

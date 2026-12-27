@@ -9,7 +9,7 @@ export type Body={
   base?:number;allowances?:number;bonus?:number;deductions?:number;gross?:number;incentive?:number;
 };
 export type Doc={viewed_at:string|null;answered_at:string|null;shared:boolean;repeat_state:string|null;next_issue:string|null;series:string|null;cycle:string|null;id:string;number:string;kind:"quote"|"invoice"|"purchase"|"bill"|"expense"|"payroll";currency:string;contact:string;source:string;project:string;branch:string;total:number;paid:number;state:string;delivery:string;disputed:boolean;due:string;issued:string;body:Body;author:string;reviewer:string};
-export type Payment={id:string;document:string;reference:string;amount:number;method:string;created_at:string;reversed_at:string|null;reason:string};
+export type Payment={receipt_no:string;balance_after:number;issuer_role:string;id:string;document:string;reference:string;amount:number;method:string;created_at:string;reversed_at:string|null;reason:string};
 export type Movement={item:string;document:string;kind:string;quantity:number;cost:number;created_at:string};
 export type Desk={brand:string;name:string;role:string;actor:string;plan:string;preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
 export const editor=(role:string)=>["owner","finance","admin","preparer"].includes(role);

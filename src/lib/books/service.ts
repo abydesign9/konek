@@ -54,7 +54,7 @@ export async function read(scope:Scope):Promise<Desk>{
     const finance=cashier(a.role)||a.role==="approver";
     const filter=finance?"":" AND kind<>'payroll'";
     const documents=await rows("SELECT "+docs+" FROM business_books.documents WHERE company=$1"+filter+" ORDER BY created_at DESC");
-    const payments=await rows(`SELECT id,document,reference,amount::float8,method,created_at,reversed_at,reason FROM business_books.payments
+    const payments=await rows(`SELECT id,document,receipt_no::text,balance_after::float8,issuer_role,reference,amount::float8,method,created_at,reversed_at,reason FROM business_books.payments
       WHERE company=$1 AND document IN (SELECT id FROM business_books.documents WHERE company=$1${filter}) ORDER BY created_at DESC`);
     return {...a,actor:scope.actor,documents,payments,
       contacts:await rows("SELECT id,kind,name,details,archived FROM business_books.contacts WHERE company=$1 ORDER BY name"),
@@ -199,8 +199,8 @@ export async function command(scope:Scope,input:unknown,key:string){
       const amount=integer(b.amount,9e12,1);
       check(amount<=d.total-d.paid,"Amount exceeds the outstanding balance.",409);
       const reference=text(b.reference,100,true).toUpperCase();
-      const p=await one(`INSERT INTO business_books.payments(company,document,amount,reference,method,recorded_by)
-        VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,d.id,amount,reference,choose(b.method,["Bank transfer","Cash","Card","Other"]),actor);
+      const p=await one(`INSERT INTO business_books.payments(company,document,amount,reference,method,recorded_by,balance_after,issuer_role)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,d.id,amount,reference,choose(b.method,["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]),actor,d.total-d.paid-amount,role);
       await one("UPDATE business_books.documents SET paid=paid+$3 WHERE company=$1 AND id=$2",d.id,amount);
       return record(p.id);
     }

@@ -24,7 +24,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>Issued {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
- {p?<>{row(p.method,p.amount)}{p.reversed_at&&<p>Reversed {new Date(p.reversed_at).toLocaleDateString("en-GB")}</p>}<p>Recorded by the business for an external payment.</p></>:<>
+ {p?<><p>Ref. R-{p.receipt_no} · Recorded by {p.issuer_role}</p>{row(p.method,p.amount)}{row("Balance immediately after payment",p.balance_after)}{p.reversed_at&&<p>Reversed {new Date(p.reversed_at).toLocaleDateString("en-GB")}</p>}<p>Recorded by the business for an external payment.</p></>:<>
  {b.lines.length>0&&<><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td>{l.name}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td>{l.quantity} {l.unit}</td><td>{fmt(l.price)}</td><td>{fmt(l.quantity*l.price-l.discount)}</td></tr>)}</tbody></table>
  {row("Subtotal",b.subtotal)}{b.discount>0&&row("Discount",-b.discount)}{b.taxRate>0&&row("Tax · "+b.taxRate/100+"%",b.tax)}{b.delivery>0&&row("Delivery",b.delivery)}{b.extra>0&&row("Other charges",b.extra)}</>}
  {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}</>}
@@ -64,7 +64,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  </div>}</>}
  {cash&&issued&&!d.disputed&&balance>0&&<form className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
- <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
+ <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
  {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}
  </>;
 }

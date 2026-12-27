@@ -67,6 +67,7 @@ with sync_playwright() as p:
         save("Record payment")
         books.get_by_text("Payment receipt",exact=True).wait_for()
         layout()
+        assert "300,000.00" in books.inner_text() and "Ref. R-" in books.inner_text()
         click("View INV-000002")
         assert "300,000.00" in books.inner_text()
         page.set_viewport_size({"width":1440,"height":960})

@@ -39,6 +39,10 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await expect(pay(id,30000001)).rejects.toThrow();
    const p=await pay(id,30000000);
    expect(report(await read(scope),currency).receivable).toBe(0);
+   const receipts=(await read(scope)).payments;
+   expect(receipts.find(x=>x.id===payments[0])?.balance_after).toBe(30000000);
+   expect(receipts.find(x=>x.id===p)?.balance_after).toBe(0);
+   expect(new Set(receipts.map(x=>x.receipt_no)).size).toBe(2);
    await send("reverse",{id:p,reason:"Returned transfer"});
    await expect(send("reverse",{id:p,reason:"Replay"})).rejects.toThrow();
    expect(report(await read(scope),currency).receivable).toBe(30000000);
