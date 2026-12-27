@@ -4,6 +4,14 @@
 
 The initial production revision was 0636929. The comparison used its source and a local production build with isolated test accounts, followed by targeted reruns on the updated screens. Each of the 136 route templates was opened at phone and desktop widths. The additional 45 entries include dialogs, shared states, report aliases and prototype-only examples. This inventory records coverage, not a pixel match or a live end-to-end transaction certification.
 
+## Nigerian business registration
+
+The business entry point at /business-solutions leads to /business after sign-in. Owners can prepare a draft, open the official CAC portal and return with their registered name and number. Existing certificate holders can skip preparation. The owner must explicitly save edits. A saved draft is encrypted and removed on successful submission or when the owner deletes it.
+
+The company name on the application is the legal identity. A separate brand name is for display. Raviion does not reserve names, file documents, issue certificates or collect CAC fees. A verified personal account is required to create a pending business workspace. Staff with business.approve can view the submitted registration number for an audited reason. Viewing it never verifies authority. Approval still requires current independent authority evidence and separate product checks. Payment and vending controls are unchanged.
+
+To check the journey locally, run scripts/check_business_registration.py against a fresh verified test user and a disposable database. The test follows the marketing link, signs in, saves a draft, reloads it and submits a synthetic application without contacting CAC.
+
 ## Account settings and product demos
 
 Home layout, monthly naira budget, savings goal and default wallet use account settings with revision checks. Existing device settings remain available as initial values until the customer saves the corresponding setting. Goal amounts are self-reported.

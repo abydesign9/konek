@@ -1,3 +1,4 @@
+import {NextRequest} from "next/server";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/db";
@@ -43,7 +44,7 @@ const routes = {
   "admin/kyc/[id]/approve": () => import("@/app/api/admin/kyc/[id]/approve/route"),
   "admin/agents/[id]/pay-commissions": () => import("@/app/api/admin/agents/[id]/pay-commissions/route"),
   "bank-accounts": () => import("@/app/api/bank-accounts/route"),
-  "business/apply": () => import("@/app/api/business/apply/route"),
+
   "business/bulk-batches": () => import("@/app/api/business/bulk-batches/route"),
   "business/cards": () => import("@/app/api/business/cards/route"),
   "business/cards/[id]/reveal": () => import("@/app/api/business/cards/[id]/reveal/route"),
@@ -96,6 +97,9 @@ describe.skipIf(!process.env.DATABASE_URL)("isolated product release gates", () 
     if (mode === "revoked programme") vi.stubEnv("KONEK_PROGRAMME_REVOKED","true");
     if (mode === "production override") vi.stubEnv("ENABLE_MOCKS","true");
     const before = (await query("SELECT count(*) FROM journals")).rows[0];
+    // Nonfinancial registration remains scoped to the applicant even with payments off.
+    const {POST:apply}=await import("@/app/api/business/apply/route");
+    expect((await apply(new NextRequest("https://fixture.invalid/api/business/apply",{method:"POST"}))).status).toBe(403);
     for (const [name,load] of Object.entries(routes)) {
       const handler = (await load()).POST as unknown as (request: Request, context: object) => Promise<Response>;
       expect((await handler(new Request("https://fixture.invalid/api/"+name,{method:"POST"}), {params:{id:userId}})).status,name).toBe(mockOnly.has(name) ? 404 : 503);

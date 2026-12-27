@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {RegistrationCheck} from "./RegistrationCheck";
 import RefundPanel from "./RefundPanel";
 import { useEffect, useState } from "react";
 
@@ -464,6 +465,7 @@ export function AdminConsole() {
                 <p className="text-xs text-indigo/50">
                   CAC {b.reg_number || "— not provided —"} · {b.phone} · {b.business_type} · {b.kyb_status}
                 </p>
+                {b.kyb_status==="pending"&&b.needs_authority&&<RegistrationCheck id={b.id}/>}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {b.needs_authority && <span className="text-xs font-semibold text-amber-800">Authority check pending</span>}

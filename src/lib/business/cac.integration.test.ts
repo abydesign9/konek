@@ -1,0 +1,62 @@
+import {it,vi,expect} from "vitest";
+import {randomUUID} from "node:crypto";
+import {NextRequest} from "next/server";
+import {query} from "@/lib/db";
+import {GET,POST} from "@/app/api/business/cac/route";
+import {POST as submit} from "@/app/api/business/apply/route";
+import {POST as staffCheck} from "@/app/api/admin/business/[id]/cac/route";
+import {newOrdersAllowed} from "@/lib/security/programmes";
+import {approveBusiness,AuthorityPending} from "./businessService";
+const owner=randomUUID(),other=randomUUID();
+let actor:string|null=null;
+const staff={role:"support",adminUserId:randomUUID()};
+vi.mock("@/lib/admin/session",()=>({getAdminSession:async()=>staff}));
+vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>actor}));
+
+it.skipIf(!process.env.DATABASE_URL)("keeps a CAC draft private and creates only a pending workspace with payments disabled",async()=>{
+  const {rows:[db]}=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND (inet_server_addr() IS NULL OR inet_server_addr()='127.0.0.1') AS ok");
+  if(!db.ok)throw Error("Synthetic database only");
+  vi.stubEnv("PII_MASTER_KEY",Buffer.alloc(32,41).toString("base64"));
+  vi.stubEnv("VERCEL_ENV","production");
+  vi.stubEnv("ENABLE_MOCKS","false");
+  const request=(body?:unknown,user=owner)=>new NextRequest("http://localhost/api/business/cac",{
+    method:body?"POST":"GET",headers:{"x-konek-workspace":"apply","x-raviion-applicant":user},body:JSON.stringify(body)});
+  try{
+    for(const id of [owner,other])await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES ($1,$2,'Fixture',1,'verified',$3)",[id,id+"@example.invalid",id.slice(0,8)]);
+    expect((await GET(request())).status).toBe(401);
+    actor=owner;
+    const draft={name:"Sample Shoes",kind:"BN",brand:"Sample",activity:"Footwear",number:"BN 98124"};
+    const first=await POST(request({version:null,draft}));
+    expect(first.status).toBe(200);
+    expect(JSON.stringify((await query("SELECT envelope FROM raviion_personal.cac_drafts WHERE owner_id=$1",[owner])).rows)).not.toContain(draft.name);
+    expect((await POST(request({version:null,draft}))).status).toBe(400);
+    actor=other;
+    expect((await GET(request())).status).toBe(403);
+    expect((await (await GET(request(undefined,other))).json()).draft).toBeNull();
+    actor=owner;
+    const saved=(await (await GET(request())).json()).draft;
+    expect(saved.number).toBe("BN98124");
+    const body={legalName:saved.name,brand:saved.brand,regNumber:saved.number,businessType:"sme",jurisdiction:"NG",activity:saved.activity,monthlyNgn:"150000",directors:["Sample Owner"],owners:["Sample Owner"],authorityRef:"REF-TEST",products:["collections","vendor_payments"],consent:true,kyb_status:"verified"};
+    await query("UPDATE users SET kyc_tier=0 WHERE id=$1",[owner]);
+    expect((await submit(request(body))).status).toBe(400);
+    await query("UPDATE users SET kyc_tier=1 WHERE id=$1",[owner]);
+    const res=await submit(request(body));
+    expect(res.status).toBe(201);
+    const id=(await res.json()).businessAccountId;
+    expect((await query("SELECT kyb_status,brand_name FROM business_accounts WHERE id=$1",[id])).rows[0]).toMatchObject({kyb_status:"pending",brand_name:"Sample"});
+    expect((await query("SELECT * FROM raviion_personal.cac_drafts WHERE owner_id=$1",[owner])).rowCount).toBe(0);
+    expect((await submit(request(body))).status).toBe(409);
+    actor=other;
+    expect((await submit(request(body,other))).status).toBe(400);
+    await expect(approveBusiness(id,"reviewer")).rejects.toBeInstanceOf(AuthorityPending);
+    const inspect=(reason:string)=>staffCheck(request({reason}),{params:{id}});
+    expect((await inspect("Check certificate")).status).toBe(403);
+    staff.role="super_admin";
+    expect((await inspect("")).status).toBe(400);
+    expect((await (await inspect("Check certificate")).json()).reg_number).toBe("BN98124");
+    expect((await query("SELECT id FROM audit_log WHERE entity_id=$1 AND action='sensitive_view'",[id])).rowCount).toBe(1);
+    await expect(approveBusiness(id,"reviewer")).rejects.toBeInstanceOf(AuthorityPending);
+    expect(newOrdersAllowed()).toBe(false);
+    expect((await query("SELECT * FROM transactions WHERE user_id=$1",[owner])).rowCount).toBe(0);
+  }finally{vi.unstubAllEnvs();}
+});

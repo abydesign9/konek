@@ -21,7 +21,7 @@ export function parseApplication(data:unknown) {
   if (!Array.isArray(requested) || !requested.length || requested.length>products.length ||
       new Set(requested).size!==requested.length || requested.some(p=>!products.includes(p)))
     throw new InvalidApplication("Choose the products you need.");
-  const businessType=text("businessType",32),regNumber=text("regNumber",40).toUpperCase();
+  const businessType=text("businessType",32),regNumber=text("regNumber",40).toUpperCase().replace(/\s+/g,"");
   const authorityRef=text("authorityRef",80);
   const volume=text("monthlyNgn",18,1);
   if (!/^\d{1,13}([.]\d{1,2})?$/.test(volume)) throw new InvalidApplication("Enter a positive monthly amount in NGN.");
@@ -31,7 +31,8 @@ export function parseApplication(data:unknown) {
       input.jurisdiction!=="NG" || !/^[A-Z0-9][A-Z0-9/-]{2,39}$/.test(regNumber) ||
       !/^[A-Za-z0-9_.:-]{6,80}$/.test(authorityRef) || input.consent!==true)
     throw new InvalidApplication("Check your registration, authority reference and consent.");
-  return {legalName:text("legalName",160),regNumber,businessType,jurisdiction:"NG",
+  const brand=input.brand?text("brand",80):null;
+  return {brand,legalName:text("legalName",160),regNumber,businessType,jurisdiction:"NG",
     products:requested as string[],details:{activity:text("activity",300),monthlyMinor,authorityRef,
       directors:names("directors"),owners:names("owners")}};
 }

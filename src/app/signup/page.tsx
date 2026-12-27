@@ -99,7 +99,7 @@ function Signup() {
             <span className="font-heading text-xl font-bold text-indigo">Raviion</span>
           </Link>
 
-          {key ? <SaveKey value={key} done={()=>{router.replace("/settings/pin?next=/home");router.refresh();}}/> :
+          {key ? <SaveKey value={key} done={()=>{router.replace(params.get("next")==="/business"?"/settings/pin?next=/business":"/settings/pin?next=/home");router.refresh();}}/> :
           !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
           <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>Change country or interest</button>
           <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">Create your account</h2>
@@ -248,7 +248,7 @@ function Signup() {
           </>}
           <p className="mt-10 text-center text-xs text-indigo/40">
             Already have an account?{" "}
-            <Link href={referralCode ? `/login?ref=${referralCode}` : "/login"} className="text-indigo underline">
+            <Link href={params.get("next")==="/business"?"/login?next=/business":referralCode ? `/login?ref=${encodeURIComponent(referralCode)}` : "/login"} className="text-indigo underline">
               Log in
             </Link>
           </p>

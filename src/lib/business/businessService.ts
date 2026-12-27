@@ -1,7 +1,7 @@
 import { withTransaction } from "@/lib/db";
 import {encryptPii} from "@/lib/crypto/pii";
 import {parseApplication,InvalidApplication} from "./application";
-import {requireProgramme} from "@/lib/security/programmes";
+
 
 export class AlreadyHasBusinessError extends Error {
   constructor() {
@@ -11,15 +11,18 @@ export class AlreadyHasBusinessError extends Error {
 }
 
 export async function applyAsBusiness(owner:string,body:unknown) {
-  requireProgramme();
+  // Applications create pending workspaces only. Product access requires separate checks.
   const app=parseApplication(body);
   return withTransaction(async client=>{
     const active=await client.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND identity_tier(users)>=1 AND kyc_status='verified' FOR UPDATE",[owner]);
     if (!active.rowCount) throw new InvalidApplication("Verify your personal account before registering a business.");
     if ((await client.query("SELECT 1 FROM business_accounts WHERE owner_user_id=$1",[owner])).rowCount)
       throw new AlreadyHasBusinessError();
-    const {rows:[{id}]}=await client.query(`INSERT INTO business_accounts(owner_user_id,legal_name,reg_number,business_type,reg_country,kyb_status)
-      VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,[owner,app.legalName,app.regNumber,app.businessType,app.jurisdiction]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["NG:"+app.regNumber]);
+    const existing=await client.query("SELECT 1 FROM business_accounts WHERE reg_country='NG' AND upper(replace(reg_number,' ',''))=$1 AND kyb_status<>'rejected'",[app.regNumber]);
+    if(existing.rowCount)throw new InvalidApplication("We couldn't accept these registration details. Contact support for help.");
+    const {rows:[{id}]}=await client.query(`INSERT INTO business_accounts(owner_user_id,legal_name,reg_number,business_type,reg_country,kyb_status,brand_name)
+      VALUES ($1,$2,$3,$4,$5,'pending',$6) RETURNING id`,[owner,app.legalName,app.regNumber,app.businessType,app.jurisdiction,app.brand]);
     const envelope=encryptPii(JSON.stringify(app.details),"business-application:"+id+":"+owner);
     await client.query(`INSERT INTO business_applications(business_id,applicant_id,details_envelope,consent_version)
       VALUES ($1,$2,$3,'business-review-v1')`,[id,owner,envelope]);
@@ -27,6 +30,7 @@ export async function applyAsBusiness(owner:string,body:unknown) {
       await client.query("INSERT INTO business_product_reviews(business_id,product) VALUES ($1,$2)",[id,product]);
     await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'business_apply','business_account',$2,$3)",
       [owner,id,{products:app.products,consentVersion:"business-review-v1"}]);
+    await client.query("DELETE FROM raviion_personal.cac_drafts WHERE owner_id=$1",[owner]);
     return {businessAccountId:id};
   });
 }

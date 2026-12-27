@@ -1,3 +1,5 @@
+import {redirect} from "next/navigation";
+import {getSessionUserId} from "@/lib/auth/session";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import type { ReactNode } from "react";
 
@@ -7,6 +9,7 @@ import type { ReactNode } from "react";
 // a server component like this layout — not in a "use client" page.)
 export const dynamic = "force-dynamic";
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  if(!await getSessionUserId())redirect("/login?next=/business");
   return <WorkspaceSwitcher>{children}</WorkspaceSwitcher>;
 }

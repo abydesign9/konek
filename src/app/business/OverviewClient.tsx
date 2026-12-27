@@ -1,10 +1,10 @@
 "use client";
-import Image from "next/image";
+
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Registration from "./Registration";
+import BusinessStart from "./BusinessStart";
 import VerificationStatus from "./VerificationStatus";
 import { BusinessWallet } from "./BusinessWallet";
 import { BusinessShell, BizIcons } from "@/components/BusinessShell";
@@ -12,6 +12,7 @@ import { BusinessShell, BizIcons } from "@/components/BusinessShell";
 interface Business {
   id: string;
   legal_name: string;
+  brand_name:string|null;
   business_type: string;
   kyb_status: string;
 }
@@ -65,7 +66,10 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
         setBusiness(data.business);
         setRole(data.role);
         setReviews(data.reviews??[]);
+        if(data.business?.kyb_status==="verified")loadTools();
       }).catch(()=>setLoadError(true));
+  }
+  function loadTools() {
     businessFetch("/api/business/employees")
       .then((res) => res.json())
       .then((data) => setEmployeeCount((data.employees ?? []).length));
@@ -83,31 +87,19 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   useEffect(load, []);
 
   async function apply(body:object) {
-    const res=await businessFetch("/api/business/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const actor=document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser??"";
+    const res=await businessFetch("/api/business/apply",{method:"POST",headers:{"Content-Type":"application/json","x-raviion-applicant":actor},body:JSON.stringify(body)});
     const created=await res.json();
     if (!res.ok) throw new Error(created.error??"Registration unavailable.");
     const user=document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser;
-    if (user) sessionStorage.setItem("konek.workspace."+user,created.businessAccountId);
+    if(user===actor){try{sessionStorage.setItem("konek.workspace."+actor,created.businessAccountId);}catch{ /* The workspace picker can restore access. */ }}
     window.location.replace("/business");
   }
 
   if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">This workspace is unavailable. Choose another workspace or <a className="underline" href="/home">return home</a>.</main>;
   if (business === undefined) return <main role="status" className="min-h-screen bg-ivory p-5 text-indigo">Loading your business…</main>;
 
-  if (!business && document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.registration!=="enabled") return <main className="mx-auto max-w-6xl px-5 py-10 text-indigo">
-    <section className="grid overflow-hidden rounded-3xl bg-white shadow-sm md:grid-cols-2">
-      <div className="p-7 lg:p-14">
-        <Image src="/brand/raviion-v7.svg" width={42} height={42} alt="Raviion"/>
-        <p className="mt-8 text-sm font-semibold text-[#5144dc]">Raviion Business</p>
-        <h1 className="mt-3 font-heading text-4xl font-bold tracking-tight">Your team workspace</h1>
-        <p className="my-5 leading-7">Registration is paused. Your existing workspaces remain available. Use the workspace menu above to switch teams or check invitations.</p>
-        <Link className="inline-block rounded-xl bg-indigo px-5 py-3 font-semibold text-white" href="/business-solutions">Explore business tools</Link>
-        <div className="mt-7 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/home">Personal home</Link><Link href="/support">Get support</Link></div>
-      </div>
-      <div className="relative min-h-64"><Image src="/landing/raviion_business_day.jpg" fill sizes="(min-width:768px) 50vw,100vw" className="object-cover" alt=""/></div>
-    </section>
-  </main>;
-  if (!business) return <main className="min-h-screen bg-ivory"><Registration submit={apply}/></main>;
+  if(!business)return <BusinessStart owner={document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser??""} submit={apply}/>;
 
   if (business.kyb_status!=="verified") return <BusinessShell businessName={business.legal_name}>
     <VerificationStatus name={business.legal_name} status={business.kyb_status}/>
@@ -121,7 +113,12 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
     <BusinessShell businessName={business.legal_name}>
       <div className="mx-auto max-w-6xl">
         <p className="text-sm text-text-secondary">Business overview</p>
-        <h1 className="break-words font-heading text-2xl font-bold text-indigo sm:text-3xl">{business.legal_name}</h1>
+        <h1 className="break-words font-heading text-2xl font-bold text-indigo sm:text-3xl">{business.brand_name||business.legal_name}</h1>
+        {business.brand_name&&<p className="mt-1 break-words text-sm">Registered as {business.legal_name}</p>}
+        <nav aria-label="Manage business" className="mt-5 grid gap-3 sm:grid-cols-3">
+          {[["Invoices & payroll","Review payments and pay runs","commerce"],["Vendors","Keep supplier details together","vendors"],["Reports","Review team spending and delivery","reports"]].map(([title,info,path])=>
+            <Link key={path} href={"/business/"+path} className="rounded-2xl border border-indigo/10 bg-white p-4 text-sm"><strong>{title} →</strong><span className="mt-2 block text-text-secondary">{info}</span></Link>)}
+        </nav>
 
 
         {reviews.length>0 && <section className="mt-5 rounded-2xl bg-white p-5 text-indigo">

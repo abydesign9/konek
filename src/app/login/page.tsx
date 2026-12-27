@@ -35,7 +35,7 @@ function Login() {
       setError(data.error ?? "Something went wrong");
       return;
     }
-    router.push("/home");
+    router.push(params.get("next")==="/business"?"/business":"/home");
     router.refresh();
   }
 
@@ -124,7 +124,7 @@ function Login() {
 
           <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
             <Link href="/recover">Forgot password?</Link>
-            <Link href={referralCode ? `/signup?ref=${referralCode}` : "/signup"}>Create account</Link>
+            <Link href={params.get("next")==="/business"?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>Create account</Link>
           </div>
         </div>
       </section>

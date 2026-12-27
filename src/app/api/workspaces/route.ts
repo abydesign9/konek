@@ -1,11 +1,11 @@
-import {newOrdersAllowed} from "@/lib/security/programmes";
+
 import {getSessionUserId} from "@/lib/auth/session";
 import {acceptInvitation,declineInvitation,listWorkspaces} from "@/lib/business/workspaces";
 
 export async function GET() {
   const user=await getSessionUserId();
   if (!user) return Response.json({error:"Sign in again."},{status:401});
-  return Response.json({user,registration:newOrdersAllowed(),choices:await listWorkspaces(user)},{headers:{"Cache-Control":"private, no-store"}});
+  return Response.json({user,registration:true,choices:await listWorkspaces(user)},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(req:Request) {
   const user=await getSessionUserId();
