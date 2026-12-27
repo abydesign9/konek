@@ -1,3 +1,4 @@
+import {airtimeLive,validAirtime} from "@/vendors/vtpass";
 import {ExistingPayment} from "@/lib/purchases/recovery";
 import {BillCheckError} from "@/lib/purchases/billCheck";
 import { legacyEsimAllowed } from "@/lib/security/capabilities";
@@ -22,7 +23,8 @@ const INTL_TOPUP_PRESETS_USD_MINOR = [500, 1000, 2000, 5000]; // $5 / $10 / $20 
 const SUPPORTED_TYPES = [...CATALOG_SERVICE_TYPES, ...NGN_AMOUNT_SERVICE_TYPES, "intl_topup" as const];
 
 export async function POST(req: NextRequest) {
-  if (!newOrdersAllowed()) return unavailable();
+  const live=airtimeLive();
+  if (!newOrdersAllowed()&&!live) return unavailable();
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -51,6 +53,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { serviceType, network: rawNetwork, phone, amountMinor, planExternalId, idempotencyKey, pin, recipientExtra: rawRecipientExtra } = body ?? {};
 
+  if(live&&(serviceType!=="airtime"||body?.provider!=="vtpass"))return unavailable();
+  if(live&&(!validAirtime({serviceType,network:rawNetwork,phone,amountMinor,reference:"",currency:"NGN",planExternalId})||rawRecipientExtra!=null||planExternalId!=null))
+    return NextResponse.json({error:"Select a supported network, Nigerian mobile number and whole naira amount of at least ₦100."},{status:400});
   if (serviceType==="esim" && !legacyEsimAllowed()) return unavailable();
   if (!SUPPORTED_TYPES.includes(serviceType)) {
     return NextResponse.json({ error: `serviceType must be one of ${SUPPORTED_TYPES.join(", ")}` }, { status: 400 });

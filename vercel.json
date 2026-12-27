@@ -16,9 +16,7 @@
   },
   "ignoreCommand": "case \"${VERCEL_PROJECT_NAME:-${VERCEL_URL%%-*}}:$VERCEL_GIT_COMMIT_REF\" in konekapp:main|konek:staging) exit 1;; *) exit 0;; esac",
   "env": {
-    "ENABLE_MOCKS": "false",
-    "KONEK_PROVIDER_DISABLED": "true",
-    "KONEK_PROGRAMME_REVOKED": "true"
+    "ENABLE_MOCKS": "false"
   },
   "build": {
     "env": {

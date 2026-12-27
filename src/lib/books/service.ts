@@ -1,3 +1,4 @@
+import {parseContacts} from "./importContacts";
 import {createHash,randomBytes} from "node:crypto";
 import type {Pool} from "pg";
 import {withTransaction} from "@/lib/db";
@@ -57,7 +58,7 @@ export async function read(scope:Scope):Promise<Desk>{
     const payments=await rows(`SELECT id,document,receipt_no::text,balance_after::float8,issuer_role,reference,amount::float8,method,created_at,reversed_at,reason FROM business_books.payments
       WHERE company=$1 AND document IN (SELECT id FROM business_books.documents WHERE company=$1${filter}) ORDER BY created_at DESC`);
     return {...a,actor:scope.actor,documents,payments,
-      contacts:await rows("SELECT id,kind,name,details,archived FROM business_books.contacts WHERE company=$1 ORDER BY name"),
+      contacts:await rows("SELECT id,xmin::text AS version,kind,name,details,archived FROM business_books.contacts WHERE company=$1 ORDER BY name"),
       items:await rows("SELECT "+products+" FROM business_books.items WHERE company=$1 ORDER BY name"),
       movements:await rows("SELECT item,document,kind,quantity,cost::float8,created_at FROM business_books.movements WHERE company=$1 ORDER BY created_at DESC"),
       employees:finance?await rows("SELECT id,full_name,department FROM business_employees WHERE business_account_id=$1 AND status='active' ORDER BY full_name"):[],
@@ -104,10 +105,23 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.config SET preferences=$2 WHERE company=$1",prefs);
       return record(company);
     }
-    if(op==="contact"){
+    if(op==="importContacts"){
+      edit();
+      const rows=parseContacts(b.rows);
+      await one(`INSERT INTO business_books.contacts(company,kind,name,details)
+        SELECT $1,r.kind,r.name,r.details FROM jsonb_to_recordset($2::jsonb) AS r(kind text,name text,details jsonb)`,JSON.stringify(rows));
+      return record(company);
+    }
+    if(op==="contact"||op==="correct"){
       edit();const details:Record<string,string>={};
       for(const k of ["email","phone","person","category","address","delivery","country","city","state","tags","notes","terms","whatsapp"])details[k]=text(b[k],k==="notes"?500:200);
       check(!details.email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email),"Check the email address.");
+      if(op==="correct"){
+        check(uuid(b.id)&&typeof b.version==="string");
+        const changed=await one("UPDATE business_books.contacts SET name=$3,details=$4 WHERE company=$1 AND id=$2 AND NOT archived AND kind=$5 AND xmin::text=$6 RETURNING id",b.id,text(b.name,120,true),details,choose(b.kind,["customer","supplier"]),b.version);
+        check(changed,"This contact changed. Reload before editing.",409);
+        return record(changed.id);
+      }
       return record((await one("INSERT INTO business_books.contacts(company,kind,name,details) VALUES($1,$2,$3,$4) RETURNING id",choose(b.kind,["customer","supplier"]),text(b.name,120,true),details)).id);
     }
     if(op==="archive"||op==="restore"){
@@ -147,7 +161,15 @@ export async function command(scope:Scope,input:unknown,key:string){
       const sums=totals(lines,discount,taxRate,delivery,extra,integer(b.depositRate??0,10000),integer(b.depositFixed??0));
       const body={...identity,contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent)};
       const due=date(b.due);check(due>=today(),"The due date cannot precede issue.");
-      return create(op,body,sums.total,due,currency,b.contact,null,text(b.project),text(b.branch));
+      let source:string|null=null;
+      if(b.revises!==undefined){
+        check(op==="quote"&&uuid(b.revises));
+        const previous=await one(`UPDATE business_books.documents SET state='superseded',link_digest=NULL
+          WHERE company=$1 AND id=$2 AND kind='quote' AND contact=$3 AND state IN ('draft','sent','rejected') RETURNING id`,b.revises,b.contact);
+        check(previous,"The original is no longer editable. Check the quotation and customer.",409);
+        source=previous.id;
+      }
+      return create(op,body,sums.total,due,currency,b.contact,source,text(b.project),text(b.branch));
     }
     if(op==="expense"||op==="payroll"){
       let total:number;

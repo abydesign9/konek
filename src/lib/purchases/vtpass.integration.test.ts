@@ -1,0 +1,65 @@
+import {randomUUID} from "node:crypto";
+import {NextRequest} from "next/server";
+import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
+import {query} from "@/lib/db";
+import {setPin} from "@/lib/auth/pin";
+import {getUserWalletAccount,getPlatformAccount} from "@/lib/ledger/accounts";
+import {postJournal} from "@/lib/ledger/postJournal";
+import {getBalance} from "@/lib/ledger/balance";
+import {POST as submit} from "@/app/api/purchases/route";
+import {POST as check} from "@/app/api/purchases/airtime/[id]/route";
+
+const user=randomUUID();
+let actor=user,wallet:string;
+vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>actor}));
+const request=(data:object)=>new NextRequest("https://fixture.invalid",{method:"POST",body:JSON.stringify(data)});
+const order={serviceType:"airtime",provider:"vtpass",network:"MTN",phone:"08011111111",amountMinor:10000,pin:"4829",idempotencyKey:randomUUID()};
+const calls:{request_id:string;amount?:number;serviceID?:string;phone?:string}[]=[];
+describe.skipIf(!process.env.DATABASE_URL)("airtime transport with isolated responses",()=>{
+ beforeAll(async()=>{
+   const db=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AS ok");
+   if(!db.rows[0].ok)throw Error("Fixture database required");
+   vi.stubGlobal("fetch",async(url:string,init:RequestInit)=>{
+     if(!["https://vtpass.com/api/pay","https://vtpass.com/api/requery"].includes(url))throw Error("Unexpected URL");
+     const body=JSON.parse(String(init.body));calls.push(body);
+     if(url.endsWith("/pay")){
+       if(body.phone===order.phone)throw Error("Interrupted response");
+       return Response.json({code:"091",requestId:body.request_id});
+     }
+     return Response.json({code:"001",requestId:body.request_id,content:{transactions:{
+       unique_element:order.phone,amount:100,product_name:"MTN Airtime VTU",status:"delivered",transactionId:"1234567"
+     }}});
+   });
+   for(const [k,v] of Object.entries({VERCEL_ENV:"production",ENABLE_MOCKS:"false",VTPASS_AIRTIME:"live",VTPASS_API_KEY:"fixture",VTPASS_SECRET_KEY:"fixture",KONEK_PROVIDER_DISABLED:"false",KONEK_PROGRAMME_REVOKED:"false"}))vi.stubEnv(k,v);
+   await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES ($1,$2,'Fixture',2,'verified',$3)",[user,user+"@example.invalid",user.slice(0,8)]);
+   await setPin(user,"4829");
+   wallet=await getUserWalletAccount(user,"NGN");
+   await postJournal({description:"Fixture",journalType:"funding",entries:[
+     {accountId:await getPlatformAccount("NGN","gateway"),amountMinor:-50000,currency:"NGN"},
+     {accountId:wallet,amountMinor:50000,currency:"NGN"}]});
+ });
+ afterAll(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+ it("blocks unrelated products and invalid PINs, reserves once and requeries the same order",async()=>{
+   expect((await submit(request({...order,serviceType:"data"}))).status).toBe(503);
+   expect((await submit(request({...order,pin:"0000"}))).status).toBe(401);
+   expect(calls.length).toBe(0);
+   const result=await (await submit(request(order))).json();
+   expect(result.status).toBe("pending");
+   expect((await (await submit(request(order))).json()).txnId).toBe(result.txnId);
+   expect(calls).toHaveLength(1);
+   expect(calls[0]).toMatchObject({serviceID:"mtn",phone:order.phone,amount:100});
+   expect(await getBalance(wallet)).toBe(40000);
+   const status=()=>check(request({}),{params:{id:result.txnId}});
+   actor=randomUUID();
+   expect((await status()).status).toBe(404);
+   actor=user;
+   expect((await (await status()).json()).status).toBe("delivered");
+   expect((await status()).status).toBe(404);
+   expect(calls).toHaveLength(2);
+   expect(calls[1]).toEqual({request_id:calls[0].request_id});
+   expect(await getBalance(wallet)).toBe(40000);
+   const failed=await submit(request({...order,idempotencyKey:randomUUID(),phone:"08022222222"}));
+   expect((await failed.json()).status).toBe("failed");
+   expect(await getBalance(wallet)).toBe(40000);
+ },20000);
+});

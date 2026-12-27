@@ -24,3 +24,9 @@ Use contact, archive, restore, item and settings for setup. Create quote, invoic
 400 means invalid input, 401 missing session, 403 insufficient access, 404 disabled or unavailable, 409 state conflict, 413 oversized document, 429 throttled and 503 service failure. Reload the current state before another decision.
 
 For a sent quotation use share to return a new one-time-displayed token or revoke to invalidate it. The customer opens /review-quote with a fragment. POST /api/review-quote with token and action view, accept or decline. A decision consumes the link. The public response excludes internal notes, project, commission and recipient contact details. Do not log tokens. Reissue if a share response was lost.
+
+## Follow-up commands
+
+Use correct with the original contact id, version, kind, name and details fields to edit. The old document snapshots stay unchanged. importContacts accepts rows with a type,name,email,phone,address header and up to 100 data rows. A duplicate aborts the batch. A quote with revises set to the old ID replaces a draft, sent or rejected quotation for the same customer. Accepted quotations are protected.
+
+POST /api/purchases accepts the personal VTpass airtime request only with provider vtpass and serviceType airtime when enabled. Use the existing PIN, session and idempotency conventions. POST /api/purchases/airtime/[id] performs status lookup only for the owner's held VTpass airtime order. Never submit a second purchase to check status.

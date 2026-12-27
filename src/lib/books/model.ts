@@ -1,5 +1,5 @@
 import type {Line} from "./math";
-export type Contact={id:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
+export type Contact={version:string;id:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
   issuer:string;company:string;brand:string;registration:string;contact:string;address:string;email:string;
