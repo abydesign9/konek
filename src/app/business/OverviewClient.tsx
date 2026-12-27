@@ -57,8 +57,9 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   const [reports, setReports] = useState<Reports | null>(null);
 
   const [loadError,setLoadError]=useState(false);
+  const [tools,setTools]=useState("Loading reports…");
   function load() {
-    businessFetch("/api/business/me")
+    businessFetch("/api/business/me",{signal:AbortSignal.timeout(15000)})
       .then((res) => {if (!res.ok) throw new Error();return res.json();})
       .then((data) => {
         const scoped=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope;
@@ -69,19 +70,18 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
         if(data.business?.kyb_status==="verified")loadTools();
       }).catch(()=>setLoadError(true));
   }
-  function loadTools() {
-    businessFetch("/api/business/employees")
-      .then((res) => res.json())
-      .then((data) => setEmployeeCount((data.employees ?? []).length));
-    businessFetch("/api/business/recurring-distributions")
-      .then((res) => res.json())
-      .then((data) => setRecurringCount((data.schedules ?? []).length));
-    businessFetch("/api/business/bulk-batches")
-      .then((res) => res.json())
-      .then((data) => setBatches(data.batches ?? []));
-    businessFetch("/api/business/reports")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => data && setReports(data));
+  async function loadTools() {
+    try {
+      const [team,schedules,runs,summary]=await Promise.all(["employees","recurring-distributions","bulk-batches","reports"].map(async tool=>{
+        const r=await businessFetch("/api/business/"+tool,{signal:AbortSignal.timeout(15000)});
+        if(!r.ok)throw Error(String(r.status));
+        return r.json();
+      }));
+      setEmployeeCount(team.employees.length);setRecurringCount(schedules.schedules.length);
+      setBatches(runs.batches);setReports(summary);setTools("");
+    } catch(e){
+      setTools(e instanceof Error&&e.message==="403"?"Your role cannot view all business reports.":"Couldn’t load business activity.");
+    }
   }
 
   useEffect(load, []);
@@ -154,6 +154,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           {commerce && <Link href="/business/reports" className="py-2 text-sm font-semibold text-indigo">Reports →</Link>}
         </div>
 
+        {tools?<p role="status" className="my-4 text-sm">{tools} {!tools.endsWith("…")&&<button className="underline" onClick={loadTools}>Retry</button>}</p>:<>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <KpiCard label="Employees" value={employeeCount.toLocaleString()} Icon={BizIcons.Employees} />
           <KpiCard label="Distributed this month" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
@@ -161,6 +162,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           <KpiCard label="Delivery success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
         </div>
 
+        </>}
         <div className="mt-8 flex items-center justify-between xl:mt-6">
           <h2 className="font-heading text-base font-bold text-indigo">Recent activity</h2>
           <Link href="/business/distributions" className="text-sm font-semibold text-indigo hover:underline">
@@ -168,7 +170,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           </Link>
         </div>
         <div className="raviion-card-shadow mt-3 divide-y divide-border-soft rounded-2xl bg-white">
-          {batches.length === 0 && (
+          {!tools&&batches.length === 0 && (
             <p className="px-5 py-8 text-center text-sm text-text-secondary">
               No distributions yet. Create your first employee benefit to get started.
             </p>

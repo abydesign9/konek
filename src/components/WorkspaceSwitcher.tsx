@@ -46,21 +46,25 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     const ctrl=new AbortController();
     const restore=(e:PageTransitionEvent)=>{if(e.persisted) window.location.reload();};
     window.addEventListener("pageshow",restore);
+    const timeout=window.setTimeout(()=>{ctrl.abort();setError("Workspace loading timed out.");},15000);
     fetch("/api/workspaces",{cache:"no-store",signal:ctrl.signal}).then(async res=>{
+      if(res.status===401){setError("Your session expired. Sign in again.");return;}
       if (!res.ok) throw new Error();
       const data:Options=await res.json();
       if (ctrl.signal.aborted) return;
       if (business) {
-        const saved=sessionStorage.getItem("konek.workspace."+data.user);
+        let saved:string|null=null;
+        try{saved=sessionStorage.getItem("konek.workspace."+data.user);}catch{ /* user can still open an unambiguous workspace */ }
         const choices=data.choices.filter(c=>!c.invitation);
         const selected=choices.find(c=>c.id===saved)?.id;
         const apply=saved==="apply" && !choices.some(c=>c.role==="owner");
         const id=selected??(apply?"apply":saved?null:choices.length===1?choices[0].id:!data.choices.length?"apply":null);
+        if(id==="apply"&&location.pathname!=="/business"){location.replace("/business");return;}
         setActive(id);setOpen(!id);
       }
       setOptions(data);
-    }).catch(()=>{if(!ctrl.signal.aborted) setError("Could not load workspaces. Refresh to try again.");});
-    return ()=>{ctrl.abort();window.removeEventListener("pageshow",restore);};
+    }).catch(()=>{if(!ctrl.signal.aborted) setError("Could not load workspaces. Refresh to try again.");}).finally(()=>clearTimeout(timeout));
+    return ()=>{clearTimeout(timeout);ctrl.abort();window.removeEventListener("pageshow",restore);};
   },[business]);
   function select(id:string) {
     if(id===active){setOpen(false);return;}
@@ -68,7 +72,8 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     try {
       const key="konek.workspace."+options.user;
       if(id==="personal") sessionStorage.removeItem(key); else sessionStorage.setItem(key,id);
-      window.location.replace(id==="personal"?"/home":"/business");
+      const deep=business&&!active&&id!=="apply"&&location.pathname.startsWith("/business/");
+      window.location.replace(id==="personal"?"/home":deep?location.pathname:"/business");
     } catch {setError("Allow tab storage to switch workspaces.");}
   }
   async function decline(c:Choice) {
@@ -105,7 +110,7 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
         </button>}
         {!options && !error && business && <p role="status">Loading workspaces…</p>}
         {open && options && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} decline={decline} busy={busy}/></div>}
-        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error} <button className="underline" onClick={()=>location.reload()}>Retry</button></p>}
       </div>
     </div>
     {business && options && active && <div data-business-scope={active} data-registration={options.registration?"enabled":"paused"} data-workspace-user={options.user} key={active}>{children}</div>}
