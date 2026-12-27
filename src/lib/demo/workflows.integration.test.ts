@@ -1,0 +1,68 @@
+import {randomUUID} from "node:crypto";
+import {beforeAll,afterAll,describe,it,expect,vi} from "vitest";
+import {query} from "@/lib/db";
+import {desk,perform} from "./service";
+import {groups,type Area,type Action} from "./catalog";
+import {GET,POST} from "@/app/api/demo/route";
+
+const owner=randomUUID(),other=randomUUID();
+let user:string|null=null;
+vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>user}));
+describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
+  beforeAll(async()=>{
+    const {rows:[db]}=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND (inet_server_addr() IS NULL OR inet_server_addr()='127.0.0.1') AS ok");
+    if(!db.ok)throw Error("Synthetic database only");
+    for(const id of [owner,other])await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Demo',$3)",[id,id+"@example.invalid",id.slice(0,8)]);
+  });
+  afterAll(async()=>{await query("DELETE FROM users WHERE id=ANY($1)",[[owner,other]]);});
+  async function run(action:Action,amount:number,area:Area="personal"){
+    const {revision}=await desk(owner,area);
+    return perform(owner,area,randomUUID(),{action,amount,revision,option:0});
+  }
+  it("requires a session and ignores supplied ownership and balance",async()=>{
+    const url="http://localhost/api/demo?area=personal";
+    expect((await GET(new Request(url))).status).toBe(401);
+    user=owner;
+    const key=randomUUID();
+    const post=(amount=12345)=>POST(new Request(url,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:"send",amount,option:0,revision:0,owner:other,balance:0})}));
+    const [first,second]=await Promise.all([post(),post()]);
+    expect(first.status).toBe(200);
+    expect((await first.json()).receipt).toEqual((await second.json()).receipt);
+    expect((await post(555)).status).toBe(409);
+    expect((await desk(owner,"personal")).state.balance).toBe(24865000-12345);
+    expect((await desk(other,"personal")).history).toHaveLength(0);
+    expect((await desk(owner,"agent")).revision).toBe(0);
+  });
+  it("serializes competing actions and rejects malformed orders",async()=>{
+    const command={revision:1,amount:100,option:0,action:"fund"};
+    const send=()=>perform(owner,"personal",randomUUID(),command);
+    expect((await Promise.allSettled([send(),send()])).filter(x=>x.status==="fulfilled")).toHaveLength(1);
+    await expect(run("withdraw",100000000)).rejects.toThrow("too low");
+    await expect(run("sale",500)).rejects.toThrow("available action");
+    await expect(run("esim",1)).rejects.toThrow("amount");
+    await expect(run("fund",-100)).rejects.toThrow();
+    await expect(run("fund",1.5)).rejects.toThrow();
+  });
+  it("runs each product through its server-side transitions",async()=>{
+    await run("reset",0);
+    await run("issue",0);await run("freeze",0);
+    await expect(run("spend",1)).rejects.toThrow();
+    await run("unfreeze",0);await run("limit",5000);await run("spend",5000);
+    await expect(run("spend",1)).rejects.toThrow();
+    await run("esim",500000);await run("install",0);await run("renew",500000);
+    await run("request",7500);await run("collect",7500);
+    await expect(run("collect",7500)).rejects.toThrow();
+    await run("schedule",10000);await run("run",10000);await run("cancel",0);
+    for(const a of ["withdraw","convert","airtime","data","electricity","cable","betting","exam","gift","router","international","roaming","tuition","call"] as const)await run(a,15000);
+    await run("sale",10000,"agent");await run("commission",200,"agent");
+    await run("invoice",30000,"business");await run("paid",30000,"business");
+    await run("refund",30000,"business");await run("vendor",5000,"business");await run("payroll",10001,"business");
+    for(const area of ["personal","business","agent"] as const){
+      const {state,history}=await desk(owner,area);
+      expect(history.map(x=>x.action)).toEqual(expect.arrayContaining(groups[area]));
+      expect(history.reduce((n,r)=>n+r.delta,24865000)).toBe(state.balance);
+    }
+    expect((await query("SELECT id FROM transactions WHERE user_id=$1",[owner])).rowCount).toBe(0);
+    expect((await query("SELECT id FROM ledger_accounts WHERE owner_id=$1",[owner])).rowCount).toBe(0);
+  });
+});

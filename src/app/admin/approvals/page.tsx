@@ -11,6 +11,7 @@ export default async function Approvals(){
  const session=await getAdminSession();
  if(!session)redirect("/admin/login");
  const queues=[
+ ["programs.review","Community applications","/admin/program-applications","SELECT count(*) n FROM program_applications WHERE status IN ('new','reviewing')"],
  ["kyc.review","Identity checks","/admin/kyc","SELECT count(*) n FROM kyc_documents WHERE status='pending'"],
  ["business.approve","Business verification","/admin#business-review","SELECT count(*) n FROM business_accounts WHERE kyb_status='pending'"],
  ["agents.manage","Agent applications","/admin/agents","SELECT count(*) n FROM agents WHERE status='pending'"]

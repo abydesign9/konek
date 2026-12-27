@@ -1,0 +1,65 @@
+// Prices and names are examples, never quotes or live customer details.
+export const actions = {
+  fund:"Add money", send:"Send money", withdraw:"Withdraw", request:"Request money", collect:"Receive requested money",
+  convert:"Convert naira to dollars", issue:"Create virtual card", freeze:"Freeze card", unfreeze:"Unfreeze card",
+  limit:"Change card limit", spend:"Pay by card", esim:"Buy travel eSIM", install:"Install eSIM", renew:"Renew eSIM",
+  airtime:"Airtime", data:"Mobile data", electricity:"Electricity", cable:"Cable TV", betting:"Betting wallet",
+  exam:"Exam PIN", gift:"Gift card", router:"Router & MiFi", international:"International airtime", roaming:"International data",
+  tuition:"School fees", call:"Buy calling minutes", schedule:"Schedule a top-up", run:"Run scheduled top-up", cancel:"Cancel schedule",
+  sale:"Record sale", commission:"Collect commission", invoice:"Create invoice", paid:"Receive invoice payment",
+  payroll:"Pay employees", vendor:"Pay vendor", refund:"Refund invoice", reset:"Reset demo"
+} as const;
+export type Action=keyof typeof actions;
+export const groups={
+  agent:["sale","commission"],
+  business:["invoice","paid","refund","payroll","vendor"],
+  personal:["fund","send","withdraw","request","collect","convert","issue","freeze","unfreeze","limit","spend","esim","install","renew","airtime","data","electricity","cable","betting","exam","gift","router","international","roaming","tuition","call","schedule","run","cancel"]
+} satisfies Record<string,Action[]>;
+export type Area=keyof typeof groups;
+export const fixed:Partial<Record<Action,number>>={
+  issue:0,freeze:0,unfreeze:0,esim:500000,install:0,renew:500000,reset:0
+};
+export const options:Partial<Record<Action,string[]>>={
+  send:["Ada · Example Bank 0012","Tobi · Sample Bank 0034","New recipient · Test Bank 0056"],
+  request:["Ada","Tobi"],withdraw:["My test bank · 0123"],invoice:["Example Stores","Sample Foods"],
+  payroll:["Ada and Tobi · equal shares"],vendor:["Sample Foods","Example Stores"],
+  tuition:["Sample College"],esim:["Sample plan · 3 GB · 7 days"],sale:["Airtime","Data","Electricity"],
+  electricity:["Test meter · 0023"],cable:["Test decoder · 1234"],spend:["Sample supermarket","Example Stores"]
+};
+export type Snapshot={
+  balance:number; usd:number; card:"none"|"active"|"frozen"; limit:number; spent:number;
+  esim:"none"|"ready"|"installed"; expires:number; commission:number; sales:number;
+  schedule:number; request:number; payer:string; invoice:number; customer:string; lastCustomer:string; refundable:number;
+};
+export type Receipt={action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
+export type Desk={revision:number;state:Snapshot;history:Receipt[]};
+export function price(action:Action,s:Snapshot){
+  switch(action){
+    case "commission":return s.commission;
+    case "collect":return s.request;
+    case "paid":return s.invoice;
+    case "refund":return s.refundable;
+    case "run":return s.schedule;
+    case "cancel":return 0;
+    default:return fixed[action];
+  }
+}
+export function ready(a:Action,s:Snapshot,now:number){
+  switch(a){
+    case "issue":return s.card==="none";
+    case "unfreeze":return s.card==="frozen";
+    case "freeze":case "limit":case "spend":return s.card==="active";
+    case "esim":return s.esim==="none";
+    case "install":return s.esim==="ready"&&s.expires>now;
+    case "renew":return s.esim!=="none";
+    case "schedule":return !s.schedule;
+    case "cancel":case "run":return !!s.schedule;
+    case "request":return !s.request;
+    case "collect":return !!s.request;
+    case "invoice":return !s.invoice;
+    case "paid":return !!s.invoice;
+    case "refund":return !!s.refundable;
+    case "commission":return !!s.commission;
+    default:return true;
+  }
+}

@@ -1,4 +1,6 @@
 "use client";
+import type {Saved} from "@/lib/profile/personal";
+import {usePersonal} from "@/components/usePersonal";
 
 import { BalancePrivacy } from "@/components/BalancePrivacy";
 import { useEffect, useState } from "react";
@@ -19,22 +21,23 @@ const LANGUAGES = [
   { value: "pcm", label: "Pidgin" },
 ];
 
-export function PreferencesClient() {
-  const [defaultCurrency,chooseCurrency]=useState("NGN");
+export function PreferencesClient({account,saved}:{account:string;saved?:Saved<string>}) {
+  const currency=usePersonal(account,"currency",saved);
+  const [defaultCurrency,chooseCurrency]=useState(saved?.value??"NGN");
   const [warning,warn]=useState("");
   const [theme, setTheme] = useState<string | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [saving, setSaving] = useState<"theme" | "language" | null>(null);
 
   useEffect(() => {
-    try{chooseCurrency(localStorage.getItem("raviion.home.currency")||"NGN");}catch{}
+    if(!saved)try{chooseCurrency(localStorage.getItem("raviion.home.currency")||"NGN");}catch{}
     fetch("/api/settings/me")
       .then(r=>{if(!r.ok)throw Error();return r.json();})
       .then((d) => {
         setTheme(d.theme ?? "system");
         setLanguage(d.language ?? "en");
       }).catch(()=>warn("Preferences could not be loaded."));
-  }, []);
+  }, [saved]);
 
   async function updateTheme(next: string) {
     warn("");
@@ -69,13 +72,13 @@ export function PreferencesClient() {
         {warning&&<p role="alert">{warning}</p>}
         <section className="rv-panel">
           <h2>Default wallet</h2>
-          <p className="mb-3 text-sm">Choose the balance shown first on Home on this device. Payment currencies stay unchanged.</p>
+          {currency.message&&<p role="alert">{currency.message}</p>}
+          <p className="mb-3 text-sm">Choose the balance shown first on Home. Payment currencies stay unchanged.</p>
           <div className="grid grid-cols-4 gap-2">
             {["NGN","USD","GBP","EUR"].map(code=><button type="button" key={code} aria-pressed={defaultCurrency===code}
               className="min-h-11 rounded-xl border border-border-soft text-sm font-semibold aria-pressed:bg-indigo aria-pressed:text-white"
-              onClick={()=>{
-                try{localStorage.setItem("raviion.home.currency",code);chooseCurrency(code);warn("");}
-                catch{warn("This device could not save your default wallet.");}
+              disabled={currency.busy} onClick={async()=>{
+                if(await currency.save(code))chooseCurrency(code);
               }}>{code}</button>)}
           </div>
         </section>

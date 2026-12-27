@@ -1,5 +1,6 @@
 import { formatMoney, txnTypeLabel, TXN_STATUS_LABEL } from "@/lib/format";
 import Link from "next/link";
+import {personal} from "@/lib/profile/personal";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -50,6 +51,7 @@ export default async function WalletPage() {
   const userId = await getSessionUserId();
 
   if (!userId) redirect("/login");
+  const saved=await personal(userId);
 
 
   // Central KYC verification source. Identity is verified via BVN OR NIN — either
@@ -121,7 +123,7 @@ export default async function WalletPage() {
 
 
         <WalletActions />
-        <div id="goals" className="scroll-mt-20"><WalletInsights account={userId} /></div>
+        <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
 
         </div>
 
@@ -302,7 +304,7 @@ export default async function WalletPage() {
 
 
 
-      <div id="goals" className="scroll-mt-20"><WalletInsights account={userId} /></div>
+      <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
       </div>
       </div>
 

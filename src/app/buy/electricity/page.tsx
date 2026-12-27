@@ -49,7 +49,7 @@ export default function ElectricityPage() {
             {provider} · {meterType} · {meter}
           </p>
           <div className="mb-4"><BillSummary check={check}/></div>
-    <PinPad value={pin} onChange={setPin} onComplete={submit} />
+    <PinPad demoAmount={amount} value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="text-center text-sm text-indigo/50 mt-4">Processing…</p>}
           {error && <p className="text-center text-sm text-red-600 mt-4">{error}</p>}
           <button

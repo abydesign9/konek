@@ -80,7 +80,8 @@ export async function listApplications(program?: string): Promise<ApplicationRow
 }
 
 function csvCell(value: string | number): string {
-  const s = String(value ?? "");
+  const raw=String(value??"");
+  const s=/^\s*[=+@-]/.test(raw)?"'"+raw:raw;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

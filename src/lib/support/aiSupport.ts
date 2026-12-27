@@ -22,6 +22,9 @@ const HUMAN_ESCALATION_PATTERNS = [
   "account hacked",
   "fraud",
   "unauthorized",
+  "unauthorised",
+  "charged twice",
+  "didn t receive",
   "stolen",
   "suspicious",
   "charged but",
@@ -66,13 +69,14 @@ export function findRelevantFaqs(question: string, faqs: AiSupportFaq[]): AiSupp
 }
 
 function computeKeywordScore(question: string, faqText: string): number {
-  const questionWords = question.split(" ").filter((word) => word.length > 2);
+  const ignored = new Set("how can what when why where the are you for and with this that does have from will please help need about raviion".split(" "));
+  const questionWords = Array.from(new Set(question.split(" ").filter(word => word.length > 2 && !ignored.has(word))));
   const faqWords = new Set(faqText.split(" ").filter((word) => word.length > 2));
 
   let score = 0;
   for (const word of questionWords) {
     if (faqWords.has(word)) score += 3;
-    else if (faqText.includes(word)) score += 1;
+    else if (word.length > 4 && faqText.includes(word)) score += 1;
   }
 
   return score;

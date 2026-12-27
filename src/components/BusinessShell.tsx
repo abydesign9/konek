@@ -1,5 +1,6 @@
 "use client";
 
+import { Demo } from "./Demo";
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -151,7 +152,7 @@ export function BusinessShell({ businessName, children }: { businessName?: strin
           </button>
         </header>
 
-        <main className="konek-workspace min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">{children}</main>
+        <main className="konek-workspace min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8"><Demo path={pathname}/>{children}</main>
       </div>
     </div>
   );

@@ -115,7 +115,7 @@ function BuyRouterMifi() {
         <div className="w-full max-w-xs">
           <h1 className="font-heading text-lg font-bold text-indigo mb-1 text-center">Confirm {selected?.name}</h1>
           <p className="text-sm text-indigo/60 mb-8 text-center">Enter your PIN to authorize.</p>
-          <PinPad value={pin} onChange={setPin} onComplete={submit} />
+          <PinPad demoAmount={Number(selected?.price_minor)} value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="mt-4 text-sm text-indigo/60 text-center">Processing…</p>}
           {error && <p className="mt-4 text-sm text-red-600 text-center">{error}</p>}
           <button onClick={() => { setShowPin(false); setPin(""); }} className="mt-6 block mx-auto text-sm text-indigo/60 underline">

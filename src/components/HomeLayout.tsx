@@ -1,29 +1,26 @@
 "use client";
+import type {Saved} from "@/lib/profile/personal";
+import {usePersonal} from "@/components/usePersonal";
 
 import {V7Icon} from "./V7Icon";
 import { useEffect, useState, type ReactNode } from "react";
 
-const names = {
-  actions: "Quick actions",
-  favourites: "Favourites",
-  plan: "Spending plan",
-  recent: "Recent activity",
-  repeat: "Repeat a purchase",
-  discover: "Discover",
-};
+import {widgetNames as names} from "@/lib/profile/widgets";
 type Widget = keyof typeof names;
 const defaults = Object.keys(names) as Widget[];
 type Layout = { order: Widget[]; hidden: Widget[] };
 const initial: Layout = { order: defaults, hidden: ["repeat","discover"] };
 
-export function HomeLayout({ account, summary, widgets }: {
-  account: string; summary: ReactNode; widgets: Record<Widget, ReactNode>;
+export function HomeLayout({ saved, account, summary, widgets }: {
+  saved?:Saved<Layout>; account: string; summary: ReactNode; widgets: Record<Widget, ReactNode>;
 }) {
   const key = "raviion.home.v7." + account;
-  const [layout, setLayout] = useState(initial);
+  const [layout, setLayout] = useState(saved?.value??initial);
   const [draft, setDraft] = useState<Layout | null>(null);
+  const sync=usePersonal(account,"layout",saved);
   const [temporary, setTemporary] = useState(false);
   useEffect(() => {
+    if(saved){setLayout(saved.value);return;}
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
       if (Array.isArray(saved?.order) && Array.isArray(saved.hidden)) {
@@ -31,26 +28,27 @@ export function HomeLayout({ account, summary, widgets }: {
         setLayout({ order, hidden: defaults.filter(id => saved.hidden.includes(id)) });
       }
     } catch { setTemporary(true); }
-  }, [key]);
+  }, [key,saved]);
   function move(from: number, to: number) {
     if (!draft || from < 0 || to < 0 || to >= draft.order.length) return;
     const order = [...draft.order];
     order.splice(to, 0, ...order.splice(from, 1));
     setDraft({ ...draft, order });
   }
-  function save() {
-    if (!draft) return;
-    try { localStorage.setItem(key, JSON.stringify(draft)); setTemporary(false); }
-    catch { setTemporary(true); }
+  async function save() {
+    if (!draft || !await sync.save(draft)) return;
+    try { localStorage.removeItem(key); } catch {}
+    setTemporary(false);
     setLayout(draft);
     setDraft(null);
   }
   return <div className="px-3 sm:px-2">
     <button aria-label={draft?"Close editor":"Edit home"} className="v7-edit" aria-expanded={!!draft} onClick={()=>setDraft(draft?null:layout)}><V7Icon name="sliders-horizontal"/></button>
+    {sync.message&&<p role="alert">{sync.message}</p>}
     {temporary && <p role="status">Changes only apply to this visit.</p>}
     {draft && <section className="rv-panel mx-auto mb-5 max-w-lg text-sm">
       <div className="v7-between"><h2>Customise home</h2><button className="mb-3" onClick={()=>setDraft(null)}>Cancel</button></div>
-      <p className="mb-4 text-text-secondary">Choose what to show on this device. Drag or use the arrows to reorder.</p>
+      <p className="mb-4 text-text-secondary">Choose what to show on Home. Drag or use the arrows to reorder.</p>
       {draft.order.map((id, index) => <div className="flex items-center border-t border-border-soft" key={id}
         draggable onDragStart={e => e.dataTransfer.setData("text/plain", id)}
         onDragOver={e => e.preventDefault()} onDrop={e => {
@@ -68,7 +66,7 @@ export function HomeLayout({ account, summary, widgets }: {
       </div>)}
       <div className="mt-4 flex justify-between font-semibold">
         <button onClick={() => setDraft(initial)}>Restore defaults</button>
-        <button className="rounded-xl bg-indigo px-5 py-3 text-white" onClick={save}>Save layout</button>
+        <button className="rounded-xl bg-indigo px-5 py-3 text-white" disabled={sync.busy} onClick={save}>Save layout</button>
       </div>
     </section>}
     <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2 lg:gap-6">

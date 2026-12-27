@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {Orb} from "@/components/V7Panels";
 import BalanceVisibility from "@/components/BalanceVisibility";
+import {Demo} from "@/components/Demo";
 import { PageHeader } from "@/components/PageHeader";
 
 const PRESETS_MINOR = [100000, 500000, 1000000];
@@ -235,6 +236,7 @@ export default function FundWalletPage({enabled,name,balance}:{enabled:boolean;n
 
 
         </section>
+        {!enabled&&!!selected&&selected>=10000&&<Demo path="/wallet/fund" initialAmount={selected}/>}
         {!enabled&&<FeaturePreview kind="deposit"/>}
         <Link className="block py-4 text-center text-sm font-semibold text-indigo" href="/wallet/activity">Find a payment</Link>
       </div>

@@ -5,6 +5,7 @@ import {formatMoney,txnTypeLabel,formatDateTime} from "@/lib/format";
 import {SPEND_TYPES} from "@/lib/admin/metrics";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import Link from "next/link";
+import {personal} from "@/lib/profile/personal";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { getKycStatus } from "@/lib/kyc/kycService";
@@ -61,6 +62,7 @@ export default async function HomeDashboard() {
 
 
   if (!userId) redirect("/login");
+  const saved=await personal(userId);
 
 
 
@@ -350,9 +352,9 @@ export default async function HomeDashboard() {
 
 
 
-      <HomeLayout account={userId} summary={<div className="min-w-0 space-y-4">
+      <HomeLayout saved={saved.layout} account={userId} summary={<div className="min-w-0 space-y-4">
       <section>
-        <BalanceHero balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
+        <BalanceHero preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
       </section>
 
       {carousel.length > 0 && (
@@ -443,7 +445,7 @@ export default async function HomeDashboard() {
           <p className="my-2 text-sm text-text-secondary">Your saved recipients will appear here.</p>
           <Link href="/wallet/money?tab=Send" className="text-sm font-semibold text-[#5144dc]">Add</Link>
         </section>,
-        plan: <SpendingPlan account={userId} spent={spend}/>,
+        plan: <SpendingPlan saved={saved.budget} account={userId} spent={spend}/>,
         recent: <section className="rv-panel">
         <div className="flex items-center justify-between"><h2>Recent activity</h2><Link href="/transactions" className="text-sm font-semibold text-raviion-green">View all →</Link></div>
         {!latest.length&&<p>Your completed transactions will appear here.</p>}

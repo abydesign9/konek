@@ -26,21 +26,22 @@ export function BalanceEye({hidden}: {hidden: boolean}) {
 }
 
 export function BalanceHero({
-  balances,
+  preferredCurrency,balances,
   walletAllowed,
   streak,
 }: {
-  balances: CurrencyBalance[];
+  preferredCurrency?:string; balances: CurrencyBalance[];
   walletAllowed: boolean;
   streak: number;
 }) {
-  const [currency, setCurrency] = useState<string>(balances[0]?.currency ?? "NGN");
+  const [currency, setCurrency] = useState<string>(preferredCurrency??balances[0]?.currency ?? "NGN");
   useEffect(()=>{
+    if(preferredCurrency){setCurrency(preferredCurrency);return;}
     try {
       const preferred=localStorage.getItem("raviion.home.currency");
       if(preferred&&["NGN","USD","EUR","GBP"].includes(preferred))setCurrency(preferred);
     } catch { /* keep account default */ }
-  },[]);
+  },[preferredCurrency]);
   const [hidden, setHidden] = useBalancePrivacy();
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 

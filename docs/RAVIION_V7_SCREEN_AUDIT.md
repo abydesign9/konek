@@ -4,6 +4,16 @@
 
 The initial production revision was 0636929. The comparison used its source and a local production build with isolated test accounts, followed by targeted reruns on the updated screens. Each of the 136 route templates was opened at phone and desktop widths. The additional 45 entries include dialogs, shared states, report aliases and prototype-only examples. This inventory records coverage, not a pixel match or a live end-to-end transaction certification.
 
+## Account settings and product demos
+
+Home layout, monthly naira budget, savings goal and default wallet use account settings with revision checks. Existing device settings remain available as initial values until the customer saves the corresponding setting. Goal amounts are self-reported.
+
+Try a demo opens a separate example account for the signed-in user. Personal, business and agent examples have independent balances with up to 50 recent actions each. The server records only predefined examples, amounts and references. The demo never calls payment, identity or vending providers. It does not issue credentials, assign an agent role, create company records or contribute to sales or fee reports. Scheduled examples run manually. Demo refunds apply to the most recent paid example invoice.
+
+Community applications move from new to reviewing, then accepted or rejected. Each transition records a staff reason. The programs.review permission is initially assigned to super_admin. Decisions do not grant accounts or send external invitations.
+
+Use scripts/check_v7_backend.py on a fresh isolated local user with providers and messaging disabled. Use scripts/check_customer_v7.py to check all 71 customer routes at mobile and desktop widths.
+
 ## Customer V7 follow-up
 
 The reference was the saved Raviion_V7.html. The starting GitHub revision was 73d63c1. Local Chromium runs used a production build, isolated PostgreSQL and synthetic records with live providers and mocks disabled. The first 71 rows below cover personal screens, access, invoice and referral routes. The 390 px and 1440 px checks cover rendering, navigation and page width. Side-by-side visual review included Home, Services, Profile, Settings, Wallets, Add money, Activity, travel, Cards, Airtime and sign-in. A route visit does not prove pixel equality or exercise every dialog.
@@ -61,7 +71,7 @@ The staff dashboard redirected to staff sign-in. The local admin route checks be
 | Naira account | `/wallet/naira-account` | Rendered. Navigation and page width checked. |
 | Dollar account | `/wallet/dollar-account` | Rendered. Navigation and page width checked. |
 | Global account | `/wallet/global-account/[currency]` | Rendered. Navigation and page width checked. |
-| Send & convert | `/wallet/money` | Preview only. No live transfers or currency exchange. |
+| Send & convert | `/wallet/money` | Separate demo transfers and example NGN to USD conversions. Live transfers and exchange remain disabled. |
 | Naira activity | `/wallet/activity` | Rendered. Navigation and page width checked. |
 | Transaction history | `/wallet/history` | Rendered. Navigation and page width checked. |
 | Transaction receipt | `/wallet/receipt/[id]` | Synthetic owned receipt. |
@@ -191,13 +201,13 @@ The staff dashboard redirected to staff sign-in. The local admin route checks be
 | Checking payment | /wallet/fund/success | Requires a valid reference. Includes pending guidance. |
 | Access restricted | Business and admin guards | Permission outcomes depend on role. No extra privileges granted. |
 | Loading preview | /home | Responsive suspense placeholder. |
-| Edit home | /home | Edit home, reorder, hide, reset. Saved per account in this browser. |
+| Edit home | /home | Edit home, reorder, hide, reset. Saved to the signed-in account. |
 | Recipients | /wallet/money?tab=Send | Search saved recipients or select a new one. Live verification paused. |
 | Send money | /wallet/money?tab=Send | NGN and GBP previews, presets and manual amount. Does not send funds. |
-| Review transfer | /wallet/money?tab=Send | Preview and edit. No simulated fees, settlement or exchange rates. |
+| Review transfer | /wallet/money?tab=Send | Preview and edit. Customers can carry a naira amount into the demo with a sample recipient. |
 | Sample receipt | /wallet/receipt/[id] | Requires a real stored transaction. No fabricated transfer receipt. |
-| Spending plan | /home | Spending plan uses completed NGN purchases and a browser-local target. |
-| Savings goals | /wallet | One browser-local goal. Does not reserve or move funds. |
+| Spending plan | /home | Spending plan uses completed NGN purchases and an account-level target. |
+| Savings goals | /wallet | One goal per account. Does not reserve or move funds. |
 | Security & touch | /settings | Device and PIN controls. Biometric setting does not grant an authenticated session. |
 | Quick unlock | /settings | Prototype prompt only. No simulated PIN or biometric login. |
 | Backend directory | /admin | All admin modules directory. Restricted reports still enforce permissions. |

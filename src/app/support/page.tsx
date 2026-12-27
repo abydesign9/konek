@@ -105,27 +105,35 @@ export default function SupportPage() {
 
   async function askAi() {
     if (!aiQuestion.trim()) {
-      setAiError("Ask a quick question and the AI will try to help.");
+      setAiError("Enter a question to search the help centre.");
       return;
     }
     setAiLoading(true);
     setAiError(null);
+    setAiReply(null);
+    try {
     const res = await fetch("/api/support/ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: aiQuestion }),
     });
     const data = await res.json().catch(() => ({}));
-    setAiLoading(false);
+
     if (!res.ok) {
       setAiError(data.error ?? "Something went wrong");
       return;
     }
+    if(data.ticketId) load();
     setAiReply({
-      answer: data.answer ?? "I couldn’t give a direct answer yet.",
+      answer: data.answer ?? "No answer found.",
       needsHumanSupport: !!data.needsHumanSupport,
       ticketId: data.ticketId,
     });
+    } catch {
+      setAiError("Check your conversations before trying again. Your question may have been sent.");
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   return (
@@ -155,15 +163,18 @@ export default function SupportPage() {
           <ContactRow icon="✉️" title="Email" sub={CONTACT.email} href={`mailto:${CONTACT.email}`} />
         </div>
 
-        {/* AI quick help */}
+        {/* Quick help */}
         <div className="mb-5 rounded-2xl border border-indigo/10 bg-white p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-sm font-semibold text-indigo">Ask raviion AI</p>
+            <p className="text-sm font-semibold text-indigo">How can we help?</p>
             <span className="rounded-full bg-raviion-green/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-raviion-green">
-              AI
+              Support
             </span>
           </div>
+          <p className="mb-3 text-sm text-indigo/75">We’ll search the FAQs. If there’s no match or your account needs attention, we’ll send your question to support. Leave out passwords, PINs and verification codes.</p>
           <textarea
+            maxLength={1000}
+            aria-label="Your question"
             value={aiQuestion}
             onChange={(e) => setAiQuestion(e.target.value)}
             rows={3}
@@ -175,16 +186,16 @@ export default function SupportPage() {
             disabled={aiLoading}
             className="w-full rounded-xl bg-raviion-green py-3 font-semibold text-white disabled:opacity-50"
           >
-            {aiLoading ? "Thinking…" : "Ask AI"}
+            {aiLoading ? "Checking…" : "Get help"}
           </button>
           {aiError && <p className="mt-3 text-sm text-red-600">{aiError}</p>}
           {aiReply && (
             <div className="mt-4 rounded-2xl bg-indigo/5 p-3">
-              <p className="text-sm font-semibold text-indigo">AI answer</p>
+              <p className="text-sm font-semibold text-indigo">{aiReply.ticketId ? "Sent to support" : "From the help centre"}</p>
               <p className="mt-2 text-sm leading-relaxed text-indigo/75">{aiReply.answer}</p>
-              {aiReply.needsHumanSupport && (
+              {aiReply.ticketId && (
                 <p className="mt-3 text-xs font-medium text-raviion-green">
-                  We created a support ticket{aiReply.ticketId ? ` #${aiReply.ticketId.slice(0, 8)}` : ""} for this issue.
+                  <Link href={`/support/${aiReply.ticketId}`}>View conversation →</Link>
                 </p>
               )}
             </div>

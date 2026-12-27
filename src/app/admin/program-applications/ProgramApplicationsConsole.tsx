@@ -23,12 +23,32 @@ export function ProgramApplicationsConsole() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  const [error,warn]=useState("");
+  const [busy,lock]=useState(false);
+  const [reason,explain]=useState("");
+  async function decide(row:Application,status:string){
+    lock(true);warn("");
+    try{
+      const response=await fetch("/api/admin/program-applications",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id:row.id,from:row.status,status,reason})});
+      const result=await response.json();
+      if(!response.ok){warn(result.error||"Couldn’t record this decision.");return;}
+      setRows(previous=>previous.map(r=>r.id===row.id?{...r,status:result.status}:r));
+      explain("");
+    }catch{warn("Reload the list to check whether your decision was saved.");}
+    finally{lock(false);}
+  }
+
   useEffect(() => {
+    const controller=new AbortController();
+    warn("");setRows([]);
     setLoading(true);
-    fetch(`/api/admin/program-applications?program=${program}`)
-      .then((r) => r.json())
+    fetch(`/api/admin/program-applications?program=${program}`,{signal:controller.signal})
+      .then((r) => {if(!r.ok)throw Error();return r.json();})
       .then((d) => setRows(d.applications ?? []))
-      .finally(() => setLoading(false));
+      .catch(()=>{if(!controller.signal.aborted)warn("Couldn’t load these applications. Reload to try again.");})
+      .finally(() => {if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
   }, [program]);
 
   const detailFields = PROGRAM_FORMS[program].fields;
@@ -48,11 +68,11 @@ export function ProgramApplicationsConsole() {
         </a>
       </div>
 
-      <div className="mb-5 flex gap-2">
+      <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t}
-            onClick={() => { setProgram(t); setExpanded(null); }}
+            disabled={busy} onClick={() => { explain("");setProgram(t); setExpanded(null); }}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               program === t ? "bg-indigo text-white" : "bg-indigo/5 text-indigo/70 hover:bg-indigo/10"
             }`}
@@ -62,6 +82,7 @@ export function ProgramApplicationsConsole() {
         ))}
       </div>
 
+      {error&&<p className="mb-4" role="alert">{error}</p>}
       {loading ? (
         <p className="py-12 text-center text-indigo/50">Loading…</p>
       ) : rows.length === 0 ? (
@@ -69,7 +90,7 @@ export function ProgramApplicationsConsole() {
           No {PROGRAM_LABEL[program]} applications yet.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-indigo/10 bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-indigo/10 bg-white">
           <table className="w-full text-left text-sm tabular-nums">
             <thead className="border-b border-indigo/10 bg-indigo/[0.03] text-xs uppercase tracking-wide text-indigo/50">
               <tr>
@@ -90,10 +111,10 @@ export function ProgramApplicationsConsole() {
                     <td className="px-4 py-3 text-indigo/70">{r.country}</td>
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => setExpanded(expanded === r.id ? null : r.id)}
+                        disabled={busy} onClick={() => {explain("");setExpanded(expanded === r.id ? null : r.id);}}
                         className="text-xs font-semibold text-raviion-green"
                       >
-                        {expanded === r.id ? "Hide" : "View"}
+                        {r.status} · {expanded === r.id ? "Hide" : "View"}
                       </button>
                     </td>
                   </tr>
@@ -106,6 +127,13 @@ export function ProgramApplicationsConsole() {
                             <Detail key={f.name} label={f.label} value={r.details?.[f.name]} />
                           ))}
                         </div>
+                        {(r.status==="new"||r.status==="reviewing")&&<div className="mt-4 space-y-3">
+                          <label>Review note<textarea className="block w-full rounded-xl border p-3" value={reason} maxLength={400} placeholder="Explain your decision" onChange={e=>explain(e.target.value)}/></label>
+                          <div className="flex gap-3">{(r.status==="new"?["reviewing"]:["accepted","rejected"]).map(status=>
+                            <button key={status} className="rv-action disabled:opacity-40" disabled={busy||reason.trim().length<5} onClick={()=>decide(r,status)}>
+                              {status==="reviewing"?"Start review":status==="accepted"?"Accept application":"Reject application"}
+                            </button>)}</div>
+                        </div>}
                       </td>
                     </tr>
                   )}

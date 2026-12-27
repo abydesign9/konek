@@ -129,7 +129,7 @@ export default function GiftCardPage() {
         <div className="w-full max-w-xs">
           <h1 className="mb-1 text-center text-lg font-bold text-indigo">Confirm {selected?.name}</h1>
           <p className="mb-6 text-center text-sm text-indigo/60">{money(Number(selected?.price_minor ?? 0))}</p>
-          <PinPad value={pin} onChange={setPin} onComplete={submit} />
+          <PinPad demoAmount={Number(selected?.price_minor)} value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="mt-4 text-center text-sm text-indigo/50">Processing…</p>}
           {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
           <button onClick={() => { setShowPin(false); setPin(""); }} className="mt-6 block mx-auto text-sm text-indigo/60 underline">
