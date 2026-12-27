@@ -21,3 +21,9 @@ After verified backup and separate release approval, apply migrations in sequenc
 ## 27 December 2026 · Customer controls and assisted registration
 
 Apply migrations through 0098 in a separate, backed-up test database first. Use the locked runtime and scripts/migrate.mjs. Re-run migrations and compare record snapshots. Enable BUSINESS_BOOKS=true and ASSISTED_REGISTRATION=true only in the approved test environment. Supply a test-only PII_MASTER_KEY and private KYC_DOCUMENT_STORAGE_DIR. Preserve live disable flags. Stop if the private directory or key cannot be verified. Turn off ASSISTED_REGISTRATION and BUSINESS_BOOKS to pause their routes. For full application rollback, redeploy the previous reviewed revision, preserve the new tables and encrypted files, and keep the corresponding key material. No destructive rollback.
+
+## 27 December 2026 · 0099
+
+The protected deployment uses the existing konekapp project. Require SSO with no exceptions, only the dedicated synthetic connection and keys, and no scheduled jobs or live provider credentials. Enable BUSINESS_BOOKS, ASSISTED_REGISTRATION and CAC_TEST_MODE only for the protected test build. Leave ENABLE_MOCKS false, KONEK_PROVIDER_DISABLED true and KONEK_PROGRAMME_REVOKED true. Do not promote this deployment to production. To pause the preview, withdraw test grants or redeploy the preceding protected version with the new flags off. Retain the additive migration and encryption material.
+
+The public deployment still requires independent review evidence, incident clearance, original key compatibility and a verified private restore rehearsal. Its last observed schema was 0091. Compare applied filenames, rehearse 0092–0099 against the restored schema, review grants and constraints, verify the full original row set and ensure transaction controls are closed. The stored backup passed archive and table checks only. Never copy sample services or test grants to that environment.

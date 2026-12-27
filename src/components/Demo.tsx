@@ -11,7 +11,7 @@ const routes:Record<string,Action>={
   "/education":"tuition","/voice":"call","/agent":"sale","/buy/airtime":"airtime","/buy/data":"data",
   "/buy/electricity":"electricity","/buy/cable":"cable","/buy/betting":"betting","/buy/exam-pin":"exam",
   "/buy/gift-card":"gift","/buy/router-mifi":"router","/buy/intl-topup":"international","/buy/data-topup":"roaming",
-  "/business":"invoice","/business/commerce":"invoice","/business/employees":"payroll","/business/vendors":"vendor",
+  "/business/books":"invoice","/business":"invoice","/business/commerce":"invoice","/business/employees":"payroll","/business/vendors":"vendor",
   "/business/distributions":"payroll","/business/billing":"invoice"
 };
 const money=(n:number)=>"₦"+(n/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});

@@ -83,6 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await call(owner,{},403,randomUUID());
     const {id}=await call(owner,{action:"start",code,version:1});
     await act(owner,id,{action:"upload",category:"customer",slot:"Proof",data:Buffer.from("%PDF-1.4\nTest\n%%EOF").toString("base64")});
+    await act(owner,id,{action:"upload",category:"customer",slot:"Sample",sample:true});
     await call(manager,{id},403);
     await act(owner,id,{action:"submit",answers:{declaration:"yes"},consent:true});
     await act(manager,id,{action:"assign",officer:finance},400);
@@ -103,6 +104,29 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     expect(publicView.events.map(e=>e.message)).toContain("First officer reply");
     expect(JSON.stringify(publicView)).not.toContain("Private transfer detail");
     await act(owner,id,{action:"cancel",message:"End transfer fixture"});
+  },30000);
+
+  it("isolates test checkout and blocks duplicate or unresolved charges",async()=>{
+    const {id}=await call(owner,{action:"start",code,version:1});
+    await act(owner,id,{action:"submit",answers:{declaration:"yes"},consent:true});
+    const pay={action:"testCheckout",outcome:"Confirmed",amount:27500,consent:true};
+    await act(owner,id,{...pay,amount:100},400);
+    await act(finance,id,pay,403);
+    const before=await detail(owner,id);
+    vi.stubEnv("VERCEL_ENV","production");
+    try{await call(owner,{...pay,id,revision:before.revision},403);}finally{vi.stubEnv("VERCEL_ENV","");}
+    await act(owner,id,{...pay,outcome:"Failed"});
+    await act(owner,id,{...pay,outcome:"Pending"});
+    await act(owner,id,pay,409);
+    const result=await detail(owner,id);
+    expect(result.payments.map(p=>p.kind)).toEqual(["Failed","Pending"]);
+    await act(finance,id,{action:"payment",amount:27500,status:"Failed",reference:"TEST-"+randomUUID()});
+    const revision=(await detail(owner,id)).revision;
+    const attempts=await Promise.all([1,2].map(()=>call(owner,{...pay,id,revision},[200,409])));
+    expect(attempts.sort()).toEqual([200,409]);
+    expect((await detail(owner,id)).payments.filter(p=>p.kind==="Confirmed")).toHaveLength(1);
+    await act(owner,id,{action:"refund",message:"Finish test"});
+    await act(finance,id,{action:"payment",amount:27500,status:"Refunded",reference:"TEST-"+randomUUID()});
   },30000);
 
   it("preserves the paid quote, records one full refund under contention and checks the next application version",async()=>{

@@ -190,3 +190,7 @@ Updated src/app/business/books/books.css and Document.tsx for labelled mobile li
 ## 27 December 2026 · Customer controls and assisted registration
 
 Added invoice controls, customer directory extensions and assisted registration. The earlier portal-first preparation workflow is superseded. No live interactions or GitHub write. See 20 for the current working-tree manifest.
+
+## 27 December 2026 · 0099
+
+Added 0099, encrypted case file storage, per-officer read positions, complaint files and feedback, isolated registration checkout and identity outcomes, and private invoice simulation with reversible receipts. Retained all live transaction denials.

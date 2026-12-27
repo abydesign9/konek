@@ -31,7 +31,14 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  function form(action:string,extra:Record<string,unknown>={}){
    return (e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();void run({...Object.fromEntries(new FormData(e.currentTarget)),...extra,action});};
  }
- function upload(category:string,slot?:string){
+ function upload(category:string,slot?:string,ticket?:string){
+   if(data.sampleOnly)return <form className="bar" onSubmit={e=>{
+     e.preventDefault();
+     void run({action:"upload",sample:true,category,ticket,slot:slot??new FormData(e.currentTarget).get("slot")});
+   }}>
+     {!slot&&<label>Sample label<input name="slot" required maxLength={100}/></label>}
+     <button>Attach sample PDF</button>
+   </form>;
    return <form className="bar" onSubmit={e=>{
      e.preventDefault();
      const f=new FormData(e.currentTarget),file=f.get("file");
@@ -39,7 +46,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
      const reader=new FileReader();
      reader.onprogress=event=>set("Reading file · "+Math.round(event.loaded/file.size*100)+"%");
      reader.onerror=()=>set("Could not read this file.");
-     reader.onload=()=>{set("Saving private document…");void run({action:"upload",category,slot:slot??f.get("slot"),data:String(reader.result).split(",")[1]}).finally(()=>set(""));};
+     reader.onload=()=>{set("Saving private document…");void run({action:"upload",category,ticket,slot:slot??f.get("slot"),data:String(reader.result).split(",")[1]}).finally(()=>set(""));};
      reader.readAsDataURL(file);
    }}>
      {!slot&&<label>Document label<input name="slot" required maxLength={100}/></label>}
@@ -72,7 +79,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {manager&&d.payment==="Confirmed"&&<details><summary>Filing evidence and completed documents</summary><p>Use the exact stage as the evidence label. Label the certificate “Certificate”.</p>{upload("evidence")}{upload("official")}</details>}
  {progress&&<p role="status">{progress}</p>}
  {!d.files.length&&<p className="muted">No accessible documents yet.</p>}
- {d.files.map(f=><div className="entry" key={f.id}><b>{f.slot} · v{f.version}</b> · {f.status}
+ {d.files.map(f=><div className="entry" key={f.id}><b>{f.ticket?"Complaint #"+f.ticket+" · ":""}{f.slot} · v{f.version}</b> · {f.status}
    <p>{f.category} · {date(f.created_at)}</p><div className="bar">
      {f.mime.startsWith("image/")&&<button onClick={()=>download(f.id,true)}>Preview image</button>}
      <button onClick={()=>download(f.id)}>Download</button></div>
@@ -100,8 +107,24 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {["Submitted to CAC","Registration approved","Name approved"].includes(target)&&<label>Official reference<input name="reference" required/></label>}
  {target==="Registration approved"&&<><label>Registered name<input name="name" required/></label><label>Number<input name="number" required/></label><label>Registration date<input type="date" name="date" required/></label></>}
  <label>Update or correction request<textarea name="message" required/></label><button>Record status</button></form>}
+ {data.fixture&&d.stage==="Completed"&&<section className="panel">
+ <p className="eyebrow">Test provider only</p><h2>Account name review</h2>
+ <p>{d.decision?d.decision.result+" · Demo payee "+d.decision.payee:"No simulated decision yet."}</p>
+ <p className="muted">Your existing account, balances and earlier invoices stay unchanged.</p>
+ {can("verify")&&d.decision?.result!=="Approved"&&(d.code==="VERIFICATION"||d.authorised)&&<div className="bar">{(d.decision?.result==="Pending"?["Approved","Rejected"]:["Pending"]).map(result=><button key={result} onClick={()=>void run({action:"testDecision",result})}>Simulate {result.toLowerCase()}</button>)}</div>}
+ </section>}
+ {data.fixture&&!staff&&d.stage==="Awaiting payment"&&d.code!=="VERIFICATION"&&<section className="panel checkout">
+ <p className="eyebrow">Test checkout · No real charge</p><h2>{money(d.total,"NGN")}</h2>
+ <p>{d.config.name} · CAC-{d.number}</p>
+ {d.payment==="Pending"?<p role="status">Confirmation pending. Do not pay again. The finance team can reconcile your reference.</p>:
+ <form onSubmit={e=>{e.preventDefault();const outcome=new FormData(e.currentTarget).get("outcome");
+ if(confirm("Simulate payment of "+money(d.total,"NGN")+" for CAC-"+d.number+"? No money will move."))void run({action:"testCheckout",amount:d.total,consent:true,outcome});}}>
+ {d.payment==="Failed"&&<p role="alert">The test payment failed. You can retry safely.</p>}
+ <label>Test wallet outcome<select name="outcome"><option value="Confirmed">Successful payment</option><option value="Pending">Awaiting confirmation</option><option value="Failed">Payment declined</option></select></label>
+ <button className="primary">Review test payment</button></form>}
+ </section>}
  <section className="panel"><h2>Payment history</h2><p>Live payments are disabled. No funds move in this workspace.</p>
- {d.payments.map(p=><p className="entry" key={p.reference}>{date(p.created_at)} · {p.kind} · {money(p.amount,"NGN")} · {p.reference}{p.kind==="Confirmed"&&<button onClick={()=>{const a=document.createElement("a");a.download="test-receipt.txt";a.href=URL.createObjectURL(new Blob([["Test receipt · No funds transferred","CAC-"+d.number,d.config.name,p.reference,p.created_at,money(p.amount,"NGN"),d.payment].join("\n")],{type:"text/plain"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}}>Save test receipt</button>}</p>)}
+ {d.payments.map(p=><p className="entry" key={p.reference}>{date(p.created_at)} · {p.kind} · {money(p.amount,"NGN")} · {p.reference}{["Confirmed","Refunded"].includes(p.kind)&&<button onClick={()=>{const a=document.createElement("a");a.download="test-receipt.txt";a.href=URL.createObjectURL(new Blob([["Test receipt · No funds transferred","CAC-"+d.number,d.config.name,p.kind,p.reference,p.created_at,money(p.amount,"NGN"),d.payment].join("\n")],{type:"text/plain"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}}>Save test receipt</button>}</p>)}
  {can("finance")&&data.fixture&&["Awaiting payment","Refund pending"].includes(d.stage)&&<form onSubmit={form("payment",{amount:d.total})}>
  <label>Test result<select name="status">{(d.stage==="Refund pending"?["Refunded"]:["Pending","Failed","Confirmed"]).map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Test reference<input name="reference" required placeholder="TEST-…"/></label><button>Reconcile test payment</button></form>}
@@ -114,6 +137,10 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  <label>Category<select name="category">{d.config.categories.map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Subject<input name="subject" required/></label><label>What happened?<textarea name="message" required/></label><button>Open complaint</button></form>}
  {d.tickets.map(t=><div className="entry" key={t.number}><b>#{t.number} · {t.status} · {t.subject}</b><p>{t.description}</p><p>{t.resolution}</p>
+ {t.rating?<p>Feedback · {t.rating}/5 {t.comment}</p>:!staff&&["Resolved","Closed"].includes(t.status)&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void run({action:"feedback",ticket:t.number,rating:Number(f.get("rating")),comment:f.get("comment")});}}>
+ <label>How did we handle your complaint?<select required name="rating" defaultValue=""><option value="" disabled>Choose a rating</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} out of 5</option>)}</select></label>
+ <label>Comment (optional)<textarea name="comment" maxLength={500}/></label><button>Send feedback</button></form>}
+ <details><summary>Attach a file to complaint #{t.number}</summary>{upload("message",undefined,t.number)}</details>
  {(staff||["Resolved","Closed"].includes(t.status))&&<form onSubmit={form("ticket",{ticket:t.number,...(!staff?{status:"Reopened"}:{})})}>
  {staff&&<><label>Status<select name="status" defaultValue={t.status}>{ticketStates.map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Priority<select name="priority" defaultValue={t.priority}><option>Normal</option><option>High</option><option>Urgent</option></select></label>

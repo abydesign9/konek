@@ -61,3 +61,7 @@ GitHub confirmed the 96-file implementation at 88ed0e8 on codex/konek-business. 
 The next change adds src/lib/registration/registrationRoutes.integration.test.ts and adjusts one timeout in src/lib/commerce/business.integration.test.ts. All 35 focused cases passed on a fresh 0098 fixture. The payroll case took 10.533 seconds to finish and the later shared-wallet check passed. The two signed handler scenarios verify officer handover, revoked access, customer privacy, paid price retention and concurrent refund recording. The handlers use a test cookie transport. Browser-to-API testing remains separate.
 
 Final follow-up result: 471 tests passed, comprising 306 unit and 165 integration cases. Standalone TypeScript and lint passed. Report 12 records earlier timing failures and the final single-worker lab settings. No application files changed beyond tests. Reuse the 319-page build evidence for the unchanged application. The offline gallery still covers 34 screen sizes and views. Next verify signed-in browser journeys against the isolated test API, review document storage, scanning and retention, and obtain provider and release approvals before enabling any real service.
+
+## 27 December 2026 · 0099
+
+Branch codex/cac-test-payments from b9e4be4. Local checks passed 476 automated cases, build, type, lint, browser fixtures and migration replay. Test store upgraded to 0099. Read report 21 for the change manifest, section coverage and remaining release checks. The protected deployment and actual alias status are recorded in the local engineering progress log.

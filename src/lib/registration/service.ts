@@ -1,9 +1,10 @@
 import {randomUUID} from "node:crypto";
 import {withTransaction} from "@/lib/db";
 import {allowed} from "@/lib/admin/governance";
-import {simulationAllowed} from "@/lib/security/programmes";
+import {sampleProof} from "./sample";
+import {previewRequested,testAccess,testCharge} from "./testing";
 import {encryptJson,decryptJson} from "@/lib/crypto/pii";
-import {storePrivateDocument,readPrivateDocument,deletePrivateDocument} from "@/lib/kyc/documentStorage";
+import {sealDocument,openDocument} from "./document";
 import {check,integer} from "@/lib/books/math";
 import {today} from "@/lib/books/model";
 import {proofCode,config,corrections,initial,price,text,ticketStates,transitions,validate,visible,type Config,type Answers} from "./model";
@@ -21,8 +22,7 @@ const safeConfig=(c:Config,internal:boolean)=>internal?c:{
  instructions:c.instructions,terms:c.terms,duration:c.duration,fields:c.fields.filter(f=>!f.archived&&!f.disabled),categories:c.categories
 };
 export async function registration({actor,company,staff}:Scope,b:Input={}){
- let uploaded:string|undefined;
- try{return await withTransaction(async db=>{
+ return await withTransaction(async db=>{
    const rows=async(sql:string,...values:unknown[])=>(await db.query(sql,values)).rows;
    const one=async(sql:string,...values:unknown[])=>(await rows(sql,...values))[0];
    const action=b.action??"list";
@@ -42,7 +42,8 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
        AND u.kyc_status='verified' AND identity_tier(u)>=1 FOR UPDATE OF b`,company,actor);
      permit(!!identity);
    }
-   const fixture=simulationAllowed()&&!!await one("SELECT 1 WHERE current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AND current_setting('listen_addresses')=''");
+   const fixture=await testAccess(one,staff?admin!.user:actor);
+   if(process.env.VERCEL_ENV==="preview"||process.env.CAC_TEST_MODE==="true")permit(fixture);
    const audit=async(id:string,op:string)=>rows("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,$2,'assisted_registration',$3,$4)",actor,"registration_"+op,id,{staff});
    if(action==="publish"){
      permit(can("manage"));
@@ -97,7 +98,8 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
    const cases=await rows(`SELECT a.id,a.number::text,a.stage,a.payment,a.code,a.version,a.officer,a.revision,a.created_at,a.updated_at,a.completed_at,
      (a.price->>'total')::float8 AS total,CASE WHEN $5 THEN a.price END AS price,
      (SELECT count(*)::int FROM assisted.events e WHERE e.application=a.id AND NOT internal AND e.staff<>$2 AND
-       e.created_at>coalesce(CASE WHEN $2 THEN a.staff_read ELSE a.customer_read END,'epoch')) AS unread,
+       CASE WHEN $2 THEN e.id>coalesce((SELECT last_event FROM assisted.staff_reads WHERE application=a.id AND officer=$1),0)
+       ELSE e.created_at>coalesce(a.customer_read,'epoch') END) AS unread,
      (SELECT count(*)::int FROM assisted.tickets t JOIN assisted.services s ON s.code=a.code AND s.version=a.version
        WHERE t.application=a.id AND t.status NOT IN ('Resolved','Closed') AND (s.config->>'responseHours')::int>0
        AND t.created_at+((s.config->>'responseHours')::int*interval '1 hour')<now()) AS overdue_tickets,
@@ -107,7 +109,7 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
        (SELECT 1 FROM business_accounts w LEFT JOIN business_team_members m ON m.business_account_id=w.id AND m.user_id=$6 AND m.status='active'
         WHERE w.id=a.company AND (w.owner_user_id=$6 OR m.user_id IS NOT NULL)))
      OR (NOT $2 AND a.company=$4 AND a.owner_id=$1) ORDER BY a.updated_at DESC`,actor,staff,broad,company??null,can("finance","audit","manage"),admin?.user??null);
-   const state={services,cases,grants,officers,identity,fixture};
+   const state={services,cases,grants,officers,identity,fixture,sampleOnly:previewRequested()};
    if(action==="list"&&!b.id)return state;
    const id=b.id;
    check(valid(id),"Choose an application.");
@@ -122,23 +124,27 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
    const proof=a.code===proofCode;
    const c:Config=proof?{...initial("Business verification documents","BN"),fields:[],requirements:"Upload the evidence requested by the verification team.",
      terms:"Only share documents you are authorised to submit.",duration:"Subject to verification",instructions:"This does not create a new business or submit a CAC filing."}:a.config;
-   const files=await rows(`SELECT id,category,slot,version,status,mime,size_bytes,created_at,author,storage_key
+   const files=await rows(`SELECT id,category,slot,version,status,mime,size_bytes,created_at,author,storage_key,ticket::text
      FROM assisted.files WHERE application=$1 ORDER BY created_at DESC`,id);
    const current=files.filter((f,i)=>!files.slice(0,i).some(x=>x.slot===f.slot&&x.category===f.category));
-   const permitted=files.filter(f=>staff?(f.category==="message"?conversation:inspect):f.category!=="evidence"&&(f.category!=="official"||["Documents available","Completed"].includes(a.stage)&&f.status==="Approved"));
+   const permitted=files.filter(f=>staff?(f.category==="message"?conversation:inspect):f.category!=="evidence"&&(f.category!=="official"||current.includes(f)&&["Documents available","Completed"].includes(a.stage)&&f.status==="Approved"));
    const answers=()=>decryptJson<Answers>(a.answers,"answers:"+id);
    if(action==="list"){
      const events=await rows(`SELECT id::text,kind,staff,internal,stage,body,created_at FROM assisted.events
        WHERE application=$1 AND (NOT internal OR $2) ORDER BY created_at,id`,id,staff&&(conversation||can("audit","verify")));
      const payments=await rows("SELECT kind,amount::float8,reference,created_at FROM assisted.payments WHERE application=$1 ORDER BY created_at",id);
-     const tickets=conversation?await rows("SELECT number::text,category,priority,status,officer,body,resolution,resolved_at,created_at FROM assisted.tickets WHERE application=$1 ORDER BY created_at",id):[];
-     await rows(staff?"UPDATE assisted.cases SET staff_read=now() WHERE id=$1":"UPDATE assisted.cases SET customer_read=now() WHERE id=$1",id);
+     const tickets=conversation?await rows("SELECT t.number::text,t.category,t.priority,t.status,t.officer,t.body,t.resolution,t.resolved_at,t.created_at,f.rating,f.comment FROM assisted.tickets t LEFT JOIN assisted.feedback f ON (t.application,t.number)=(f.application,f.ticket) WHERE t.application=$1 ORDER BY t.created_at",id):[];
+     if(staff)await rows(`INSERT INTO assisted.staff_reads(application,officer,last_event) SELECT $1,$2,coalesce(max(id),0) FROM assisted.events WHERE application=$1
+       ON CONFLICT(application,officer) DO UPDATE SET last_event=greatest(assisted.staff_reads.last_event,excluded.last_event)`,id,actor);
+     else await rows("UPDATE assisted.cases SET customer_read=clock_timestamp() WHERE id=$1",id);
+     const decision=fixture&&(!staff||can("verify","manage"))?await one("SELECT result,payee FROM assisted.test_decisions WHERE application=$1 ORDER BY revision DESC LIMIT 1",id):undefined;
+     const authorised=!!await one("SELECT 1 FROM assisted.upgrades WHERE application=$1 AND authorised_at IS NOT NULL",id);
      await audit(id,"open");
-     return {...state,detail:{...item,config:{...safeConfig(c,can("manage")),templates:conversation&&staff?c.templates:[],disabledStages:staff?c.disabledStages:[]},answers:inspect?answers():undefined,
+     return {...state,detail:{...item,decision,authorised,config:{...safeConfig(c,can("manage")),templates:conversation&&staff?c.templates:[],disabledStages:staff?c.disabledStages:[]},answers:inspect?answers():undefined,
        submitted:inspect&&a.submitted?decryptJson(a.submitted,"submitted:"+id):undefined,
-       files:permitted.map(f=>({id:f.id,slot:f.slot,category:f.category,version:f.version,mime:f.mime,size_bytes:f.size_bytes,status:f.status,created_at:f.created_at})),
+       files:permitted.map(f=>({id:f.id,ticket:f.ticket,slot:f.slot,category:f.category,version:f.version,mime:f.mime,size_bytes:f.size_bytes,status:f.status,created_at:f.created_at})),
        payments,events:events.map(e=>({...e,body:undefined,message:conversation||can("verify")?decryptJson(e.body,"event:"+id):""})),
-       tickets:tickets.map(t=>({...t,body:undefined,...decryptJson<object>(t.body,"ticket:"+id),resolution:t.resolution?decryptJson(t.resolution,"resolution:"+id):undefined}))}};
+       tickets:tickets.map(t=>({...t,body:undefined,comment:t.comment?decryptJson(t.comment,"feedback:"+id+":"+t.number):undefined,...decryptJson<object>(t.body,"ticket:"+id),resolution:t.resolution?decryptJson(t.resolution,"resolution:"+id):undefined}))}};
    }
    if(action==="download"||action==="package"){
      const selected=action==="package"?permitted:permitted.filter(f=>f.id===b.file);
@@ -147,7 +153,8 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
      check(selected.reduce((s,f)=>s+f.size_bytes,0)<=16000000,"Download these files individually.");
      const contents=[];
      for(const f of selected){
-       const bytes=await readPrivateDocument({userId:"registration-"+id,storageKey:f.storage_key});
+       const record=await one("SELECT payload FROM assisted.files WHERE id=$1 AND application=$2",f.id,id);
+       const bytes=await openDocument(id,f,record.payload);
        contents.push({id:f.id,slot:f.slot,version:f.version,mime:f.mime,data:bytes.toString("base64")});
        await audit(f.id,"download");
      }
@@ -176,16 +183,22 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
    }else if(action==="upload"){
      const category=text(b.category,20),slot=text(b.slot,100);
      permit(category==="customer"?!staff&&mutable:category==="message"?conversation:processCase&&["official","evidence"].includes(category)&&payment==="Confirmed"&&!["Completed","Rejected","Refund pending"].includes(stage));
+     if(previewRequested())permit(b.sample===true&&b.data===undefined);
+     if(b.sample===true){
+       permit(fixture);
+       b={...b,data:sampleProof().toString("base64")};
+     }
      check(typeof b.data==="string"&&b.data.length<=2800000&&/^[A-Za-z0-9+/]+={0,2}$/.test(b.data),"Invalid document.");
      check(files.length<80,"Contact support about additional documents.");
      const bytes=Buffer.from(b.data,"base64");
      check(bytes.length<=2097152&&bytes.toString("base64")===b.data,"Maximum document size is 2 MB.");
-     const stored=await storePrivateDocument({userId:"registration-"+id,bytes});
-     uploaded=stored.storageKey;
+     const stored=sealDocument(id,bytes);
+     const ticket=b.ticket?text(b.ticket,19):null;
+     if(ticket)check(category==="message"&&/^[0-9]+$/.test(ticket)&&await one("SELECT 1 FROM assisted.tickets WHERE application=$1 AND number=$2",id,ticket),"Choose this case’s complaint.");
      const version=1+(current.find(f=>f.slot===slot&&f.category===category)?.version??0);
-     await rows(`INSERT INTO assisted.files(application,slot,version,category,storage_key,mime,size_bytes,author)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,id,slot,version,category,stored.storageKey,stored.mimeType,stored.sizeBytes,actor);
-     message="Uploaded "+slot+" · version "+version;
+     await rows(`INSERT INTO assisted.files(application,slot,version,category,storage_key,mime,size_bytes,author,payload,ticket)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,id,slot,version,category,stored.key,stored.mime,bytes.length,actor,stored.payload,ticket);
+     message=(ticket?"Complaint #"+ticket+" · ":"")+"Uploaded "+slot+" · version "+version;
      internal=category==="evidence"||category==="official";
    }else if(action==="review"){
      permit(can("verify")&&!!a.submitted&&!["Cancelled","Refunded","Rejected","Completed","Refund pending"].includes(stage));
@@ -216,6 +229,14 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
      const ticket=await one(`INSERT INTO assisted.tickets(application,category,priority,body)
        VALUES($1,$2,'Normal',$3) RETURNING number`,id,category,encryptJson({subject:text(b.subject,150),description:note()},"ticket:"+id));
      message="Complaint #"+ticket.number+" opened.";
+   }else if(action==="feedback"){
+     permit(!staff);
+     const ticket=text(b.ticket,19),rating=integer(b.rating,5,1);
+     check(/^[1-9][0-9]{0,17}$/.test(ticket));
+     check(await one("SELECT 1 FROM assisted.tickets WHERE application=$1 AND number=$2 AND status IN ('Resolved','Closed')",id,ticket),"Resolve this complaint before leaving feedback.");
+     check(await one(`INSERT INTO assisted.feedback(application,ticket,actor,rating,comment) VALUES($1,$2,$3,$4,$5)
+       ON CONFLICT DO NOTHING RETURNING ticket`,id,ticket,actor,rating,encryptJson(text(b.comment??"",500,false),"feedback:"+id+":"+ticket)),"Feedback already saved.",409);
+     message="Feedback received for complaint #"+ticket;
    }else if(action==="ticket"){
      permit(conversation);
      const ticket=await one("SELECT * FROM assisted.tickets WHERE application=$1 AND number=$2 FOR UPDATE",id,text(b.ticket,19));
@@ -233,7 +254,25 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
        resolved_at=CASE WHEN $2='Resolved' THEN now() WHEN $2='Reopened' THEN NULL ELSE resolved_at END WHERE number=$1`,
        ticket.number,status,priority,officer,encryptJson(note(),"resolution:"+id));
    }
-   else if(action==="payment"){
+   else if(action==="testCheckout"){
+     permit(!staff&&fixture&&!proof&&stage==="Awaiting payment"&&!!a.submitted);
+     const charge=testCharge(b,a.price.total,payment);
+     await rows("INSERT INTO assisted.payments(application,reference,kind,amount,actor) VALUES($1,$2,$3,$4,$5)",id,charge.reference,charge.result,a.price.total,actor);
+     payment=charge.result;
+     if(payment==="Confirmed")stage="Payment confirmed";
+     message="Test payment · "+payment+" · "+charge.reference+" · No funds moved.";
+   }else if(action==="testDecision"){
+     permit(fixture&&can("verify")&&stage==="Completed");
+     const person=await one(`SELECT b.legal_name,u.full_name,g.registered_name,g.authorised_at FROM business_accounts b
+       JOIN users u ON u.id=b.owner_user_id LEFT JOIN assisted.upgrades g ON g.application=$1 WHERE b.id=$2`,id,a.company);
+     check(proof||person.authorised_at,"Wait for the applicant’s authorisation.");
+     const previous=await one("SELECT result FROM assisted.test_decisions WHERE application=$1 ORDER BY revision DESC LIMIT 1",id);
+     const result=text(b.result,20);
+     check(previous?.result!=="Approved"&&(previous?.result==="Pending"?["Rejected","Approved"].includes(result):result==="Pending"),"Review the current test decision.",409);
+     const payee=result==="Approved"?(proof?person.legal_name:person.registered_name):person.full_name;
+     await rows("INSERT INTO assisted.test_decisions(application,revision,actor,result,payee) VALUES($1,$2,$3,$4,$5)",id,a.revision,actor,result,payee);
+     message="Simulated provider decision · "+result+". No account was changed.";
+   }else if(action==="payment"){
      permit(can("finance")&&fixture&&!proof);
      const result=text(b.status,20),ref=text(b.reference,80);
      check(/^TEST-[A-Za-z0-9_-]+$/.test(ref)&&b.amount===a.price.total,"Match the exact frozen test amount and reference.");
@@ -289,13 +328,10 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
      completed_at=CASE WHEN $2='Completed' THEN coalesce(completed_at,now()) ELSE completed_at END WHERE id=$1`,id,stage,payment);
    await event(id,stage,action,message,internal);
    if(!internal&&action!=="save"&&(a.submitted||action==="submit")){
-     const recipient=staff?a.owner_id:(await one("SELECT u.id FROM admin_users m JOIN users u ON lower(m.email)=lower(u.email) WHERE m.id=$1 AND m.active AND u.status='active'",a.officer))?.id;
+     const recipient=staff||action==="testCheckout"?a.owner_id:(await one("SELECT u.id FROM admin_users m JOIN users u ON lower(m.email)=lower(u.email) WHERE m.id=$1 AND m.active AND u.status='active'",a.officer))?.id;
      if(recipient)await rows(`INSERT INTO notifications(user_id,channel,kind,title,body,sent_at)
        VALUES($1,'in_app','support','Registration Centre',$2,now())`,recipient,"Application "+a.number+" has an update. Sign in to review it.");
    }
    return {id};
- });}catch(e){
-   if(uploaded)await deletePrivateDocument(uploaded).catch(()=>undefined);
-   throw e;
- }
+ });
 }

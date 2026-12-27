@@ -104,6 +104,7 @@ export default function Centre({staff}:{staff:boolean}){
    </div>
    {error&&<div className="alert" role="alert">{error} <button onClick={()=>void run({id:d?.id})}>Reload</button></div>}
    {!data&&!error&&<p role="status">Loading registration records…</p>}
+   {data?.fixture&&<p className="notice" role="status">Test workspace. Use fictional details and sample files only. Payments, provider reviews and CAC filings are simulated.</p>}
    {data&&<fieldset disabled={busy}>
     {identity&&<div className="panel row"><div><p className="eyebrow">{identity.management_only?"Trading name":"Business profile"}</p>
       <h2>{identity.brand_name||identity.legal_name}</h2>

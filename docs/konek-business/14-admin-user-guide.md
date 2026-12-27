@@ -12,3 +12,7 @@ Sales enquiries use the signed-in support inbox under Other with an editable sub
 ## 27 December 2026 · Customer controls and assisted registration
 
 Open /admin/registration with an authorised linked staff account. Configure terms, fields, verification requirements, fee components and an effective date. Business Name and LTD are paused initially. A required declaration and explicit authorisation are necessary to enable an offering. Assign a processor, request changes in the timeline and use a second officer to inspect evidence. For the test workflow label evidence with the exact stage and the completed certificate as Certificate. The original registered-company path checks evidence separately from KYB. Test payment references must start with TEST-. Only synthetic finance reconciliation is available.
+
+## 27 December 2026 · 0099
+
+In the protected review environment, select CAC Registration in the admin portal. A finance officer can reconcile a pending test reference using the exact frozen quote and a new TEST- reference. A separate verifier must approve uploaded evidence. Once a case is completed and the applicant has authorised the review where required, simulate Pending before Rejected or Approved. An approved test name appears only in the application. Do not use it on a real payment instruction.

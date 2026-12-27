@@ -20,3 +20,7 @@ Apply 0092_business_invoice_cycles.sql after 0091. This adds optional interval, 
 ## 27 December 2026 · Customer controls and assisted registration
 
 0094 adds credits and immutable, linked reversal notes. 0095 adds expiring invoice requests and opt-in reminder history. 0096 adds duplicate links, assigned employees, encrypted tax ID and private contact files. 0097 adds management_only with a verification constraint, the assisted schema, service versions, cases, files, events, tickets, payments, upgrade requests and staff grants. 0098 extends the customer file size constraint by MIME type. Existing attachments default to plain text. No record is removed.
+
+## 27 December 2026 · 0099
+
+The additive migration 0099_assisted_case_controls.sql stores envelope-encrypted payloads inside assisted.files, with optional ticket links scoped to the same application. Existing filesystem keys remain readable. New staff_reads, feedback, test_decisions and test_access tables have row security enabled and public access revoked. The separate raviion_demo.invoice_events table uses a composite invoice foreign key, per-tester request IDs, one reversal per payment and an immutable event trigger. Test access rows and sample services are provisioned only on the designated isolated database. No real payment or identity change is in this migration.

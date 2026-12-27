@@ -58,3 +58,7 @@
 |B07|1|Invoice-specific collection|PARTIALLY COMPLETE|0095, review-invoice, collection and Collections. Revocation, expiry, dispute and receipt privacy.|Approved checkout and settlement are unavailable.|
 |B08|1|Scheduled reminders|PARTIALLY COMPLETE|0095, cron tick, collection and Collections. Opt-in, duplicate suppression and stopping conditions.|Only simulated in-app delivery. No external sender or missed-day recovery.|
 |CAC01–16|0|Managed registration replacing portal-first preparation|PARTIALLY COMPLETE|0097, both registration routes and screens, service, model and tests. Per-section breakdown in 20.|Operational, security and provider dependencies in 16 and 20.|
+
+## 27 December 2026 · 0099
+
+B06–B08 and CAC 1–16 remain PARTIALLY COMPLETE for the full brief. Simulations and internal workflow coverage do not establish external settlement, legal registration or banking approval. Report 21 records the changed scope, limits and section references.

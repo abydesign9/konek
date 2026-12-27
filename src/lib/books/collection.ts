@@ -1,3 +1,4 @@
+import {checkout} from "./testCheckout";
 import {createHash} from "node:crypto";
 import {withTransaction} from "@/lib/db";
 import {simulationAllowed} from "@/lib/security/programmes";
@@ -7,12 +8,12 @@ import {outstanding} from "./balances";
 
 // Link possession allows a limited view only. Never accept a client settlement,
 // a destination account, a recipient ID or a payment reference here.
-export async function reviewInvoice(token:unknown,action:unknown,user:string|null){
+export async function reviewInvoice(token:unknown,action:unknown,user:string|null,testCommand?:unknown){
   check(typeof token==="string"&&/^[a-f0-9]{64}$/.test(token));
   check(action==="view"||action==="subscribe"||action==="unsubscribe");
   const digest=createHash("sha256").update(token).digest("hex");
   return withTransaction(async db=>{
-    const {rows:[d]}=await db.query(`SELECT d.company,d.id,d.number,d.due::text,d.issued::text,d.currency,
+    const {rows:[d]}=await db.query(`SELECT b.owner_user_id AS owner_id,d.company,d.id,d.number,d.due::text,d.issued::text,d.currency,
       d.total::float8,d.paid::float8,d.credited::float8,d.body,d.reminder_days,d.reminder_user,d.viewed_at,
       EXISTS(SELECT 1 FROM users r JOIN personal_access a ON a.user_id=r.id
        WHERE r.id=$2 AND r.status='active' AND lower(r.email)=lower(d.body->>'email') AND
@@ -28,6 +29,8 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     check(d,"Link unavailable.",404);
     const {company,id,number,issued,due,currency,total,paid,credited}=d;
     const b:Body=d.body,balance=outstanding(d);
+    check(!testCommand||action==="view");
+    const simulation=await checkout(db,d,user,balance,testCommand);
     const canFollow=simulationAllowed()&&d.eligible&&balance>0&&d.reminder_days.length>0;
     let following=!!user&&user===d.reminder_user;
     if(action!=="view"){
@@ -43,7 +46,7 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     const receipts=(await db.query(`SELECT receipt_no::text,amount::float8,method,created_at,balance_after::float8,issuer_role
       FROM business_books.payments WHERE company=$1 AND document=$2 AND reversed_at IS NULL ORDER BY created_at DESC`,[company,id])).rows as
       {receipt_no:string;amount:number;method:string;created_at:string;balance_after:number;issuer_role:string}[];
-    return {number,issued,due,currency,total,paid,credited,balance,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
+    return {simulation,number,issued,due,currency,total,paid,credited,balance,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
       tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
       lines:b.lines.map(({name,unit,quantity,price,discount})=>({name,unit,quantity,price,discount})),
       canFollow:Boolean(canFollow),following,days:d.reminder_days as number[]};

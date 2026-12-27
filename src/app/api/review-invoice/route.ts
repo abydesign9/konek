@@ -10,7 +10,7 @@ export async function POST(req:Request){
    const raw=await req.text();
    if(raw.length>512)return closed();
    const body=JSON.parse(raw);
-   return reply(await reviewInvoice(body.token,body.action,await getSessionUserId()));
+   return reply(await reviewInvoice(body.token,body.action,await getSessionUserId(),body.testCommand));
  }catch(e){
    if(e instanceof RateLimitExceededError)return reply({error:"Please wait."},429);
    return closed();

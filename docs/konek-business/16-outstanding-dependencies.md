@@ -16,3 +16,7 @@ Next independent Priority 1 work includes credit notes and controlled invoice ad
 ## 27 December 2026 · Customer controls and assisted registration
 
 Outstanding release dependencies include operational approval of services and prices, authorised filing staff or partner arrangements, provider integration for guest payments, payment and refund evidence, financial identity transition, durable private storage and scanning, security and privacy review, confirmed communications settings and authenticated browser testing. See 20 for implementation limits. No deployment authority is implied.
+
+## 27 December 2026 · 0099
+
+This supersedes the earlier portal and refund notes. Private case payloads, individual staff read markers, ticket-linked files, feedback, simulated identity decisions and test checkout now exist. Independent review, incident clearance, durable legacy file access, scanning and retention, genuine provider decisions, approved prices, actual filings and remote signed-in acceptance remain open. See report 21 for the remaining Business and CAC scope.

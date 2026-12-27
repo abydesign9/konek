@@ -14,3 +14,7 @@ Only known Business page paths survive authentication. Query strings and fragmen
 ## 27 December 2026 · Customer controls and assisted registration
 
 Guest links keep only SHA-256 digests, expire after the selected 1–90 days and reset consent on replacement or revocation. Archiving, duplicate linking and recipient changes invalidate affected links. Stored data includes encrypted tax IDs, attachments, CAC answers, ticket text, messages and private files. Customer document reads require owner or finance and a current revision. Registration downloads require fresh application access. Sensitive documents have no public URL. Verify retention, malware scanning, credential rotation, durable private storage and incident clearance before live use.
+
+## 27 December 2026 · 0099
+
+Document bytes are encrypted with the existing PII envelope implementation and associated with the application plus a unique object key. Case and file checks run before payload retrieval. The shared Preview only creates inert sample PDFs. Header, size, trailer and active-content checks do not replace a malware scanner. Keep confidential submissions disabled until retention, scanning, key recovery and operating controls are approved. Preview test access requires prelaunch mode, Vercel Preview, explicit CAC_TEST_MODE, disabled live providers, revoked programmes, ENABLE_MOCKS=false, the restricted Neon role and an active synthetic user with an unexpired grant. These conditions never authorise live financial actions.

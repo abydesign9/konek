@@ -24,3 +24,9 @@ To repeat an ordinary service invoice, choose weekly, monthly, quarterly, yearly
 ## 27 December 2026 · Customer controls and assisted registration
 
 For an existing registration, submit the certificate details and business application, then open the Registration Centre for requested verification evidence. Otherwise complete personal verification, enter a trading name and continue with your personal name. Open Business books to manage customers and invoices. The trading name is for display. Select a configured assisted service to apply, save answers before uploads, review terms and submit. Message staff and check complaints in the same case. Download released documents and explicitly request provider review. Never provide CAC login credentials.
+
+## 27 December 2026 · 0099
+
+Use the synthetic personal account and choose Sample Studio. Open the Registration Centre and choose either test service. Use fictional answers and Attach sample PDF. Review, submit and choose a test outcome. A pending payment needs finance review. A successful payment offers a test receipt and eligible refund request. No bank details are required.
+
+Open a private invoice link while signed in as the test owner or matching test customer. Try a partial amount, review the remaining test balance and reverse a test receipt. The business records remain unchanged. Use Try a demo for the separate example wallet, transfer, vendor and payroll flows.

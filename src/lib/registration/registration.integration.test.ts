@@ -53,7 +53,12 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    await expect(act(owner,"submit",{answers,consent:true})).rejects.toThrow();
    const data=Buffer.from("%PDF-1.4\nsynthetic\n%%EOF").toString("base64");
    const upload=(actor:string,category:string,slot:string)=>act(actor,"upload",{category,slot,data});
+   await expect(act(owner,"upload",{category:"customer",slot:"proof",data:Buffer.from("%PDF-1.4\n/JavaScript\n%%EOF").toString("base64")})).rejects.toThrow();
    await upload(owner,"customer","proof");
+   const encoded=(await query("SELECT payload,storage_key FROM assisted.files WHERE application=$1",[id])).rows[0];
+   expect(encoded.storage_key.startsWith("db/")).toBe(true);
+   expect(encoded.payload.alg).toBe("aes-256-gcm");
+   expect(JSON.stringify(encoded)).not.toContain(data);
    await act(owner,"submit",{answers,consent:true});
    cfg.costs.fixed=700;cfg.requirements="New requirements";
    await call(manager,{...publish,version:2});
@@ -77,12 +82,21 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    await act(finance,"payment",payment);
    await expect(act(finance,"payment",payment)).rejects.toThrow();
    await act(owner,"message",{message:"Customer question"});
+   await detail(manager);
+   expect((await state(manager)).cases.find(x=>x.id===id)?.unread).toBe(0);
+   expect((await state(support)).cases.find(x=>x.id===id)?.unread).toBeGreaterThan(0);
    await act(manager,"message",{message:"Officer reply"});
    await act(manager,"note",{message:"Internal secret"});
    expect(JSON.stringify(await detail())).not.toContain("Internal secret");
    await act(owner,"complaint",{category:cfg.categories[0],message:"Test",subject:"Help"});
    const ticket=(await detail()).tickets[0].number;
+   await expect(act(owner,"feedback",{ticket,rating:4})).rejects.toThrow();
+   await act(owner,"upload",{ticket,category:"message",slot:"Question",data});
+   expect((await detail(support)).files[0].ticket).toBe(ticket);
    await act(support,"ticket",{ticket,status:"Resolved",message:"Answered",priority:"Normal"});
+   await act(owner,"feedback",{ticket,rating:4,comment:"Helpful"});
+   await expect(act(owner,"feedback",{ticket,rating:2})).rejects.toThrow();
+   expect((await detail(support)).tickets[0]).toMatchObject({rating:4,comment:"Helpful"});
    await act(owner,"ticket",{ticket,status:"Reopened",message:"More information"});
    expect((await detail()).tickets[0].status).toBe("Reopened");
    const advance=(stage:string)=>act(manager,"advance",{stage,message:"Test only",reference:"TEST-CASE",name:"Registered fixture",number:"BN"+id.slice(0,8),date:"2020-01-01"});
@@ -101,7 +115,16 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    await verdict("Approved","Certificate");
    await advance("Documents available");await advance("Completed");
    expect(await call(owner,{id,action:"download",file:file.id})).toMatchObject({contents:[{data}]});
+   await expect(act(reviewer,"testDecision",{result:"Pending"})).rejects.toThrow();
    await act(owner,"authorise",{consent:true});
+   await expect(act(reviewer,"testDecision",{result:"Approved"})).rejects.toThrow();
+   await act(reviewer,"testDecision",{result:"Pending"});
+   expect((await detail()).decision).toMatchObject({payee:"Fixture Person"});
+   await act(reviewer,"testDecision",{result:"Approved"});
+   expect((await detail()).decision).toEqual({result:"Approved",payee:"Registered fixture"});
+   await expect(act(reviewer,"testDecision",{result:"Rejected"})).rejects.toThrow();
+   expect((await query("SELECT count(*)::int AS n FROM business_accounts WHERE owner_user_id=$1",[owner])).rows[0].n).toBe(1);
+   expect(await reviewInvoice(link.token,"view",null)).toMatchObject({company:"Fixture Person",balance:500});
    expect((await state()).identity).toMatchObject({verification:"Provider verification requested",management_only:true,legal_name:"Fixture Person"});
    expect((await read(scope)).contacts[0].id).toBe(saved.id);
    await expect(financialAccess(company,owner,"pay")).rejects.toThrow();
@@ -130,6 +153,11 @@ it.skipIf(!process.env.DATABASE_URL)("keeps registered-company proof private bef
    await expect(registration(staff,{id,action:"finishProof",revision:3})).rejects.toThrow();
    await registration(staff,{id,action:"review",revision:3,file,status:"Approved",message:"Fixture file checked"});
    await registration(staff,{id,action:"finishProof",revision:4});
+   for(const [index,result] of ["Pending","Rejected","Pending","Approved"].entries()){
+     await registration(staff,{id,action:"testDecision",result,revision:5+index});
+     const snapshot=await registration(scope,{id}) as unknown as State;
+     expect(snapshot.detail!.decision?.payee).toBe(result==="Approved"?"Registered test":"Fixture");
+   }
    await expect(approveBusiness(company,reviewer)).rejects.toThrow();
    expect((await query("SELECT kyb_status FROM business_accounts WHERE id=$1",[company])).rows[0].kyb_status).toBe("pending");
  }finally{vi.unstubAllEnvs();}

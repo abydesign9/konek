@@ -314,6 +314,31 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    const r=await Promise.allSettled([send("credit",entry),pay(id,400)]);
    expect(r.filter(x=>x.status==="fulfilled")).toHaveLength(1);
  });
+ it("simulates an invoice deposit, final payment and reversal without changing the books",async()=>{
+   const customer=await contact("Simulated buyer"),id=await issue("invoice",customer,await item("Simulated item"),100000000);
+   const {token}=await command(scope,{action:"requestInvoice",id,validDays:2},randomUUID());
+   const attempt={reference:randomUUID(),amount:70000000,reverses:null,expected:100000000};
+   const charge=(cmd:object)=>reviewInvoice(token,"view",actor,cmd);
+   await expect(reviewInvoice(token,"view",null,attempt)).rejects.toThrow();
+   await expect(reviewInvoice(token,"view",other,attempt)).rejects.toThrow();
+   const pair=await Promise.all([charge(attempt),charge(attempt)]);
+   for(const result of pair){
+     expect(result.simulation?.events).toHaveLength(1);
+     expect(result.simulation?.balance).toBe(30000000);
+   }
+   await expect(charge({...attempt,amount:1})).rejects.toThrow();
+   await expect(charge({...attempt,reference:randomUUID(),expected:30000000})).rejects.toThrow();
+   const last=await charge({...attempt,reference:randomUUID(),amount:30000000,expected:30000000});
+   expect(last.simulation?.balance).toBe(0);
+   const undo={...attempt,reference:randomUUID(),expected:0,reverses:attempt.reference};
+   expect((await charge(undo)).simulation?.balance).toBe(70000000);
+   await expect(charge({...undo,reference:randomUUID(),expected:70000000})).rejects.toThrow();
+   const guest=await reviewInvoice(token,"view",null);
+   expect(guest.simulation).toBeUndefined();
+   expect(guest).toMatchObject({balance:100000000,paid:0,receipts:[]});
+   await command(scope,{action:"requestInvoice",id,validDays:1},randomUUID());
+   await expect(charge(attempt)).rejects.toThrow();
+ });
  it("scopes guest access, rotates links, hides private fields and shows only unreversed receipts",async()=>{
    const customer=await contact("Link customer"),id=await issue("invoice",customer,await item("Link item"),900,{notes:"Private memo"});
    const request=()=>command(scope,{action:"requestInvoice",id,validDays:3},randomUUID());
