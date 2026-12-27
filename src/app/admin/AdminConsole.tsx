@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {BookAccess} from "./BookAccess";
 import {RegistrationCheck} from "./RegistrationCheck";
 import RefundPanel from "./RefundPanel";
 import { useEffect, useState } from "react";
@@ -108,7 +109,7 @@ const STATUS_COLOR: Record<string, string> = {
   initiated: "text-indigo/60",
 };
 
-export function AdminConsole() {
+export function AdminConsole({books=false}:{books?:boolean}={}) {
   const [query, setQuery] = useState("");
   const [txns, setTxns] = useState<Txn[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -465,6 +466,7 @@ export function AdminConsole() {
                 <p className="text-xs text-indigo/50">
                   CAC {b.reg_number || "— not provided —"} · {b.phone} · {b.business_type} · {b.kyb_status}
                 </p>
+                {books&&b.kyb_status==="verified"&&<BookAccess id={b.id}/>}
                 {b.kyb_status==="pending"&&b.needs_authority&&<RegistrationCheck id={b.id}/>}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">

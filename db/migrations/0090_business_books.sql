@@ -82,3 +82,6 @@ ALTER TABLE business_books.documents
  ADD COLUMN cycle date,
  ADD FOREIGN KEY(company,series) REFERENCES business_books.documents(company,id),
  ADD UNIQUE(company,series,cycle);
+INSERT INTO admin_permissions(key,type_key,label) VALUES ('books.manage','finance','Pause new business records or restore access');
+INSERT INTO admin_role_permissions(role_name,permission_key) VALUES ('super_admin','books.manage');
+ALTER TABLE business_books.config ADD COLUMN paused_by uuid REFERENCES admin_users(id);

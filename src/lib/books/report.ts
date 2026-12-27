@@ -31,3 +31,15 @@ export function csv(rows:(string|number)[][]){
     return '"'+(typeof cell==="string"&&/^\s*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"';
   }).join(",")).join("\r\n");
 }
+
+// Only outstanding, issued invoices are aged. Use calendar dates in UTC.
+export function aging(docs:Doc[],currency:string,asOf=today()){
+ const buckets=[0,0,0,0,0];
+ for(const d of docs){
+   if(d.currency!==currency||d.kind!=="invoice"||d.state!=="issued"||d.total===d.paid)continue;
+   const days=(Date.parse(asOf)-Date.parse(d.due))/86400000;
+   const index=days<=0?0:days<=30?1:days<=60?2:days<=90?3:4;
+   buckets[index]=integer(buckets[index]+(d.total-d.paid),Number.MAX_SAFE_INTEGER);
+ }
+ return buckets;
+}

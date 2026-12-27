@@ -6,7 +6,7 @@ import {Field,Select,names,type Run} from "./Compose";
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
  const fmt=(v:number)=>money(v,d.currency),balance=d.total-d.paid;
- const edit=editor(data.role),cash=cashier(data.role),review=reviewer(data.role);
+ const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
  const payments=data.payments.filter(x=>x.document===d.id);
  const source=data.documents.find(x=>x.id===(d.source||d.series)),child=data.documents.find(x=>x.source===d.id);
  const earned=commission(b.net,b.commission,d.paid,d.total);

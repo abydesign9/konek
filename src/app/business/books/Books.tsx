@@ -4,6 +4,7 @@ import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {type Desk,editor,cashier,reviewer,status} from "@/lib/books/model";
 import {currencies,money} from "@/lib/books/math";
+import {Review} from "./Review";
 import {report,csv} from "@/lib/books/report";
 import {Compose,names,type Run} from "./Compose";
 import Document from "./Document";
@@ -37,7 +38,7 @@ export default function Books(){
    set(await request());window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
-   if([401,403].includes(err.status)){set(undefined);compose("");}
+   if(err.status===401||err.status===403&&/role|active verified|paused|workspace/i.test(err.message)){set(undefined);compose("");}
    warn(err.status?err.message:"Connection interrupted. Check activity before creating another record.");window.scrollTo(0,0);
   }finally{pending.current=false;lock(false);}
  };
@@ -47,7 +48,7 @@ export default function Books(){
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
-  const edit=editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
+  const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
   const docs=a.documents.filter(x=>c?x.contact===c.id:item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,status(x)].join(" ")));
   const contacts=a.contacts.filter(x=>match([x.name,x.kind,...Object.values(x.details)].join(" ")));
@@ -82,6 +83,7 @@ export default function Books(){
   <p className="muted mb-4">All time · {currency} only · Based on entries visible to you. {reports?"Contribution excludes payroll, capital costs and tax adjustments. Missing costs can overstate profit.":"Document list includes all currencies."}</p>
   {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>Monthly invoice due · {x.number}</button>)}
   {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
+  {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}
   {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p></div>:<>
   <label>Search records<input type="search" value={query} onChange={e=>{search(e.target.value);more(20);}}/></label>
   <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><p className="entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button> {x.kind} · {x.archived?"Archived":x.details.email||x.details.phone}</p>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}

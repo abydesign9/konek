@@ -2,7 +2,8 @@ import {randomUUID} from "node:crypto";
 import {beforeAll,describe,expect,it} from "vitest";
 import {query} from "@/lib/db";
 import {command,read} from "./service";
-import {report} from "./report";
+import {manageBooks} from "./admin";
+import {report,aging} from "./report";
 
 const actor=randomUUID(),company=randomUUID(),other=randomUUID(),member=randomUUID();
 const scope={actor,company};
@@ -33,12 +34,14 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    const payments=await Promise.all([send("payment",data,actor,key),send("payment",data,actor,key)]);
    expect(payments[0]).toBe(payments[1]);
    expect(report(await read(scope),currency).receivable).toBe(30000000);
+   expect(aging((await read(scope)).documents,currency,"2099-02-01")).toEqual([0,0,30000000,0,0]);
    await expect(pay(id,30000001)).rejects.toThrow();
    const p=await pay(id,30000000);
    expect(report(await read(scope),currency).receivable).toBe(0);
    await send("reverse",{id:p,reason:"Returned transfer"});
    await expect(send("reverse",{id:p,reason:"Replay"})).rejects.toThrow();
    expect(report(await read(scope),currency).receivable).toBe(30000000);
+   expect(aging((await read(scope)).documents,currency,"2099-02-01")).toEqual([0,0,30000000,0,0]);
    expect((await query("SELECT id FROM transactions WHERE user_id=$1",[actor])).rowCount).toBe(0);
  });
  it("tracks procurement, weighted cost, held units and delivery independently of payment",async()=>{
@@ -85,6 +88,23 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    expect((await read(scope)).documents.find(x=>x.id===id)).toMatchObject({paid:10000,total:10200});
    await query("UPDATE business_employees SET status='inactive' WHERE id=$1",[employee]);
    await expect(pay(id,200)).rejects.toThrow();
+ });
+ it("enforces independent access restoration and preserves readable history",async()=>{
+   const first=randomUUID(),second=randomUUID();
+   for(const id of [first,second,actor]){
+     const email=id+"@example.invalid";
+     if(id!==actor)await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Admin',$3)",[id,email,id.slice(0,8)]);
+     await query("INSERT INTO admin_users(id,email,role) VALUES ($1,$2,'super_admin')",[id,email]);
+   }
+   const pause={plan:"read_only",reason:"Review requested"},resume={plan:"standard",reason:"Review completed"};
+   await expect(manageBooks(actor,company,pause)).rejects.toThrow();
+   await expect(manageBooks(member,company,pause)).rejects.toThrow();
+   await manageBooks(first,company,pause);
+   expect((await read(scope)).plan).toBe("read_only");
+   await expect(contact("Blocked")).rejects.toThrow();
+   await expect(manageBooks(first,company,resume)).rejects.toThrow();
+   await manageBooks(second,company,resume);
+   expect((await query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='books_access'",[company])).rowCount).toBe(2);
  });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);
