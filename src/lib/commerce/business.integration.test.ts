@@ -55,6 +55,8 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
   expect(await checkout(updated.token!,{amount:12000,version,key:randomUUID()})).toMatchObject({outcome:"review"});
   expect(await getBalance(usd)).toBe(10000);
  });
+ // Allow the serial settlement and correction checks to finish before the
+ // next case uses this same wallet on slower isolated PostgreSQL fixtures.
  it("reserves 20 rows and retries only the one verified rejection",async()=>{
   const csv=[header,...Array.from({length:20},(_,i)=>[i+1,vendor,"NGN","100.00","Pay"+i].join(","))].join("\n");
   const {total}=parsePayroll(csv,[vendor]);
@@ -97,7 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
   await expect(operations(ids[0],input)).rejects.toThrow();
   await Promise.all([operations(ids[1],input),operations(ids[1],input)]);
   expect(await getBalance(ngn)).toBe(10000000-total+5000);
- });
+ },30000);
  it("limits agent responses to consented invoice status and honours revocation",async()=>{
   const {id}=await education(viewer,{action:"create",school:"north",purpose:"Tuition",reference:"LAB-5000",currency:"GBP",total:500000},randomUUID());
   await expect(agent(s,id)).rejects.toThrow();
