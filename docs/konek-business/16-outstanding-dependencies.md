@@ -2,4 +2,17 @@
 
 External work requires approved provider test access, signed event contracts, reversals and fee samples for collections, payouts, card issuance and FX. CAC remains an official portal handoff. Verify actual registration and regulated account-opening arrangements separately. Automated messaging needs sender approval and consent handling. Payroll requires reviewed statutory rules.
 
-Engineering work remains independent of those approvals. Prioritise contact corrections and imports, document revisions and staged billing, order and return records, branch permissions, stock adjustments, attachment scanning and storage, scheduled jobs, delegated expense submission, configurable approval thresholds, batch pay reconciliation, more report periods, entitlement enforcement and scoped public API extensions. Add server pagination, session expiry handling for long-open pages, accessibility review and load testing. Restrict sensitive data before broader deployment. See 17 for the status of each area.
+Engineering work remains independent of those approvals. Prioritise contact merging, additional billing milestones, order and return records, branch permissions, stock adjustments, attachment scanning and storage, scheduled jobs, delegated expense submission, configurable approval thresholds, batch pay reconciliation, more report periods, entitlement enforcement and scoped public API extensions. Add server pagination, session expiry handling for long-open pages, accessibility review and load testing. Restrict sensitive data before broader deployment. See 17 for the status of each area.
+
+## Updated priorities
+
+Still open after this continuation are safe contact merging, assignment, private attachments, tax-ID policy, additional invoice milestones, credit notes, supported invoice-specific settlement, automated reminder consent and delivery, further operations, administration and scoped developer interfaces. Deep-link support uses a page allowlist and does not persist query parameters through sign-in. Verify the full sign-in, sales ticket and invitation journeys with an authenticated browser. Full provider verification and real transactions remain outside this local change.
+
+## Current handoff
+
+Next independent Priority 1 work includes credit notes and controlled invoice adjustments, consent-aware reminders with delivery tracking, invoice-specific requests and further customer controls. Service deposit and balance billing and manual interval generation are already in place. Preserve quotation and invoice snapshots and re-run the mixed single/staged conversion race before changing financial logic. Remaining provider testing needs approved sandbox access. Full signed-in browser coverage needs an authorised isolated way to connect the browser and local application without opening production access.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Outstanding release dependencies include operational approval of services and prices, authorised filing staff or partner arrangements, provider integration for guest payments, payment and refund evidence, financial identity transition, durable private storage and scanning, security and privacy review, confirmed communications settings and authenticated browser testing. See 20 for implementation limits. No deployment authority is implied.

@@ -12,6 +12,20 @@ export class AlreadyHasBusinessError extends Error {
 
 export async function applyAsBusiness(owner:string,body:unknown) {
   // Applications create pending workspaces only. Product access requires separate checks.
+  if(body&&typeof body==="object"&&"registered" in body&&body.registered===false){
+    const brand="brand" in body?body.brand:"";
+    if(process.env.BUSINESS_BOOKS!=="true"||typeof brand!=="string"||brand.trim().length<2||brand.length>80||/[\x00-\x1f]/.test(brand))
+      throw new InvalidApplication("Enter your trading name. Management access must be enabled.");
+    return withTransaction(async client=>{
+      const {rows:[person]}=await client.query("SELECT full_name FROM users WHERE id=$1 AND status='active' AND identity_tier(users)>=1 AND kyc_status='verified' FOR UPDATE",[owner]);
+      if(!person?.full_name?.trim())throw new InvalidApplication("Verify your personal identity before opening a workspace.");
+      if((await client.query("SELECT 1 FROM business_accounts WHERE owner_user_id=$1",[owner])).rowCount)throw new AlreadyHasBusinessError();
+      const {rows:[{id}]}=await client.query(`INSERT INTO business_accounts(owner_user_id,legal_name,business_type,brand_name,management_only)
+        VALUES($1,$2,'sme',$3,true) RETURNING id`,[owner,person.full_name,brand.trim()]);
+      await client.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES($1,'management_workspace','business_account',$2)",[owner,id]);
+      return {businessAccountId:id};
+    });
+  }
   const app=parseApplication(body);
   return withTransaction(async client=>{
     const active=await client.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND identity_tier(users)>=1 AND kyc_status='verified' FOR UPDATE",[owner]);
@@ -20,7 +34,7 @@ export async function applyAsBusiness(owner:string,body:unknown) {
       throw new AlreadyHasBusinessError();
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["NG:"+app.regNumber]);
     const existing=await client.query("SELECT 1 FROM business_accounts WHERE reg_country='NG' AND upper(replace(reg_number,' ',''))=$1 AND kyb_status<>'rejected'",[app.regNumber]);
-    if(existing.rowCount)throw new InvalidApplication("We couldn't accept these registration details. Contact support for help.");
+    if(existing.rowCount||(await client.query("SELECT 1 FROM assisted.upgrades WHERE registration_number=$1",[app.regNumber])).rowCount)throw new InvalidApplication("We couldn't accept these registration details. Contact support for help.");
     const {rows:[{id}]}=await client.query(`INSERT INTO business_accounts(owner_user_id,legal_name,reg_number,business_type,reg_country,kyb_status,brand_name)
       VALUES ($1,$2,$3,$4,$5,'pending',$6) RETURNING id`,[owner,app.legalName,app.regNumber,app.businessType,app.jurisdiction,app.brand]);
     const envelope=encryptPii(JSON.stringify(app.details),"business-application:"+id+":"+owner);
@@ -56,9 +70,10 @@ export async function setBusinessKybStatus(
   adminActor: string
 ): Promise<boolean> {
   return withTransaction(async client=>{
-    const {rows:[company]}=await client.query("SELECT owner_user_id FROM business_accounts WHERE id=$1 FOR UPDATE",[businessAccountId]);
+    const {rows:[company]}=await client.query("SELECT owner_user_id,management_only FROM business_accounts WHERE id=$1 FOR UPDATE",[businessAccountId]);
     if (!company) return false;
     if (status==="verified") {
+      if(company.management_only)throw new AuthorityPending();
       const {rows:[proof]}=await client.query(`SELECT applicant_id,
         authority_verified_at<=now() AND authority_expires_at>now() AND authority_evidence_id IS NOT NULL AS verified
         FROM business_applications WHERE business_id=$1 FOR SHARE`,[businessAccountId]);

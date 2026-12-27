@@ -5,3 +5,18 @@
 0090_business_books.sql adds a private Postgres schema with RLS and public access revoked. Config stores a company sequence, preferences and read-only state. Contacts, items, documents, payments, movements and actions use company-scoped keys. Documents hold issue-time party, template and line snapshots. Unique indexes cover conversion, stock receipt and delivery, employee month, expense reference and recurring cycle. Payments retain reversal information. Actions and stock movements reject updates and deletes. The migration grants books.manage to super_admin. No customer data is copied. Only disposable databases received 0090 in this work.
 
 The application connection must be able to access this private schema and its RLS-protected tables. Validate the deployment role separately. Never grant direct access to anonymous or authenticated browser roles.
+
+## 0091_book_contact_revision.sql
+
+Add revision, updated_at and updated_by to business_books.contacts. Existing contacts start at revision 1. Previous update times and actors remain unknown. Creation, correction, archive and restore preserve company identity. No user, account, wallet, journal, document or payment is backfilled or deleted. Deploy the migration before the revised service. Use the existing migration runner against an isolated database and verify the migration count and a no-op repeat. Roll the application back first and retain these columns. A previous writer does not increment the revision, so stop editing across mixed deployments and reload before re-enabling corrections.
+
+## Service cycles and two-stage invoices
+
+Apply 0092_business_invoice_cycles.sql after 0091. This adds optional interval, start, inclusive end and completion fields. An existing monthly schedule continues from its existing next_issue. On first new generation that date becomes its anchor. The existing unique company, series and cycle key remains in force. To avoid changing the original database state constraint, an exhausted series stores the terminal cancelled value with completed_at set and no next date. Readers display completed for these rows. A user cancellation has no completion timestamp.
+
+0093_business_balance_invoice.sql adds balance_quote, a composite company and quotation foreign key and a unique balance per quotation. The deposit invoice takes the original unique source slot. The read model exposes the same source quotation for both invoices. No existing rows, source indexes, settlement entries or financial journals are replaced.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+0094 adds credits and immutable, linked reversal notes. 0095 adds expiring invoice requests and opt-in reminder history. 0096 adds duplicate links, assigned employees, encrypted tax ID and private contact files. 0097 adds management_only with a verification constraint, the assisted schema, service versions, cases, files, events, tickets, payments, upgrade requests and staff grants. 0098 extends the customer file size constraint by MIME type. Existing attachments default to plain text. No record is removed.

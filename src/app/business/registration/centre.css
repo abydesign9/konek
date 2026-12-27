@@ -1,0 +1,25 @@
+.registration{padding-block:18px 56px;overflow-wrap:anywhere}
+.registration .intro{background:#211c52;color:#fff;border-radius:24px;padding:clamp(22px,4vw,42px);margin-bottom:20px}
+.registration .intro p{color:#e0dffc;max-width:62ch;margin-top:10px;line-height:1.7}
+.registration .intro .eyebrow{color:#c1f9bc;margin:0 0 12px}
+.registration .intro .pill{background:#37326c;color:#d6ffcc}
+.registration .intro h1{font-size:clamp(26px,4vw,40px)}
+.registration :is(p,h3,label,summary){margin-block:8px}
+.registration summary,.books summary{cursor:pointer;font-weight:600;color:#4536b3}
+.registration fieldset{min-width:0}
+.registration .track{border-left:2px solid #e7e3fc;margin:18px 0 4px 6px;padding-left:20px}
+.registration .step{position:relative;padding-bottom:13px}
+.registration .step:before{content:"";position:absolute;left:-26px;top:4px;background:#6556ef;border-radius:50%;width:10px;height:10px}
+.registration button{overflow-wrap:anywhere;max-width:100%}
+.registration textarea{min-height:88px}
+.registration .columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.registration .columns>*{min-width:0}
+.registration .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.registration .cards .panel{margin:0}
+.registration .notice{border-radius:14px;background:#f1efff;padding:15px}
+.registration .notice p{margin:3px 0}
+.registration .accent{color:#4e3ecb}
+.registration .bar{margin-block:10px}
+.registration .bar label{flex:1 1 155px}
+.registration .detail{font-weight:500;white-space:pre-wrap}
+@media(max-width:760px){.registration .columns{display:block}}

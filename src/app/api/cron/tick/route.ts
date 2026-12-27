@@ -1,3 +1,4 @@
+import {invoiceReminders} from "@/lib/books/collection";
 import {notices,settleFixturePayroll} from "@/lib/commerce/service";
 import {remindSponsors} from "@/lib/education/evidence";
 import {recoverCards} from "@/lib/cards/lifecycle";
@@ -42,6 +43,7 @@ async function runTick() {
   await runCloses();
   await recoverCards();
   await remindSponsors();
+  await invoiceReminders().catch(()=>console.error("Books reminder run failed"));
   await notices();await settleFixturePayroll();
   const payoutsChecked = await recoverPayouts();
   const adjustmentsChecked = await reconcileAdjustments();

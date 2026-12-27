@@ -90,7 +90,7 @@ export async function requireVerifiedBusiness(userId: string,selected:string|nul
     return {
       ok: false,
       status: 403,
-      error: "This business is awaiting verification — you'll get access once raviion approves it",
+      error: "This business is awaiting verification — you'll get access after approval",
       code: "kyb_pending",
     };
   }
@@ -131,8 +131,8 @@ export async function listTeam(businessAccountId: string): Promise<TeamMemberRow
 }
 
 export class UserNotFoundError extends Error {
-  constructor(phone: string) {
-    super(`No raviion user with phone ${phone} — they must sign up first`);
+  constructor(_phone: string) {
+    super(`That person needs to register before you can invite them.`);
     this.name = "UserNotFoundError";
   }
 }

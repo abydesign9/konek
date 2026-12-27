@@ -24,3 +24,27 @@ Use contact, archive, restore, item and settings for setup. Create quote, invoic
 400 means invalid input, 401 missing session, 403 insufficient access, 404 disabled or unavailable, 409 state conflict, 413 oversized document, 429 throttled and 503 service failure. Reload the current state before another decision.
 
 For a sent quotation use share to return a new one-time-displayed token or revoke to invalidate it. The customer opens /review-quote with a fragment. POST /api/review-quote with token and action view, accept or decline. A decision consumes the link. The public response excludes internal notes, project, commission and recipient contact details. Do not log tokens. Reissue if a share response was lost.
+
+## Contacts and quotations · continuation
+
+Use the existing POST /api/business/books route with the selected workspace, signed-in session and a fresh UUID Idempotency-Key for each logical action. Reuse the key and identical body on retry. The existing 64,000-character request limit applies. GET contacts now includes revision and created_at.
+
+- editContact requires id, kind, revision, name and the full editable contact form. Missing optional values clear those fields. A stale, archived or unavailable contact returns 409. Identity, kind and previous financial documents cannot be changed.
+- importCustomers accepts rows of 1–50 customer records. It returns the first new id. Every row uses the contact validation rules. The whole transaction rolls back on a duplicate active name or invalid row. An actor and record ID are audited per imported contact. No raw contact body is added to the audit detail.
+- reviseQuote accepts the current quotation id, expectedState and the new quotation form. It requires the same customer and currency and a draft, sent or rejected source. It creates a separate numbered draft linked through source. Accepted or converted offers cannot be revised. Duplication uses the existing quote command without a source.
+- The sales enquiry link opens the existing user support form with topic Other. It has no external delivery or automated routing guarantee.
+
+## Service invoice commands
+
+The existing session-authenticated Books endpoint accepts the following commands with a workspace and an idempotency key. The caller must have editor access in a writable organisation.
+
+- schedule takes id, first, optional end, and frequency of weekly, monthly, quarterly, yearly or custom. For custom schedules supply integer days from 1 through 365. The default is monthly for older clients.
+- generate requires the exact due cycle and new invoice due date. A successful request returns the newly generated document ID. A duplicate request with the same key and body returns its original result. A new key cannot regenerate an old cycle. Pausing or stopping remains available when the customer is archived or the source is disputed.
+- splitQuote takes an accepted service quotation id, due and finalDue. The deposit must be positive and below the total. The balance must fall due after the deposit. The request creates both issued documents atomically and returns the deposit ID. GET includes both children with the same source and distinct body.stage values. Existing single conversion remains available before conversion. Neither command sends money or starts an automatic debit.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+POST /api/business/books now supports credit, reverseCredit, requestInvoice, revokeInvoice, reminders and mergeCustomer. Assignment uses contact or editContact. Restricted saveTax, clearTax, addFile and readFile use contact revision checks. POST /api/review-invoice accepts view, subscribe or unsubscribe. A private link carries its opaque token in the URL fragment. Responses use no-store. The authenticated cron tick processes eligible test reminders.
+
+POST /api/business/apply accepts registered=false and a trading name for management access. Existing company applications continue through the original contract. GET /api/business/me reports management_only. Employee list, mutation and export routes use the narrower directory gate. POST /api/business/registration and POST /api/admin/registration share the server implementation. The customer scope is taken from x-konek-workspace. An empty object lists authorised records. Supply id to open an application. Write actions require the current revision, except start, existingProof and publish which use separate uniqueness or version controls. Actions and grants are listed in 20.

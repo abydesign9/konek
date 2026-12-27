@@ -5,3 +5,12 @@ Drafts use the existing PII envelope keyed to the applicant. Staff registration 
 Books contacts, amounts, notes, payroll details and document snapshots are database fields without application-level encryption. Do not store secrets, identity documents, PANs or credentials in these fields. Test with synthetic data. Require a retention policy, role and export review, encryption assessment, audit access review and recovery drill before real records. History shows recent actions only. Downloaded PDFs and CSV files leave the app's access controls. Current full-workspace reads need performance testing and server pagination before large deployments.
 
 Quotation links use a random 32-byte capability in a URL fragment and a digest at rest. A valid link can be viewed until expiry or revocation. One decision is accepted under a database row lock. Anyone possessing the link can respond. This demonstrates possession only and is unsuitable for verified signatures. Terms and item names are shared. Keep sensitive material out of them.
+
+## Workspace and contact controls
+
+Only known Business page paths survive authentication. Query strings and fragments are excluded at the login boundary. No user-supplied remote URL is accepted. Expiry, organisation change and removal invalidate the rendered view. Background rechecks never retry a financial request. The Business selector uses private no-store requests. Contact exports use the existing CSV formula guard and should be stored privately. Imported files stay in the browser and only validated rows enter the Business request. Private file attachments, tax-ID handling, data retention and export policy still need review.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Guest links keep only SHA-256 digests, expire after the selected 1–90 days and reset consent on replacement or revocation. Archiving, duplicate linking and recipient changes invalidate affected links. Stored data includes encrypted tax IDs, attachments, CAC answers, ticket text, messages and private files. Customer document reads require owner or finance and a current revision. Registration downloads require fresh application access. Sensitive documents have no public URL. Verify retention, malware scanning, credential rotation, durable private storage and incident clearance before live use.

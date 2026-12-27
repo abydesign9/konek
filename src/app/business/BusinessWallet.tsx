@@ -127,7 +127,7 @@ export function BusinessWallet({children}: {children?: React.ReactNode}) {
           </div>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           <p className="mt-2 text-xs text-indigo/45">
-            Comes out of your personal Raviion wallet.
+            Comes out of your personal wallet.
           </p>
         </div>
       )}

@@ -1,15 +1,21 @@
+import {useState} from "react";
 import type {CSSProperties} from "react";
 import {type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
-import {commission,minor,money} from "@/lib/books/math";
+import {adjusted,outstanding} from "@/lib/books/balances";
+import {Collections} from "./Collections";
+import {CreditNotes} from "./CreditNotes";
+import {minor,money} from "@/lib/books/math";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
+ const [frequency,choose]=useState("monthly");
+ const cycles=data.documents.filter(x=>x.series===d.id);
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
- const fmt=(v:number)=>money(v,d.currency),balance=d.total-d.paid;
+ const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
  const payments=data.payments.filter(x=>x.document===d.id);
- const source=data.documents.find(x=>x.id===(d.source||d.series)),child=data.documents.find(x=>x.source===d.id);
- const earned=commission(b.net,b.commission,d.paid,d.total);
+ const source=data.documents.find(x=>x.id===(d.source||d.series)),children=data.documents.filter(x=>x.source===d.id);
+ const earned=adjusted(d).incentive;
  const action=(name:string,label:string)=><button onClick={()=>{if(confirm(label+" · "+d.number+"?"))void run({action:name,id:d.id});}}>{label}</button>;
  const color=b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
  const row=(title:string,value:number)=><div className="row entry"><span>{title}</span><strong>{fmt(value)}</strong></div>;
@@ -17,24 +23,27 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
  {source&&<button onClick={()=>open(source.id)}>From {source.number}</button>}
- {child&&<button onClick={()=>open(child.id)}>View {child.number}</button>}</div>
+ {children.map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
  <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
- <div className="mast row"><div><h2>{b.brand}</h2>{b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
+ <div className="mast row"><div>{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&issued?"Payslip":names[d.kind]}</b>
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>Issued {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
+ {b.stage&&<p className="entry">{b.stage==="deposit"?"Stage 1 of 2 · Deposit":"Stage 2 of 2 · Balance"} for {b.quotation}. Service amounts include the agreed line discounts.</p>}
  {p?<><p>Ref. R-{p.receipt_no} · Recorded by {p.issuer_role}</p>{row(p.method,p.amount)}{row("Balance immediately after payment",p.balance_after)}{p.reversed_at&&<p>Reversed {new Date(p.reversed_at).toLocaleDateString("en-GB")}</p>}<p>Recorded by the business for an external payment.</p></>:<>
- {b.lines.length>0&&<><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td>{l.name}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td>{l.quantity} {l.unit}</td><td>{fmt(l.price)}</td><td>{fmt(l.quantity*l.price-l.discount)}</td></tr>)}</tbody></table>
+ {b.lines.length>0&&<><table className="invoice-lines"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td>{l.name}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td data-label="Quantity">{l.quantity} {l.unit}</td><td data-label="Rate"><span>{fmt(l.price)}</span></td><td data-label="Amount"><span>{fmt(l.quantity*l.price-l.discount)}</span></td></tr>)}</tbody></table>
  {row("Subtotal",b.subtotal)}{b.discount>0&&row("Discount",-b.discount)}{b.taxRate>0&&row("Tax · "+b.taxRate/100+"%",b.tax)}{b.delivery>0&&row("Delivery",b.delivery)}{b.extra>0&&row("Other charges",b.extra)}</>}
  {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}</>}
  {row(pay?"Net pay":"Total · "+d.currency,d.total)}
  {b.deposit>0&&row("Requested deposit",b.deposit)}
- {issued&&<>{row("Paid",d.paid)}{row("Outstanding",balance)}{b.deposit>d.paid&&row("Deposit remaining",b.deposit-d.paid)}</>}
+ {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row("Paid",d.paid)}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
  <p className="entry">{b.notes}</p>{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
- <p className="muted mt-5">Prepared with Ravion Business</p>
+ <p className="muted mt-5">Prepared with Konek Business</p>
  </article>
  {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
+ {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
+ {sale&&issued&&<CreditNotes invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
  {sale&&issued&&b.commission>0&&<p className="panel">Internal commission · {b.agent} · {fmt(earned.earned)} earned of {fmt(earned.potential)}</p>}
  <div className="bar">
  {review&&d.state==="pending"&&<>{action("approve","Approve")}{action("reject","Reject")}</>}
@@ -47,20 +56,59 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {(sale||po)&&<span className="pill">{d.delivery}</span>}
  {sale&&issued&&<>
  {cash&&action(d.disputed?"resolve":"dispute",d.disputed?"Resolve dispute":"Flag dispute")}
- {cash&&!d.disputed&&!d.paid&&d.delivery==="open"&&action("void","Void invoice")}
+ {cash&&!d.disputed&&!d.paid&&!d.credited&&d.delivery==="open"&&action("void","Void invoice")}
  {edit&&!d.disputed&&d.delivery!=="delivered"&&<>
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
- {edit&&!child&&(d.state==="accepted"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
- {sale&&issued&&!d.disputed&&edit&&<>
- {balance>0&&b.email&&<a className="button" href={"mailto:"+encodeURIComponent(b.email)+"?subject="+encodeURIComponent("Invoice "+d.number)+"&body="+encodeURIComponent("Hello "+b.contact+",\n\nThe outstanding balance for "+d.number+" is "+fmt(balance)+", due "+d.due+".\n"+b.terms+"\n\nThank you,\n"+b.brand)}>Draft payment reminder</a>}
- {!d.series&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
- <h3>Monthly service invoices</h3>
- <p>Generate each cycle here when due. Check the original terms and customer details before reusing them.</p>
- {!d.repeat_state?<form className="bar" onSubmit={e=>{e.preventDefault();void run({action:"schedule",id:d.id,first:new FormData(e.currentTarget).get("first")});}}><Field label="First repeat" name="first" type="date" required/><button>Schedule monthly</button></form>:<div className="bar">
- {d.repeat_state}{d.repeat_state!=="cancelled"&&<> · Next cycle {d.next_issue}
- {d.repeat_state==="active"?action("pause","Pause"):action("resume","Resume")}{action("stop","Cancel schedule")}</>}</div>}
- {d.repeat_state==="active"&&d.next_issue&&d.next_issue<=today()&&<form className="bar" onSubmit={e=>{e.preventDefault();void run({action:"generate",id:d.id,cycle:d.next_issue,due:new FormData(e.currentTarget).get("due")});}}><Field label="Next invoice due date" name="due" type="date" required/><button>Generate invoice</button></form>}
+ {edit&&!children.length&&(d.state==="accepted"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
+ {edit&&d.kind==="quote"&&d.state==="accepted"&&b.deposit>0&&b.deposit<d.total&&
+   b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<form className="panel" onSubmit={e=>{
+     e.preventDefault();const form=new FormData(e.currentTarget);
+     if(confirm("Issue both invoices now? This converts the quotation once. No funds will move."))
+       void run({action:"splitQuote",id:d.id,due:form.get("due"),finalDue:form.get("finalDue")});
+   }}>
+   <h3>Issue two invoices instead</h3>
+   <p>Use the agreed deposit and remaining balance. Each invoice has its own due date and receipts.</p>
+   <div className="fields"><Field label={"Deposit · "+fmt(b.deposit)} name="due" type="date" value={today()} required/>
+     <Field label={"Balance · "+fmt(d.total-b.deposit)} name="finalDue" type="date" required/></div>
+   <button>Issue deposit and balance invoices</button>
+ </form>}
+ {sale&&issued&&edit&&<>
+ {!d.series&&!b.stage&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
+ <h3>Recurring service invoices</h3>
+ <p>Generate each invoice here when due. Check the original terms and contact details. No automatic debit or email.</p>
+ {!d.repeat_state&&!d.disputed&&<form onSubmit={e=>{
+   e.preventDefault();
+   const form=new FormData(e.currentTarget);
+   void run({action:"schedule",id:d.id,first:form.get("first"),end:form.get("end"),frequency,
+     ...(frequency==="custom"?{days:Number(form.get("days"))}:{})});
+ }}>
+   <div className="fields">
+     <label>Frequency<select value={frequency} onChange={e=>choose(e.target.value)}>
+       <option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+       <option value="quarterly">Quarterly</option><option value="yearly">Yearly</option>
+       <option value="custom">Custom days</option>
+     </select></label>
+     {frequency==="custom"&&<label>Every (days)<input name="days" type="number" min="1" max="365" required/></label>}
+     <Field label="First repeat" name="first" type="date" required/>
+     <Field label="End date (optional)" name="end" type="date"/>
+   </div>
+   <button>Save schedule</button>
+ </form>}
+ {d.repeat_state&&<div className="bar">
+   <span className="pill">{d.repeat_state}</span>
+   <span>{d.repeat_frequency==="custom"?"Every "+d.repeat_days+" days":d.repeat_frequency??"monthly"}
+     {d.repeat_start&&" · From "+d.repeat_start}{d.repeat_end&&" · Through "+d.repeat_end}</span>
+   {["active","paused"].includes(d.repeat_state)&&<>Next cycle {d.next_issue}
+     {d.repeat_state==="active"?action("pause","Pause"):!d.disputed&&action("resume","Resume")}
+     {action("stop","Cancel schedule")}</>}
+ </div>}
+ {!d.disputed&&d.repeat_state==="active"&&d.next_issue&&d.next_issue<=today()&&<form className="bar" onSubmit={e=>{
+   e.preventDefault();void run({action:"generate",id:d.id,cycle:d.next_issue,due:new FormData(e.currentTarget).get("due")});
+ }}><Field label="Next invoice due date" name="due" type="date" required/><button>Generate invoice</button></form>}
+ {cycles.length>0&&<><h3>Generation history</h3>{cycles.map(x=>
+   <div key={x.id} className="row entry"><button onClick={()=>open(x.id)}>{x.number}</button>
+     <span>Cycle {x.cycle} · Issued {x.issued}</span><span>{status(x)}</span></div>)}</>}
  </div>}</>}
  {cash&&issued&&!d.disputed&&balance>0&&<form className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>

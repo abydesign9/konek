@@ -51,7 +51,7 @@ function aad(userId: string, storageKey: string): string {
   return `kyc_document:${userId}:${storageKey}`;
 }
 
-function detectMimeType(
+export function detectMimeType(
   bytes: Buffer
 ): SupportedDocumentMime | null {
   if (

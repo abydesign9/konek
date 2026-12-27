@@ -34,8 +34,8 @@ export function totals(lines:Line[],discount:number,taxRate:number,delivery:numb
   const deposit=integer(depositFixed,total)||portion(total,integer(depositRate,10000));
   return {subtotal,net,tax,total,deposit};
 }
-export function commission(net:number,rate:number,paid:number,total:number){
-  const potential=portion(net,integer(rate,10000));
+export function commission(net:number,rate:number,paid:number,total:number,stageCommission?:number){
+  const potential=stageCommission===undefined?portion(net,integer(rate,10000)):integer(stageCommission);
   const earned=portion(potential,integer(paid,total),total);
   return {potential,earned,remaining:potential-earned};
 }

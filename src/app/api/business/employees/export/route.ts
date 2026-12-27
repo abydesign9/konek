@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
+import { employeeDirectoryAccess } from "@/lib/business/requestTeam";
 import { listEmployees } from "@/lib/business/employeeService";
 
 function csvCell(value: string | number): string {
@@ -12,7 +12,7 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const gate = await requireVerifiedBusiness(userId);
+  const gate = await employeeDirectoryAccess(userId);
   if (!gate.ok && gate.code !== "no_business") return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
   if (!gate.ok) return NextResponse.json({ error: "no business account" }, { status: 404 });
   const membership = gate.membership;

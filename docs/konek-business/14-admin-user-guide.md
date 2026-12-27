@@ -3,3 +3,12 @@
 Sign in using the existing staff login. Use Business accounts in the admin console. A pending account with a registration record can be inspected by an authorised reviewer after a reason is entered. Compare the name and identifier with the official search, then verify authority separately. A registration number alone is insufficient. Do not approve solely on an applicant's self-declaration.
 
 For a verified account select Check business books access. A staff member with books.manage and business.approve can record a reason and pause entries. A different authorised staff member must restore them. Owners and active members of the affected company are excluded. Restoring this setting never releases an operational restriction or activates payments. Review books_access in audit_log for the old state, new state, reason and actor.
+
+## Support inbox and contact audit
+
+Sales enquiries use the signed-in support inbox under Other with an editable subject. Verify the sender and route the request through approved channels. No external sales address or automated assignment is assumed. Check book_editContact and book_customer_imported events by record and actor. Do not change financial documents to repair a contact name.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Open /admin/registration with an authorised linked staff account. Configure terms, fields, verification requirements, fee components and an effective date. Business Name and LTD are paused initially. A required declaration and explicit authorisation are necessary to enable an offering. Assign a processor, request changes in the timeline and use a second officer to inspect evidence. For the test workflow label evidence with the exact stage and the completed certificate as Certificate. The original registered-company path checks evidence separately from KYB. Test payment references must start with TEST-. Only synthetic finance reconciliation is available.

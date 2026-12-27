@@ -14,3 +14,16 @@ The business must be verified, owner and actor active with identity tier at leas
 Independent approval is the default. An owner can select Owner operated to approve their own entries. Finance cannot self-approve. Restrict that configuration before enforcing organisation-wide dual control. The access audit uses separate staff sessions, business.approve and books.manage with an independent restorer. Active members and owners cannot administer their own workspace through this control. Existing operational holds still apply.
 
 Read roles can see contacts and export their visible documents. Payroll records are filtered server-side, but activity metadata includes operation types. There is no branch-level isolation.
+
+## Continuation
+
+Contact corrections, imports, quote revisions and duplication require existing editor rights and a writable organisation. A supplied actor, role or company in a row does not confer access. Import creates only customer directory entries. Viewer exports use the contact records visible to that session. Directory entries do not confer payout authority. The selector refreshes on focus, when visible again and every 30 seconds in a visible Business tab. The server still decides access for each request. Role or KYB changes clear the old workspace view.
+
+## Billing controls
+
+Both service billing actions use the existing editor, operational hold, verified organisation and active membership checks. A workspace write lock and a quotation row lock serialize competing conversions. The public buyer response takes the same row lock. The audit entry book_invoice_pair links both numbered invoices to the original quotation. Recording an external payment still requires owner or finance authority.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Owner and finance roles handle credits, invoice requests, reminder configuration, duplicate links, tax IDs and private attachments. Editors can assign active staff in the same business. Management-only access is restricted to the verified owner. CAC roles and tested limitations are in 20. Assigned registration processors, managers, document reviewers, finance, support and auditors have distinct grants. Staff access requires a linked active user and excludes the owner and active team members. A file uploader cannot approve their own document.

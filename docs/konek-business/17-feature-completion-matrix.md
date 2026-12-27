@@ -7,11 +7,11 @@
 |B01|0|Loading and workspace selection|Unbounded loading|PARTIALLY COMPLETE|WorkspaceSwitcher, OverviewClient, workspace and me routes|G,W|Test intermittent network and session expiry|
 |B02|0|Business registration|Pending staged change|IMPLEMENTED, EXTERNAL VERIFICATION PENDING|C, BusinessStart, Registration, RegistrationCheck|W,G|Official filing, authority verification and KYB decision remain separate|
 |B03|0|Business isolation|Existing team checks|COMPLETE AND VERIFIED|B, company keys and per-command checks|T cross-company and removal|Limited to books requests|
-|B04|1|Customers and statements|No books directory|PARTIALLY COMPLETE|B, contacts, Contacts and statements|W persisted balance|Corrections, merges and import|
-|B05|1|Quotes|Missing lifecycle|PARTIALLY COMPLETE|B+Q, documents, Sales, private response|W,T one decision and conversion|Revision history, staged invoicing, attachments|
-|B06|1|Invoices|Existing gated commerce|PARTIALLY COMPLETE|B, documents, Sales, A4 templates|U,T,W|Credit notes, invoice-specific online requests, configurable branding assets|
+|B04|1|Customers and statements|No books directory|PARTIALLY COMPLETE|B, contacts, Contacts and statements|W persisted balance|See B04 update below|
+|B05|1|Quotes|Missing lifecycle|PARTIALLY COMPLETE|B+Q, documents, Sales, private response|W,T one decision and conversion|Attachments and additional billing stages remain|
+|B06|1|Invoices|Existing gated commerce|PARTIALLY COMPLETE|B, documents, Sales, A4 templates|U,T,W|See B06 update below|
 |B07|1|Manual partial payment and reversal|No external books|COMPLETE AND VERIFIED|B, payments, receipts and reversal|T retry, overpayment, reversal, W receipt|Manual records only|
-|B08|1|Recurring billing and reminders|Separate commerce reminders|PARTIALLY COMPLETE|B, cycle and series on documents, document actions|T concurrency and schedule|Manual generation, monthly interval only, no automated sender|
+|B08|1|Recurring billing and reminders|Separate commerce reminders|PARTIALLY COMPLETE|B, cycle and series on documents, document actions|T concurrency and schedule|Manual generation, consented test dispatch only|
 |B09|2|Orders and delivery|No linked order book|PARTIALLY COMPLETE|B, delivery state, invoice actions|T stock delivery|Dedicated orders, staged dispatch, returns|
 |B10|2|Inventory|Missing|PARTIALLY COMPLETE|B, items and movements, Inventory|T weighted stock, W service|Warehouses, units, transfers and physical counts|
 |B11|2|Suppliers and payables|Payout vendors only|PARTIALLY COMPLETE|B, contacts and documents, Purchases|T PO, receipt, bill|Part receipts, returns and reconciliation with beneficiaries|
@@ -31,3 +31,30 @@
 |B25|5|Public developer API for books|Existing v1 API elsewhere|NOT STARTED|Internal session routes only|—|Scoped credentials, schemas, signed webhooks|
 |B26|5|Security and scalability|Existing session and middleware|PARTIALLY COMPLETE|B+A+Q, private schema and role checks|T,G|Data minimisation, server pagination, load and accessibility testing|
 |B27|—|Ecommerce, storefronts and lending|Outside scope|INTENTIONALLY EXCLUDED|—|—|Excluded by brief|
+
+## Continuation supplement · supersedes the corresponding gaps above
+
+|ID|Priority|Original status|Current status|Files, data, API and interface|Verification and open work|
+|---|---|---|---|---|---|
+|B01|0|Initial fetch timeout only|PARTIALLY COMPLETE|workspaceClient, WorkspaceSwitcher, scopedFetch, middleware, login, layout and OverviewClient. No schema or route contract change.|10 new unit cases. Check actual signed-in navigation and cross-tab behaviour.|
+|B01a|0|Mixed naming, no sales entry|PARTIALLY COMPLETE|Business and quotation copy, public Business page and support form. Existing support API and data.|Check signed-in support submission with a synthetic test inbox. No sender configured.|
+|B04|1|Create, archive and statements|PARTIALLY COMPLETE|0091, books service, model, contacts, Books, Contacts and Compose. POST editContact and importCustomers. Filtered export, customer profile, new invoice and quote actions.|Contact unit and integration cases. Merge, attachments, tax identifiers and assignment pending.|
+|B05|1|One decision, no revisions|PARTIALLY COMPLETE|Books, Compose, service, books.integration.test. POST reviseQuote uses the existing document source key. No new table.|Revision concurrency and snapshots passed. Deposit and balance invoices are now supported for services. Attachments and the full buyer browser journey remain open.|
+
+## Verified service billing scope · 27 December
+
+|ID|Priority|At previous checkpoint|Current status|Implementation and evidence|Remaining scope|
+|---|---|---|---|---|---|
+|B05|1|Quote race tests pending|PARTIALLY COMPLETE|Both revision and buyer race tests passed. Existing source relationships preserve prior documents.|Buyer browser journey with the new revision, attachments and order conversion.|
+|B06|1|Single conversion only|PARTIALLY COMPLETE|Migration 0093, stages.ts, math.ts, report.ts, model.ts, service.ts and Document.tsx. splitQuote issues deposit and balance in one transaction. Unit and integration tests cover rounding, race, retry and reversal.|Two service stages only. Credit notes, online settlement and additional milestones remain open.|
+|B08|1|Monthly only|PARTIALLY COMPLETE|Migration 0092, recurrence.ts, service.ts, model.ts, Books.tsx and Document.tsx. Interval, end and generation history tested, including leap days, stale retries and archived customers.|Manual generation. Automated scheduling, consent-aware reminder delivery and failure history remain open.|
+
+## Current scope through 0098 · supersedes earlier partial-work lists
+
+|ID|Priority|Feature and previous gap|Status|Implementation and checks|Remaining|
+|---|---|---|---|---|---|
+|B04|1|Customer files, assignment and duplicates|PARTIALLY COMPLETE|0096, 0098, Books customerRecords, CustomerRecords, Compose and Contacts. Customer roles, stale revisions, attachments, alias history and employee assignment.|Signed-in browser verification, file scanning and retention review.|
+|B06|1|Invoice credit and correction controls|PARTIALLY COMPLETE|0094, balances, report, CreditNotes, Document and Books command. Balance race, reversal and receipt preservation.|Separate refund and replacement-invoice workflows, broader tax review.|
+|B07|1|Invoice-specific collection|PARTIALLY COMPLETE|0095, review-invoice, collection and Collections. Revocation, expiry, dispute and receipt privacy.|Approved checkout and settlement are unavailable.|
+|B08|1|Scheduled reminders|PARTIALLY COMPLETE|0095, cron tick, collection and Collections. Opt-in, duplicate suppression and stopping conditions.|Only simulated in-app delivery. No external sender or missed-day recovery.|
+|CAC01–16|0|Managed registration replacing portal-first preparation|PARTIALLY COMPLETE|0097, both registration routes and screens, service, model and tests. Per-section breakdown in 20.|Operational, security and provider dependencies in 16 and 20.|

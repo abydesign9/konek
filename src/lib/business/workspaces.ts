@@ -3,7 +3,8 @@ import {TEAM_ROLES} from "./teamService";
 
 export async function listWorkspaces(userId:string) {
   const {rows}=await query<{id:string;name:string;role:string;status:string;invitation:string|null;expires:string|null}>(`
-    SELECT b.id,b.legal_name AS name,b.kyb_status AS status,
+    SELECT b.id,CASE WHEN b.management_only THEN b.brand_name ELSE b.legal_name END AS name,
+      CASE WHEN b.management_only AND b.kyb_status='pending' THEN 'personal name' ELSE b.kyb_status END AS status,
       CASE WHEN b.owner_user_id=$1 THEN 'owner' ELSE m.role END AS role,
       CASE WHEN m.status='invited' THEN m.invitation_id END AS invitation,
       CASE WHEN m.status='invited' THEN m.invite_expires_at END AS expires

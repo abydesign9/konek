@@ -7,3 +7,20 @@
 5. Record external payments only after confirming them elsewhere. Enter the exact amount and a unique transfer reference. Print or save the receipt as PDF. If an entry was wrong, open the record and reverse it with a reason. No bank transfer or refund happens here.
 6. For tracked stock, approve a purchase and confirm receipt. Create a supplier bill and submit it for approval. Reserve stock on the customer invoice before confirming delivery. Use consistent project and branch spelling across related records.
 7. Use Expenses for separate costs, Payroll for approved employee pay records, Reports for ageing and payment checks, and Contacts for currency-specific statements. Export CSV for reconciliation. The app does not automatically match bank statements or calculate statutory deductions.
+
+## Contact and quotation changes
+
+Open Business books → Contacts. Use the filter and search together. Export matching customers to download a private CSV. For new customers, download the separate template and keep the name heading. Add at most 50 rows per file, up to 64 KB. Use Individual or Company for type and NGN, USD, EUR or GBP for preferred currency, or leave them blank. Review the preview, then confirm. If a name is taken or any row fails, correct the file before retrying. Export files include status and spreadsheet safety escaping and are not the import template.
+
+Open a customer to correct details, start a quotation or invoice, or select a currency for statements and receipts. A stale edit requires a reload. Existing documents keep the previous details. A duplicate is independent. A revision replaces an outstanding quotation only when saved, preserving the prior document. Share the new link separately. For sales enquiries use Contact sales on the Business page, sign in and review the message before sending.
+
+## Deposits and repeat invoices
+
+For a service quotation with a partial deposit, you can now choose between a single invoice and separate invoices for the deposit and balance. Check both dates before confirming. Both invoices are issued immediately. To collect money in instalments against a single invoice, keep the existing single-invoice option and record each external payment separately.
+
+To repeat an ordinary service invoice, choose weekly, monthly, quarterly, yearly or a custom interval from 1 to 365 days. The last date is optional and inclusive. Open a due cycle to generate its invoice manually. Pause, resume or cancel from the original invoice. Completed schedules cannot be resumed. Each generated invoice is linked in the history. No money moves and no email is sent by the schedule.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+For an existing registration, submit the certificate details and business application, then open the Registration Centre for requested verification evidence. Otherwise complete personal verification, enter a trading name and continue with your personal name. Open Business books to manage customers and invoices. The trading name is for display. Select a configured assisted service to apply, save answers before uploads, review terms and submit. Message staff and check complaints in the same case. Download released documents and explicitly request provider review. Never provide CAC login credentials.

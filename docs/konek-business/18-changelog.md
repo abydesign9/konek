@@ -108,3 +108,85 @@
 - `src/lib/business/application.ts`
 - `src/lib/business/businessService.ts`
 - `src/lib/security/production.integration.test.ts`
+
+## 27 December 2026 · cb7b56a continuation
+
+Local changes cover workspace recovery, Business naming, sales enquiries, customer corrections, CSV, receipt history and quote revision. Existing Personal and admin credentials, provider settings, deployment configuration and money movement policies were untouched. New additive migration 0091. The exact source and migration manifest follows. See 12 for actual test outcomes.
+
+- db/migrations/0091_book_contact_revision.sql
+- src/app/business-solutions/page.tsx
+- src/app/business/BusinessStart.tsx
+- src/app/business/BusinessWallet.tsx
+- src/app/business/OverviewClient.tsx
+- src/app/business/books/Books.tsx
+- src/app/business/books/Compose.tsx
+- src/app/business/books/Contacts.tsx
+- src/app/business/books/Document.tsx
+- src/app/business/layout.tsx
+- src/app/login/page.tsx
+- src/app/review-quote/ResponseForm.tsx
+- src/app/review-quote/page.tsx
+- src/app/support/page.tsx
+- src/components/BusinessShell.tsx
+- src/components/WorkspaceSwitcher.tsx
+- src/lib/books/books.integration.test.ts
+- src/lib/books/contacts.test.ts
+- src/lib/books/contacts.ts
+- src/lib/books/model.ts
+- src/lib/books/service.ts
+- src/lib/business/scopedFetch.test.ts
+- src/lib/business/scopedFetch.ts
+- src/lib/business/teamService.ts
+- src/lib/business/workspaceClient.test.ts
+- src/lib/business/workspaceClient.ts
+- src/middleware.ts
+
+## Billing continuation · 27 December 2026
+
+Fixed quotation prefill typing in src/app/business/books/Compose.tsx. Updated Document.tsx and Books.tsx in the same directory. Updated src/lib/books/service.ts, model.ts, math.ts, report.ts and books.integration.test.ts. Added src/lib/books/recurrence.ts, recurrence.test.ts, stages.ts and stages.test.ts. Added db/migrations/0092_business_invoice_cycles.sql and db/migrations/0093_business_balance_invoice.sql. No new route, credential, provider or production change.
+
+## Final local verification
+
+Updated src/app/business/books/books.css and Document.tsx for labelled mobile line items. Kept the desktop and A4 table. A separate browser check measured the rendered rate and amount heights at narrow widths. No revision to provider gates, production settings or lockfiles. The exact changed source and migration paths at this checkpoint follow.
+
+- db/migrations/0091_book_contact_revision.sql
+- db/migrations/0092_business_invoice_cycles.sql
+- db/migrations/0093_business_balance_invoice.sql
+- src/app/business-solutions/page.tsx
+- src/app/business/BusinessStart.tsx
+- src/app/business/BusinessWallet.tsx
+- src/app/business/OverviewClient.tsx
+- src/app/business/books/Books.tsx
+- src/app/business/books/Compose.tsx
+- src/app/business/books/Contacts.tsx
+- src/app/business/books/Document.tsx
+- src/app/business/books/books.css
+- src/app/business/layout.tsx
+- src/app/login/page.tsx
+- src/app/review-quote/ResponseForm.tsx
+- src/app/review-quote/page.tsx
+- src/app/support/page.tsx
+- src/components/BusinessShell.tsx
+- src/components/WorkspaceSwitcher.tsx
+- src/lib/books/books.integration.test.ts
+- src/lib/books/contacts.test.ts
+- src/lib/books/contacts.ts
+- src/lib/books/math.ts
+- src/lib/books/model.ts
+- src/lib/books/recurrence.test.ts
+- src/lib/books/recurrence.ts
+- src/lib/books/report.ts
+- src/lib/books/service.ts
+- src/lib/books/stages.test.ts
+- src/lib/books/stages.ts
+- src/lib/business/scopedFetch.test.ts
+- src/lib/business/scopedFetch.ts
+- src/lib/business/teamService.ts
+- src/lib/business/workspaceClient.test.ts
+- src/lib/business/workspaceClient.ts
+- src/middleware.ts
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Added invoice controls, customer directory extensions and assisted registration. The earlier portal-first preparation workflow is superseded. No live interactions or GitHub write. See 20 for the current working-tree manifest.

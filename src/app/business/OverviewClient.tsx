@@ -1,6 +1,6 @@
 "use client";
 
-import {useBooks} from "@/components/BooksFlag";
+import {useAssisted,useBooks} from "@/components/BooksFlag";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ interface Business {
   brand_name:string|null;
   business_type: string;
   kyb_status: string;
+  management_only?:boolean;
 }
 
 interface Batch {
@@ -49,7 +50,7 @@ function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (
 }
 
 export function OverviewClient({commerce=false}:{commerce?:boolean}) {
-  const books=useBooks();
+  const books=useBooks(),assisted=useAssisted();
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
   const [reviews,setReviews]=useState<{product:string;status:string}[]>([]);
   const [role, setRole] = useState<string | null>(null);
@@ -58,19 +59,19 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [reports, setReports] = useState<Reports | null>(null);
 
-  const [loadError,setLoadError]=useState(false);
+  const [loadError,setLoadError]=useState("");
   const [tools,setTools]=useState("Loading reports…");
   function load() {
     businessFetch("/api/business/me",{signal:AbortSignal.timeout(15000)})
-      .then((res) => {if (!res.ok) throw new Error();return res.json();})
+      .then((res) => {if (!res.ok) throw new Error(String(res.status));return res.json();})
       .then((data) => {
         const scoped=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope;
-        if (scoped!=="apply" && data.business?.id!==scoped) throw new Error();
+        if (scoped!=="apply" && data.business?.id!==scoped) throw new Error("403");
         setBusiness(data.business);
         setRole(data.role);
         setReviews(data.reviews??[]);
         if(data.business?.kyb_status==="verified")loadTools();
-      }).catch(()=>setLoadError(true));
+      }).catch(e=>setLoadError(e.message==="403"?"This workspace is unavailable. Check your access or choose another workspace.":"Could not load your business. Check your connection and try again."));
   }
   async function loadTools() {
     try {
@@ -98,12 +99,22 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
     window.location.replace("/business");
   }
 
-  if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">This workspace is unavailable. Choose another workspace or <a className="underline" href="/home">return home</a>.</main>;
+  if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">{loadError} <button type="button" className="underline" onClick={()=>{setLoadError("");load();}}>Retry</button> or <a className="underline" href="/home">return home</a>.</main>;
   if (business === undefined) return <main role="status" className="min-h-screen bg-ivory p-5 text-indigo">Loading your business…</main>;
 
   if(!business)return <BusinessStart owner={document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser??""} submit={apply}/>;
 
+  if(business.management_only&&business.kyb_status==="pending")return <BusinessShell businessName={business.brand_name||business.legal_name}>
+    <section className="mx-auto max-w-3xl rounded-3xl bg-white p-7">
+      <p className="text-sm font-bold">Trading name · Management workspace</p>
+      <h1 className="my-3 text-3xl font-bold">{business.brand_name}</h1>
+      <p>Verified personal name · {business.legal_name}</p>
+      <p className="my-4">Your trading name is for business records. Financial services require separate approval. No business receiving account has been opened.</p>
+      {books&&<div className="flex flex-wrap gap-4"><Link className="rounded-xl bg-indigo p-4 text-white" href="/business/books">Open business books</Link>
+      {assisted&&<Link className="rounded-xl border p-4 font-bold" href="/business/registration">Register your business with CAC</Link>}</div>}
+    </section></BusinessShell>;
   if (business.kyb_status!=="verified") return <BusinessShell businessName={business.legal_name}>
+    {assisted&&business.kyb_status==="pending"&&<Link className="mx-auto mb-4 block max-w-lg rounded-xl bg-indigo p-4 text-center text-white" href="/business/registration">Submit verification documents</Link>}
     <VerificationStatus name={business.legal_name} status={business.kyb_status}/>
   </BusinessShell>;
 

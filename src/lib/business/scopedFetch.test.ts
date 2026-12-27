@@ -26,3 +26,23 @@ it.each(["actor","company","remount","signout"])("drops pending exports on %s ch
  if(change==="signout")root=null;
  expect(await pending).toBeUndefined();
 });
+
+it("invalidates the active workspace on session expiry, but not a role denial",async()=>{
+ const root={dataset:{businessScope:"company-a",workspaceUser:"employee"}};
+ vi.stubGlobal("document",{querySelector:()=>root});
+ const dispatchEvent=vi.fn();
+ vi.stubGlobal("window",{dispatchEvent});
+ vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(new Response(null,{status:403})).mockResolvedValueOnce(new Response(null,{status:401})));
+ await businessFetch("/api/business/me");
+ expect(dispatchEvent).not.toHaveBeenCalled();
+ await businessFetch("/api/business/me");
+ expect(dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({type:"konek:session-expired"}));
+});
+it("discards a late response after a workspace remount",async()=>{
+ let root={dataset:{businessScope:"first",workspaceUser:"user"}};
+ vi.stubGlobal("document",{querySelector:()=>root});
+ vi.stubGlobal("fetch",async()=>Response.json({}));
+ const read=businessFetch("/api/business/me");
+ root={dataset:{...root.dataset}};
+ await expect(read).rejects.toThrow("Workspace changed");
+});

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
+import { employeeDirectoryAccess, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { deleteEmployee, NotFoundError, setEmployeeStatus } from "@/lib/business/employeeService";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const gate = await requireVerifiedBusiness(userId);
+  const gate = await employeeDirectoryAccess(userId);
   if (!gate.ok && gate.code !== "no_business") return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
   if (!gate.ok) return NextResponse.json({ error: "no business account" }, { status: 404 });
   const membership = gate.membership;
@@ -38,7 +38,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const gate = await requireVerifiedBusiness(userId);
+  const gate = await employeeDirectoryAccess(userId);
   if (!gate.ok && gate.code !== "no_business") return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
   if (!gate.ok) return NextResponse.json({ error: "no business account" }, { status: 404 });
   const membership = gate.membership;

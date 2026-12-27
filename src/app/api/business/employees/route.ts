@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
+import { employeeDirectoryAccess, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { addEmployee, addEmployeesBulk, listEmployees } from "@/lib/business/employeeService";
 
 const VALID_NETWORKS = ["mtn", "glo", "airtel", "9mobile"];
@@ -9,7 +9,7 @@ export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const gate = await requireVerifiedBusiness(userId);
+  const gate = await employeeDirectoryAccess(userId);
   if (!gate.ok && gate.code !== "no_business") return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
   if (!gate.ok) return NextResponse.json({ employees: [] });
   const membership = gate.membership;
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  const gate = await requireVerifiedBusiness(userId);
+  const gate = await employeeDirectoryAccess(userId);
   if (!gate.ok && gate.code !== "no_business") return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
   if (!gate.ok) return NextResponse.json({ error: "no business account — apply first" }, { status: 404 });
   const membership = gate.membership;

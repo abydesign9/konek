@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import {businessPath} from "@/lib/business/workspaceClient";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,7 +36,7 @@ function Login() {
       setError(data.error ?? "Something went wrong");
       return;
     }
-    router.push(params.get("next")==="/business"?"/business":"/home");
+    router.push(businessPath(params.get("next"))??(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
     router.refresh();
   }
 
@@ -124,7 +125,7 @@ function Login() {
 
           <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
             <Link href="/recover">Forgot password?</Link>
-            <Link href={params.get("next")==="/business"?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>Create account</Link>
+            <Link href={businessPath(params.get("next"))?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>Create account</Link>
           </div>
         </div>
       </section>

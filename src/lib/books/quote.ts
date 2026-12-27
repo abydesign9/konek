@@ -14,7 +14,7 @@ export async function respond(token:unknown,action:unknown){
       JOIN business_accounts b ON b.id=d.company JOIN users u ON u.id=b.owner_user_id
       JOIN business_books.contacts p ON p.company=d.company AND p.id=d.contact
       WHERE d.link_digest=$1 AND d.kind='quote' AND d.state='sent' AND d.due>=$2
-      AND c.plan='standard' AND b.kyb_status='verified' AND u.status='active' AND identity_tier(u)>=1 AND NOT p.archived
+      AND c.plan='standard' AND (b.kyb_status='verified' OR (b.management_only AND b.kyb_status='pending' AND u.kyc_status='verified' AND d.body->>'managementOnly'='true')) AND u.status='active' AND identity_tier(u)>=1 AND NOT p.archived
       AND NOT EXISTS (SELECT 1 FROM ops_restrictions h WHERE h.company=d.company AND h.released_by IS NULL)
       FOR UPDATE OF d`,[digest,today()]);
     check(row,"Link unavailable.",404);
@@ -27,7 +27,7 @@ export async function respond(token:unknown,action:unknown){
         link_digest=CASE WHEN $3='sent' THEN link_digest ELSE NULL END WHERE company=$1 AND id=$2`,[company,id,state]);
       await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES('quote_link',$1,'business_books',$2,$3)",["quote_"+action,id,{businessId:company}]);
     }
-    return {number,due,currency,total,state,brand:b.brand,company:b.company,terms:b.terms,net:b.net,tax:b.tax,
+    return {number,due,currency,total,state,managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,terms:b.terms,net:b.net,tax:b.tax,
       delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:b.deposit,
       lines:b.lines.map(({name,quantity,unit,price,discount})=>({name,quantity,unit,price,discount}))};
   });

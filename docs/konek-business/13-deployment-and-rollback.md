@@ -1,6 +1,6 @@
 # Isolated review and rollback
 
-No production rollout is authorised. The code is on feature/business-operations-v7. Keep real payments and vending off.
+No production rollout is authorised. The original handoff was on feature/business-operations-v7. Current local work is on codex/konek-business, based on cb7b56a. Keep real payments and vending off.
 
 1. Check out the reviewed commit in an isolated environment. Install the locked dependencies with npm ci. Use a disposable database with no production network path. Configure DATABASE_URL, SESSION_SECRET, PII_MASTER_KEY and, for staff tests, ADMIN_SECRET. Never reuse production keys.
 2. Inspect schema_migrations. Apply missing files in order using npm run db:migrate on the verified test target. The runner applies all pending files. Verify 0089 and 0090 and compare schema, grants, RLS and application access. If a manually applied file lacks its record, stop and reconcile the schema before running the migration. Do not replay existing DDL.
@@ -8,3 +8,16 @@ No production rollout is authorised. The code is on feature/business-operations-
 4. Require a separate decision for release after external reviews, backup verification and a restore drill. No live provider configuration is needed to inspect books.
 
 For rollback disable BUSINESS_BOOKS and restart. Redeploy the previous approved application for broader onboarding rollback. Leave additive tables and columns intact. Keep the PII key available. Reconcile created documents, archived contacts and manual payments before re-enabling. Export and preserve audit evidence. Use a reviewed forward migration for any database repair. No destructive down migration is supplied.
+
+## Continuation rollback
+
+No remote release or operational change. For a separately approved rollout, verify a backup and apply 0091 before deploying the new writer. Avoid concurrent old and new editors. To revert, stop new edits, return to the recorded cb7b56a application snapshot and retain the additive columns and existing audit history. Previously superseded offers must stay withdrawn. Never restore or publish an invalidated private link. Keep external programmes disabled. A rollback exercise on a copy of a populated installation remains outstanding.
+
+## Deployment order for 0092 and 0093
+
+After verified backup and separate release approval, apply migrations in sequence through 0093 before using the new commands. Do not mix old and new writers. For a rollback, stop edits and generation, preserve the additive columns, then restore the prior application in read-only mode. An old client will not understand the balance link or non-monthly recurrence. Reconcile staged documents and schedule dates before allowing writes. Never regenerate historic cycles or erase documents as part of rollback.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Apply migrations through 0098 in a separate, backed-up test database first. Use the locked runtime and scripts/migrate.mjs. Re-run migrations and compare record snapshots. Enable BUSINESS_BOOKS=true and ASSISTED_REGISTRATION=true only in the approved test environment. Supply a test-only PII_MASTER_KEY and private KYC_DOCUMENT_STORAGE_DIR. Preserve live disable flags. Stop if the private directory or key cannot be verified. Turn off ASSISTED_REGISTRATION and BUSINESS_BOOKS to pause their routes. For full application rollback, redeploy the previous reviewed revision, preserve the new tables and encrypted files, and keep the corresponding key material. No destructive rollback.

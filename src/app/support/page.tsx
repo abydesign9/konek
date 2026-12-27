@@ -73,10 +73,26 @@ export default function SupportPage() {
 
   function load() {
     fetch("/api/support")
-      .then((res) => res.json())
-      .then((data) => setMessages(data.messages ?? []));
+      .then((res) => {
+        if(res.status===401&&new URLSearchParams(location.search).get("business")==="sales"){
+          location.replace("/login?next=%2Fsupport%3Fbusiness%3Dsales");
+        }
+        return res.json();
+      })
+      .then((data) => setMessages(data.messages ?? []))
+      .catch(()=>setError("Could not load your inbox. Check your connection and refresh."));
   }
   useEffect(load, []);
+  useEffect(()=>{
+    if(new URLSearchParams(location.search).get("business")!=="sales")return;
+    setSubject("Konek Business sales enquiry");
+    setCategory("other");
+    setShowForm(true);
+  },[]);
+  useEffect(()=>{
+    if(showForm&&new URLSearchParams(location.search).get("business")==="sales")
+      document.getElementById("support-message")?.focus();
+  },[showForm]);
 
   async function submit() {
     if (!subject.trim() || !body.trim()) {
@@ -89,8 +105,10 @@ export default function SupportPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, body, category: category || undefined }),
-    });
+      signal: AbortSignal.timeout(15000),
+    }).catch(()=>null);
     setSubmitting(false);
+    if(!res){setError("Delivery could not be confirmed. Check your inbox before sending again.");return;}
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.error ?? "Something went wrong");
@@ -220,7 +238,7 @@ export default function SupportPage() {
         {showForm && (
           <div className="mb-5 rounded-2xl border border-indigo/10 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-bold text-indigo">New message</h2>
+              <h2 id="support-message" tabIndex={-1} className="font-bold text-indigo">New message</h2>
               <button onClick={() => setShowForm(false)} className="text-sm font-semibold text-indigo/50">
                 Cancel
               </button>

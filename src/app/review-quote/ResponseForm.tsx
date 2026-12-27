@@ -27,9 +27,9 @@ export default function ResponseForm(){
  }
  const fmt=(v:number)=>money(v,q?.currency||"NGN");
  return <main className="mx-auto max-w-2xl break-words p-6 text-indigo">
- <p className="my-6 text-sm font-bold">Ravion Business</p>
+ <p className="my-6 text-sm font-bold">Konek Business</p>
  {!q?<p role="status">{message}</p>:<article className="rounded-3xl border bg-white p-6 shadow-sm">
- <h1 className="text-2xl font-bold">{q.brand}</h1><p>{q.company} · {q.number} · Valid until {q.due}</p>
+ {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}<p>{q.company} · {q.number} · Valid until {q.due}</p>
  {q.lines.map((l,i)=><div className="my-4 border-b py-4" key={i}><b>{l.name}</b><p>{l.quantity} {l.unit} × {fmt(l.price)} · Discount {fmt(l.discount)}</p></div>)}
  <p>Overall discount {fmt(q.discount)}</p><p>Net {fmt(q.net)} · Tax {fmt(q.tax)}</p><p>Delivery {fmt(q.delivery)} · Extra {fmt(q.extra)}</p>
  <h2 className="my-4 text-xl font-bold">Total {fmt(q.total)}</h2>{q.deposit>0&&<p>Requested deposit {fmt(q.deposit)}</p>}

@@ -50,3 +50,21 @@
  body:has(.books) .books .panel:has(.printable){position:static;border:0;padding:0}
  body:has(.books) .books :is(fieldset,.panel):has(.printable)>:not(.printable):not(:has(.printable)){display:none}
 }
+
+/* Retain the column headers for assistive technology and the printed A4 sheet. */
+@media screen and (max-width:680px){
+ .books .invoice-lines,.books .invoice-lines tbody,.books .invoice-lines tr{display:block;width:100%}
+ .books .invoice-lines thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .books .invoice-lines tr{background:#f6f7fb;padding:12px 14px;border-radius:12px;margin:10px 0}
+ .books .invoice-lines td{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 0;border:0;font-size:13px}
+ .books .invoice-lines td:first-child{display:block;font-weight:700;margin-bottom:4px}
+ .books .invoice-lines td[data-label]::before{content:attr(data-label);color:#5e6277;font-weight:500}
+ .books .invoice-lines td:last-child{font-weight:700}
+ .books .invoice-lines td span{margin-left:auto;max-width:100%;font-variant-numeric:tabular-nums}
+ .books .sheet .entry strong{margin-left:auto;font-variant-numeric:tabular-nums}
+}
+@media screen and (max-width:420px){
+ .books .tiles{grid-template-columns:1fr}
+}
+@media print{body:has(.credit-print) .books .sheet.printable{display:none!important}}
+.books input:is([type=checkbox],[type=radio]){display:inline-block;width:17px;min-height:17px;height:17px;vertical-align:middle;margin:0 8px 0 0;accent-color:#5144dc}

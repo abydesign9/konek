@@ -41,6 +41,7 @@ const NAV_GROUPS = [
       { label: "Finance review", href: "/admin/dashboard/finance", icon: RatesIcon },
       { label: "Approvals", href: "/admin/approvals", icon: UsersIcon },
       { label: "Customers", href: "/admin/customers", icon: UsersIcon },
+      { label: "CAC registration", href: "/admin/registration", icon: UsersIcon },
       { label: "Identity checks", href: "/admin/kyc", icon: UsersIcon },
       { label: "Agent network", href: "/admin/agents", icon: UsersIcon },
       { label: "Agent programme", href: "/admin/agent-program", icon: ReferralsIcon },

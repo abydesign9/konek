@@ -1,11 +1,17 @@
 // Bind requests to the workspace that rendered the form, never a mutable
 // global cookie shared by multiple tabs. Server membership checks are mandatory.
 export function businessFetch(url:string,init:RequestInit={}) {
-  const scope=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope;
-  if (!scope || !url.startsWith("/api/business/")) throw new Error("Missing workspace");
+  const root=document.querySelector<HTMLElement>("[data-business-scope]");
+  const scope=root?.dataset.businessScope,actor=root?.dataset.workspaceUser;
+  if (!root || !actor || !scope || !url.startsWith("/api/business/")) throw new Error("Missing workspace");
   const headers=new Headers(init.headers);
   headers.set("x-konek-workspace",scope);
-  return fetch(url,{...init,headers,cache:"no-store"});
+  return fetch(url,{...init,headers,cache:"no-store"}).then(response=>{
+    if(root!==document.querySelector("[data-business-scope]")||root.dataset.businessScope!==scope||root.dataset.workspaceUser!==actor)
+      throw new Error("Workspace changed");
+    if(response.status===401)window.dispatchEvent(new Event("konek:session-expired"));
+    return response;
+  });
 }
 
 // A scope switch remounts the workspace. Discard even a successful export

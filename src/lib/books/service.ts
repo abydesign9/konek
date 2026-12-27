@@ -1,8 +1,12 @@
+import {outstanding} from "./balances";
+import {serviceStages} from "./stages";
+import {frequencies,nextCycle,type Frequency} from "./recurrence";
+import {contactInput} from "./contacts";
 import {createHash,randomBytes} from "node:crypto";
 import type {Pool} from "pg";
 import {withTransaction} from "@/lib/db";
 import {check,integer,totals,currencies,portion,salary,BookError} from "./math";
-import {editor,reviewer,cashier,today,type Desk,type Doc,type Body,type Item} from "./model";
+import {reminderDays,editor,reviewer,cashier,today,type Desk,type Doc,type Body,type Item} from "./model";
 
 type DB=Pick<Pool,"query">;
 export type Scope={company:string;actor:string};
@@ -24,12 +28,12 @@ function date(v:unknown){
 function data(v:unknown):Data{
   check(v&&typeof v==="object"&&!Array.isArray(v));return v as Data;
 }
-const docs="viewed_at,answered_at,link_digest IS NOT NULL AS shared,repeat_state,next_issue::text,series,cycle::text,id,number,kind,currency,contact,source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
+const docs="request_expires_at,reminder_days,reminder_user IS NOT NULL AS subscribed,credited::float8,viewed_at,answered_at,link_digest IS NOT NULL AS shared,CASE WHEN completed_at IS NOT NULL THEN 'completed' ELSE repeat_state END AS repeat_state,repeat_start::text,repeat_end::text,repeat_frequency,repeat_days,next_issue::text,series,cycle::text,id,number,kind,currency,contact,COALESCE(source,balance_quote) AS source,project,branch,total::float8,paid::float8,state,delivery,disputed,due::text,issued::text,body,author,reviewer";
 const products="id,name,sku,unit,kind,currency,price::float8,minimum,quantity,reserved,valuation::float8";
-async function access(db:DB,{company,actor}:Scope,write=false){
+export async function access(db:DB,{company,actor}:Scope,write=false){
   check(uuid(company)&&uuid(actor),"Choose a business workspace.",403);
-  const {rows:[b]}=await db.query(`SELECT b.legal_name,b.brand_name,b.reg_number,b.owner_user_id FROM business_accounts b
-    JOIN users u ON u.id=b.owner_user_id JOIN users a ON a.id=$2 WHERE b.id=$1 AND b.kyb_status='verified'
+  const {rows:[b]}=await db.query(`SELECT b.management_only,b.legal_name,b.brand_name,b.reg_number,b.owner_user_id FROM business_accounts b
+    JOIN users u ON u.id=b.owner_user_id JOIN users a ON a.id=$2 WHERE b.id=$1 AND (b.kyb_status='verified' OR (b.management_only AND b.kyb_status='pending' AND b.owner_user_id=$2 AND u.kyc_status='verified'))
     AND u.status='active' AND a.status='active' AND identity_tier(u)>=1 AND identity_tier(a)>=1 FOR SHARE OF b,u,a`,[company,actor]);
   check(b,"An active verified business and personal account are required.",403);
   const role:string=b.owner_user_id===actor?"owner":(await db.query("SELECT role FROM business_team_members WHERE business_account_id=$1 AND user_id=$2 AND status='active' FOR SHARE",[company,actor])).rows[0]?.role;
@@ -43,7 +47,7 @@ async function access(db:DB,{company,actor}:Scope,write=false){
     check(config.plan==="standard","New entries are paused. History remains available.",403);
     check(!(await db.query("SELECT 1 FROM ops_restrictions WHERE company=$1 AND released_by IS NULL AND restriction IN ('all','invoices','payroll')",[company])).rowCount,"New entries are paused by operations.",403);
   }
-  return {role,name:String(b.legal_name),brand:String(b.brand_name||b.legal_name),registration:String(b.reg_number||""),preferences:config?.preferences??{},plan:config?.plan??"standard"};
+  return {role,managementOnly:Boolean(b.management_only),name:String(b.legal_name),brand:String(b.brand_name||b.legal_name),registration:String(b.reg_number||""),preferences:config?.preferences??{},plan:config?.plan??"standard"};
 }
 
 export async function read(scope:Scope):Promise<Desk>{
@@ -57,7 +61,12 @@ export async function read(scope:Scope):Promise<Desk>{
     const payments=await rows(`SELECT id,document,receipt_no::text,balance_after::float8,issuer_role,reference,amount::float8,method,created_at,reversed_at,reason FROM business_books.payments
       WHERE company=$1 AND document IN (SELECT id FROM business_books.documents WHERE company=$1${filter}) ORDER BY created_at DESC`);
     return {...a,actor:scope.actor,documents,payments,
-      contacts:await rows("SELECT id,kind,name,details,archived FROM business_books.contacts WHERE company=$1 ORDER BY name"),
+      reminders:await rows("SELECT document,day_offset,outcome,created_at FROM business_books.reminder_events WHERE company=$1 ORDER BY created_at DESC"),
+      credits:await rows("SELECT id,number::text,document,amount::float8,reason,reverses,created_at,balance_after::float8 FROM business_books.credit_notes WHERE company=$1 ORDER BY created_at DESC"),
+      contacts:await rows("SELECT id,kind,name,details,archived,revision,created_at,merged_into,assigned_employee"+
+        (cashier(a.role)?",tax_suffix":"")+" FROM business_books.contacts WHERE company=$1 ORDER BY name"),
+      assignees:editor(a.role)?await rows("SELECT id,full_name FROM business_employees WHERE business_account_id=$1 AND status='active' ORDER BY full_name"):[],
+      attachments:cashier(a.role)?await rows("SELECT id,contact,created_at,size_bytes,mime FROM business_books.customer_files WHERE company=$1 ORDER BY created_at DESC"):[],
       items:await rows("SELECT "+products+" FROM business_books.items WHERE company=$1 ORDER BY name"),
       movements:await rows("SELECT item,document,kind,quantity,cost::float8,created_at FROM business_books.movements WHERE company=$1 ORDER BY created_at DESC"),
       employees:finance?await rows("SELECT id,full_name,department FROM business_employees WHERE business_account_id=$1 AND status='active' ORDER BY full_name"):[],
@@ -65,7 +74,7 @@ export async function read(scope:Scope):Promise<Desk>{
   });
 }
 
-export async function command(scope:Scope,input:unknown,key:string){
+export async function command(scope:Scope,input:unknown,key:string):Promise<{id:string;replay:boolean;token?:string|null}>{
   const {company,actor}=scope,b=data(input),op=text(b.action,32,true);
   check(uuid(key),"Missing request ID.");
   const hash=createHash("sha256").update(JSON.stringify(b)).digest("hex");
@@ -90,7 +99,7 @@ export async function command(scope:Scope,input:unknown,key:string){
       check(i,"Choose an item in this workspace.");return i;
     };
     const document=async(id:unknown):Promise<Doc>=>{
-      check(uuid(id));const d=await one("SELECT "+docs+" FROM business_books.documents WHERE company=$1 AND id=$2",id);
+      check(uuid(id));const d=await one("SELECT "+docs+" FROM business_books.documents WHERE company=$1 AND id=$2 FOR UPDATE",id);
       check(d,"Document unavailable.",404);
       if(d.kind==="payroll")allow(cashier(role)||role==="approver");
       return d;
@@ -104,32 +113,81 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.config SET preferences=$2 WHERE company=$1",prefs);
       return record(company);
     }
-    if(op==="contact"){
-      edit();const details:Record<string,string>={};
-      for(const k of ["email","phone","person","category","address","delivery","country","city","state","tags","notes","terms","whatsapp"])details[k]=text(b[k],k==="notes"?500:200);
-      check(!details.email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email),"Check the email address.");
-      return record((await one("INSERT INTO business_books.contacts(company,kind,name,details) VALUES($1,$2,$3,$4) RETURNING id",choose(b.kind,["customer","supplier"]),text(b.name,120,true),details)).id);
+    if(op==="mergeCustomer"){
+      allow(cashier(role));
+      check(uuid(b.id)&&uuid(b.target)&&b.id!==b.target,"Choose two different customers.");
+      const source=await one(`SELECT id FROM business_books.contacts WHERE company=$1 AND id=$2
+        AND kind='customer' AND NOT archived AND revision=$3 AND NOT EXISTS
+        (SELECT 1 FROM business_books.contacts WHERE company=$1 AND merged_into=$2) FOR UPDATE`,b.id,integer(b.revision,2147483647,1));
+      const target=await one(`SELECT id FROM business_books.contacts WHERE company=$1 AND id=$2
+        AND kind='customer' AND NOT archived AND revision=$3 FOR UPDATE`,b.target,integer(b.targetRevision,2147483647,1));
+      check(source&&target,"Choose current, active customers. A customer with linked duplicates must remain the primary record.",409);
+      check(!await one("SELECT 1 FROM business_books.documents WHERE company=$1 AND contact=$2 AND repeat_state IN ('active','paused') AND completed_at IS NULL",b.id),"Cancel existing schedules on the duplicate first.");
+      await one("UPDATE business_books.contacts SET archived=true,merged_into=$3,revision=revision+1,updated_at=now(),updated_by=$4 WHERE company=$1 AND id=$2",b.id,b.target,actor);
+      await one("UPDATE business_books.contacts SET revision=revision+1,updated_at=now(),updated_by=$3 WHERE company=$1 AND id=$2",b.target,actor);
+      await one("UPDATE business_books.documents SET link_digest=NULL,request_expires_at=NULL,reminder_user=NULL,reminder_days='{}' WHERE company=$1 AND contact=$2",b.id);
+      await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_duplicate_linked','business_books',$2,$3)",[actor,b.id,{businessId:company,target:b.target}]);
+      return record(b.target);
+    }
+    if(op==="contact"||op==="editContact"||op==="importCustomers"){
+      edit();
+      const insert=async(input:Data,kind:string)=>{
+        const {name,details}=contactInput(input);
+        return (await one("INSERT INTO business_books.contacts(company,kind,name,details,updated_by) VALUES($1,$2,$3,$4,$5) RETURNING id",kind,name,details,actor)).id;
+      };
+      if(op==="importCustomers"){
+        check(Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=50,"Import 1 to 50 customers.");
+        let first="";
+        for(const row of b.rows){
+          const id=await insert(data(row),"customer");
+          if(!first)first=id;
+          await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_customer_imported','business_books',$2,$3)",[actor,id,{businessId:company}]);
+        }
+        return record(first);
+      }
+      const kind=choose(b.kind,["customer","supplier"]);
+      const assigned=b.assignedEmployee||null;
+      if(assigned)check(kind==="customer"&&uuid(assigned)&&await one("SELECT id FROM business_employees WHERE business_account_id=$1 AND id=$2 AND status='active' FOR SHARE",assigned),"Choose an active employee in this business.");
+      if(op==="contact"){
+        const id=await insert(b,kind);
+        if(assigned)await one("UPDATE business_books.contacts SET assigned_employee=$3 WHERE company=$1 AND id=$2",id,assigned);
+        return record(id);
+      }
+      check(uuid(b.id));
+      const {name,details}=contactInput(b);
+      const updated=await one(`UPDATE business_books.contacts SET name=$3,details=details||$4::jsonb,
+          updated_at=now(),updated_by=$5,revision=revision+1
+        WHERE company=$1 AND id=$2 AND kind=$6 AND NOT archived AND revision=$7 RETURNING id`,
+        b.id,name,details,actor,kind,integer(b.revision,2147483647,1));
+      check(updated,"Contact unavailable or changed. Reload the latest record before editing.",409);
+      if(b.assignedEmployee!==undefined)await one("UPDATE business_books.contacts SET assigned_employee=$3 WHERE company=$1 AND id=$2",b.id,assigned);
+      await one("UPDATE business_books.documents SET link_digest=NULL,request_expires_at=NULL,reminder_user=NULL WHERE company=$1 AND contact=$2 AND link_digest IS NOT NULL AND lower(coalesce(body->>'email',''))<>lower($3)",b.id,details.email);
+      return record(updated.id);
     }
     if(op==="archive"||op==="restore"){
       edit();check(uuid(b.id));
-      const row=await one("UPDATE business_books.contacts SET archived=$3 WHERE company=$1 AND id=$2 AND archived<>$3 RETURNING id",b.id,op==="archive");
-      check(row,"Contact unavailable.");return record(row.id);
+      const row=await one("UPDATE business_books.contacts SET archived=$3,updated_at=now(),updated_by=$4,revision=revision+1 WHERE company=$1 AND id=$2 AND merged_into IS NULL AND archived<>$3 RETURNING id",b.id,op==="archive",actor);
+      check(row,"Contact unavailable.");
+      if(op==="archive")await one("UPDATE business_books.documents SET link_digest=NULL,request_expires_at=NULL,reminder_user=NULL,reminder_days='{}' WHERE company=$1 AND contact=$2",b.id);
+      return record(row.id);
     }
     if(op==="item"){
       edit();return record((await one(`INSERT INTO business_books.items(company,kind,name,sku,unit,price,minimum,currency)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,choose(b.kind,["service","order","stock"]),text(b.name,120,true),text(b.sku,48,true).toUpperCase(),text(b.unit,24,true),integer(b.price),integer(b.minimum??0,1000000),choose(b.currency,currencies))).id);
     }
-    const create=async(kind:string,body:Body,total:number,due:string,currency:string,contact:string|null,source:string|null,project:string,branch:string)=>{
+    const create=async(kind:string,body:Body,total:number,due:string,currency:string,contact:string|null,source:string|null,project:string,branch:string,recordAction=true)=>{
       const seq=await one("UPDATE business_books.config SET serial_no=serial_no+1 WHERE company=$1 RETURNING serial_no",);
       const prefix:Record<string,string>={invoice:settings.prefix||"INV",quote:"QUO",purchase:"PO",bill:"BILL",expense:"EXP",payroll:"PAY"};
       const number=prefix[kind]+"-"+String(seq.serial_no).padStart(6,"0");
       const state=kind==="quote"?"draft":["purchase","expense","bill","payroll"].includes(kind)?"pending":"issued";
-      const row=await one(`INSERT INTO business_books.documents(company,kind,body,total,due,currency,contact,source,project,branch,author,number,state)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,kind,body,total,due,currency,contact,source,project,branch,actor,number,state);
+      const row=await one(`INSERT INTO business_books.documents(company,kind,body,total,due,currency,contact,source,project,branch,author,number,state,balance_quote)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,kind,body,total,due,currency,contact,
+        body.stage==="balance"?null:source,project,branch,actor,number,state,body.stage==="balance"?source:null);
+      if(!recordAction)return {id:row.id,replay:false};
       return record(row.id);
     };
-    const identity={company:a.name,brand:a.brand,registration:a.registration,template:settings.template||"Classic",accent:settings.accent||"Indigo",issuer:settings.address||"",terms:text(b.terms??settings.terms,600),reference:text(b.reference),notes:text(b.notes,600)};
-    if(["quote","invoice","purchase"].includes(op)){
+    const identity={managementOnly:a.managementOnly,company:a.name,brand:a.brand,registration:a.registration,template:settings.template||"Classic",accent:settings.accent||"Indigo",issuer:settings.address||"",terms:text(b.terms??settings.terms,600),reference:text(b.reference),notes:text(b.notes,600)};
+    if(["quote","invoice","purchase","reviseQuote"].includes(op)){
       edit();
       const currency=choose(b.currency,currencies);
       check(uuid(b.contact));
@@ -147,6 +205,17 @@ export async function command(scope:Scope,input:unknown,key:string){
       const sums=totals(lines,discount,taxRate,delivery,extra,integer(b.depositRate??0,10000),integer(b.depositFixed??0));
       const body={...identity,contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent)};
       const due=date(b.due);check(due>=today(),"The due date cannot precede issue.");
+      if(op==="reviseQuote"){
+        const old=await document(b.id);
+        check(old.kind==="quote"&&["draft","sent","rejected"].includes(old.state)&&old.contact===b.contact&&
+          old.currency===currency&&old.state===b.expectedState,"The quotation has changed or cannot be revised. Refresh before trying again.",409);
+        check(!await one("SELECT 1 FROM business_books.documents WHERE company=$1 AND source=$2 AND kind='quote'",old.id),
+          "A later revision already exists.",409);
+        // Public decisions and revisions take the same row lock. Never replace an accepted offer.
+        await one(`UPDATE business_books.documents SET link_digest=NULL,
+          state=CASE WHEN state='rejected' THEN state ELSE 'superseded' END WHERE company=$1 AND id=$2`,old.id);
+        return create("quote",body,sums.total,due,currency,b.contact,old.id,text(b.project),text(b.branch));
+      }
       return create(op,body,sums.total,due,currency,b.contact,null,text(b.project),text(b.branch));
     }
     if(op==="expense"||op==="payroll"){
@@ -193,38 +262,112 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.documents SET reviewer=$3 WHERE company=$1 AND id=$2",d.id,actor);
       return transition(op==="reject"?"rejected":purchase?"approved":"issued");
     }
+    if(op==="requestInvoice"||op==="revokeInvoice"||op==="reminders"){
+      allow(cashier(role));
+      check(sale&&d.state==="issued","Choose an issued invoice.");
+      const days=op==="reminders"?b.days:[];
+      check(Array.isArray(days)&&days.length<=7&&new Set(days).size===days.length&&days.every(v=>reminderDays.includes(v)),"Check the reminder days.");
+      if(op==="requestInvoice"||days.length){
+        check(!d.disputed&&outstanding(d)>0,"Choose an open, undisputed invoice.");
+        check(await one("SELECT 1 FROM business_books.contacts WHERE company=$1 AND id=$2 AND NOT archived",d.contact),"The customer is archived.");
+      }
+      if(op==="reminders"){
+        check(!days.length||d.body.email,"This invoice needs a customer email for in-app reminders.");
+        await one(`UPDATE business_books.documents SET reminder_days=$3,
+          reminder_user=CASE WHEN cardinality($3::integer[])=0 OR NOT ($3 <@ reminder_days) THEN NULL ELSE reminder_user END
+          WHERE company=$1 AND id=$2`,d.id,days);
+        return record(d.id);
+      }
+      const token=op==="requestInvoice"?randomBytes(32).toString("hex"):null;
+      const digest=token?createHash("sha256").update(token).digest("hex"):null;
+      const ttl=token?integer(b.validDays,90,1):0;
+      await one(`UPDATE business_books.documents SET link_digest=$3,viewed_at=NULL,reminder_user=NULL,
+        request_expires_at=CASE WHEN $4::int>0 THEN now()+$4::int*interval '1 day' ELSE NULL END
+        WHERE company=$1 AND id=$2`,d.id,digest,ttl);
+      return {...await record(d.id),token};
+    }
+    if(op==="credit"||op==="reverseCredit"){
+      allow(cashier(role));
+      check(sale&&d.state==="issued"&&!d.disputed,"Choose an issued, undisputed invoice.");
+      const reason=text(b.reason,300,true);
+      let amount:number,original:string|null=null;
+      if(op==="reverseCredit"){
+        check(uuid(b.note));
+        const note=await one(`SELECT amount::float8 FROM business_books.credit_notes n
+          WHERE n.company=$1 AND n.document=$2 AND n.id=$3 AND n.reverses IS NULL AND NOT EXISTS
+          (SELECT 1 FROM business_books.credit_notes r WHERE r.company=n.company AND r.reverses=n.id)`,d.id,b.note);
+        check(note,"Credit unavailable or already reversed.",409);
+        amount=note.amount;original=b.note;
+      }else{
+        amount=integer(b.amount,9e12,1);
+        check(amount<=outstanding(d),"Credit exceeds the unpaid balance. Review any refund separately.",409);
+      }
+      const change=original?-amount:amount;
+      await one("UPDATE business_books.documents SET credited=credited+$3 WHERE company=$1 AND id=$2",d.id,change);
+      const credit=await one(`INSERT INTO business_books.credit_notes(company,document,amount,reason,actor,reverses,balance_after)
+        VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,d.id,amount,reason,actor,original,outstanding(d)-change);
+      await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_credit_entry','business_books',$2,$3)",
+        [actor,credit.id,{businessId:company,invoice:d.id,reverses:original}]);
+      return record(d.id);
+    }
     if(op==="payment"){
       allow(cashier(role));
       check(d.state==="issued"&&!d.disputed,"Only issued, undisputed documents can be paid.");
       const amount=integer(b.amount,9e12,1);
-      check(amount<=d.total-d.paid,"Amount exceeds the outstanding balance.",409);
+      check(amount<=outstanding(d),"Amount exceeds the outstanding balance.",409);
       const reference=text(b.reference,100,true).toUpperCase();
       const p=await one(`INSERT INTO business_books.payments(company,document,amount,reference,method,recorded_by,balance_after,issuer_role)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,d.id,amount,reference,choose(b.method,["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]),actor,d.total-d.paid-amount,role);
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,d.id,amount,reference,choose(b.method,["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]),actor,outstanding(d)-amount,role);
       await one("UPDATE business_books.documents SET paid=paid+$3 WHERE company=$1 AND id=$2",d.id,amount);
       return record(p.id);
     }
     edit();
     if(["schedule","pause","resume","stop","generate"].includes(op)){
-      check(sale&&d.state==="issued"&&!d.disputed&&!d.series&&d.body.lines.every(l=>l.item&&l.quantity>0),"Choose an issued service invoice.");
-      check(await one("SELECT 1 FROM business_books.contacts WHERE company=$1 AND id=$2 AND NOT archived",d.contact),"The customer is archived.");
+      check(sale&&d.state==="issued"&&!d.series&&!d.body.stage&&d.body.lines.length>0,"Choose an original issued service invoice.");
+      if(op!=="stop"&&op!=="pause"){
+        check(!d.disputed,"Resolve the dispute before continuing.");
+        check(await one("SELECT 1 FROM business_books.contacts WHERE company=$1 AND id=$2 AND NOT archived",d.contact),"The customer is archived.");
+      }
       if(op==="schedule"){
-        check(!d.repeat_state&&d.body.lines.every(l=>l.item));
-        for(const line of d.body.lines)check((await item(line.item)).kind==="service","Monthly billing requires service items.");
-        const first=date(b.first);check(first>=today(),"Select today or later.");
-        await one("UPDATE business_books.documents SET repeat_state='active',next_issue=$3 WHERE company=$1 AND id=$2",d.id,first);
+        check(!d.repeat_state,"This invoice already has a schedule.",409);
+        for(const line of d.body.lines)check((await item(line.item)).kind==="service","Recurring billing requires service items.");
+        const first=date(b.first),end=b.end==null||b.end===""?null:date(b.end);
+        check(first>=today()&&(!end||end>=first),"Check the first and last dates.");
+        const frequency=choose(b.frequency??"monthly",[...frequencies]) as Frequency;
+        const days=frequency==="custom"?integer(b.days,365,1):null;
+        await one(`UPDATE business_books.documents SET repeat_state='active',next_issue=$3,repeat_start=$3,
+          repeat_frequency=$4,repeat_days=$5,repeat_end=$6 WHERE company=$1 AND id=$2`,d.id,first,frequency,days,end);
       }else if(op==="generate"){
-        check(d.repeat_state==="active"&&d.next_issue===b.cycle&&d.next_issue&&d.next_issue<=today(),"This cycle is not due.",409);
+        check(d.repeat_state==="active"&&d.next_issue===b.cycle&&d.next_issue&&d.next_issue<=today()&&
+          (!d.repeat_end||d.next_issue<=d.repeat_end),"This cycle is not due.",409);
         const due=date(b.due);check(due>=today(),"Select today or later.");
+        const anchor=d.repeat_start??d.next_issue;
+        const next=nextCycle(d.next_issue,anchor,d.repeat_frequency??"monthly",d.repeat_days,d.repeat_end);
         const result=await create("invoice",{...d.body,reference:d.number+" / "+d.next_issue},d.total,due,d.currency,d.contact,null,d.project,d.branch);
         await one("UPDATE business_books.documents SET series=$3,cycle=$4 WHERE company=$1 AND id=$2",result.id,d.id,d.next_issue);
-        await one("UPDATE business_books.documents SET next_issue=(next_issue + interval '1 month')::date WHERE company=$1 AND id=$2",d.id);
+        await one(`UPDATE business_books.documents SET repeat_start=$3,next_issue=$4::date,
+          repeat_state=CASE WHEN $4::date IS NULL THEN 'cancelled' ELSE 'active' END,
+          completed_at=CASE WHEN $4::date IS NULL THEN now() END WHERE company=$1 AND id=$2`,d.id,anchor,next);
         return result;
       }else{
         check(op==="stop"?["active","paused"].includes(d.repeat_state||""):d.repeat_state===(op==="pause"?"active":"paused"),"Schedule changed.",409);
         await one("UPDATE business_books.documents SET repeat_state=$3 WHERE company=$1 AND id=$2",d.id,op==="stop"?"cancelled":op==="pause"?"paused":"active");
       }
       return record(d.id);
+    }
+    if(op==="splitQuote"){
+      check(d.kind==="quote"&&d.state==="accepted","Choose an accepted quotation.",409);
+      const due=date(b.due),finalDue=date(b.finalDue);
+      check(due>=today()&&finalDue>due,"Choose a later date for the balance.");
+      check(await one("SELECT 1 FROM business_books.contacts WHERE company=$1 AND id=$2 AND NOT archived",d.contact),"The customer is archived.");
+      for(const line of d.body.lines)check((await item(line.item)).kind==="service","Two-stage billing requires a service quotation.");
+      const [first,last]=serviceStages(d.body,d.total,d.number);
+      const deposit=await create("invoice",first,d.body.deposit,due,d.currency,d.contact,d.id,d.project,d.branch,false);
+      const balance=await create("invoice",last,d.total-d.body.deposit,finalDue,d.currency,d.contact,d.id,d.project,d.branch,false);
+      await one("UPDATE business_books.documents SET state='converted',link_digest=NULL WHERE company=$1 AND id=$2",d.id);
+      await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_invoice_pair','business_books',$2,$3)",
+        [actor,d.id,{businessId:company,deposit:deposit.id,balance:balance.id}]);
+      return record(deposit.id);
     }
     if(op==="convert"||op==="bill"){
       const quote=op==="convert";
@@ -251,7 +394,7 @@ export async function command(scope:Scope,input:unknown,key:string){
       await one("UPDATE business_books.documents SET disputed=$3 WHERE company=$1 AND id=$2",d.id,!d.disputed);return record(d.id);
     }
     if(op==="void"){
-      allow(cashier(role));check(!["active","paused"].includes(d.repeat_state||""),"Cancel the schedule first.");check(sale&&d.state==="issued"&&!d.paid&&d.delivery==="open"&&!d.disputed,"Release any reservation and resolve payments first.");
+      allow(cashier(role));check(!["active","paused"].includes(d.repeat_state||""),"Cancel the schedule first.");check(sale&&d.state==="issued"&&!d.paid&&!d.credited&&d.delivery==="open"&&!d.disputed,"Release any reservation and resolve payments first.");
       return transition("void");
     }
     if(["receive","reserve","release","deliver"].includes(op)){

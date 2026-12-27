@@ -2,8 +2,7 @@
 
 import {useEffect,useState,type ReactNode} from "react";
 
-type Choice={id:string;name:string;role:string;status:string;invitation:string|null;expires:string|null};
-type Options={registration:boolean;user:string;choices:Choice[]};
+import {businessLogin,loadWorkspaces,selection,stillAuthorised,WorkspaceFailure,type Options,type Choice} from "@/lib/business/workspaceClient";
 type Props={choices:Choice[];active:string|null;select:(id:string)=>void;accept:(choice:Choice)=>void;decline?:(choice:Choice)=>void;busy:boolean};
 
 export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props) {
@@ -42,30 +41,75 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [expired,setExpired]=useState(false);
+  const [attempt,retry]=useState(0);
+  const [unavailable,block]=useState(false);
   useEffect(()=>{
-    const ctrl=new AbortController();
-    const restore=(e:PageTransitionEvent)=>{if(e.persisted) window.location.reload();};
-    window.addEventListener("pageshow",restore);
-    const timeout=window.setTimeout(()=>{ctrl.abort();setError("Workspace loading timed out.");},15000);
-    fetch("/api/workspaces",{cache:"no-store",signal:ctrl.signal}).then(async res=>{
-      if(res.status===401){setError("Your session expired. Sign in again.");return;}
-      if (!res.ok) throw new Error();
-      const data:Options=await res.json();
-      if (ctrl.signal.aborted) return;
-      if (business) {
-        let saved:string|null=null;
-        try{saved=sessionStorage.getItem("konek.workspace."+data.user);}catch{ /* user can still open an unambiguous workspace */ }
-        const choices=data.choices.filter(c=>!c.invitation);
-        const selected=choices.find(c=>c.id===saved)?.id;
-        const apply=saved==="apply" && !choices.some(c=>c.role==="owner");
-        const id=selected??(apply?"apply":saved?null:choices.length===1?choices[0].id:!data.choices.length?"apply":null);
-        if(id==="apply"&&location.pathname!=="/business"){location.replace("/business");return;}
-        setActive(id);setOpen(!id);
+    let closed=false;
+    let pending:AbortController|undefined;
+    function expire(){
+      closed=true;
+      pending?.abort();
+      setOptions(undefined);setActive(null);setOpen(false);setExpired(true);
+      setError("Your session expired. Sign in again.");
+    }
+    async function refresh(){
+      if(closed||pending||(!business&&options))return;
+      const ctrl=new AbortController();
+      pending=ctrl;
+      const timer=window.setTimeout(()=>ctrl.abort(),15000);
+      try{
+        const next=await loadWorkspaces(ctrl.signal);
+        if(closed)return;
+        if(options){
+          if(!stillAuthorised(options,next,active)){
+            setOptions(undefined);setActive(null);setOpen(false);
+            setError("Your account or workspace access changed. Check your workspaces again.");
+            block(true);return;
+          }
+        }else if(business){
+          let saved:string|null=null;
+          try{saved=sessionStorage.getItem("konek.workspace."+next.user);}catch{ /* selection is optional */ }
+          const id=selection(next,saved);
+          if(id==="apply"&&location.pathname!=="/business"){location.replace("/business");return;}
+          setActive(id);setOpen(!id);
+          if(!id&&saved)setError("Your previous workspace is unavailable. Choose a workspace below.");
+        }
+        if(options||!business)setError("");
+        block(false);
+        setOptions(next);
+      }catch(e){
+        if(closed)return;
+        if(e instanceof WorkspaceFailure&&e.status===401){expire();return;}
+        if(e instanceof WorkspaceFailure&&e.status===403){setOptions(undefined);setActive(null);setOpen(false);}
+        block(true);
+        setError(ctrl.signal.aborted?"Workspace loading timed out. Check your connection and retry.":
+          e instanceof WorkspaceFailure?e.message:"Could not load workspaces. Check your connection and retry.");
+      }finally{
+        clearTimeout(timer);pending=undefined;
       }
-      setOptions(data);
-    }).catch(()=>{if(!ctrl.signal.aborted) setError("Could not load workspaces. Refresh to try again.");}).finally(()=>clearTimeout(timeout));
-    return ()=>{clearTimeout(timeout);ctrl.abort();window.removeEventListener("pageshow",restore);};
-  },[business]);
+    }
+    function visible(){if(document.visibilityState==="visible")void refresh();}
+    function restore(e:PageTransitionEvent){if(e.persisted)window.location.reload();}
+    const interval=business&&options?window.setInterval(visible,30000):undefined;
+    if(!expired&&!unavailable&&!options)void refresh();
+    if(business&&options&&!expired){
+      document.addEventListener("visibilitychange",visible);
+      window.addEventListener("focus",visible);
+      window.addEventListener("konek:session-expired",expire);
+    }
+    window.addEventListener("pageshow",restore);
+    return ()=>{
+      closed=true;pending?.abort();clearInterval(interval);
+      document.removeEventListener("visibilitychange",visible);
+      window.removeEventListener("focus",visible);
+      window.removeEventListener("konek:session-expired",expire);
+      window.removeEventListener("pageshow",restore);
+    };
+  },[business,options,active,attempt,expired,unavailable]);
+  function tryAgain(){
+    setError("");block(false);retry(n=>n+1);
+  }
   function select(id:string) {
     if(id===active){setOpen(false);return;}
     if(!options) return;
@@ -73,29 +117,35 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
       const key="konek.workspace."+options.user;
       if(id==="personal") sessionStorage.removeItem(key); else sessionStorage.setItem(key,id);
       const deep=business&&!active&&id!=="apply"&&location.pathname.startsWith("/business/");
-      window.location.replace(id==="personal"?"/home":deep?location.pathname:"/business");
-    } catch {setError("Allow tab storage to switch workspaces.");}
+      window.location.replace(id==="personal"?"/home":deep?location.pathname+location.search+location.hash:"/business");
+    } catch {
+      if(id==="personal"){location.replace("/home");return;}
+      if(id==="apply"&&location.pathname!=="/business"){setError("Allow tab storage to register a business from this page.");return;}
+      setActive(id);setOpen(false);setError("");
+    }
   }
   async function decline(c:Choice) {
     if(!c.invitation||busy||!window.confirm("Decline the invitation to "+c.name+"? You’ll need another invitation to join."))return;
     setBusy(true);
     setError("");
     try {
-      const res=await fetch("/api/workspaces",{method:"POST",headers:{"Content-Type":"application/json"},
+      const res=await fetch("/api/workspaces",{method:"POST",signal:AbortSignal.timeout(15000),headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action:"decline",invitation:c.invitation,role:c.role})});
+      if(res.status===401){setOptions(undefined);setActive(null);setExpired(true);setError("Your session expired.");return;}
       if(!res.ok||!(await res.json()).declined)throw new Error();
       if(business&&!active){select("personal");return;}
       setOptions(prev=>prev&&({...prev,choices:prev.choices.filter(x=>x.invitation!==c.invitation)}));
-    }catch{setError("Could not decline. Refresh to check whether the invitation changed.");}
+    }catch{setError("Could not confirm the decline. Refresh to check the invitation.");}
     finally{setBusy(false);}
   }
   async function accept(c:Choice) {
     setBusy(true);
     try {
-      const res=await fetch("/api/workspaces",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invitation:c.invitation,role:c.role})});
+      const res=await fetch("/api/workspaces",{method:"POST",signal:AbortSignal.timeout(15000),headers:{"Content-Type":"application/json"},body:JSON.stringify({invitation:c.invitation,role:c.role})});
+      if(res.status===401){setOptions(undefined);setActive(null);setExpired(true);setError("Your session expired.");return;}
       if(!res.ok) throw new Error();
       select((await res.json()).business);
-    } catch { setError("Could not accept. Check verification or request a fresh invitation."); }
+    } catch { setError("Could not confirm acceptance. Refresh to check your workspaces before trying again."); }
     finally {setBusy(false);}
   }
   const company=options?.choices.find(c=>c.id===active && !c.invitation);
@@ -103,16 +153,17 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
   return <>
     <div className={business && company?"lg:pl-[264px]":""}>
       <div className="mx-auto max-w-lg px-5 py-2 text-indigo">
-        {options && <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}
+        {options && !unavailable && <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}
           className="flex w-full items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3 text-left text-sm font-semibold">
           <span className="truncate">{company?.name??(active==="personal"?"Personal":active==="apply"?"Business registration":"Select workspace")} · NGN</span>
           <span className="shrink-0 text-xs">{count?count+" invited · ":""}Switch ▾</span>
         </button>}
         {!options && !error && business && <p role="status">Loading workspaces…</p>}
-        {open && options && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} decline={decline} busy={busy}/></div>}
-        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error} <button className="underline" onClick={()=>location.reload()}>Retry</button></p>}
+        {open && options && !unavailable && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} decline={decline} busy={busy}/></div>}
+        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error} {expired?<a className="underline" href={business?businessLogin(location.pathname):"/login"}>Sign in again</a>:
+          <button className="underline" onClick={()=>options?location.reload():tryAgain()}>Retry</button>}</p>}
       </div>
     </div>
-    {business && options && active && <div data-business-scope={active} data-registration={options.registration?"enabled":"paused"} data-workspace-user={options.user} key={active}>{children}</div>}
+    {business && options && active && <div hidden={unavailable} data-business-scope={active} data-registration={options.registration?"enabled":"paused"} data-workspace-user={options.user} key={options.user+":"+active}>{children}</div>}
   </>;
 }

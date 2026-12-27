@@ -11,3 +11,20 @@ All stored amounts use hundredths of the document currency. Inputs reject negati
 - Cash flow considers only recorded non-reversed payments. Ageing uses the UTC due date. A disputed invoice remains outstanding.
 
 These are operating indicators. They exclude payroll from contribution, omit tax adjustments and depend on correct cost entry and project labels. Never enter one supplier invoice again as an expense. The books do not consolidate existing wallet, commerce or bank ledgers.
+
+## Contact profile
+
+Only issued invoices for the selected contact and currency enter totals. Outstanding equals invoice total less net recorded payment. Overdue excludes invoices due today. Delivered sales exclude tax and include direct delivery and additional customer charges. Average days to payment is the rounded mean of UTC calendar-day differences between issue and the last unreversed payment on each fully settled invoice. An empty sample has no average. Historical quotations store a deposit amount. Copies and revisions prefill this as a fixed amount and require review if the price changes.
+
+## Staged invoices and calendar rules
+
+For a service quote with a partial deposit, the first total equals the approved deposit. The balance is the agreed total less that amount. Each stage represents a share of service charges after line discounts, not an additional quantity delivered. The calculation splits cumulative net, tax and delivery amounts in integer minor units with half-up rounding, and allocates residual amounts to the second stage. This preserves the agreed tax amount. The overall discount and commission cap are divided once. Commission accrues against each stage's recorded collections and counts in contribution on delivery. Check applicable invoicing and tax requirements with a qualified reviewer before release.
+
+Weekly and custom intervals use UTC calendar days. Monthly, quarterly and annual intervals preserve the first cycle's day, using the last day of a shorter month and restoring the original day later. The optional end is inclusive. Dates beyond 2099 are outside the existing document date range.
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+Outstanding equals original total minus unreversed external payments minus net credits. A credit does not add cash. Delivered pre-tax sales and potential commission are scaled from cumulative credits, with integer rounding. A price concession has no stock effect. Credit-adjusted balances are reflected in ageing and statements. Payment-duration statistics use invoices paid fully in cash.
+
+Assisted prices use kobo. Statutory cost equals government, reservation and statutory charges. Direct cost equals partner plus processing. Where enabled, direct and payment costs pass through. Service revenue equals fixed charge plus the configured basis-point rate on statutory and passed-through amounts, less discount. Total equals statutory plus passed-through plus service revenue plus tax. Contribution equals service revenue plus passed-through less direct and payment costs. This is an internal model subject to commercial and tax review.

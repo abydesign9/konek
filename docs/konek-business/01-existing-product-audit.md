@@ -44,3 +44,70 @@ R36|Business|POST|app/business/|app/api/pay-invoice/route.ts See service|account
 R37|distributions|POST|app/business/distributions|app/api/v1/business/distributions/route.ts lib/business/apiKeyService|bulk_batch_items, bulk_batches, business_accounts, business_api_keys, business_api_requests, business_campaigns, business_team_members, idempotency_keys, limits, users, vendors|/api/v1/business/distributions|cannot, financialAccess, newOrdersAllowed, requireProgramme, simulationAllowed|See 10|SIMULATED OR MOCKED|Handler and direct imports|External validation|Retain guards and retest|P0|Session, scope and state|BLOCKED BY EXTERNAL DEPENDENCY
 R38|invoices|POST|app/business/commerce|app/api/v1/business/invoices/route.ts lib/business/apiKeyService|account_balances, business_accounts, business_api_keys, business_api_requests, business_team_members, commerce_invoices, commerce_policy, limits, service_controls, users|/api/v1/business/invoices|cannot, newOrdersAllowed, requireProgramme, simulationAllowed|See 10|SIMULATED OR MOCKED|Handler and direct imports|External validation|Retain guards and retest|P0|Session, scope and state|BLOCKED BY EXTERNAL DEPENDENCY
 R39|Business|GET, POST|app/business/|app/api/workspaces/route.ts lib/business/workspaces|audit_log, business_accounts, business_team_members, sessions, users|/api/workspaces|getSessionUserId|Internal or shared service|IMPLEMENTED BUT UNVERIFIED|Handler and direct imports|Role and failure coverage|Retain guards and retest|P0|Session, scope and state|PARTIALLY COMPLETE
+
+## Continuation audit at cb7b56a · 27 December 2026
+
+The original route table describes the earlier baseline. The following paths cover the later additions. Paths are relative to src.
+
+ID|Module|Feature|Frontend|Backend|Database|API|Permissions and guards|Provider|Baseline|Evidence|Gap|Action|Priority|Verification needed|Final status
+---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---
+R40|Access|Return from login|components/WorkspaceSwitcher.tsx, app/login/page.tsx|middleware.ts, app/business/layout.tsx, lib/business/workspaces.ts|sessions, business_team_members|/api/workspaces|active session and membership|none|PARTIALLY IMPLEMENTED|Login accepts only /business and layout drops the subpage|Stale screen after expiry|Revalidate active actor and role, allow only known destinations|P0|Expiry, removal, network loss, unsafe destinations|PARTIALLY COMPLETE
+R41|Books|Contact corrections|app/business/books/Compose.tsx, Books.tsx|lib/books/service.ts|business_books.contacts, actions, documents|/api/business/books|verified actor, editor, operational holds|none|MISSING|Only create, archive and restore at baseline|Correction could alter a historical document if read dynamically|Keep issued snapshots and detect stale edits|P1|Concurrency, permissions, document integrity|NOT STARTED
+R42|Sales|Buyer decisions|app/review-quote|lib/books/quote.ts|business_books.documents, audit_log|/api/review-quote|link digest, current state, active verified owner, expiry|none|IMPLEMENTED BUT UNVERIFIED|respond locks one document|Revisions need new links|Retain single-use decisions|P1|Race and revocation|PARTIALLY COMPLETE
+R43|Staff|Books pause|app/admin|lib/books/admin.ts|business_books.config, audit_log|/api/admin/business/[id]/books|staff permissions and conflict checks|none|IMPLEMENTED BUT UNVERIFIED|manageBooks|Separate staff browser retest|Retain independent restoration|P4|Pause and restore|PARTIALLY COMPLETE
+
+Business route inventory from the checked-out tree, including pages outside the normal menu. Static coverage does not imply that each route was exercised.
+
+
+- business/api
+- business/billing
+- business/books
+- business/campaigns
+- business/cards
+- business/commerce
+- business/distributions
+- business/employees
+- business
+- business/recurring
+- business/reports
+- business/security
+- business/settings
+- business/vendors
+- api/business/accounts
+- api/business/api-keys/[id]
+- api/business/api-keys/requests
+- api/business/api-keys
+- api/business/apply
+- api/business/audit-log
+- api/business/books
+- api/business/bulk-batches
+- api/business/cac
+- api/business/campaigns/[id]
+- api/business/campaigns
+- api/business/cards/[id]/reveal
+- api/business/cards/[id]
+- api/business/cards
+- api/business/cards/service
+- api/business/commerce
+- api/business/corporate-travel
+- api/business/employees/[id]
+- api/business/employees/export
+- api/business/employees
+- api/business/fee-statement
+- api/business/fund
+- api/business/me
+- api/business/recurring-distributions/[id]
+- api/business/recurring-distributions
+- api/business/reports/export
+- api/business/reports
+- api/business/settings
+- api/business/team/[id]
+- api/business/team
+- api/business/vendors
+- api/business/vendors/transfers
+- api/business/virtual-accounts
+
+
+## 27 December 2026 · Customer controls and assisted registration
+
+The earlier CAC journey stored an encrypted owner draft and linked to the official portal. Registered-company application, financial gating, existing staff permissions, identity checks and encrypted document store were already present. The new addendum changes the primary journey to assisted registration within the existing workspace.
