@@ -1,13 +1,16 @@
 "use client";
+import {FeaturePreview} from "@/components/ComingSoon";
 import {useEffect,useState,useRef} from "react";
 import {Reminder,InvoicePause} from "@/components/Assurance";
 import {Invoice,type Bill} from "@/components/CommerceViews";
 export default function Guest(){
- const [bill,set]=useState<Bill&{closed:boolean;paused?:boolean;notice:string}>(),[msg,say]=useState("Checking the private link…"),[busy,lock]=useState(false);
+ const [bill,set]=useState<Bill&{closed:boolean;paused?:boolean;notice:string}>(),[msg,say]=useState("Checking the private link…"),[busy,lock]=useState(false),[preview,showPreview]=useState(false);
  const key=useRef("");
  useEffect(()=>{
   const load=()=>{set(undefined);key.current="";say("Checking the private link…");
    const token=location.hash.slice(1);
+   showPreview(!token);
+   if(!token){say("Open a private invoice link to see its details.");return;}
    fetch("/api/pay-invoice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",token})})
     .then(async r=>{if(!r.ok)throw Error();const d=await r.json();if(token===location.hash.slice(1)){set(d);say(d.paused?"New payments are paused.":d.closed?"This invoice is closed for payments.":"");}})
     .catch(()=>{if(token===location.hash.slice(1))say("Link unavailable. Request a current invoice from the business.");});};
@@ -20,6 +23,7 @@ export default function Guest(){
   say(response?.ok?(enabled?"Daily in-app reminders enabled.":"Reminders stopped."):"Sign in and check the original invoice link.");
  };
  return <main className="mx-auto grid grid-cols-1 max-w-md gap-4 p-5 text-indigo"><h1 className="font-heading text-2xl font-bold">Raviion · Review invoice</h1>
+ {preview&&<FeaturePreview kind="invoice" open/>}
  {bill&&<Invoice bill={bill}/>}<p role="status" className="break-all">{msg}</p>
  {bill&&<p className="[overflow-wrap:anywhere]">{bill.notice}</p>}
  {bill?.paused&&<InvoicePause onStop={()=>reminders(false)}/>}

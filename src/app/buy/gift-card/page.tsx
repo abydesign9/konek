@@ -208,7 +208,7 @@ export default function GiftCardPage() {
                   </div>
                 ) : brands.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-indigo/20 px-4 py-8 text-center text-sm text-indigo/50">
-                    No gift cards available yet.
+                    Gift cards · Coming soon
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">

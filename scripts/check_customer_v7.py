@@ -25,8 +25,11 @@ expected = {
     "/profile": ["Personal account", "My account", "Identity verification", "Invite friends", "My eSIMs"],
     "/settings": ["Account & security", "Transaction PIN", "Payout account", "Sessions", "Preferences"],
     "/transactions": ["All", "Money", "Mobile", "Bills", "Find a missing payment"],
-    "/wallet/fund": ["Destination wallet", "Amount to add", "Funding paused"],
+    "/wallet/fund": ["Destination wallet", "Amount to add", "Coming soon"],
     "/buy/airtime": ["Top up a phone", "Recipient phone", "Review purchase"],
+    "/cards/new": ["Global cards · Coming soon"],
+    "/education": ["Coming soon"],
+    "/pay-invoice": ["Pay invoice · Preview", "Coming soon"],
 }
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("V7_CHROMIUM"))
@@ -49,11 +52,19 @@ with sync_playwright() as playwright:
                 allowed = {404}
             assert result and result.status in allowed, route
             assert urlsplit(page.url).path == path, (path, page.url)
+            content = page.locator("body" if route == "/pay-invoice" else ".rv-content")
             for label in expected.get(route, []):
-                page.locator(".rv-content").get_by_text(label, exact=False).filter(visible=True).first.wait_for(state="visible")
+                content.get_by_text(label, exact=False).filter(visible=True).first.wait_for(state="visible")
+            if route == "/buy/airtime":
+                page.locator("#network").select_option("MTN")
+                page.locator("#subscriber").fill("08000000000")
+                page.get_by_label("Custom amount in naira").fill("1234")
+                page.get_by_role("button", name="Review purchase", exact=True).click()
+                page.get_by_text("No PIN needed", exact=False).first.wait_for()
             dock = page.locator(".rv-dock")
             for width in (390, 1440):
                 page.set_viewport_size({"width":width,"height":844})
+                page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
                 if width < 768 and route not in no_dock:
                     assert dock.locator("a").all_inner_texts() == labels, route
                     assert dock.is_visible(), route

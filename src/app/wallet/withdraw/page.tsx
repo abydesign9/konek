@@ -28,7 +28,10 @@ function naira(minor: number) {
   return `₦${(minor / 100).toLocaleString()}`;
 }
 
+import {useContext} from "react";
+import {PreviewOnly} from "@/components/PurchasePreview";
 export default function WithdrawPage() {
+  const preview=useContext(PreviewOnly);
   const router = useRouter();
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -261,7 +264,7 @@ export default function WithdrawPage() {
 
             {adding ? (
               <div className="rounded-2xl border border-indigo/15 bg-white px-4 py-4">
-                <p className="mb-3 text-sm">{fixture?"Use your assigned test account. No real bank details are needed.":"Bank linking is unavailable. Existing details need current ownership verification."}</p>
+                <p className="mb-3 text-sm">{fixture?"Use your assigned test account. No real bank details are needed.":"Bank linking · Coming soon. Existing details need current ownership verification."}</p>
                 <button
                   onClick={addBank}
                   disabled={addBusy||!fixture}
@@ -321,10 +324,10 @@ export default function WithdrawPage() {
         <Link href="/wallet/activity" className="block py-4 underline">Check NGN activity</Link>
         <button
           onClick={proceed}
-          disabled={!selectedId || !amount}
+          disabled={preview||!selectedId || !amount}
           className="mt-8 w-full rounded-2xl bg-indigo px-6 py-3.5 text-center font-semibold text-white disabled:opacity-40"
         >
-          Continue
+          {preview?"Coming soon":"Continue"}
         </button>
         {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
       </div>

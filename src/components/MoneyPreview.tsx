@@ -18,8 +18,8 @@ export function MoneyPreview({tab,recipients}:{tab:string;recipients:Recipient[]
   if(tab==="Activity")return null;
   if(tab!=="Send"){
     const info=tab==="Receive"?["Receive money","Review your account details and available currencies before sharing any information.","/wallet/dollar-account","View accounts"]:
-      tab==="Request"?["Request money","New payment requests are paused. You can check the status of past requests in your wallet.","/transactions","View activity"]:
-      ["Exchange currencies","Exchange quotes are paused. Check your currency balances and recent activity in Wallets.","/wallet","View wallets"];
+      tab==="Request"?["Request money","Payment requests are coming soon. You can check the status of past requests in your wallet.","/transactions","View activity"]:
+      ["Exchange currencies","Currency exchange is coming soon. Check your currency balances and recent activity in Wallets.","/wallet","View wallets"];
     return <section className="rv-panel"><h2>{info[0]}</h2><p className="my-3">{info[1]}</p><Link className="font-semibold text-[#5144dc]" href={info[2]}>{info[3]} →</Link></section>;
   }
   const minor=parseNaira(amount);

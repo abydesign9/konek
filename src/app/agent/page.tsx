@@ -1,5 +1,6 @@
 "use client";
 
+import {FeaturePreview} from "@/components/ComingSoon";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
@@ -94,9 +95,10 @@ export default function AgentPage() {
         {!agent && <section className="mb-5 rounded-3xl bg-gradient-to-br from-[#17143b] to-[#5144dc] p-7 text-white">
           <p className="text-xs font-bold uppercase tracking-widest">Raviion agents</p>
           <h1 className="my-4 font-heading text-3xl font-bold tracking-tight">Support your community</h1>
-          <p className="mb-5 text-sm text-white/90">Review the programme, prepare your profile and check the status of your application. Live sales are paused.</p>
+          <p className="mb-5 text-sm text-white/90">Review the programme, prepare your profile and check the status of your application. Live sales are coming soon.</p>
           <div className="flex flex-wrap gap-5 text-sm font-semibold"><Link href="/invite">My referral link →</Link><Link href="/support">Get help →</Link></div>
         </section>}
+        {!agent&&!error&&<FeaturePreview kind="sales" open/>}
         {agent && <section className="rv-panel mb-4"><h2>Agent tools</h2>
  {referral&&<div className="mb-4"><p className="mb-2 break-all text-sm">{referral}</p>
  <button type="button" className="rv-action" onClick={async()=>{try{await navigator.clipboard.writeText(referral);setCopyNote("Copied")}catch{setCopyNote("Select the link to copy it.")}}}>Copy referral link</button> <span role="status">{copyNote}</span></div>}<div className="rv-links"><Link href="/invite">My referral link</Link><Link href="/transactions">Recent orders</Link><Link href="/wallet/recovery">Find a payment</Link><Link href="/support">Support</Link></div></section>}

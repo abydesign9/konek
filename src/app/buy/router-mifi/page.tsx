@@ -141,7 +141,7 @@ function BuyRouterMifi() {
           </div>
         ) : plans.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-indigo/20 px-4 py-8 text-center text-sm text-indigo/50">
-            No router & MiFi products available yet.
+            Router & MiFi products · Coming soon
           </div>
         ) : (
           <>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import {PreviewOnly} from "./PurchasePreview";
+import { useContext, useEffect, useRef } from "react";
 
 // Auto-submits via onComplete once `length` digits are entered — this is
 // what makes a repeat purchase feel like "2 taps": tap Buy Again, then the
@@ -18,11 +19,12 @@ export function PinPad({
   length?: number;
   label?: string;
 }) {
+  const preview=useContext(PreviewOnly);
   const inputRef = useRef<HTMLInputElement>(null);
   const firedRef = useRef(false);
 
   useEffect(() => {
-    if (value.length === length) {
+    if (!preview && value.length === length) {
       if (!firedRef.current) {
         firedRef.current = true;
         onComplete?.(value);
@@ -30,7 +32,9 @@ export function PinPad({
     } else {
       firedRef.current = false;
     }
-  }, [value, length, onComplete]);
+  }, [value, length, onComplete, preview]);
+
+  if(preview)return <p role="status" className="rounded-xl bg-indigo/5 p-4 text-sm font-semibold">Coming soon · No PIN needed for this preview.</p>;
 
   return (
     <div>

@@ -38,7 +38,7 @@ export default function VoicePage() {
         </div>
 
         <div className="rounded-2xl border border-indigo/10 bg-white p-5 mb-8">
-          <p className="text-sm font-semibold text-indigo mb-1">Calling is coming soon</p>
+          <p className="text-sm font-semibold text-indigo mb-1">In-app calling · Coming soon</p>
           <p className="text-xs text-indigo/60">
             Your free minutes are banked and ready. In-app calling will switch on once the voice provider is live.
           </p>
@@ -55,7 +55,7 @@ export default function VoicePage() {
               </p>
             </div>
           ))}
-          {calls.length === 0 && <p className="text-sm text-indigo/50">No calls yet.</p>}
+          {calls.length === 0 && <p className="text-sm text-indigo/50">Your call history will appear here.</p>}
         </div>
       </div>
     </main>

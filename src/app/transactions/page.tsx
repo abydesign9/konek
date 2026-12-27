@@ -1,3 +1,4 @@
+import {FeaturePreview} from "@/components/ComingSoon";
 import { formatMoney, formatDateTime, txnTypeLabel, isCredit, TXN_STATUS_CLASS, TXN_STATUS_LABEL } from "@/lib/format";
 import {V7Icon} from "@/components/V7Icon";
 import { IconHistory } from "@/components/icons";
@@ -85,6 +86,7 @@ export default async function TransactionsPage({searchParams}: {searchParams: {f
           <div className="rounded-2xl bg-white px-4 py-9 text-center">
             <IconHistory className="mx-auto mb-3 h-8 w-8 text-indigo/60" />
             <p className="font-semibold text-indigo">{rows.length ? "No matching transactions" : "No transactions yet"}</p>
+            {!rows.length&&<FeaturePreview kind="receipt" soon={false}/>}
             {rows.length > 0 && <Link className="mt-2 inline-block py-3 text-sm font-semibold text-indigo underline" href="/transactions">Show all transactions</Link>}
           </div>
         ) : (

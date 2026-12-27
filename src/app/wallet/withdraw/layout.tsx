@@ -1,3 +1,5 @@
+import {newOrdersAllowed} from "@/lib/security/programmes";
+import {PurchasePreview} from "@/components/PurchasePreview";
 import { ReactNode } from "react";
 import WithdrawalGate from "@/components/WithdrawalGate";
 
@@ -8,7 +10,7 @@ export default function WithdrawLayout({
 }) {
   return (
     <WithdrawalGate>
-      {children}
+      {newOrdersAllowed()?children:<PurchasePreview>{children}</PurchasePreview>}
     </WithdrawalGate>
   );
 }

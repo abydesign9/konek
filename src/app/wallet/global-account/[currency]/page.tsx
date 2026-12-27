@@ -212,7 +212,7 @@ Receive {currency}
 
 
 <p className="text-sm text-white/70 mt-3">
-{data.enabled?"Simulation only. Do not send real funds.":"New receiving details are unavailable."}
+{data.enabled?"Simulation only. Do not send real funds.":"New receiving accounts · Coming soon"}
 </p>
 
 

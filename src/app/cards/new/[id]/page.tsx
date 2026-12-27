@@ -1,5 +1,6 @@
 "use client";
 
+import {FeaturePreview} from "@/components/ComingSoon";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {CardDesk} from "@/components/CardDesk";
@@ -34,12 +35,17 @@ export default function CardProductDetailPage() {
   const { id } = useParams<{ id: string }>();
 
   const [product, setProduct] = useState<CardProduct | null>(null);
+  const [failed,setFailed]=useState(false);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    fetch("/api/cards/products")
-      .then((r) => r.json())
+    const controller=new AbortController();
+    setLoaded(false);setFailed(false);setProduct(null);
+    fetch("/api/cards/products",{signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
       .then((d) => setProduct((d.products ?? []).find((p: CardProduct) => p.id === id) ?? null))
-      .finally(() => setLoaded(true));
+      .catch(()=>{if(!controller.signal.aborted)setFailed(true)})
+      .finally(()=>{if(!controller.signal.aborted)setLoaded(true)});
+    return ()=>controller.abort();
   }, [id]);
 
   if (!loaded) {
@@ -55,7 +61,7 @@ export default function CardProductDetailPage() {
         <div className="mx-auto max-w-lg px-5 py-4">
           <Link href="/cards/new" className="text-sm font-semibold text-indigo">← Back</Link>
         </div>
-        <p className="px-5 py-10 text-center text-sm text-indigo/55">That card type is not available.</p>
+        <div className="mx-auto max-w-lg p-4">{failed?<p role="alert">Couldn’t load this card. <button onClick={()=>location.reload()}>Try again</button></p>:<FeaturePreview kind="issue" open/>}</div>
       </main>
     );
   }

@@ -1,3 +1,5 @@
+import {newOrdersAllowed} from "@/lib/security/programmes";
+import {PurchasePreview} from "@/components/PurchasePreview";
 import type { ReactNode } from "react";
 
 // Authenticated / interactive app subtree: force dynamic rendering so middleware
@@ -7,5 +9,5 @@ import type { ReactNode } from "react";
 export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  return newOrdersAllowed()?children:<PurchasePreview>{children}</PurchasePreview>;
 }

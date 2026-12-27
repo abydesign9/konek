@@ -1,4 +1,5 @@
 "use client";
+import {FeaturePreview} from "@/components/ComingSoon";
 import { parseNaira } from "@/lib/wallet/parseNaira";
 import { NgnQuote } from "@/components/NgnCards";
 
@@ -192,10 +193,10 @@ export default function FundWalletPage({enabled,name,balance}:{enabled:boolean;n
         <p className="mb-3 text-xs">Minimum ₦100 · Verified identity required</p>
         <dl className="mb-4 grid grid-cols-2 gap-3 text-sm">
           <dt>Method</dt><dd className="text-right font-semibold">Hosted checkout</dd>
-          <dt>Provider</dt><dd className="text-right font-semibold">{enabled?"Test only":"Unavailable"}</dd>
+          <dt>Provider</dt><dd className="text-right font-semibold">{enabled?"Test only":"Coming soon"}</dd>
           <dt>Currency</dt><dd className="text-right font-semibold">NGN</dd>
         </dl>
-        <p className="mb-4 rounded-xl bg-indigo/5 p-3 text-sm">{enabled?"Test deposits only.":"Live funding is paused."} Check fees and the amount credited before confirming.</p>
+        <p className="mb-4 rounded-xl bg-indigo/5 p-3 text-sm">{enabled?"Test deposits only.":"Wallet funding is coming soon."} Check fees and the amount credited before confirming.</p>
         {selected!==null&&selected>0&&selected<10000&&<p role="status" className="text-sm text-red-700">Minimum deposit is ₦100.</p>}
         {!!selected&&selected>=10000&&(enabled?<NgnQuote amount={selected}/>:<section className="rv-panel">
           <h2>Deposit preview</h2>
@@ -216,7 +217,7 @@ export default function FundWalletPage({enabled,name,balance}:{enabled:boolean;n
 
         >
 
-          {!enabled ? "Funding paused" : loading
+          {!enabled ? "Coming soon" : loading
             ? "Redirecting…"
             : selected
             ? `Fund with ${formatNaira(selected)}`
@@ -234,6 +235,7 @@ export default function FundWalletPage({enabled,name,balance}:{enabled:boolean;n
 
 
         </section>
+        {!enabled&&<FeaturePreview kind="deposit"/>}
         <Link className="block py-4 text-center text-sm font-semibold text-indigo" href="/wallet/activity">Find a payment</Link>
       </div>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import {useContext} from "react";
+import {PreviewOnly} from "@/components/PurchasePreview";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { ChipPicker } from "@/components/ChipPicker";
@@ -35,6 +37,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function RecurringTopupsClient() {
+  const preview=useContext(PreviewOnly);
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [phone, setPhone] = useState("");
@@ -154,10 +157,10 @@ export function RecurringTopupsClient() {
             <div className="flex gap-2">
               <button
                 onClick={create}
-                disabled={saving}
+                disabled={preview||saving}
                 className="flex-1 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {saving ? "Saving…" : "Schedule top-up"}
+                {preview ? "Coming soon" : saving ? "Saving…" : "Schedule top-up"}
               </button>
               <button onClick={() => setShowForm(false)} className="text-sm text-indigo/50">
                 Cancel

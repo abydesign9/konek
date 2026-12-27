@@ -305,7 +305,7 @@ backHref="/home"
 
 <p className="text-sm text-indigo/60 mb-6">
 
-Choose a listed destination. Top-up values are in USD and your wallet is charged in NGN. Live vending is paused.
+Choose a listed destination. Top-up values are in USD and your wallet is charged in NGN. Live top-ups are coming soon.
 
 </p>
 

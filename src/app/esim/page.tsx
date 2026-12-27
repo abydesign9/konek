@@ -1,3 +1,4 @@
+import {FeaturePreview} from "@/components/ComingSoon";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -93,7 +94,7 @@ Explore
 
 <section className="relative mb-6 overflow-hidden rounded-3xl bg-indigo px-6 pb-7 pt-24 text-white">
   <Image src="/landing/raviion_esim_travel.jpg" alt="" fill sizes="(min-width:768px) 760px,100vw" className="object-cover"/>
-  <div className="absolute inset-0 bg-gradient-to-t from-[#12102f] via-[#181338]/55 to-transparent"/>
+  <div className="absolute inset-0 bg-[linear-gradient(105deg,#10102e_14%,#19125355_87%),linear-gradient(0deg,#12102f,transparent_80%)]"/>
   <div className="relative">
     <p className="text-xs font-semibold uppercase tracking-widest">Travel data</p>
     <h2 className="my-2 font-heading text-3xl font-bold tracking-tight">Your trips and plans</h2>
@@ -118,12 +119,12 @@ Explore
 
 
 <h2 className="font-bold text-indigo">
-No eSIM orders
+My travel plans
 </h2>
 
 
 <p className="text-sm text-indigo/60 mt-2 mb-6">
-Your plans and order history will appear here.
+Keep track of your data, installation and renewals here.
 </p>
 
 
@@ -136,9 +137,10 @@ className="inline-block rounded-xl bg-indigo text-white px-6 py-3 font-semibold"
 
 >
 
-Check available plans
+Explore travel eSIMs
 
 </Link>
+<FeaturePreview kind="plan" open/>
 
 
 </div>

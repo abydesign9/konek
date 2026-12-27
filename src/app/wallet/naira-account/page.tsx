@@ -11,7 +11,10 @@ interface Account {
   status: string;
 }
 
+import {useContext} from "react";
+import {PreviewOnly} from "@/components/PurchasePreview";
 export default function NairaAccountPage() {
+  const preview=useContext(PreviewOnly);
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -61,7 +64,7 @@ export default function NairaAccountPage() {
           <p className="text-sm text-white/60">Your raviion Naira account</p>
           <h1 className="mt-1 text-xl font-bold">Get paid directly to your wallet</h1>
           <p className="mt-2 text-sm text-white/70">
-            Share this account number. Any transfer to it lands in your raviion wallet instantly.
+            {preview?"New receiving accounts · Coming soon":"Review your receiving details before sharing."}
           </p>
         </div>
 
@@ -77,7 +80,7 @@ export default function NairaAccountPage() {
               </button>
             </div>
             <p className="mt-3 text-sm text-indigo/55">
-              Transfers to this account are free and credit your wallet automatically. Receive only.
+              {preview?"Live transfers are disabled. Do not send money.":"Receive only."}
             </p>
           </div>
         ) : (
@@ -85,14 +88,14 @@ export default function NairaAccountPage() {
             <div className="mb-3 text-4xl">🏦</div>
             <p className="font-semibold text-indigo">Create your Naira account</p>
             <p className="mx-auto mt-1 max-w-xs text-sm text-indigo/55">
-              A dedicated account number so anyone can pay you, and it lands in your wallet instantly.
+              A dedicated account number for your Naira wallet.
             </p>
             <button
               onClick={create}
-              disabled={busy}
+              disabled={preview||busy}
               className="mt-5 rounded-xl bg-indigo px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {busy ? "Creating…" : "Create account"}
+              {preview?"Coming soon":busy ? "Creating…" : "Create account"}
             </button>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           </div>

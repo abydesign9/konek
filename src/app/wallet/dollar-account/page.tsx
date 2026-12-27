@@ -55,7 +55,7 @@ Receiving options
 
 
 <p className="text-sm text-white/70 mt-3">
-Live receiving is unavailable. Review the permitted sender and fees before using the simulator.
+Receiving money · Coming soon. Review account options and fees.
 </p>
 
 

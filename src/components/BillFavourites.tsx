@@ -35,7 +35,7 @@ export function Favourites({kind,choose,initial=[]}:{kind:string;choose:(item:It
     fetch(endpoint+"?kind="+kind,{signal:controller.signal,cache:"no-store"}).then(async r=>{
       const data=await r.json();
       if(r.status===503 && data.code==="programme_unavailable"){
-        if(!controller.signal.aborted){setItems([]);setMessage("Saved recipients are paused with new orders.");}
+        if(!controller.signal.aborted){setItems([]);setMessage("Saved recipients · Coming soon");}
         return;
       }
       if(!r.ok) throw new Error();
