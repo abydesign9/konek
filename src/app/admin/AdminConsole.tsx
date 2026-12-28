@@ -1,5 +1,6 @@
 "use client";
 
+import {useAdminAccess,visibleAdminPage} from "@/components/AdminAccess";
 import Link from "next/link";
 import {BookAccess} from "./BookAccess";
 import {RegistrationCheck} from "./RegistrationCheck";
@@ -113,6 +114,8 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
   const [query, setQuery] = useState("");
   const [txns, setTxns] = useState<Txn[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const access=useAdminAccess(),{grants}=access,can=(key:string)=>grants.includes(key);
+  const [businessQuery,findBusiness]=useState(""),[verification,setVerification]=useState("");
   const [agents, setAgents] = useState<Agent[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -128,6 +131,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
 
+  const visibleBusinesses=businesses.filter(b=>b.legal_name.toLowerCase().includes(businessQuery.trim().toLowerCase())&&(!verification||b.kyb_status===verification));
   async function loadTxns(q: string) {
     const res = await fetch(`/api/admin/transactions?q=${encodeURIComponent(q)}`);
     const data = await res.json();
@@ -183,16 +187,14 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
   }
 
   useEffect(() => {
-    loadTxns("");
-    loadVendors();
-    loadAgents();
-    loadBusinesses();
-    loadPartners();
-    loadFraudQueue();
-    loadReconRuns();
-    loadAdminUsers();
-    loadSupportMessages();
-  }, []);
+    if(grants.includes("reconciliation.view")){loadTxns("");loadReconRuns();}
+    if(grants.includes("vendors.manage"))loadVendors();
+    if(grants.includes("agents.manage"))loadAgents();
+    if(grants.includes("business.approve")){loadBusinesses();loadPartners();}
+    if(grants.includes("fraud.review"))loadFraudQueue();
+    if(grants.includes("admin_users.manage"))loadAdminUsers();
+    if(grants.includes("support.reply"))loadSupportMessages();
+  }, [grants]);
 
   async function sendSupportReply(id: string, resolve: boolean) {
     if (!replyText.trim()) return;
@@ -303,10 +305,10 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
       <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo mb-5">Operations centre</h1>
 
       <nav aria-label="Operations shortcuts" className="rv-links mb-5">
-        <Link href="/admin/approvals">Approvals</Link><Link href="/admin/kyc">Identity checks</Link>
-        <Link href="/admin/operations">Cases</Link><Link href="/admin/audit">Audit trail</Link>
+        {[["approvals","Approvals"],["kyc","Identity checks"],["operations","Cases"],["audit","Audit trail"]].filter(([key])=>visibleAdminPage("/admin/"+key,access)).map(([key,label])=>
+          <Link href={"/admin/"+key} key={key}>{label}</Link>)}
       </nav>
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("fraud.review")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Fraud queue</p>
         <div className="flex flex-col gap-2">
           {fraudQueue.map((item) => (
@@ -346,9 +348,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {fraudQueue.length === 0 && <p className="text-sm text-indigo/50">Queue is clear.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("support.reply")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Support (open)</p>
         <div className="flex flex-col gap-2">
           {supportMessages.map((m) => (
@@ -390,9 +392,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {supportMessages.length === 0 && <p className="text-sm text-indigo/50">No open support requests.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("vendors.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Vendor health</p>
         <div className="flex flex-col gap-2">
           {vendors.map((v) => (
@@ -417,9 +419,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("agents.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Agents</p>
         <div className="flex flex-col gap-2">
           {agents.map((a) => (
@@ -454,12 +456,20 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {agents.length === 0 && <p className="text-sm text-indigo/50">No agent applications.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("business.approve")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3" id="business-review">Business accounts (KYB)</p>
         <div className="flex flex-col gap-2">
-          {businesses.map((b) => (
+          <div className="rv-actions rv-business-filter mb-3">
+            <input type="search" aria-label="Find a business" placeholder="Find by business name" value={businessQuery} onChange={e=>findBusiness(e.target.value)}/>
+            <select aria-label="Verification status" value={verification} onChange={e=>setVerification(e.target.value)}>
+              <option value="">All verification states</option>
+              {Array.from(new Set(businesses.map(b=>b.kyb_status))).map(s=><option value={s} key={s}>{s}</option>)}
+            </select>
+          </div>
+          <p role="status" className="text-xs text-text-secondary">{visibleBusinesses.length} of {businesses.length} businesses</p>
+          {visibleBusinesses.map((b) => (
             <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium text-indigo">{b.legal_name}</p>
@@ -500,9 +510,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {businesses.length === 0 && <p className="text-sm text-indigo/50">No business applications.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("business.approve")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">White-label partners</p>
         <div className="flex flex-col gap-2 mb-4">
           {partners.map((p) => (
@@ -543,9 +553,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
             </p>
           )}
         </div>
-      </section>
+      </section>}
 
-      <section>
+      {can("reconciliation.view")&&<section>
         <p className="text-base font-bold text-indigo mb-3">Transactions</p>
         <input
           value={query}
@@ -573,7 +583,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               </p>
               <p className="text-[10px] text-indigo/40 font-mono mb-2">{t.id}</p>
               <div className="flex flex-wrap gap-3">
-                {t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);loadTxns(query);}}/>}
+                {can("refunds.issue") && t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);loadTxns(query);}}/>}
                 {t.status !== "refunded" && t.status !== "failed" && (
                   <button onClick={() => blockTxn(t.id)} className="text-xs font-semibold text-gold underline">
                     Block (fraud)
@@ -584,9 +594,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {txns.length === 0 && <p className="text-sm text-indigo/50">No transactions found.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mt-8 mb-8">
+      {can("reconciliation.view")&&<section className="mt-8 mb-8">
         <p className="text-base font-bold text-indigo mb-3">Reconciliation history</p>
         <div className="flex flex-col gap-2">
           {reconRuns.map((r, i) => (
@@ -604,9 +614,9 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {reconRuns.length === 0 && <p className="text-sm text-indigo/50">No reconciliation runs yet — run `npm run reconcile`.</p>}
         </div>
-      </section>
+      </section>}
 
-      <section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("admin_users.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Admin users</p>
         <div className="flex flex-col gap-2 mb-4">
           {adminUsers.map((a) => (
@@ -634,7 +644,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
             Invite
           </button>
         </div>
-      </section>
+      </section>}
     </>
   );
 }

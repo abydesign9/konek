@@ -214,3 +214,27 @@ Indexed all 310 design destinations and all 52 supplied audit examples in the tw
 Final verification for this checkpoint passed. 316 unit and 201 synthetic database tests, clean TypeScript and lint, 319 generated pages, 51 compiled financial POST denials plus disabled product checks. The 34 changed source and test files in the VS Code checkout matched the lab copy. Offline Chrome passed 24 views at four widths, role-filtered navigation, Personal sign-in isolation, search, drawer dismissal, the invoice chooser and a 30-second amount privacy check. The 57-image gallery is in the adjacent outputs/Raviion-V10.3-Portals folder.
 
 Continue from [report 26](26-raviion-portals.md), the [310-entry register](26-handoff-coverage.csv) and [52-case register](26-review-cases.csv) under docs/konek-business. The shared design is implemented. Full visual and scenario acceptance remains open. No push, deployment, production access, live payment or real filing. Checkpoint subject `[preview-only] Apply Raviion V10.3 to Business and Admin portals` on `codex/business-milestones`.
+
+## 28 December 2026 · People, payments, reports and V10.3 acceptance
+
+Resumed on clean codex/business-milestones at a6143c7. Rechecked the consolidated Konek Business and CAC master brief, the 26-series design registers, 25, the existing Books routes and schema. All 1,060 tracked src and migration files are byte-identical to the cleared lab baseline. Existing results were 316 unit tests, 201 database tests, lint, TypeScript, 319 generated pages and compiled denials. Current scope remains Business and Admin. No Personal redesign, external communication, real funds, release or production access. Continue with commission assignment, payroll linkage and protected multi-recipient simulations before reporting.
+
+### Priority 3 settlement checkpoint · 28 December 2026
+
+Migration 0109 and the service layer passed TypeScript, lint and 73 focused tests across six suites on a fresh isolated database. The 20-row simulation preserved 18 confirmed rows, retried one failure and resolved one pending transfer with 22 recorded events. A changed collection blocked an outdated payroll allocation. The new Business views and the broader regression checks are still being verified. No external services or production data were used.
+
+### Priority 4 checkpoint · 28 December 2026
+
+The lab applied 0110. All 74 focused database checks passed, including two independent signers, removal of a signer's role, policy revision, tenant isolation, private preferences, stale exception decisions and audited Admin counts. The new reporting screens still need a complete build and browser pass. An unused argument flagged by lint was removed. The original portal routes, disabled live adapters and separate release gates remain in place.
+
+### Further acceptance checks · 28 December 2026
+
+Multi-claim payroll preserves the original one-claim input, rechecks each approved claim and prevents overlapping reservations. Focused regression and the populated 0090→0110 upgrade passed. Added 0111 for branch settings, member-specific alert overrides and list/grid layout. On the next run all 205 database tests passed. One of 329 unit tests failed because the inbox fixture omitted the unit directory. Corrected the fixture. Staff queue access, direct page grants and verified-business search are being tested before sign-off.
+
+### Local Business and Admin checkpoint · 28 December 2026
+
+[Report 27](27-people-payments-reporting.md) records the Priority 3 and 4 implementation, exact changed paths, test environment, manual checks and remaining work. The V10.3 [destination register](26-handoff-coverage.csv), [acceptance cases](26-review-cases.csv) and [feature matrix](17-feature-completion-matrix.md) were updated.
+
+The final build generated 319 pages. TypeScript, lint, 335 unit tests, 206 synthetic database tests and 51 compiled financial-route denials passed. Fresh and populated migration checks reached 0111. Chrome covered 35 Business/Admin views at four widths, with scoped staff access, idle masking, filtered export contents, allocation validation and selective retry. The 86-image offline gallery is in outputs/Raviion-V10.3-Business-Admin-111 beside the checkout.
+
+The local review register has three verified example cases, 24 partial, 23 pending and two excluded. Provider evidence, custom approval scope, signed-in acceptance, outstanding portal states and incident/release sign-off remain open. No live adapters, external messages, production changes, remote push or deployment.

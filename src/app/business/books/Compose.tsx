@@ -57,15 +57,19 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
       return "";
     }catch{return "Check amounts, percentages and discounts.";}
   }
+  const splitUnits=Array.from(new Set((data.operations?.oversight?.units||[]).filter(x=>!x.archived&&["Department","Cost centre"].includes(x.kind)).map(x=>x.name)));
+  const allocations=(values:Record<string,string>)=>splitUnits.map((name,i)=>({name,amount:minor(values["split"+i]||"")})).filter(x=>x.amount!==0);
+  const remaining=value("amount")-allocations(fields).reduce((n,x)=>n+x.amount,0);
   const calc=calculation();
   return <form className="panel" onChange={e=>{mark(true);preview(false);set(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);}} onSubmit={e=>{
     e.preventDefault();warn("");
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
+    if(b.split&&(allocations(b).length<2||allocations(b).some(x=>x.amount<1)||allocations(b).reduce((n,x)=>n+x.amount,0)!==minor(b.amount)))return warn("Fully allocate the amount across at least two units.");
     if(b.preparingLogo)return warn("Wait for the logo to finish loading.");
     if(calc.startsWith("Check"))return warn(calc);
     const saveDraft=draft||(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveDraft";
     if(financial&&!saveDraft&&!review){preview(true);return;}
-    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
+    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {kind==="invoice"&&<details className="entry">
@@ -133,7 +137,10 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
       {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
         <Select label="Expense category" name="category" values={data.operations?.categories??categories} value="Operating"/>
         <Field label="Expense date" name="expenseDate" type="date" value={today()} required/>
-        <Field label="Department" name="department" max={80}/><Field label="Tax treatment" name="taxTreatment" max={100}/>
+        {splitUnits.length>=2&&<label><input name="split" type="checkbox"/> Split across departments or cost centres</label>}
+        {fields.split?<div className="entry">{splitUnits.map((name,i)=><Field key={name} name={"split"+i} label={name} type="money"/>)}
+        <strong role="status">{remaining<0?"Overallocated":"Unallocated"} · {money(Math.abs(remaining),currency)}</strong></div>:<label>Department<input name="department" list="books-departments" maxLength={80}/><datalist id="books-departments">
+        {data.operations?.oversight?.units.filter(x=>x.kind==="Department"&&!x.archived).map(x=><option value={x.name} key={x.id}/>)}</datalist></label>}<Field label="Tax treatment" name="taxTreatment" max={100}/>
         <Select label="Payment method" name="method" values={["Other","Cash","Card","Wallet","Bank transfer"]}/>
         <Field label="Related transaction reference" name="originRef"/>
         <label>Supplier<select name="vendor"><option value="">No supplier</option>{data.contacts.filter(x=>x.kind==="supplier"&&!x.archived).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
@@ -151,7 +158,8 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
       </>}
       {financial&&<>
         <Field label={kind==="quote"?"Expiry date":kind==="order"?"Expected delivery":"Due date"} name="due" type="date" value={original&&original.due>today()?original.due:today()} required/>
-        <Field label="Branch" name="branch" value={original?.branch}/><label>Project<input name="project" maxLength={100} defaultValue={original?.project} list="contract-options"/></label>
+        <label>Branch<input name="branch" maxLength={120} list="books-branches" defaultValue={original?.branch}/><datalist id="books-branches">
+        {data.operations?.oversight?.units.filter(x=>x.kind==="Branch"&&!x.archived).map(x=><option value={x.name} key={x.id}/>)}</datalist></label><label>Project<input name="project" maxLength={100} defaultValue={original?.project} list="contract-options"/></label>
         <datalist id="contract-options">{data.operations?.projects.filter(x=>x.currency===currency&&!x.closed_at).map(x=><option key={x.id} value={x.name}/>)}</datalist>
         <Field label="Reference" name="reference" value={prior?.reference} required={kind==="expense"}/>
       </>}
@@ -197,7 +205,7 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     {error&&<p role="alert" className="alert">{error}</p>}
     {review&&<p className="mb-3">Check the details above. Saved financial records cannot be overwritten.</p>}
     {kind==="invoice"&&!replace&&!draft&&<button className="mr-3" type="submit" value="saveDraft">Save as draft</button>}
-    <button className="primary">{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
+    <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
     </fieldset>
   </form>;
 }

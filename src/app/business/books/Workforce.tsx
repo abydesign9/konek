@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {statement} from "@/lib/books/incentive";
 import {csv} from "@/lib/books/report";
 import {adjusted} from "@/lib/books/balances";
 import {today,cashier,reviewer,type Desk} from "@/lib/books/model";
@@ -89,7 +90,7 @@ function NewCycle({data,run}:Omit<Props,"open">){
  const ops=data.operations!;
  const claims=(id:string)=>data.documents.filter(d=>d.kind==="expense"&&d.state==="issued"&&d.body.claim&&d.body.employee===id&&
    d.currency===currency&&d.paid<d.total&&!d.disputed&&!ops.plans.some(p=>p.document===d.id&&["review","approved","pending","confirmed"].includes(p.state))&&
-   !data.documents.some(s=>s.body.claimId===d.id&&s.state!=="rejected"));
+   !data.documents.some(s=>(s.body.claimId===d.id||s.body.claimAmounts?.[d.id])&&s.state!=="rejected"));
  const available=ops.workers.filter(e=>e.state==="active"&&e.status==="active"&&e.profile&&ops.payees.some(p=>p.subject===e.id&&p.state==="approved"))
    .map(e=>({e,c:ops.compensation.find(c=>c.employee===e.id&&c.effective<=end)})).filter(x=>x.c?.currency===currency);
  return <details className="entry"><summary>Calculate a payroll cycle</summary>
@@ -97,8 +98,8 @@ function NewCycle({data,run}:Omit<Props,"open">){
    const f=formValues(ev);
    const rows=available.filter(({e})=>f["use"+e.id]).map(({e,c})=>{
      const get=(k:string)=>minor(f[k+e.id]||"");
-     const claim=claims(e.id).find(x=>x.id===f["claim"+e.id]);
-     return {employee:e.id,compensation:c!.id,claimId:claim?.id,reimbursement:claim?claim.total-claim.paid:0,incentive:get("incentive"),bonus:get("bonus"),overtime:get("overtime"),deductions:get("deductions"),
+     const selected=claims(e.id).filter(x=>f["claim"+x.id]).map(x=>({id:x.id,amount:x.total-x.paid}));
+     return {awards:(ops.people?.awards||[]).filter(a=>f["award"+a.id+e.id]).map(a=>a.id),employee:e.id,compensation:c!.id,claims:selected,reimbursement:selected.reduce((n,x)=>n+x.amount,0),incentive:get("incentive"),bonus:get("bonus"),overtime:get("overtime"),deductions:get("deductions"),
        statutory:get("statutory"),employer:get("employer"),method:f["method"+e.id]};
    });
    void run({action:"payCycle",currency,starts:f.starts,ends:end,due:f.due,available:minor(f.available),frequency:f.frequency,rows});
@@ -116,9 +117,13 @@ function NewCycle({data,run}:Omit<Props,"open">){
    {available.map(({e,c})=><fieldset key={e.id} className="entry">
     <label><input type="checkbox" name={"use"+e.id}/> {e.full_name} · {money(c!.salary+c!.allowances,currency)} including allowances</label>
     <div className="fields"><Select name={"method"+e.id} label="Test method" values={["transfer","wallet","card"]}/>
-    {claims(e.id).length>0&&<label>Approved reimbursement<select name={"claim"+e.id}><option value="">Pay separately</option>
-      {claims(e.id).map(x=><option key={x.id} value={x.id}>{x.number} · {money(x.total-x.paid,currency)}</option>)}</select></label>}
-    {Object.entries({incentive:"Approved commission",bonus:"Bonus",overtime:"Overtime",deductions:"Approved deductions",statutory:"Reviewed statutory amount",employer:"Employer contribution"}).map(([k,label])=>
+    {claims(e.id).map(x=><label key={x.id}><input name={"claim"+x.id} type="checkbox"/> Reimburse {x.number} · {money(x.total-x.paid,currency)}</label>)}
+    {ops.people?.awards.filter(a=>a.approved&&a.rule.team.some(x=>x.employee===e.id)).map(a=>{
+      const s=statement(data,a,e.id);
+      return s.invoice.currency===currency&&s.due>0&&s.earnedTotal===a.approved?<label key={a.id}>
+       <input type="checkbox" name={"award"+a.id+e.id}/> {s.invoice.number} · {money(s.due,currency)} commission from {a.rule.due}</label>:null;
+    })}
+    {Object.entries({incentive:"Other incentive",bonus:"Bonus",overtime:"Overtime",deductions:"Approved deductions",statutory:"Reviewed statutory amount",employer:"Employer contribution"}).map(([k,label])=>
        <Field type="money" key={k} name={k+e.id} label={label}/> )}</div>
    </fieldset>)}
    <button disabled={!available.length} className="primary">Calculate and save draft</button>
@@ -149,8 +154,8 @@ function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
    {c.reason&&<p>{c.reason}</p>}
    {data.plan==="standard"&&<div className="bar">
     {c.state==="draft"&&c.actor===data.actor&&can&&step("review","Submit for approval")}
-    {c.state==="review"&&c.actor!==data.actor&&step("approved","Approve test payroll")}
-    {["draft","review"].includes(c.state)&&(can||c.actor!==data.actor)&&step("cancelled","Cancel cycle")}
+    {["review","approved"].includes(c.state)&&c.actor!==data.actor&&!data.operations!.people?.reviews.some(r=>r.subject===c.id&&r.actor===data.actor&&r.version===(data.operations!.people?.controls.find(x=>x.currency===c.currency)?.version||0))&&step("approved","Approve test payroll")}
+    {(["draft","review"].includes(c.state)||c.state==="approved"&&initial.length===s.entries.length)&&(can||c.actor!==data.actor)&&step("cancelled","Cancel cycle")}
     {day&&!!initial.length&&<button className="primary" onClick={()=>execute(initial.map(({d,p})=>attempt(d.id,"approved",p!.method==="transfer"?"pending":"approve")))}>Run outstanding tests</button>}
    </div>}
    {s.entries.map(({d,p})=><div className="entry" key={d.id}>

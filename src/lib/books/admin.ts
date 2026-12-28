@@ -13,7 +13,20 @@ export async function manageBooks(staff:string,company:string,change?:{plan:stri
     if(change)await db.query("INSERT INTO business_books.config(company) VALUES($1) ON CONFLICT DO NOTHING",[company]);
     const current=(await db.query("SELECT plan,paused_by FROM business_books.config WHERE company=$1 FOR UPDATE",[company])).rows[0];
     const before=current?.plan??"standard";
-    if(!change)return {plan:before};
+    if(!change){
+      const summary=(await db.query(`SELECT
+        (SELECT count(*)::int FROM business_team_members WHERE business_account_id=$1 AND status='active') AS members,
+        (SELECT count(*)::int FROM business_books.units WHERE company=$1 AND NOT archived) AS units,
+        (SELECT count(*)::int FROM business_books.documents WHERE company=$1 AND disputed) AS disputes,
+        (SELECT count(*)::int FROM business_books.documents WHERE company=$1 AND kind='invoice' AND state='issued') AS invoices,
+        (SELECT count(*)::int FROM business_books.payment_plans WHERE company=$1 AND state='pending') AS pending,
+        (SELECT count(*)::int FROM business_books.payment_plans WHERE company=$1 AND state='failed') AS failed,
+        (SELECT count(*)::int FROM business_books.transfers WHERE company=$1 AND state IN ('pending','failed')) AS test_rows,
+        (SELECT count(*)::int FROM (SELECT DISTINCT ON (line) status FROM business_books.exceptions WHERE company=$1 ORDER BY line,version DESC) e
+          WHERE status='Requires investigation') AS investigations`,[company])).rows[0];
+      await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'books_overview','business_account',$2,$3)",[staff,company,{scope:"counts"}]);
+      return {plan:before,summary};
+    }
     const {plan,reason}=change;
     check(typeof reason==="string"&&reason.trim().length>=8&&reason.length<=180,"Give a reason in 8 to 180 characters.");
     check(["standard","read_only"].includes(plan)&&before!==plan,"Refresh the current access status.",409);

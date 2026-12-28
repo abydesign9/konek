@@ -340,6 +340,17 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         check(categories.includes(category)||await one("SELECT 1 FROM business_books.budgets WHERE company=$1 AND category=$2",category),"Choose an existing category or set its budget.");
         body.category=category;
         total=integer(b.amount,9e12,1);
+        if(b.allocations!==undefined){
+          check(Array.isArray(b.allocations)&&b.allocations.length>=2&&b.allocations.length<=30,"Select at least two departments or cost centres.");
+          const names=new Set<string>();
+          body.allocations=b.allocations.map(entry=>{
+            const row=data(entry),name=text(row.name,80,true);
+            check(!names.has(name.toLowerCase()),"Choose each allocation once.");names.add(name.toLowerCase());
+            return {name,amount:integer(row.amount,total,1)};
+          });
+          check(body.allocations.reduce((n,x)=>n+x.amount,0)===total&&!b.department,"Allocate the full expense before submitting.");
+          for(const row of body.allocations)check(await one("SELECT 1 FROM business_books.units WHERE company=$1 AND name=$2 AND NOT archived AND kind IN ('Department','Cost centre')",row.name),"Choose active departments or cost centres.");
+        }
         body.expenseDate=date(b.expenseDate||today());check(body.expenseDate<=today(),"Use the actual expense date.");
         body.method=choose(b.method||"Other",["Bank transfer","Cash","Card","Wallet","Other"]);
         body.taxTreatment=text(b.taxTreatment,100);body.department=text(b.department,80);
@@ -396,7 +407,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       check(!await one("SELECT 1 FROM business_books.refunds WHERE company=$1 AND payment=$2",b.id),
         "A refunded receipt cannot also be reversed.",409);
       check(!await one(`SELECT 1 FROM business_books.documents s JOIN business_books.payment_plans p ON p.company=s.company AND p.document=s.id
-        WHERE s.company=$1 AND s.body->>'claimId'=$2 AND s.state<>'rejected' AND p.state IN ('review','approved','pending','failed')`,p.document),
+        WHERE s.company=$1 AND (s.body->>'claimId'=$2 OR (s.body->'claimAmounts') ? $2) AND s.state<>'rejected' AND p.state IN ('review','approved','pending','failed')`,p.document),
         "Resolve the open payroll test for this claim first.",409);
       check(!await one(`SELECT 1 FROM business_books.documents d JOIN business_books.projects j
         ON j.company=d.company AND j.name=d.project WHERE d.company=$1 AND d.id=$2 AND j.closed_at IS NOT NULL`,p.document),
@@ -683,7 +694,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       if(d.kind==="expense"&&d.body.claim){
         check(await one("SELECT 1 FROM business_employees WHERE business_account_id=$1 AND id=$2 AND status='active'",d.body.employee),"Review the employee status.");
         check(!await one(`SELECT 1 FROM business_books.documents s JOIN business_books.payment_plans p ON p.company=s.company AND p.document=s.id
-          WHERE s.company=$1 AND s.body->>'claimId'=$2 AND s.state<>'rejected' AND p.state IN ('review','approved','pending','failed')`,d.id),
+          WHERE s.company=$1 AND (s.body->>'claimId'=$2 OR (s.body->'claimAmounts') ? $2) AND s.state<>'rejected' AND p.state IN ('review','approved','pending','failed')`,d.id),
           "Resolve the open payroll test for this claim first.",409);
       }
       if(d.kind==="bill"&&d.source)check(!await unresolved(one,d.source),

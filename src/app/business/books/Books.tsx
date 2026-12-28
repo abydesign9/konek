@@ -1,4 +1,8 @@
 "use client";
+import {controlTabs,ControlCentre} from "./ControlCentre";
+import {PeoplePayments} from "./PeoplePayments";
+const paymentTabs=["Commissions","Bulk payments","Approvals"];
+const restricted=(view:string)=>view==="Payroll"||view==="Reconciliation"||paymentTabs.includes(view);
 import {Layouts} from "./Layouts";
 import {useRouter,useSearchParams} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
@@ -16,7 +20,7 @@ import {ContactFiles,CustomerActivity} from "./Contacts";
 import {outstanding} from "@/lib/books/balances";
 import Document from "./Document";
 
-const tabs:Record<string,string[]>={Summary:["invoice","expense"],Sales:["quote","order","invoice"],Contacts:["customer","supplier"],Inventory:["item"],Purchases:["purchase"],Expenses:["expense"],Payroll:["payroll"],Reports:[],Activity:[],Preferences:["settings"]};
+const tabs:Record<string,string[]>={Summary:["invoice","expense"],Sales:["quote","order","invoice"],Contacts:["customer","supplier"],Inventory:["item"],Purchases:["purchase"],Expenses:["expense"],Payroll:["payroll"],Commissions:[],"Bulk payments":[],Approvals:[],Analytics:[],Organisation:[],Reconciliation:[],Notifications:[],Reports:[],Activity:[],Preferences:["settings"]};
 const kinds:Record<string,string[]>={Sales:["quote","order","invoice"],Purchases:["purchase","bill"],Expenses:["expense"],Payroll:["payroll"]};
 const metrics={invoiced:"Invoiced",received:"Payments received",receivable:"Outstanding",overdue:"Overdue",credits:"Net credit notes",payable:"To pay",paidOut:"Payments made",cash:"Net recorded cash flow",netSales:"Delivered sales before tax",stockCost:"Stock cost",billCost:"Non-stock bills",direct:"Delivery and direct expenses",gross:"Gross profit",expenses:"Expenses incl. direct costs",commission:"Earned commission on deliveries",contribution:"Contribution before payroll"};
 async function request(init:RequestInit={}){
@@ -63,7 +67,7 @@ export default function Books(){
    applied.current=signature;
    matchStatus("");
    const params=new URLSearchParams(route),view=params.get("view")||"Summary",kind=params.get("kind")||"",create=params.get("new")||"";
-   const allowed=Object.hasOwn(tabs,view)&&(view!=="Payroll"||reviewer(role))&&(view!=="Preferences"||role==="owner");
+   const allowed=Object.hasOwn(tabs,view)&&(!restricted(view)||reviewer(role))&&(view!=="Preferences"||role==="owner");
    const next=allowed?view:"Summary";
    switchTab(next);share("");open("");search("");site("");job("");more(20);selectLayout("");
    restrict(next==="Sales"&&kinds.Sales.includes(kind)?kind:"");
@@ -117,11 +121,11 @@ export default function Books(){
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
     {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
   return <>
-  <div className="rv-head"><div><h1>{form==="invoice"?"Invoice studio":gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab}</h1><p>{a.brand} · {a.role} · External records only</p></div>
+  <div className="rv-head"><div><h1>{form==="invoice"?"Invoice studio":gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
    <details className="rv-sections no-print"><summary>Sections</summary>
-  <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");navigate(t);}}>{t}</button>)}</nav></details></div>
+  <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":!restricted(t)||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");navigate(t);}}>{t}</button>)}</nav></details></div>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {gallery&&!form&&!details?<><div className="rv-head mt-4"><p>Choose the printed design for a new business invoice.</p><button onClick={()=>{display(false);updateRoute("Sales","invoice");}}>Invoice register</button></div>
+  {controlTabs.includes(tab)&&!details&&!form?<ControlCentre key={tab} tab={tab} data={a} run={run} navigate={navigate} open={open}/>:paymentTabs.includes(tab)?<PeoplePayments key={tab} tab={tab} data={a} run={run}/>:gallery&&!form&&!details?<><div className="rv-head mt-4"><p>Choose the printed design for a new business invoice.</p><button onClick={()=>{display(false);updateRoute("Sales","invoice");}}>Invoice register</button></div>
     {edit?<Layouts brand={a.brand} currency={currency} ink={a.preferences.ink} onChoose={label=>{display(false);selectLayout(label);compose("invoice");}}/>:<p>Editing access is required.</p>}</>:form?<Compose initialLayout={layout} selected={c} original={form==="replaceInvoice"||form==="editDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>{selectLayout("");compose("");}}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
@@ -196,7 +200,7 @@ export default function Books(){
     <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small></span>
     <span>{x.kind} ›</span></button>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.archived?"Archived · ":""}{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
   {!count&&<p className="muted my-3">{query?"No matching records.":"No records yet. Start with a contact and an inventory item to prepare a sale."}</p>}</div></>}</>}
-  {!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}
+  {!controlTabs.includes(tab)&&!paymentTabs.includes(tab)&&!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}
   </>;
  }
  return <BusinessShell businessName={data?.brand}><div className="books">

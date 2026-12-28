@@ -2,6 +2,8 @@
 import os
 from playwright.sync_api import sync_playwright
 
+import utils.transport
+import utils.session
 base = "http://localhost:" + str(int(os.getenv("V7_PORT", "3000")))
 email = os.environ["V7_TEST_EMAIL"]
 if not email.endswith("@example.invalid"):

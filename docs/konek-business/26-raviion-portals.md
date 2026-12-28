@@ -52,3 +52,7 @@ The last local revision before this work is `597e758`. Reverting only the portal
 The offline companion uses application components, synthetic records, a route shim and a fresh browser profile in the approved macOS sandbox. It cannot establish actual Vercel rendering, server sessions, middleware redirects, provider behaviour or the state of the deployed database. The setup screen was rendered with the application workspace selected directly because the file-based browser cannot navigate to a server route. An earlier preview showed stale styling and a fixture redirect error. The final run used rebuilt CSS and a matching synthetic workspace.
 
 The screen register has 30 links to related captures, 34 routes checked for the Admin shell, 11 registration staff states marked for detail review, 221 further entries pending individual review, ten excluded screens and four review aids. These are evidence categories, not an implementation percentage. The 52 original examples include two excluded customer scenarios. The other fifty still need case-by-case acceptance evidence. No claim of complete V10.3 parity or live acceptance is made.
+
+## Subsequent local work through 0111
+
+[Report 27](27-people-payments-reporting.md) supersedes the evidence totals above for the current checkout. The linked screen and scenario CSVs now include the newer checks. This section preserves the original baseline for comparison.
