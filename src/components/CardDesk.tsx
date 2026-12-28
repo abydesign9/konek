@@ -9,7 +9,7 @@ import {CardFace,FeesView,LoadView,ServiceNote,cash,type Face} from "./CardViews
 
 type Product={id:string;name:string;form:string;currency:string;fees:Fees;price:string;linked:boolean};
 type Card=Face&{id:string;generation?:number;mine:boolean;enabled:boolean;fees:Fees;shipping:string;categories:string[];per_purchase:string;monthly:string;
- pending:{id:string;action:string;state:string}[];history:{created_at:string;action:string;amount:number}[];
+ pending:{id:string;action:string;state:string;review?:boolean}[];history:{created_at:string;action:string;amount:number}[];
  purchases:{id:string;category:string;captured:number;refunded:number;due:number;disputed:boolean;generation?:number;claim?:string}[]};
 type Data={products:Product[];manager:boolean;people:{id:string;full_name:string}[];cards:Card[]};
 const field="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-indigo/15 bg-white px-3 py-3 text-indigo";
@@ -18,6 +18,7 @@ const green="min-h-12 w-full rounded-xl bg-[#067456] px-4 py-3 font-semibold tex
 const categories=["online","travel","supplies","subscriptions"];
 export function CardDesk({company=false,initialProduct=""}:{company?:boolean;initialProduct?:string}){
  const [data,setData]=useState<Data>(),[selected,pick]=useState(""),[product,choose]=useState(initialProduct);
+ const [exceptionReason,setExceptionReason]=useState("");
  const [holder,assign]=useState(""),[label,setLabel]=useState(""),[mode,setMode]=useState(initialProduct?"issue":""),[pin,setPin]=useState("");
  const [single,setSingle]=useState("100"),[monthly,setMonthly]=useState("500"),[allowed,setAllowed]=useState(categories);
  const [value,setValue]=useState("50"),[address,confirm]=useState(false),[busy,setBusy]=useState(false),[notice,say]=useState("");
@@ -92,9 +93,10 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
      <p>Funding source · {company?"Business":"Personal"} {item.currency} wallet. The issue fee stays reserved until a decision.</p>
      {company&&<><label>Verified cardholder<select className={field} value={holder} onChange={e=>assign(e.target.value)}>
        <option value="">Select team member</option>{data.people.map(x=><option key={x.id} value={x.id}>{x.full_name} · {x.id.slice(0,6)}</option>)}</select></label>
-       <label>Expense label<input className={field} value={label} maxLength={60} onChange={e=>setLabel(e.target.value)}/></label></>}
+       <label>Expense label<input className={field} value={label} maxLength={60} onChange={e=>setLabel(e.target.value)}/></label>
+       <label>Reason if this holder already has a card<textarea className={field} maxLength={300} value={exceptionReason} onChange={e=>setExceptionReason(e.target.value)}/></label></>}
      {item.form==="physical"&&addressField}{controls}{pinField}
-     <button className={green} disabled={pin.length!==4||company&&!holder||item.form==="physical"&&!address} onClick={()=>act("issue",{...limits,product:item.id,holder,label,price:item.price,address:address?"lab-address-1":undefined})}>Reserve {cash(item.currency,item.fees.issue)} and order</button>
+     <button className={green} disabled={pin.length!==4||company&&!holder||item.form==="physical"&&!address} onClick={()=>act("issue",{...limits,product:item.id,holder,label,...(company?{exceptionReason}:{}),price:item.price,address:address?"lab-address-1":undefined})}>Reserve {cash(item.currency,item.fees.issue)} and order</button>
     </>}
    </>:card&&<>
     {data.cards.length>1&&!mode&&<label>Choose a card<select className={field} value={card.id} onChange={e=>{pick(e.target.value);show("");}}>
@@ -104,7 +106,7 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
     {!closed&&!card.enabled&&<ServiceNote kind="offline"/>}
     {card.shipping&&<p>Delivery · {card.shipping}</p>}
     {card.pending.map(op=><div className="grid gap-2" key={op.id}><ServiceNote kind={op.action}/><span className="break-all">Reference {op.id} · {op.state}</span>
-      <button className={field} onClick={()=>act("check",{instruction:op.id})}>Check issuer status</button></div>)}
+      {op.review?<p>Awaiting independent card review</p>:<button className={field} onClick={()=>act("check",{instruction:op.id})}>Check issuer status</button>}</div>)}
     {!closed&&!mode&&<>
      {card.history.some(x=>x.action==="repeated_declines_freeze_available")&&<ServiceNote kind="declines"/>}
      {card.blocked&&card.state==="active"&&!card.pending.length&&<p>Local block remains in place. Contact support to confirm issuer status.</p>}

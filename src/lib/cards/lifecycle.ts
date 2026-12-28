@@ -20,12 +20,12 @@ async function unsettled(c:Client,p:Profile,action:string){
  return !!(await c.query(`SELECT 1 FROM card_purchases
    WHERE profile=$1 AND (amount>captured+released OR refund_due>0 OR (disputed AND NOT $2))`,[p.id,keepBusinessDisputes])).rowCount;
 }
-async function order(c:Client,p:Profile,action:string,n=0,fee=0){
+async function order(c:Client,p:Profile,action:string,n=0,fee=0,requiresReview=false){
  const id=randomUUID();
  await c.query("INSERT INTO card_instructions(id,profile,action,amount,fee,generation) VALUES($1,$2,$3,$4,$5,$6)",[id,p.id,action,n,fee,p.generation]);
  await move(c,p,id,action+"_reserved",n+fee,"wallet","reserve","reservation");
  await record(c,p,id,action+"_requested");
- if(enabled(!!p.company_id,p.form,p.currency))await c.query(`INSERT INTO card_lab_results(instruction,profile,currency,generation,action,amount,fee,outcome)
+ if(!requiresReview&&enabled(!!p.company_id,p.form,p.currency))await c.query(`INSERT INTO card_lab_results(instruction,profile,currency,generation,action,amount,fee,outcome)
    VALUES($1,$2,$3,$4,$5,$6,$7,'confirmed')`,[id,p.id,p.currency,p.generation,action,n,fee]);
  return {cardId:p.id,instruction:id,state:"pending"};
 }
@@ -44,7 +44,11 @@ async function issue(c:Client,s:Scope,b:Body){
  const [single,monthly,categories]=limits(b);
  const wallet=await getOrCreateAccount(s.business?"business":"user",owner,product.currency,"wallet",c);
  await c.query("SELECT id FROM ledger_accounts WHERE id=$1 FOR UPDATE",[wallet]);
- if((await c.query("SELECT 1 FROM card_profiles WHERE wallet=$1 AND holder=$2 AND product=$3 AND state='pending'",[wallet,holder,product.id])).rowCount)throw new CardError("Check the existing card order");
+ if((await c.query("SELECT 1 FROM card_profiles WHERE wallet=$1 AND holder=$2 AND ($4 OR product=$3) AND state='pending'",[wallet,holder,product.id,!!s.business])).rowCount)throw new CardError("Check the existing card order");
+ const additional=!!s.business&&!!(await c.query(`SELECT 1 FROM card_profiles
+  WHERE owner_id=$1 AND company_id IS NOT NULL AND holder=$2 AND state NOT IN ('terminated','rejected','expired') AND expires_at>now() LIMIT 1`,[owner,holder])).rowCount;
+ const reason=typeof b.exceptionReason==="string"?b.exceptionReason.trim():"";
+ if(additional&&(reason.length<8||reason.length>300))throw new CardError("Give a reason for an additional card for this holder.",400);
  const id=randomUUID(),ending=String(randomInt(10000)).padStart(4,"0");
  const purse=await getOrCreateAccount(s.business?"business":"user",owner,product.currency,"card_"+id,c);
  const fields=[id,owner,"lab_"+id,product.form_factor,product.brand,ending,product.currency];
@@ -54,7 +58,12 @@ async function issue(c:Client,s:Scope,b:Body){
    VALUES($1,$2,'konek_card_lab',$3,$4,$5,$6,$7,'pending',$8)`,[...fields,product.id]);
  await c.query(`INSERT INTO card_profiles(id,personal_id,company_id,owner_id,holder,product,currency,form,fees,wallet,purse,per_purchase,monthly,categories,destination,wallet_linked)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,[id,s.business?null:id,s.business?id:null,owner,holder,product.id,product.currency,product.form_factor,fees,wallet,purse,single,monthly,categories,physical?b.address:null,product.wallet_linked]);
- return order(c,await profile(c,id),"issue",0,fees.issue);
+ const result=await order(c,await profile(c,id),"issue",0,fees.issue,additional);
+ if(additional){
+   await c.query("INSERT INTO card_issue_exceptions(instruction,requester,request_reason) VALUES($1,$2,$3)",[result.instruction,s.actor,reason]);
+   return {...result,message:"Additional card held for independent review."};
+ }
+ return result;
 }
 async function change(c:Client,s:Scope,b:Body){
  const action=String(b.action);
@@ -145,6 +154,7 @@ export async function reconcileCard(id:string){
     (r.profile,r.generation,r.action,r.amount,r.fee,r.currency)=(i.profile,i.generation,i.action,i.amount,i.fee,$2)
     WHERE i.id=$1 AND i.state IN ('pending','unknown') FOR UPDATE OF i`,[id,p.currency])).rows[0];
   if(!op)return;
+  if((await c.query("SELECT 1 FROM card_issue_exceptions WHERE instruction=$1 AND decision IS NULL",[id])).rowCount)return;
   if(op.action==="replace"&&(await c.query("SELECT 1 FROM card_instructions WHERE profile=$1 AND action IN ('freeze','lost') AND created_at>(SELECT created_at FROM card_instructions WHERE id=$2)",[p.id,id])).rowCount)op.outcome="unknown";
   const reject=op.outcome==="rejected",a=op.action,n=Number(op.amount),fee=Number(op.fee);
   if(!reject&&["activate","unfreeze","issue","replace"].includes(a)&&!await holderValid(c,p)){

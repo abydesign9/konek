@@ -5,6 +5,7 @@ const rights:Record<string,string[]>={
  "agent-program":["agents.manage"],
  "agents":["agents.manage"],
  "card-products":["rates.edit"],
+ "card-issue-exceptions":["business.approve"],
  "financial-config":["rates.edit"],
  "customers":["customers.manage"],
  "funding":["funding.approve"],

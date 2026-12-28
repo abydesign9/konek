@@ -8,6 +8,7 @@ import {postJournal} from "@/lib/ledger/postJournal";
 import {cardCases} from "./finance";
 import {overview} from "./overview";
 import {command,reconcileCard} from "./lifecycle";
+import {decideIssueException,listIssueExceptions} from "./issueExceptions";
 import {applyCardEvidence,type CardEvidence} from "./events";
 import type {Body,Scope} from "./programme";
 const actor=randomUUID(),staff=randomUUID(),business=randomUUID();
@@ -192,6 +193,31 @@ describe.skipIf(!process.env.DATABASE_URL)("managed cards",()=>{
   const outcome={...first,eventId:randomUUID(),action:"dispute_won" as const};
   await Promise.all([applyCardEvidence(outcome),applyCardEvidence(outcome)]);
   expect(await read(id,co)).toMatchObject({purchases:[{id:purchase.id,generation:1,claim:"dispute_won",refunded:1000}]});
+  await settle({id,action:"close"},co);
+ });
+ it("holds an additional expense card until a reasoned independent test decision",async()=>{
+   const first=await settle(await issue(co),co),second=await issue(co);
+   const linked=randomUUID(),reviewer=randomUUID();
+   await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin'),($3,$4,'super_admin')",
+     [linked,actor+"@example.invalid",reviewer,reviewer+"@example.invalid"]);
+   await expect(run(second,co)).rejects.toThrow("reason");
+   const before=await getBalance(company);
+   const request=await run({...second,exceptionReason:"Second card for travel expenses"},co);
+   await reconcileCard(request.instruction);
+   expect(await read(request.cardId,co)).toMatchObject({state:"pending",pending:[{review:true}]});
+   expect(await listIssueExceptions()).toEqual(expect.arrayContaining([expect.objectContaining({id:request.instruction,request_reason:"Second card for travel expenses"})]));
+   await expect(decideIssueException(request.instruction,linked,true,"I checked the additional card.")).rejects.toThrow("independent");
+   await decideIssueException(request.instruction,reviewer,false,"Existing card meets the stated need.");
+   await reconcileCard(request.instruction);
+   expect(await getBalance(company)).toBe(before);
+   expect(await read(request.cardId,co)).toMatchObject({state:"rejected"});
+   const approved=await run({...second,exceptionReason:"Approved separate test procurement card"},co);
+   await decideIssueException(approved.instruction,reviewer,true,"Confirmed the separate cost allocation.");
+   await reconcileCard(approved.instruction);
+   expect(await read(approved.cardId,co)).toMatchObject({state:"active"});
+   await expect(decideIssueException(approved.instruction,reviewer,true,"A repeated approval attempt.")).rejects.toThrow("changed");
+   await settle({id:approved.cardId,action:"close"},co);
+   await settle({id:first,action:"close"},co);
  });
  it("isolates company funding, shipping, holder activation and removed staff",async()=>{
   const body=await issue(co,"physical"),before=await getBalance(wallet),org=await getBalance(company);

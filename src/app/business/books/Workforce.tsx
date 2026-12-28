@@ -162,10 +162,11 @@ function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
  const control=data.operations!.people?.controls.find(x=>x.currency===c.currency);
  const policy=requirements(control,"payroll",s.total,s.entries.map(({p,d})=>({method:p?.method||"",branch:d.body.workBranch,department:d.body.department})));
  const roster=data.operations!.rosters?.find(r=>r.id===c.id);
+ const [approvalNote,setApprovalNote]=useState("");
  const step=(next:string,label:string)=><button onClick={()=>{
    const reason=next==="cancelled"?prompt("Reason for cancelling or rejecting this payroll"):undefined;
    if(next==="cancelled"?!reason?.trim():!confirm(label+" · "+fmt(s.total)+"?"))return;
-   void run({action:"cycleStep",id:c.id,expectedState:c.state,next,reason});
+   void run({action:"cycleStep",id:c.id,expectedState:c.state,next,reason,...(next==="approved"?{note:approvalNote.trim()}:{} )});
  }}>{label}</button>;
  const attempt=(id:string,expected:string,scenario:string)=>({id,expected,scenario,attempts:data.operations!.attempts.filter(a=>a.document===id).length});
  const execute=(rows:ReturnType<typeof attempt>[])=>{if(confirm("Run "+rows.length+" test payment(s)? No money will move."))void run({action:"cyclePay",id:c.id,expectedState:c.state,rows});};
@@ -182,6 +183,10 @@ function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
    <p className="muted">{c.frequency} · Pay date {c.due} · {s.entries.length} employees · Test funds {fmt(c.available)}</p>
    <Facts rows={[["Net pay",fmt(s.total)],["Test confirmed",fmt(s.settled)],["Awaiting transfer",s.pending.length],["Failed",s.failed.length]]}/>
    {["review","draft","approved"].includes(c.state)&&<p>Required reviewers · {policy.count} {policy.roles.join(" + ")}</p>}
+   {["review","approved"].includes(c.state)&&c.actor!==data.actor&&reviewer(data.role)&&permits(data,"cycleStep")&&
+     <label>Approval note<input value={approvalNote} maxLength={240} onChange={event=>setApprovalNote(event.target.value)}/></label>}
+   {data.operations!.people?.reviews.filter(review=>review.subject===c.id&&review.kind==="payroll"&&review.note).map(review=>
+     <p className="muted" key={review.actor+"-"+review.version+"-"+review.profile_version}>{review.role} review · {review.note}{review.expired?" · Expired":""}</p>)}
    {roster&&can&&<details><summary>Submitted roster</summary><label>Submitted rows<textarea readOnly value={roster.source} rows={5}/></label>{roster.original&&<label>Original upload<textarea readOnly value={roster.original} rows={5}/></label>}</details>}
    {can&&<button onClick={download}>Download test payroll report</button>}
    {c.reason&&<p>{c.reason}</p>}

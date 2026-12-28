@@ -19,7 +19,7 @@ export async function overview(s:Scope){
     CASE WHEN p.expires_at<=now() AND p.state IN ('active','frozen') THEN 'expired' ELSE p.state END AS state,
     coalesce(a.last4,b.last4) AS ending,b.label,u.full_name,coalesce(v.balance_minor,0)::text AS available,
     coalesce((SELECT sum(amount-captured-released) FROM card_purchases WHERE profile=p.id),0)::text AS held,
-    coalesce((SELECT json_agg(json_build_object('action',action,'state',state,'id',id)) FROM card_instructions
+    coalesce((SELECT json_agg(json_build_object('action',action,'state',state,'id',id,'review',EXISTS(SELECT 1 FROM card_issue_exceptions e WHERE e.instruction=card_instructions.id AND e.decision IS NULL))) FROM card_instructions
       WHERE profile=p.id AND state IN ('pending','unknown')),'[]') AS pending,
     coalesce((SELECT json_agg(t) FROM (SELECT action,amount,created_at FROM card_records WHERE profile=p.id ORDER BY created_at DESC LIMIT 30)t),'[]') AS history,
     coalesce((SELECT json_agg(json_build_object('id',id,'category',category,'captured',captured,'refunded',refunded,'due',refund_due,'disputed',disputed,'generation',generation,'claim',(SELECT state FROM card_claims WHERE purchase=card_purchases.id)))

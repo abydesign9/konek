@@ -1448,13 +1448,14 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     await send("limitRule",policy);
     const id=await send("payCycle",input);
     await send("cycleStep",{id,expectedState:"draft",next:"review"});
-    const approve=()=>send("cycleStep",{id,expectedState:"review",next:"approved"},member);
+    const approve=()=>send("cycleStep",{id,expectedState:"review",next:"approved",note:"Verified the beneficiary and effective pay."},member);
     await approve();
     expect((await current()).cycles.find(c=>c.id===id)?.state).toBe("review");
     await send("limitRule",{...policy,version:policy.version+1,rules:[{...rule,review:"Finance"}]});
     await approve();
     const summary=async(key:string)=>{const desk=await read(scope);return cycleSummary(desk,desk.operations!.cycles.find(x=>x.id===key)!);};
     const dec=(await summary(id)).entries[0];
+    expect((await current()).people!.reviews).toEqual(expect.arrayContaining([expect.objectContaining({subject:id,note:"Verified the beneficiary and effective pay."})]));
     const role={name:"Prepare only",permissions:["payCycle","submitBatch"]};
     await expect(send("paymentProfile",role,member)).rejects.toThrow("Owner");
     await expect(send("paymentProfile",{...role,permissions:["owner"]})).rejects.toThrow();
