@@ -70,22 +70,22 @@ export async function operations(admin:string,b:Record<string,unknown>){
     WHERE a.kind='wallet' AND a.owner_type IN ('user','business') GROUP BY a.currency`,[days])).rows:[];
    // Aggregate only. The two dates are calendar-month boundaries in Lagos.
    const cohorts=area==="finance"?(await c.query(`WITH members AS (
-     SELECT u.id,date_trunc('month',u.created_at AT TIME ZONE 'Africa/Lagos') AS month FROM users u
+     SELECT u.id,coalesce(s.channel,'Unattributed') AS channel,date_trunc('month',u.created_at AT TIME ZONE 'Africa/Lagos') AS month FROM users u LEFT JOIN admin_signup_sources s ON s.member=u.id
      WHERE u.created_at>=date_trunc('month',now())-interval '12 months'
    ), activity AS (
-     SELECT m.month,m.id,
+     SELECT m.month,m.id,m.channel,
        bool_or(t.created_at IS NOT NULL AND t.created_at<((m.month+interval '1 month') AT TIME ZONE 'Africa/Lagos')) AS converted,
        bool_or(t.created_at>=((m.month+interval '1 month') AT TIME ZONE 'Africa/Lagos')) AS returned
      FROM members m LEFT JOIN transactions t ON t.user_id=m.id AND t.status='delivered'
        AND t.type IN ('airtime','data','electricity','cable','exam_pin','betting','gift_card','intl_topup','intl_data','esim')
        AND t.created_at>=m.month AT TIME ZONE 'Africa/Lagos' AND t.created_at<(m.month+interval '2 months') AT TIME ZONE 'Africa/Lagos'
-     GROUP BY m.month,m.id)
-     SELECT to_char(month,'YYYY-MM') AS month,count(*) AS signups,count(*) FILTER(WHERE converted) AS first_purchase,
+     GROUP BY m.month,m.id,m.channel)
+     SELECT to_char(month,'YYYY-MM') AS month,channel,count(*) AS signups,count(*) FILTER(WHERE converted) AS first_purchase,
        count(*) FILTER(WHERE converted AND returned) AS returned,
        round(100.0*count(*) FILTER(WHERE converted)/count(*),2) AS conversion_percent,
        round(100.0*count(*) FILTER(WHERE converted AND returned)/nullif(count(*) FILTER(WHERE converted),0),2) AS retention_percent,
        CASE WHEN month+interval '2 months'>now() AT TIME ZONE 'Africa/Lagos' THEN 'In progress' ELSE 'Closed' END AS period
-     FROM activity GROUP BY month HAVING count(*)>=10 ORDER BY month DESC`)).rows:[];
+     FROM activity GROUP BY month,channel HAVING count(*)>=10 ORDER BY month DESC,channel`)).rows:[];
    const funds=area==="finance"?(await c.query(`SELECT a.currency,
     sum(e.amount_minor) AS liability,
     coalesce(sum(e.amount_minor) FILTER(WHERE a.kind='payroll_hold'),0) AS payroll_reserved,

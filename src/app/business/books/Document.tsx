@@ -1,6 +1,7 @@
 import {OrderPanel,FulfilmentPanel} from "./Orders";
 import {QuoteFiles} from "./QuoteFiles";
 import {useState} from "react";
+import {buyerInvoice} from "@/lib/books/presentation";
 import type {CSSProperties} from "react";
 import {generationReasons,type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
 import {adjusted,outstanding} from "@/lib/books/balances";
@@ -13,6 +14,7 @@ import {Procurement,Expense,TestPlan} from "./Operations";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
+ const [copy,showCopy]=useState("");
  const [channel,setChannel]=useState("email");
  const [billing,selectBilling]=useState("Single invoice");
  const [frequency,choose]=useState("monthly");
@@ -41,11 +43,20 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const row=(title:string,value:number)=><div className="row entry"><span>{title}</span><strong>{fmt(value)}</strong></div>;
  return <>
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
+ {sale&&issued&&!p&&<button onClick={()=>showCopy(copy===d.id?"":d.id)}>{copy===d.id?"Close buyer copy":"Preview buyer copy"}</button>}
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
  {replaced&&<button onClick={()=>open(replaced.id)}>Replacement · {replaced.number}</button>}
  {d.replaces&&<button onClick={()=>open(d.replaces!)}>Original · {b.replacementOf}</button>}
  {source&&<button onClick={()=>open(source.id)}>From {source.number}</button>}
  {children.filter(child=>!child.body.milestone).map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
+ {copy===d.id&&sale&&issued&&!p&&<section className="panel no-print">
+  <div className="bar"><h2>Buyer copy · A4</h2><button onClick={()=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buyerInvoice(d)],{type:"text/html;charset=utf-8"}));
+    a.download="invoice-"+d.number.replace(/[^A-Za-z0-9-]/g,"")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }}>Download buyer copy</button></div>
+  <p>Check payment instructions before sharing. Open the downloaded copy to print or save as PDF.</p>
+  <iframe title="Buyer invoice preview" sandbox="" style={{width:"100%",height:"68vh",border:"1px solid #ddd",background:"white"}} srcDoc={buyerInvoice(d)}/>
+ </section>}
  {milestones.length>0&&<MilestoneHistory invoices={milestones} open={open}/>}
  {d.kind==="order"&&<OrderPanel data={data} d={d} run={run} open={open}/>}
  {sale&&!p&&<section className="panel no-print">

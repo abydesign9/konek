@@ -17,7 +17,7 @@ export async function GET() {
     `SELECT a.id,
             CASE WHEN proof.agent IS NULL THEN 'none' WHEN v.id IS NULL THEN 'requested' ELSE 'attached' END AS address_state,
             a.tier,
-            a.commission_rate,
+            a.commission_rate,rate.ngn_minor,coalesce(rate.revision,0) AS rate_revision,
             a.status,
             a.created_at,
             a.approved_at,
@@ -31,6 +31,7 @@ export async function GET() {
             COALESCE(c.mtd_minor, 0)      AS mtd_minor
        FROM agents a
        JOIN users u ON u.id = a.user_id
+       LEFT JOIN LATERAL (SELECT revision,ngn_minor FROM agent_order_rates WHERE agent=a.id ORDER BY revision DESC LIMIT 1) rate ON true
        LEFT JOIN agent_address_requests proof ON proof.agent=a.id
        LEFT JOIN user_verifications v ON v.id=proof.verification AND v.user_id=u.id AND v.method='proof_of_address'
         AND v.status='verified' AND v.verified_at=proof.verified_at AND v.identity_generation=u.identity_generation

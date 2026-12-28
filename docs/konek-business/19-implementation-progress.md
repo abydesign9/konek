@@ -310,3 +310,15 @@ See `docs/konek-business/29-admin-review-and-follow-up.md`, the updated feature 
 Mobile inspection · The page width check passed but the selected KYC tier label was visibly cut short at 390 pixels. Stacked country and tier on phones, added a minimum control height and added a targeted width assertion for the selected tier at all four sizes. Rebuilding and recapturing the small correction.
 
 Final mobile follow-up · Corrected the tier selector and verified the full selection in the 390-pixel screenshot. The targeted width assertion and six Admin review views passed at all four widths. TypeScript, lint, all 340 unit tests, 320 generated pages and compiled denial checks passed again. No server or database changes since the 221-test database pass. The refreshed combined gallery has 114 captures in 67 sections, including desktop and mobile views of the corrected selector. Its ZIP integrity check passed. Report 29 contains the final source manifest and open scope.
+
+### 28 December 2026 · Business and Admin continuation
+
+Started from `150e6ec`. The 22 partial examples and public invoice and Personal exceptions are being reviewed together. Added an isolated buyer export for issued invoices with wrapped line names, repeated table headings and grouped totals. The Business switcher now previews the destination role and checks current access before a full navigation. Personal eSIM history is opened only after clearing the selected business in this tab. No edits to the Personal application or public routes. Verification pending.
+
+Added versioned test-only NGN order rates for active agents. Verified sales use the rate at order creation, with the existing percentage for other currencies. Added a delayed order, twelve different order amounts, stale review, suspension and immutable history to the lab cases. Migration 0118 is local only.
+
+Fixed the buyer PDF after inspecting three pages. Reduced row spacing and grouped bank instructions with totals. Added search clearing when the Business switcher opens. The Admin audit now shows a masked before-and-after projection from immutable staff events. Acquisition reporting groups by documented channel. Existing users without attribution remain unattributed. Added the source table to the unreleased local migration before a fresh lab run.
+
+### 28 December 2026 · 0118 verification
+
+The local build passed with 320 pages, 341 unit tests, 222 database tests and the populated upgrade through 0118. Browser verification passed after the print and search fixes. The 40-item PDF now fits two pages. The 73-section gallery and archive were checked. Source parity covered 1,090 files. Cases 11, 14, 16 and 38 passed in isolation. 32 of 52 now pass and 20 remain partial, including the Personal eSIM handoff. The detailed open list is in `docs/konek-business/30-business-admin-0118.md`. Priority 3 and 4 remain open. Built-in simulations only. No production change.

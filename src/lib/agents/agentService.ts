@@ -42,23 +42,22 @@ export async function recordCommissionIfAgent(
   amountMinor: number,
   currency: string
 ): Promise<void> {
-  const { rows } = await query<{ id: string; commission_rate: string; status: string }>(
-    `SELECT id, commission_rate, status FROM agents WHERE user_id = $1`,
-    [userId]
-  );
-  const agent = rows[0];
-  if (!agent || agent.status !== "active") return;
-
-  const commissionMinor = Math.round(amountMinor * Number(agent.commission_rate));
-  if (commissionMinor <= 0) return;
-
-  // Idempotent per source transaction — a retried post-delivery hook must not
-  // record the commission twice (backed by a unique index in migration 0031).
-  await query(
-    `INSERT INTO agent_commissions (agent_id, source_txn_id, amount_minor, currency)
-     VALUES ($1, $2, $3, $4) ON CONFLICT (source_txn_id) DO NOTHING`,
-    [agent.id, txnId, commissionMinor, currency]
-  );
+  // Freeze the rate at order creation. A late delivery must not pick up a
+  // newer flat rate. Only a confirmed sale can accrue, at most once.
+  await query(`WITH sale AS (
+    SELECT a.id,t.id AS txn,t.currency,r.revision,
+      coalesce(r.ngn_minor,round(t.amount_minor*a.commission_rate)) AS earned
+    FROM agents a JOIN transactions t ON t.user_id=a.user_id
+    LEFT JOIN LATERAL (
+      SELECT revision,ngn_minor FROM agent_order_rates
+      WHERE agent=a.id AND effective_at<=t.created_at AND t.currency='NGN'
+      ORDER BY revision DESC LIMIT 1
+    ) r ON true
+    WHERE a.user_id=$1 AND a.status='active' AND t.id=$2 AND t.amount_minor=$3
+      AND t.currency=$4 AND t.status='delivered' FOR SHARE OF a,t
+  ) INSERT INTO agent_commissions(agent_id,source_txn_id,amount_minor,currency,rate_revision)
+    SELECT id,txn,earned,currency,revision FROM sale WHERE earned>0 AND earned<=$3
+    ON CONFLICT(source_txn_id) DO NOTHING`,[userId,txnId,amountMinor,currency]);
 }
 
 type Accrual={id:string;amount_minor:string;currency:string};

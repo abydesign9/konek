@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
-import { query } from "@/lib/db";
+import {newOrdersAllowed,unavailable} from "@/lib/security/programmes";
+import {withTransaction,query} from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
@@ -21,6 +22,25 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const b = await req.json().catch(() => null);
+  if(b&&typeof b==="object"&&"perOrder" in b){
+    if(!newOrdersAllowed())return unavailable();
+    const n=b.perOrder;
+    if(!Number.isSafeInteger(b.revision)||b.revision<0||
+      (n!==null&&(!Number.isSafeInteger(n)||n<1||n>2147483647)))
+      return NextResponse.json({error:"Enter a valid amount in kobo."},{status:400});
+    return withTransaction(async db=>{
+      const agent=await db.query("SELECT id FROM agents WHERE id=$1 AND status='active' FOR UPDATE",[params.id]);
+      if(!agent.rowCount)return NextResponse.json({error:"Choose an active agent."},{status:409});
+      const last=(await db.query("SELECT revision,ngn_minor FROM agent_order_rates WHERE agent=$1 ORDER BY revision DESC LIMIT 1",[params.id])).rows[0];
+      if((last?.revision??0)!==b.revision||(last?.ngn_minor??null)===n)
+        return NextResponse.json({error:"No change or stale rate. Refresh the roster."},{status:409});
+      const revision=b.revision+1;
+      await db.query("INSERT INTO agent_order_rates(agent,revision,ngn_minor,actor) VALUES($1,$2,$3,$4)",[params.id,revision,n,admin.adminUserId]);
+      await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'agent_order_rate','agent',$2,$3)",
+        [admin.adminUserId,params.id,{revision,previous:last?.ngn_minor??null,ngnMinor:n}]);
+      return NextResponse.json({revision});
+    });
+  }
   const sets: string[] = [];
   const vals: unknown[] = [params.id];
 

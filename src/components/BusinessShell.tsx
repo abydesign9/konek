@@ -138,9 +138,12 @@ export function BusinessShell({businessName,children}:{businessName?:string;chil
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setFind(true);input.current?.focus();}
     if(e.key==="Escape"){setFind(false);search("");input.current?.blur();}
    };
-   window.addEventListener("keydown",listener);return ()=>window.removeEventListener("keydown",listener);
+   const clear=()=>{setFind(false);search("");input.current?.blur();setDrawer(false);};
+   window.addEventListener("konek:workspace-picker",clear);
+   window.addEventListener("keydown",listener);
+   return ()=>{window.removeEventListener("keydown",listener);window.removeEventListener("konek:workspace-picker",clear);};
  },[]);
- const matches=entries.flatMap(x=>[[x.label,x.href],...(x.sub??[])]).filter(([label])=>label.toLowerCase().includes(query.trim().toLowerCase()));
+ const matches=[["My account access","/business/security"],...entries.flatMap(x=>[[x.label,x.href],...(x.sub??[])])].filter(([label])=>label.toLowerCase().includes(query.trim().toLowerCase()));
  return <div className="rv-business rv-portal" data-collapsed={collapsed}>
    <aside className="rv-rail rv-fixed-rail"><BusinessNav name={name} entries={entries}/></aside>
    {drawer&&<PortalDrawer label="Business menu" close={()=>setDrawer(false)}><BusinessNav name={name} entries={entries} close={()=>setDrawer(false)}/></PortalDrawer>}

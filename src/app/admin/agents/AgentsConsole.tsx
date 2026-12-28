@@ -8,6 +8,7 @@ interface Agent {
   tier: string;
   address_state:"none"|"requested"|"attached";
   commission_rate: string;
+  rate_revision:number;ngn_minor:number|null;
   status: string;
   created_at: string;
   approved_at: string | null;
@@ -159,6 +160,18 @@ export function AgentsConsole() {
                 <button disabled={!!busyId} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" onClick={()=>address(a)}>Check for new proof</button>
               </div>)}
           </Card>}
+          {visible.some(a=>a.status==="active")&&<details className="mb-4 rounded-2xl border bg-white p-4">
+            <summary className="cursor-pointer font-semibold">Per-order commissions · NGN</summary>
+            <p className="my-3 text-sm">New naira orders use this fixed amount instead of the percentage. Orders below it earn nothing. Leave blank to return to percentage pricing. Existing earnings stay unchanged.</p>
+            {visible.filter(a=>a.status==="active").map(a=><form key={a.id+":"+a.rate_revision} className="flex flex-wrap items-end gap-3 border-t py-3"
+             onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get("amount")||"");
+              void patch(a.id,{revision:a.rate_revision,perOrder:v?Math.round(Number(v)*100):null},"New orders will use the updated rate.");}}>
+             <label className="min-w-0 text-sm">{a.full_name||a.email} · {a.rate_revision?"v"+a.rate_revision:"Percentage"}
+              <input className="mt-1 block w-full rounded-xl border p-3" name="amount" type="number" min="0.01" max="21474836.47" step="0.01"
+                defaultValue={a.ngn_minor?a.ngn_minor/100:""} placeholder="₦ per order"/></label>
+             <button disabled={!!busyId} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white">Save rate</button>
+            </form>)}
+          </details>}
           {preview&&<Card className="mb-5" title="Commission review">
             <h3 className="break-words font-semibold">{preview.name}</h3>
             <p className="my-2 text-sm">Amounts earned at the time of sale, grouped by Lagos month. Suspension preserves earlier earnings.</p>
@@ -245,7 +258,7 @@ export function AgentsConsole() {
                             </select>
                           </td>
                           <td className="py-2 pr-3">
-                            <div className="flex items-center gap-1">
+                            {a.ngn_minor?<b>{naira(a.ngn_minor)} / order</b>:<div className="flex items-center gap-1">
                               <input
                                 defaultValue={(Number(a.commission_rate) * 100).toFixed(1)}
                                 disabled={busyId === a.id}
@@ -259,7 +272,7 @@ export function AgentsConsole() {
                                 className="w-14 rounded-lg border border-border-soft px-2 py-1 text-right text-xs tabular-nums"
                               />
                               <span className="text-xs text-text-secondary">%</span>
-                            </div>
+                            </div>}
                           </td>
                           <td className="py-2 pr-3 text-right text-xs tabular-nums">{a.sales}</td>
                           <td className="py-2 pr-3 text-right text-xs tabular-nums">{naira(Number(a.mtd_minor))}</td>

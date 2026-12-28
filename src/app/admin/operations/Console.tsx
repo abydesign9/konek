@@ -125,7 +125,7 @@ export default function Console({areas}:{areas:string[]}){
  <button className={btn}>Record evidence</button></form>}
  {d.products&&<Rows title="Product mix · All customer cohorts · minor units" rows={d.products}/>}
  {d.cohorts&&<details className={panel}><summary className="font-semibold">Acquisition and retention</summary>
- <p>Conversion counts first purchases in the signup month. Retention counts those buyers who returned the following month. All channels, Lagos time. Groups below ten signups are hidden.</p>
+ <p>Conversion counts first purchases in the signup month. Retention counts those buyers who returned the following month. Grouped by recorded signup channel in Lagos time. Unattributed means no source was recorded. Groups below ten signups are hidden.</p>
  <Rows title="Monthly cohorts" rows={d.cohorts}/></details>}
  {d.funds&&<Rows title="Wallet and payroll liabilities · minor units" rows={d.funds}/>}
  <Rows title="Wallet balances · All products" rows={d.balances}/><Rows title="Delivered transactions" rows={d.metrics}/>

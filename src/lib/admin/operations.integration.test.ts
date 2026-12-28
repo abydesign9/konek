@@ -74,10 +74,11 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
    const ids=Array.from({length:100},()=>randomUUID());
    const month="date_trunc('month',now() AT TIME ZONE 'Africa/Lagos')-interval '5 months'";
    await query("INSERT INTO users(id,email,full_name,referral_code,created_at) SELECT id,id::text||'@example.invalid','Campus tester',left(id::text,8),("+month+")+interval '6 days' FROM unnest($1::uuid[]) AS t(id)",[ids]);
+   await query("INSERT INTO admin_signup_sources(member,channel,evidence) SELECT id,'Campus',id::text FROM unnest($1::uuid[]) AS t(id)",[ids]);
    for(const [count,delta] of [[42,0],[21,1]])await query("INSERT INTO transactions(user_id,idempotency_key,type,status,currency,amount_minor,created_at) SELECT id,id::text||$2::text,'airtime','delivered','NGN',2000,("+month+")+interval '10 days'+$2::int*interval '1 month' FROM unnest($1::uuid[]) AS t(id)",[ids.slice(0,count),delta]);
    const result=await op(maker,"view");
    if(!("cohorts" in result))throw Error("Missing cohort totals");
-   expect(result.cohorts).toEqual(expect.arrayContaining([expect.objectContaining({signups:"100",first_purchase:"42",returned:"21",conversion_percent:"42.00",retention_percent:"50.00"})]));
+   expect(result.cohorts).toEqual(expect.arrayContaining([expect.objectContaining({channel:"Campus",signups:"100",first_purchase:"42",returned:"21",conversion_percent:"42.00",retention_percent:"50.00"})]));
    expect(JSON.stringify(result.cohorts)).not.toMatch(/Campus tester|@example|user_id/);
    const limited=await op(support,"view",{area:"support"});
    expect(limited).toMatchObject({cohorts:[],funds:[],exposure:[],bank:[]});

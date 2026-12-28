@@ -2,8 +2,8 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 1,home,Workspace,Overview,Related view captured,src/app/business/OverviewClient.tsx,home
 2,create,Workspace,Create something,Individual review pending,src/app/business/page.tsx,
 3,inbox,Workspace,Inbox,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,messages
-4,switch,Workspace,Switch workspace,Related view captured,src/components/WorkspaceSwitcher.tsx,switch
-5,confirmSwitch,Workspace,Leave Adùn Studio?,Individual review pending,src/components/BusinessShell.tsx,
+4,switch,Workspace,Switch workspace,Related view captured in 0118,src/components/WorkspaceSwitcher.tsx,personalhandoff
+5,confirmSwitch,Workspace,Leave Adùn Studio?,Related view captured in 0118,src/components/WorkspaceSwitcher.tsx,confirmation
 6,other,Workspace,Omi Foods,Individual review pending,src/components/BusinessShell.tsx,
 7,entry,Business access,Business banking starts here,Individual review pending,src/app/business/layout.tsx,
 8,login,Business access,Welcome back,Related view captured,src/app/login/page.tsx,login
@@ -205,7 +205,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 204,salaryReview,Controls,Payroll approval,Individual review pending,src/app/business/commerce/page.tsx,
 205,usd,Sales,New USD invoice,Individual review pending,src/app/business/commerce/page.tsx,
 206,autherror,Business access,We couldn’t sign you in,Individual review pending,src/app/login/page.tsx,
-207,search,Service states,Quick search,Related view captured,src/components/BusinessShell.tsx,business-search
+207,search,Service states,Quick search,Related view captured in 0118,src/components/BusinessShell.tsx,scopedsearch
 208,empty,Service states,Start your books,Individual review pending,src/app/business/books/Contacts.tsx,
 209,complaints,Registration staff,Complaint queue,"Admin shell only, review state",src/app/admin/registration/page.tsx,
 210,resolve,Registration staff,Resolve complaint,"Admin shell only, review state",src/app/admin/registration/page.tsx,
@@ -229,13 +229,13 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 228,desk7,Unified admin,Customers,Admin shell and route checked,src/app/admin/customers/page.tsx,
 229,desk8,Unified admin,CAC registration,Related view captured,src/app/admin/registration/page.tsx,registration
 230,desk9,Unified admin,Identity checks,Admin shell and route checked,src/app/admin/kyc/page.tsx,
-231,desk10,Unified admin,Agent network,Related view captured in 0116,src/app/admin/agents/page.tsx,agentreview
+231,desk10,Unified admin,Agent network,Related view captured in 0118,src/app/admin/agents/page.tsx,fixedrate
 232,desk11,Unified admin,Agent programme,Admin shell and route checked,src/app/admin/agent-program/page.tsx,
 233,desk12,Unified admin,Businesses,Admin shell and route checked,src/app/admin/dashboard/business/page.tsx,
 234,desk13,Unified admin,Risk,Admin shell and route checked,src/app/admin/dashboard/ops/page.tsx,
 235,desk14,Unified admin,Case management,Admin shell and route checked,src/app/admin/operations/page.tsx,
 236,desk15,Unified admin,Support,Admin shell and route checked,src/app/admin/support/page.tsx,
-237,desk16,Unified admin,Growth,Related view captured in 0115,src/app/admin/dashboard/growth/page.tsx,retention
+237,desk16,Unified admin,Growth,Related view captured in 0118,src/app/admin/dashboard/growth/page.tsx,campus
 238,desk17,Unified admin,Agent performance,Admin shell and route checked,src/app/admin/dashboard/agents/page.tsx,
 239,desk18,Unified admin,Support performance,Admin shell and route checked,src/app/admin/dashboard/support/page.tsx,
 240,desk19,Unified admin,Access & roles,Admin shell and route checked,src/app/admin/users/page.tsx,

@@ -117,3 +117,30 @@ test("links one simulated refund adjustment to both histories only with an attri
  expect(audit.rows.map(x=>x.entity_id).sort()).toEqual([buyer,inviter].sort());
  expect((await query("SELECT credit_minor FROM reward_events WHERE id=$1",[source])).rows[0].credit_minor).toBe("50000");
 });
+
+test("locks exact naira order rates across revisions and keeps earnings during suspension",async()=>{
+ const {recordCommissionIfAgent,previewCommissions}=await import("@/lib/agents/agentService");
+ const id=randomUUID(),user=randomUUID(),params={id};
+ await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Retailer',$3)",[user,user+"@example.invalid",user.slice(0,8)]);
+ await query("INSERT INTO agents(id,user_id,status,approved_at) VALUES($1,$2,'active',now())",[id,user]);
+ const rate=(revision:number,perOrder:number)=>patch(req({revision,perOrder}),{params});
+ const order=async(amount:number)=>{
+  const txn=randomUUID();
+  await query("INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor) VALUES($1,$2,$3,'data','delivered','NGN',$4)",[txn,user,txn,amount]);
+  return ()=>recordCommissionIfAgent(user,txn,amount,"NGN");
+ };
+ staff.role="support";expect((await rate(0,1000)).status).toBe(403);
+ staff.role="super_admin";
+ for(const [i,n] of [1000,2000,3000].entries())expect((await rate(i,n)).status).toBe(200);
+ const delayed=await order(90000);
+ expect((await rate(3,3500)).status).toBe(200);
+ expect((await rate(3,3600)).status).toBe(409);
+ await delayed();
+ for(let i=0;i<12;i++){const credit=await order(65000+i*9000);await credit();await credit();}
+ await query("UPDATE agents SET status='suspended' WHERE id=$1",[id]);
+ await (await order(98000))();
+ const totals=await query("SELECT rate_revision, sum(amount_minor)::int AS amount FROM agent_commissions WHERE agent_id=$1 GROUP BY rate_revision ORDER BY 1",[id]);
+ expect(totals.rows).toEqual([{rate_revision:3,amount:3000},{rate_revision:4,amount:42000}]);
+ expect((await previewCommissions(id)).periods.reduce((n,r)=>n+r.unpaid,0)).toBe(45000);
+ await expect(query("DELETE FROM agent_order_rates WHERE agent=$1",[id])).rejects.toThrow("append only");
+});

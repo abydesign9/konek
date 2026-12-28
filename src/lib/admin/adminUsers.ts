@@ -109,3 +109,14 @@ export async function changeAdminUserRole(id: string, role: string, actorId: str
   await query(`UPDATE admin_users SET role = $2 WHERE id = $1`, [id, role]);
   await logAudit(actorId, "admin_user_role_changed", "admin_user", id, { role });
 }
+
+// Read an allowlisted projection. Never serialise underlying before/after JSON.
+export async function suspensionHistory(){
+ return (await query<{id:string;actor:string;subject:string;created_at:Date;reason:string;scope:string;previous:string;current:string}>(`
+  SELECT id,'…'||right(actor::text,6) AS actor,'…'||right(subject::text,6) AS subject,created_at,
+    CASE WHEN reason=ANY($1::text[]) THEN reason ELSE 'Restricted reason' END AS reason,
+    CASE WHEN before_value->>'role' ~ '^[a-z_]{2,40}$' THEN before_value->>'role' ELSE 'Staff account' END AS scope,
+    CASE WHEN before_value->>'active'='true' THEN 'Active' ELSE 'Unknown' END AS previous,
+    CASE WHEN after_value->>'active'='false' THEN 'Suspended' ELSE 'Unknown' END AS current
+  FROM ops_history WHERE area='controls' AND action='suspend_staff' ORDER BY created_at DESC,id DESC LIMIT 50`,[staffReasons])).rows;
+}

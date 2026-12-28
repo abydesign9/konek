@@ -4,7 +4,7 @@ import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
 import {registration} from "./service";
 import {NextRequest} from "next/server";
 import {POST as prices} from "@/app/api/admin/rates/catalog/import/route";
-import {deactivateAdminUser} from "@/lib/admin/adminUsers";
+import {deactivateAdminUser,suspensionHistory} from "@/lib/admin/adminUsers";
 import {POST as customer} from "@/app/api/business/registration/route";
 import {POST as staff} from "@/app/api/admin/registration/route";
 import {createAdminSession} from "@/lib/admin/session";
@@ -141,6 +141,11 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     expect(audit).toMatchObject({actor:admin,area:"controls",reason:"Access review",before_value:{active:true},after_value:{active:false,sessions:2}});
     expect(audit.after_value.applications).toHaveLength(3);
     expect(JSON.stringify(audit)).not.toMatch(/@|account_number|password/);
+    const copy=(await suspensionHistory()).find(row=>row.id===audit.id)!;
+    expect(copy).toMatchObject({reason:"Access review",actor:"…"+admin.slice(-6),subject:"…"+officer.slice(-6),
+      previous:"Active",current:"Suspended",scope:audit.before_value.role,created_at:audit.created_at});
+    expect(Object.keys(copy).sort()).toEqual(["actor","created_at","current","id","previous","reason","scope","subject"]);
+    await expect(query("UPDATE ops_history SET reason='Changed' WHERE id=$1",[audit.id])).rejects.toThrow();
     await expect(query("DELETE FROM ops_history WHERE id=$1",[audit.id])).rejects.toThrow();
     for(const id of records)expect((await detail(manager,id)).officer).toBeNull();
   });
