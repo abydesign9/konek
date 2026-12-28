@@ -17,7 +17,7 @@ function Rows({title,rows}:{title:string;rows:Row[]}){
  return <section className={panel}><h2 className="text-base font-bold">{title}</h2>{!rows.length&&<p>No matching records</p>}
  {rows.map((row,i)=><dl key={i} className="border-t py-2">{Object.entries(row).map(([k,v])=><div key={k} className="flex flex-wrap justify-between gap-1"><dt className="capitalize">{k.replace(/_/g," ")}</dt><dd className="break-all">{v??"Unavailable"}</dd></div>)}</dl>)}</section>;
 }
-export default function Console({areas}:{areas:string[]}){
+export default function Console({areas,casesOnly=false}:{areas:string[];casesOnly?:boolean}){
  const [area,choose]=useState(areas[0]),[d,set]=useState<Data>(),[msg,say]=useState("Loading…"),[busy,lock]=useState(false);
  const [found,show]=useState<Row[]>([]),[reason,why]=useState(""),[evidence,proof]=useState("");
  const [filters,filter]=useState<Record<string,string>>({});
@@ -26,7 +26,7 @@ export default function Console({areas}:{areas:string[]}){
   const seq=++generation.current;
   lock(true);say("Checking access…");
   try{
-   const res=await fetch("/api/admin/operations",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({area,action,reason,evidence,...filters,...more})});
+   const res=await fetch(casesOnly?"/api/admin/cases":"/api/admin/operations",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({area,action,reason,evidence,...filters,...more})});
    const data=await res.json();
    if(seq!==generation.current)return;
    if(!res.ok)throw Error(data.error);
@@ -34,7 +34,7 @@ export default function Console({areas}:{areas:string[]}){
    else if(action==="export"){
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="finance-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    }else if(action==="view")set(data);
-   else{await run("view");return;}
+   else{why("");proof("");await run("view");return;}
    say("");
   }catch(e){if(seq===generation.current){if(action==="view")set(undefined);say(e instanceof Error?e.message:"Refresh before retrying.");}}
   finally{if(seq===generation.current)lock(false);}
@@ -44,13 +44,17 @@ export default function Console({areas}:{areas:string[]}){
  const open=d?.cases.filter(x=>x.state!=="closed")??[];
  return <div className="grid min-w-0 grid-cols-1 gap-4 text-sm text-indigo">
  <h1 className="font-heading text-2xl font-bold">Case management</h1>
- <p className="rounded-xl bg-amber-50 p-3">Simulation only · Use synthetic records.</p>
+ <div className="flex flex-wrap items-center gap-3">
+  <a href="/admin" className={light}>Operations centre</a>
+  <button disabled={busy} onClick={()=>run("view")} className={light}>Refresh cases</button>
+ </div>
+ {casesOnly?<p>Assign, escalate and resolve cases. Changes are logged. Case updates do not move funds.</p>:<p className="rounded-xl bg-amber-50 p-3">Simulation only · Use synthetic records.</p>}
  <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow sm:flex sm:flex-wrap">{areas.map(a=><button key={a} aria-pressed={area===a} disabled={busy} className={(area===a?btn:light)+" capitalize sm:flex-1"} onClick={()=>{choose(a);set(undefined);show([]);filter({});why("");proof("");run("view",{area:a,product:"",route:"",days:30,currency:"",cohort:""});}}>{a}</button>)}<button className={light} onClick={()=>run("view")}>Refresh</button></div>
  <p role="status" className="empty:hidden">{msg}</p>
  {d&&<><p>As of {new Date(d.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC"} · {d.missing}</p>
  <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
- <section className={panel}><Summary label="OPERATIONS" title="Payment review" amount={open.length+" open cases"} rows={[["Urgent",String(open.filter(x=>x.priority==="urgent").length)],["Waiting for partner",String(open.filter(x=>x.state==="partner").length)]]} detail="Synthetic records only. External feeds unavailable."/>
- <p>Use short reason codes and evidence references only. Never enter contact, account or identity details.</p>
+ <section className={panel}><Summary label="OPERATIONS" title={casesOnly?"Case queue":"Payment review"} amount={open.length+" open cases"} rows={[["Urgent",String(open.filter(x=>x.priority==="urgent").length)],["Waiting for partner",String(open.filter(x=>x.state==="partner").length)]]} detail={casesOnly?"Current area · most recent queue review":"Synthetic records only. External feeds unavailable."}/>
+ <p>Enter a reason and evidence reference before each change. Use up to 64 letters, digits, spaces, dots, underscores or hyphens. Never enter contact, account or identity details.</p>
  <label>Reason for action<input className={field} value={reason} onChange={e=>why(e.target.value)}/></label>
  <label>Evidence or communication reference<input className={field} value={evidence} onChange={e=>proof(e.target.value)}/></label>
  {area==="controls"&&<a className={light} href="/admin/releases">Manage release pauses</a>}
@@ -60,6 +64,7 @@ export default function Console({areas}:{areas:string[]}){
  <h2 className="text-base font-bold">Open a case</h2><label>Record ID<input name="id" required className={field}/></label>
  {Object.entries({priority:["standard","urgent"],partner:["internal","payout","school","issuer"],jurisdiction:["NG","GB"]}).map(([k,values])=><label className="capitalize" key={k}>{k}<select name={k} className={field}>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
  <button className={btn}>Open with review deadline</button></form>
+ {!casesOnly&&<>
  {area==="support"&&<><form className={panel} onSubmit={e=>{e.preventDefault();run("find",{search:new FormData(e.currentTarget).get("search")});}}><label>Transaction ID, customer ID or last four phone digits<input name="search" required className={field}/></label><button className={btn}>Search masked records</button></form><Rows title="Transaction timeline" rows={found}/>{found.filter(t=>t.status==="delivered").map(t=><button key={t.id} className={light+" break-all"} onClick={()=>run("receipt",{id:t.id})}>Reissue to original inbox · {t.id}</button>)}</>}
  {area==="risk"&&<><Rows title="Open risk flags" rows={d.risks}/><Rows title="Identity expiry · Next 30 days and overdue" rows={d.expiries}/></>}
  {area==="risk"&&<>
@@ -110,7 +115,9 @@ export default function Console({areas}:{areas:string[]}){
  {d.refunds.map(r=><section className={panel} key={r.id}><Summary dark label="FINANCE" title="Original payment return" amount={money(r.amount)} rows={[["Reason",r.reason],["Destination","Original payer"]]} detail={r.state==="pending"?"Independent approval required. Verify the receipt and remaining balance.":r.state}/>
  <p className="break-all">{r.receipt} · {r.evidence} · Remaining {money(r.remaining)}</p>
  {r.state==="pending"&&r.independent&&d.canRefund&&<><button className={btn} onClick={()=>run("approve",{id:r.id})}>Approve return</button><button className={light} onClick={()=>run("reject",{id:r.id})}>Reject proposal</button></>}</section>)}</>}
- {d.cases.map(c=><section className={panel} key={c.id}><strong>{c.priority} · {c.state} · {c.jurisdiction} · {c.partner}</strong><p className="break-all">{c.reference}</p><p>{c.reason} · {c.evidence}</p><p>Due {c.due} · Next update {c.next_update}</p>
+ </>}
+ {!d.cases.length&&<p className={panel}>No cases in this queue.</p>}
+ {d.cases.map(c=><section className={panel} key={c.id}><strong>{c.priority} · {c.state} · {c.jurisdiction} · {c.partner}</strong><p className="break-all">{c.reference}</p><p>{c.reason} · {c.evidence}</p><p>{c.mine?"Assigned to you":c.state==="open"?"Unassigned":"Assigned to another reviewer"}</p><p>Due {new Date(c.due).toLocaleString("en-GB")} · Next update {new Date(c.next_update).toLocaleString("en-GB")}</p>
  {c.mine&&!["closed","resolved"].includes(c.state)&&<button className={light} onClick={()=>run("escalate",{id:c.id,version:c.version})}>Escalate to urgent review</button>}
  {(c.mine||c.state==="open")&&next[c.state]?.map(a=><button key={a} className={light} onClick={()=>run(a,{id:c.id,version:c.version})}>{a==="assigned"?"Assign to me":a==="customer"||a==="partner"?"Wait for "+a:"Mark "+a}</button>)}</section>)}
  <Rows title="Recent access and decisions" rows={d.history}/>

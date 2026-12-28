@@ -167,20 +167,28 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   const [opsTotal, setOpsTotal] = useState(0);
   const [opsItems, setOpsItems] = useState<OpsAlertItem[]>([]);
 
-  async function loadOpsAlerts() {
-    const res = await fetch("/api/admin/ops-alerts");
-    if (!res.ok) return;
-    const data = await res.json();
-    setOpsTotal(data.total ?? 0);
-    setOpsItems(data.items ?? []);
-  }
-
+  const [alertState,alerts]=useState<"loading"|"ready"|"error">("loading");
   useEffect(() => {
+    let version=0;
+    async function loadOpsAlerts(){
+      const current=++version;
+      try {
+        const res=await fetch("/api/admin/ops-alerts",{cache:"no-store"});
+        if(!res.ok) throw Error();
+        const data=await res.json();
+        if(current!==version)return;
+        setOpsTotal(data.total);
+        setOpsItems(data.items);
+        alerts("ready");
+      } catch {
+        if(current!==version)return;
+        alerts("error");setOpsTotal(0);setOpsItems([]);
+      }
+    }
     loadOpsAlerts();
-    // Real unread counts (open tickets, unhealthy providers, pending KYB,
-    // open fraud items) — polled since there's no push/websocket layer yet.
-    const interval = setInterval(loadOpsAlerts, 30_000);
-    return () => clearInterval(interval);
+    window.addEventListener("admin:refresh",loadOpsAlerts);
+    const interval=setInterval(loadOpsAlerts,30000);
+    return ()=>{version++;clearInterval(interval);window.removeEventListener("admin:refresh",loadOpsAlerts);};
   }, []);
 
   async function logout() {
@@ -253,10 +261,10 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
               {bellOpen && (
                 <div className="absolute -right-14 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] sm:right-0 rounded-xl border border-border-soft bg-white p-1.5 shadow-lg">
                   <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-text-secondary">
-                    {opsTotal === 0 ? "All clear" : `${opsTotal} item${opsTotal === 1 ? "" : "s"} need attention`}
+                    {alertState==="error"?"Alerts unavailable":alertState==="loading"?"Checking alerts…":opsTotal === 0 ? "All clear" : `${opsTotal} item${opsTotal === 1 ? "" : "s"} need attention`}
                   </p>
                   <div className="max-h-80 overflow-y-auto">
-                    {opsItems.length === 0 ? (
+                    {alertState==="error"?<button className="p-3 underline" onClick={()=>window.dispatchEvent(new Event("admin:refresh"))}>Try again</button>:alertState==="loading"?null:opsItems.length === 0 ? (
                       <p className="px-3 py-4 text-center text-sm text-text-secondary">Nothing to review right now.</p>
                     ) : (
                       opsItems.map((item) => (

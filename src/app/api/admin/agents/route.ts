@@ -1,12 +1,15 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
-import { isAdminSession } from "@/lib/admin/session";
+import { getAdminSession } from "@/lib/admin/session";
 import { query } from "@/lib/db";
 
 // Agent roster for the admin console: identity, tier/rate, status, float and the
 // performance numbers ops needs to approve, tier up, or chase an agent.
 // Pending applications sort first so approvals never get buried.
 export async function GET() {
-  if (!(await isAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const session=await getAdminSession();
+  if (!session) return NextResponse.json({error:"Unauthorized"},{status:401});
+  if (!await roleHasPermission(session.role,"agents.manage")) return NextResponse.json({error:"Access denied"},{status:403});
 
   const { rows } = await query(
     `SELECT a.id,

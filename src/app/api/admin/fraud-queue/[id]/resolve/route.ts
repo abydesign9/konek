@@ -23,10 +23,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     throw err;
   }
 
-  await query(
-    `UPDATE fraud_queue SET status = $2, notes = $3, resolved_at = now() WHERE id = $1`,
-    [params.id, status, notes ?? null]
+  const result=await query(
+    `WITH changed AS (UPDATE fraud_queue SET status = $2, notes = COALESCE($3,notes), resolved_at = CASE WHEN $2='resolved' THEN now() END WHERE id = $1 AND assigned_admin_id=$4 AND status='in_review' RETURNING risk_flag_id)
+     UPDATE risk_flags SET resolved=($2='resolved') WHERE id IN (SELECT risk_flag_id FROM changed)`,
+    [params.id, status, notes ?? null, admin.adminUserId]
   );
-  await logAudit(admin.email, "fraud_queue_resolved", "fraud_queue", params.id, { status, notes });
+  if (!result.rowCount) return NextResponse.json({error:"This flag changed or belongs to another reviewer. Refresh the queue."},{status:409});
+  await logAudit(admin.adminUserId, "fraud_queue_resolved", "fraud_queue", params.id, { status, notes });
   return NextResponse.json({ ok: true });
 }

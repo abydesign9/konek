@@ -1,9 +1,12 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
-import { isAdminSession } from "@/lib/admin/session";
+import { getAdminSession } from "@/lib/admin/session";
 import { query } from "@/lib/db";
 
 export async function GET() {
-  if (!(await isAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const session=await getAdminSession();
+  if (!session) return NextResponse.json({error:"Unauthorized"},{status:401});
+  if (!await roleHasPermission(session.role,"vendors.manage")) return NextResponse.json({error:"Access denied"},{status:403});
 
   const { rows } = await query(
     `SELECT id, kind, priority, healthy, last_health_check FROM vendors ORDER BY kind, priority`

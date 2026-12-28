@@ -1,12 +1,17 @@
 import {withTransaction} from "@/lib/db";
 import {ensure,label,positive} from "@/lib/commerce/rules";
 import {wallet,move} from "@/lib/commerce/access";
-import {requireSimulation} from "@/lib/security/programmes";
+import {simulationAllowed,requireSimulation} from "@/lib/security/programmes";
 import {allowed,permissions,govern,reports} from "./governance";
 const transitions:Record<string,string[]>={open:["assigned"],assigned:["customer","partner","resolved"],customer:["assigned","resolved"],partner:["assigned","resolved"],resolved:["closed","assigned"]};
-export async function operations(admin:string,b:Record<string,unknown>){
- requireSimulation();
+export async function operations(admin:string,b:Record<string,unknown>,caseRoute=false){
  const area=String(b.area),action=String(b.action);
+ // Only case records and their audit history are available outside simulation.
+ const casesOnly=caseRoute||!simulationAllowed();
+ if(casesOnly){
+  ensure(["view","open","assigned","customer","partner","resolved","closed","escalate"].includes(action),"This action is unavailable.");
+  if(action!=="view")ensure(typeof b.id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.id),"Enter a valid record ID.");
+ }else requireSimulation();
  return withTransaction(async c=>{
   const {user,grants}=await allowed(c,admin);
   const areas=Object.keys(permissions).filter(k=>grants.includes(permissions[k]));
@@ -19,6 +24,10 @@ export async function operations(admin:string,b:Record<string,unknown>){
    ensure(action!=="export"||grants.includes("reconciliation.view")&&area==="finance"&&label(b.reason));
    const cases=(await c.query("SELECT *,owner=$2 AS mine FROM ops_cases WHERE area=$1 ORDER BY (state='closed'),due LIMIT 100",[area,admin])).rows;
    const history=(await c.query("SELECT subject,action,reason,created_at,actor FROM ops_history WHERE area=$1 ORDER BY created_at DESC LIMIT 100",[area])).rows;
+   if(casesOnly){
+    await log(admin,null,{count:cases.length,scope:area},"Case review");
+    return {at:new Date(),cases,history,missing:"Up to 100 cases, ordered by deadline."};
+   }
    const corrections=area==="finance"?(await c.query(`SELECT f.id,f.attempt,f.maker<>$1 AS independent,f.reason,f.evidence,r.fee FROM ops_fee_corrections f
     JOIN commerce_attempts a ON a.id=f.attempt JOIN commerce_rows r USING(run,row_id) WHERE f.posting IS NULL ORDER BY f.created_at LIMIT 100`,[admin])).rows:[];
    const risks=area==="risk"?(await c.query(`SELECT id,flag,created_at FROM risk_flags WHERE NOT resolved ORDER BY created_at LIMIT 100`)).rows:[];
