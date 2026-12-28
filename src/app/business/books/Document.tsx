@@ -42,6 +42,14 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const color=b.ink?b.ink:b.accent==="Emerald"?"#02634c":b.accent==="Navy"?"#122445":"#4333bb";
  const row=(title:string,value:number)=><div className="row entry"><span>{title}</span><strong>{fmt(value)}</strong></div>;
  return <>
+ <section className="rv-surface no-print mb-4">
+  <div className="row"><h2>{p?"Payment record":d.number}</h2><span className="pill">{status(d)}</span></div>
+  <p>{b.contact} · {d.currency} · {d.issued}</p>
+  {!p&&issued&&<div className="rv-actions my-3"><strong>{sale?"Outstanding":"Remaining"} · {fmt(balance)}</strong>
+    {cash&&!d.disputed&&balance>0&&<a className="rv-ctl" href="#external-payment">Record payment</a>}
+    {payments.length>0&&<a className="rv-ctl" href="#document-payments">Payment history ({payments.length})</a>}
+  </div>}
+ </section>
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
  {sale&&issued&&!p&&<button onClick={()=>showCopy(copy===d.id?"":d.id)}>{copy===d.id?"Close buyer copy":"Preview buyer copy"}</button>}
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
@@ -254,6 +262,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {cash&&issued&&!d.disputed&&balance>0&&<form id="external-payment" tabIndex={-1} className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
  <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
+ {payments.length>0&&<h3 id="document-payments" className="scroll-mt-24">Payment history</h3>}
  {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}
  </>;
 }

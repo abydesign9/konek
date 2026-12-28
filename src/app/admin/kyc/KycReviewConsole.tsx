@@ -131,11 +131,15 @@ export function KycReviewConsole() {
         const rows =
           data.applications ?? [];
 
-        setApplications(rows);
+        const customer=new URLSearchParams(location.search).get("customer");
+        const scoped=customer?rows.filter(row=>row.user_id===customer):rows;
+        setApplications(scoped);
 
         setSelected((current) => {
           if (!current) {
-            return rows[0] ?? null;
+            if(customer)return scoped[0]??null;
+            const requested=new URLSearchParams(location.search).get("review");
+            return requested?rows.find(row=>row.id===requested)??null:rows[0]??null;
           }
 
           return (

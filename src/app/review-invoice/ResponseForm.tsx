@@ -49,7 +49,7 @@ export default function ResponseForm(){
  const fmt=(n:number)=>money(n,q.currency);
  const returned=(q.refunds??[]).reduce((sum,r)=>sum+r.amount,0);
  return <main className="buyer-invoice mx-auto max-w-2xl break-words p-5 text-indigo">
-   <p className="my-6 font-bold">Konek Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
+   <p className="my-6 font-bold">Ravion Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
    <article className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
@@ -119,7 +119,7 @@ export default function ResponseForm(){
        {!!q.balance&&<p>Real online payments are disabled. Contact the issuing business directly about payment.</p>}
        <button className="my-3 rounded-xl border p-3" disabled={busy} onClick={()=>void update("view")}>Refresh balance and receipts</button>
        {(q.canFollow||q.following)&&<section>
-         <p>Test reminders in your Konek inbox · {q.days.map(n=>n===0?"Due date":Math.abs(n)+" days "+(n<0?"before":"after")).join(", ")}</p>
+         <p>Test reminders in your inbox · {q.days.map(n=>n===0?"Due date":Math.abs(n)+" days "+(n<0?"before":"after")).join(", ")}</p>
          <button className="my-3 rounded-xl bg-indigo p-3 text-white" disabled={busy} onClick={()=>void update(q.following?"unsubscribe":"subscribe")}>{q.following?"Stop reminders":"Get in-app reminders"}</button>
        </section>}
      </div>
@@ -132,6 +132,7 @@ export default function ResponseForm(){
          try{window.print();}finally{receipt.classList.remove("receipt-only");}
        }}>Print refund RF-{r.number}</button>
      </section>)}
+     {q.receipts.length>0&&<h2 className="mt-6 text-xl font-bold">Payment history</h2>}
      {q.receipts.map(p=><section key={p.receipt_no} className="my-4 break-inside-avoid border-t pt-4">
        <h3 className="font-bold">Receipt R-{p.receipt_no} · {fmt(p.amount)}</h3>
        <p>{q.brand}</p>{q.brand!==q.company&&<p>{q.company}</p>}

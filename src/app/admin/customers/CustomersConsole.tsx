@@ -1,5 +1,6 @@
 "use client";
 
+import {csv} from "@/lib/books/report";
 import {useAdminAccess} from "@/components/AdminAccess";
 import { useEffect, useState, useRef } from "react";
 import { Card, PageHeader, Badge } from "@/components/adminUi";
@@ -33,10 +34,11 @@ export function CustomersConsole() {
   const {grants}=useAdminAccess();
   const canReview=grants.includes("business.approve");
   const [scope,setScope]=useState("All"),[subset,setSubset]=useState("");
-  const [companies,setCompanies]=useState<{id:string;legal_name:string;kyb_status:string;reg_number:string|null;business_type:string}[]>([]);
+  const [companies,setCompanies]=useState<{id:string;legal_name:string;management_only:boolean;kyb_status:string;reg_number:string|null;business_type:string}[]>([]);
   const [companyError,failCompanies]=useState(false),[error,fail]=useState(false);
   const [loading,setLoading]=useState(true);
   const latest=useRef(0);
+  const [profile,showProfile]=useState("");
   const personal=scope!=="Business";
   const business=canReview&&scope!=="Personal";
   const rows=customers.filter(c=>!subset||c.status===subset);
@@ -63,6 +65,15 @@ export function CustomersConsole() {
   }
   useEffect(() => load(), []);
 
+  function exportVisible(){
+    const data=[["Scope","Reference","Status","Verification"],
+      ...(personal?rows.map(c=>["Personal",c.id,c.status,c.kyc_status]):[]),
+      ...(business?firms.map(c=>["Business",c.id,"",c.management_only?"Management only":c.kyb_status]):[])];
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([csv(data)],{type:"text/csv;charset=utf-8"}));
+    link.download="account-status.csv";link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
   async function setStatus(c: Customer, status: string, label: string) {
     if (!confirm(`${label} ${c.full_name ?? c.email ?? c.phone}?`)) return;
     setBusy(c.id);
@@ -84,12 +95,32 @@ export function CustomersConsole() {
         title="Customers"
         description="Search accounts and review verification. Closing an account ends access and preserves its financial history."
       />
+      <div className="rv-actions mb-5">
+        <button className="rv-ctl" disabled={(personal&&(loading||error))||(business&&companyError)||(!(personal&&rows.length)&&!(business&&firms.length))} onClick={exportVisible}>Export visible statuses</button>
+        <details className="rv-sections"><summary>Add account</summary>
+          <p>Share a registration link so the account holder can verify their details.</p>
+          {["Personal","Business"].map(kind=><button key={kind} className="rv-ctl" onClick={async()=>{
+            const url=location.origin+"/signup"+(kind==="Business"?"?next=/business":"");
+            try{await navigator.clipboard.writeText(url);setMsg(kind+" registration link copied.");}catch{setMsg(url);}
+          }}>Copy {kind.toLowerCase()} link</button>)}
+        </details>
+        {grants.includes("kyc.review")&&<a className="rv-ctl" href="/admin/kyc">Identity checks →</a>}
+      </div>
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
       {personal&&!error&&!loading&&<div className="rv-access-stats">
        {["","suspended","closed"].map((s,i)=><button type="button" key={s} aria-pressed={s===subset} onClick={()=>setSubset(s)}>{["Personal profiles","Suspended","Closed"][i]}
        <strong>{customers.filter(c=>!s||c.status===s).length}</strong><small>In results · View records →</small></button>)}
       </div>}
+      {business&&!companyError&&<div className="rv-access-stats">{["","pending","verified"].map((s,i)=><div className="rv-surface mb-4" key={s}>{["Businesses in results","Awaiting verification","Verified"][i]}<strong>{firms.filter(c=>!s||(!c.management_only&&c.kyb_status===s)).length}</strong></div>)}</div>}
+      {personal&&rows.filter(c=>c.id===profile).map(c=><section className="rv-surface mb-4" key={c.id} aria-label="Account details">
+        <button className="rv-ctl float-right" onClick={()=>showProfile("")}>Dismiss</button>
+        <h2>{c.full_name||"Account details"}</h2>
+        <p className="break-all">{c.id}</p><p>{c.email} · {c.phone}</p>
+        <p>Joined {c.created_at.slice(0,10)} · {c.country_code} · {c.status}</p>
+        <p>Tier {c.kyc_tier} · {c.kyc_status}</p>
+        {grants.includes("kyc.review")&&<a className="rv-ctl" href={"/admin/kyc?customer="+encodeURIComponent(c.id)}>Review submissions →</a>}
+      </section>)}
       <Card
         title="Account directory"
         action={
@@ -107,7 +138,7 @@ export function CustomersConsole() {
         {business&&<section className="mb-6"><h3>Businesses</h3>
          {companyError?<p role="alert">Company records unavailable. Refresh to try again.</p>:!firms.length?<p>No matching businesses.</p>:firms.map(c=><div className="rv-person" key={c.id}>
            <span>{c.legal_name.slice(0,2).toUpperCase()}</span><div><b>{c.legal_name}</b><p>{c.business_type} · {c.reg_number||"No registration number"}</p></div>
-           <Badge tone={c.kyb_status==="verified"?"green":"gold"}>{c.kyb_status}</Badge>
+           <Badge tone={c.kyb_status==="verified"?"green":"gold"}>{c.management_only?"Management only":c.kyb_status}</Badge>
            <a className="rv-ctl" href={"/admin?business="+encodeURIComponent(c.id)+"#business-review"}>Review →</a></div>)}
         </section>}
         {personal&&<><h3>Personal profiles</h3>{error?<p role="alert">Could not load profiles. <button onClick={()=>load(q)}>Retry</button></p>:loading?<p role="status">Loading profiles…</p>:<div className="overflow-x-auto">
@@ -140,7 +171,8 @@ export function CustomersConsole() {
                     <Badge tone={STATUS_TONE[c.status] ?? "neutral"}>{c.status}</Badge>
                   </td>
                   <td data-title="Actions" className="py-2">
-                    <div className="flex gap-2 whitespace-nowrap">
+                    <div className="flex flex-wrap gap-2">
+                      <button className="text-xs font-semibold text-indigo" onClick={()=>{showProfile(c.id);requestAnimationFrame(()=>document.querySelector('[aria-label="Account details"]')?.scrollIntoView({block:"center"}));}}>View</button>
                       {c.status === "active" ? (
                         <button onClick={() => setStatus(c, "suspended", "Suspend")} disabled={busy === c.id} className="text-xs font-semibold text-gold">
                           Suspend

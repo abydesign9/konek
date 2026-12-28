@@ -80,8 +80,14 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  const officers=<><option value="">Choose officer</option>{data.officers.map(o=><option value={o.id} key={o.id}>{o.role} · {o.id.slice(0,8)}</option>)}</>;
  return <>
  <div className="tiles">{Object.entries({"Application":"CAC-"+d.number,"Current stage":d.stage,"Quoted total":money(d.total,"NGN"),"Payment":d.payment}).map(([k,v])=><div className="tile" key={k}>{k}<strong>{v}</strong></div>)}</div>
+ <nav className="rv-actions my-4" aria-label="Application sections">
+  <a className="rv-ctl" href="#filing">Application details</a>
+  <a className="rv-ctl" href="#evidence">Documents ({d.files.length})</a>
+  <a className="rv-ctl" href="#tracking">Progress and messages</a>
+  {(support||!staff)&&<a className="rv-ctl" href="#assistance">Get assistance</a>}
+ </nav>
  <div className="columns"><div>
- <section className="panel"><p className="eyebrow">{d.code} · Form version {d.version}</p><h2>{d.config.name}</h2>
+ <section id="filing" className="panel scroll-mt-24"><p className="eyebrow">{d.code} · Form version {d.version}</p><h2>{d.config.name}</h2>
  {d.contentVersion&&d.code!=="VERIFICATION"&&<div className="entry">
   <strong>Filing details · Revision {d.contentVersion}</strong>
   <p>{d.confirmed?"Owner consent recorded":"Owner confirmation required before filing"}</p>
@@ -104,7 +110,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
    {review&&<button className="primary" onClick={()=>{if(confirm("Accept the terms and quoted price of "+money(d.total,"NGN")+" and submit to Konek for review?"))void run({action:"submit",answers,consent:true});}}>Agree and submit</button>}
  </div></>}
  </section>
- <section className="panel"><h2>Document centre</h2>
+ <section id="evidence" className="panel scroll-mt-24"><h2>Document centre</h2>
  {!staff&&d.files.some(x=>x.category==="official")&&<p>Each approved document download uses a single-use pass valid for two minutes. Downloading does not verify a bank account.</p>}
  {editable&&fields.filter(f=>f.type==="file").map(f=><div key={f.key}><b>{f.label} · {f.required?"Required":"Optional"}</b>{upload("customer",f.key)}</div>)}
  {editable&&<details open={d.code==="VERIFICATION"}><summary>Additional document or replacement</summary>{upload("customer")}</details>}
@@ -122,14 +128,14 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {can("verify")&&d.code==="VERIFICATION"&&d.stage==="Under internal review"&&<button onClick={()=>void run({action:"finishProof"})}>Complete evidence review</button>}
  {manager&&!!d.files.length&&<button onClick={()=>download()}>Download private package</button>}
  </section>
- {(support||!staff)&&<section className="panel"><h2>Messages and assistance</h2>
+ {(support||!staff)&&<section id="assistance" className="panel scroll-mt-24"><h2>Messages and assistance</h2>
  <form onSubmit={form("message")}><label>Message<textarea name="message" required maxLength={2000}/></label><button>Send message</button></form>
  <details><summary>Attach a document</summary>{upload("message")}</details>
  {staff&&<><form onSubmit={form("note")}><label>Private staff note<textarea required name="message"/></label><button>Save private note</button></form>
  {d.config.templates?.map(t=><button key={t} onClick={()=>{if(confirm("Send this response?"))void run({action:"message",message:t});}}>{t}</button>)}</>}
  </section>}
  </div><div>
- <section className="panel"><h2>Progress and messages</h2><div className="track">
+ <section id="tracking" className="panel scroll-mt-24"><h2>Progress and messages</h2><div className="track">
  {d.events.slice().reverse().map(e=><div key={e.id} className="step"><b>{e.internal?"Private note":e.staff?"Registration team":"Applicant"} · {e.stage}</b>
  <p className="detail">{e.message||e.kind}</p><small>{date(e.created_at)}</small></div>)}
  </div></section>

@@ -111,6 +111,10 @@ export default function Books(){
   const payable=a.documents.filter(x=>x.kind==="invoice"&&x.state==="issued"&&!x.disputed&&outstanding(x)>0);
   const contacts=a.contacts.filter(x=>(filter==="All"||(filter==="Archived"?x.archived:!x.archived&&(filter==="Active"||x.kind===filter)))&&match([x.name,x.kind,...Object.values(x.details)].join(" ")));
   const items=a.items.filter(x=>match(x.sku+" "+x.name));
+  const stock=items.filter(x=>x.kind==="stock"),services=items.filter(x=>x.kind!=="stock");
+  const byItem=new Map(items.map(x=>[x.id,x]));
+  const movements=tab==="Inventory"?a.movements.filter(m=>byItem.has(m.item)):[];
+  const receivable=a.documents.filter(x=>x.kind==="purchase"&&x.state==="approved"&&!x.closed_at&&x.delivery!=="received");
   const count=c||item?docs.length:tab==="Contacts"?contacts.length:tab==="Inventory"?items.length:docs.length;
   const statement=docs.filter(x=>x.currency===currency&&x.state==="issued");
   const numbers=report(a,currency,project,branch);
@@ -122,12 +126,12 @@ export default function Books(){
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
     {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
   return <>
-  <div className="rv-head"><div><h1>{form==="invoice"?"New invoice":form==="settings"?"Document preferences":form&&names[form]?"New "+names[form].toLowerCase():gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab==="Sales"?"Sales & collections":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
+  <div className="rv-head"><div><h1>{form==="invoice"?"New invoice":form==="settings"?"Document preferences":form&&names[form]?"New "+names[form].toLowerCase():gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?filter==="supplier"?"Suppliers":"Customers":tab==="Sales"?"Sales":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
    <details className="rv-sections no-print"><summary>Sections</summary>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":!restricted(t)||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");navigate(t);}}>{t}</button>)}</nav></details></div>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
   {controlTabs.includes(tab)&&!details&&!form?<ControlCentre key={tab} tab={tab} data={a} run={run} navigate={navigate} open={open}/>:paymentTabs.includes(tab)?<PeoplePayments key={tab} tab={tab} data={a} run={run}/>:gallery&&!form&&!details?<><div className="rv-head mt-4"><p>Choose the printed design for a new business invoice.</p><button onClick={()=>{display(false);updateRoute("Sales","invoice");}}>Invoice register</button></div>
-    {edit?<Layouts brand={a.brand} currency={currency} ink={a.preferences.ink} onChoose={label=>{display(false);selectLayout(label);compose("invoice");}}/>:<p>Editing access is required.</p>}</>:form?<Compose initialLayout={layout} selected={c} original={form==="replaceInvoice"||form==="editDraft"||form==="editExpenseDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="editExpenseDraft"?"expense":form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>{selectLayout("");compose("");}}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+    {edit?<Layouts brand={a.brand} currency={currency} ink={a.preferences.ink} onChoose={label=>{display(false);selectLayout(label);compose("invoice");}}/>:<p>Editing access is required.</p>}</>:form?<Compose refresh={()=>reload(n=>n+1)} initialLayout={layout} selected={c} original={form==="replaceInvoice"||form==="editDraft"||form==="editExpenseDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="editExpenseDraft"?"expense":form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>{selectLayout("");compose("");}}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
   {link.split("#")[1]?.includes(".")&&<p className="alert">Guest simulation enabled. This link lets its holders run test payments and see each other’s test history. Keep it within the lab.</p>}
@@ -170,7 +174,16 @@ export default function Books(){
    {edit&&cashier(a.role)&&!item.quantity&&!item.reserved&&<button onClick={()=>void run({action:item.archived?"restoreItem":"archiveItem",id:item.id})}>{item.archived?"Restore item":"Archive item"}</button>}{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>
   {a.movements.filter(m=>m.item===id).map((m,i)=><div key={i} className="entry">{m.created_at.slice(0,10)} · {m.kind} · {m.quantity} {item.unit} · {money(m.cost,item.currency)}</div>)}</>}</div>}
   {list}{!count&&<p>No linked documents.</p>}</>}</>:<>
-  <div className="rv-actions my-4">{tabs[tab].filter(k=>(tab!=="Sales"||!category||category===k)&&edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}
+  {tab==="Inventory"&&<div className="rv-actions my-4">
+    <a className="rv-ctl" href="#receive-goods">Receive stock</a>
+    {edit&&cashier(a.role)&&<label>Adjust stock<select value="" onChange={e=>{if(e.target.value)open(e.target.value);}}>
+      <option value="">Choose stock item</option>{stock.filter(x=>!x.archived).map(x=><option value={x.id} key={x.id}>{x.sku} · {x.name}</option>)}
+    </select></label>}
+    <button onClick={()=>navigate("Purchases")}>Purchase orders</button>
+    <button disabled={!items.length} onClick={()=>download([["SKU","Name","Kind","On hand","Reserved","Available","Currency","Value (minor units)"],...items.map(x=>[x.sku,x.name,x.kind,x.quantity,x.reserved,x.quantity-x.reserved,x.currency,x.valuation])])}>Export stock</button>
+    <a className="rv-ctl" href="/business/books?view=Contacts&kind=supplier">Suppliers</a>
+  </div>}
+  <div className="rv-actions my-4">{tabs[tab].filter(k=>(tab!=="Sales"||!category||category===k)&&edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="item"?"Add item":(k==="settings"?"Edit ":"New ")+names[k].toLowerCase()}</button>)}
     {tab==="Sales"&&edit&&(!category||invoices)&&<button onClick={()=>{display(true);updateRoute("Sales","invoice",true);}}>15 layouts</button>}
     {invoices&&a.plan==="standard"&&cashier(a.role)&&<details className="rv-sections">
      <summary>Record payment</summary>
@@ -215,16 +228,27 @@ export default function Books(){
     <span>{x.kind} ›</span></button>):tab==="Inventory"?<>
    <div className="row"><h2>Stock by item</h2><button onClick={()=>navigate("Purchases")}>Purchase orders →</button></div>
    <table className="rv-history"><thead><tr>{["SKU","Product","On hand","Reserved","Available","Unit price","Stock value"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-   <tbody>{items.slice(0,limit).map(x=><tr key={x.id}>
+   <tbody>{stock.slice(0,limit).map(x=><tr key={x.id}>
     <td data-title="SKU">{x.sku||"—"}</td><td data-title="Product"><button onClick={()=>open(x.id)}>{x.name}</button><small>{x.archived?"Archived":x.kind}</small></td>
     <td data-title="On hand">{x.kind==="stock"?x.quantity:"—"}</td><td data-title="Reserved">{x.kind==="stock"?x.reserved:"—"}</td>
     <td data-title="Available">{x.kind==="stock"?x.quantity-x.reserved:"—"}{x.kind==="stock"&&x.quantity-x.reserved<=x.minimum&&<small>Low stock</small>}</td>
     <td data-title="Unit price">{money(x.price,x.currency)} / {x.unit}</td>
     <td data-title="Stock value">{x.kind==="stock"?money(x.valuation,x.currency):"—"}</td></tr>)}</tbody></table>
+    {!stock.length&&<p>No matching stock items.</p>}
     <p className="muted">Reservations reduce availability. Select a product to adjust stock or review its history.</p>
     <h2 className="mt-6">Movement history</h2>
-    {!a.movements.length&&<p className="muted">No stock movements recorded.</p>}
-    {a.movements.filter(m=>items.some(i=>i.id===m.item)).slice(0,limit).map((m,i)=><div key={i} className="rv-fee-line"><button onClick={()=>open(m.item)}>{items.find(x=>x.id===m.item)?.name}</button><span>{m.kind.replaceAll("_"," ")} · {m.quantity}</span><time>{m.created_at.slice(0,10)}</time></div>)}
+    {!movements.length&&<p className="muted">No stock movements recorded.</p>}
+    {movements.slice(0,limit).map((m,i)=><div key={i} className="rv-fee-line"><button onClick={()=>open(m.item)}>{byItem.get(m.item)?.name}</button><span>{m.kind.replaceAll("_"," ")} · {m.quantity}</span><time>{m.created_at.slice(0,10)}</time></div>)}
+    {movements.length>limit&&count<=limit&&<button onClick={()=>more(limit+20)}>More movements</button>}
+    <h2 className="mt-6">Services</h2>
+    <p className="muted">Services and made-to-order items have no stock balance.</p>
+    {services.slice(0,limit).map(x=><div key={x.id} className="rv-fee-line"><button onClick={()=>open(x.id)}>{x.name}</button><span>{x.sku} · {x.kind==="order"?"Made to order":"Service"} {x.archived?"· Archived":""}</span><b>{money(x.price,x.currency)} / {x.unit}</b></div>)}
+    <section id="receive-goods" className="mt-6 scroll-mt-24">
+     <h2>Receive goods</h2>
+     {receivable.length===0&&<p className="muted">No approved orders awaiting delivery.</p>}
+     {receivable.map(x=><div key={x.id} className="rv-fee-line"><button onClick={()=>open(x.id)}>{x.number} · {x.body.contact}</button><span>{x.delivery}</span><button onClick={()=>open(x.id)}>Review delivery →</button></div>)}
+     {edit&&<a className="rv-ctl" href="/business/books?view=Purchases&new=purchase">New purchase order</a>}
+    </section>
    </>:list}
   {!count&&<p className="muted my-3">{query?"No matching records.":"No records yet. Start with a contact and an inventory item to prepare a sale."}</p>}</div></>}</>}
   {!controlTabs.includes(tab)&&!paymentTabs.includes(tab)&&!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}

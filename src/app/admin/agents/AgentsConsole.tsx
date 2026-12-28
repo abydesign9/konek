@@ -44,6 +44,7 @@ export function AgentsConsole() {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
+  useEffect(()=>{const ref=new URLSearchParams(location.search).get("review");if(ref)setSearch(ref);},[]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -110,7 +111,7 @@ export function AgentsConsole() {
     return (agents ?? []).filter(
       (a) =>
         (status === "all" || a.status === status) &&
-        (!q ||
+        (!q || a.id.toLowerCase()===q ||
           (a.full_name ?? "").toLowerCase().includes(q) ||
           (a.email ?? "").toLowerCase().includes(q) ||
           (a.phone ?? "").includes(q))

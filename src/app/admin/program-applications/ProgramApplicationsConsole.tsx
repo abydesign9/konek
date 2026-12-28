@@ -18,6 +18,12 @@ interface Application {
 const TABS: ProgramKey[] = ["ambassador", "influencer", "creator_club"];
 
 export function ProgramApplicationsConsole() {
+  const [focus,setFocus]=useState("");
+  useEffect(()=>{
+    const p=new URLSearchParams(location.search),kind=p.get("program");
+    if(kind==="ambassador"||kind==="creator_club"||kind==="influencer")setProgram(kind);
+    setFocus(p.get("review")||"");setExpanded(p.get("review"));
+  },[]);
   const [program, setProgram] = useState<ProgramKey>("ambassador");
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +78,7 @@ export function ProgramApplicationsConsole() {
         {TABS.map((t) => (
           <button
             key={t}
-            disabled={busy} onClick={() => { explain("");setProgram(t); setExpanded(null); }}
+            disabled={busy} onClick={() => { explain("");setProgram(t); setFocus("");setExpanded(null); }}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               program === t ? "bg-indigo text-white" : "bg-indigo/5 text-indigo/70 hover:bg-indigo/10"
             }`}
@@ -102,9 +108,9 @@ export function ProgramApplicationsConsole() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {[...rows].sort((a,b)=>Number(b.id===focus)-Number(a.id===focus)).map((r) => (
                 <Fragment key={r.id}>
-                  <tr className="border-b border-indigo/5">
+                  <tr data-selected={focus===r.id} className="border-b border-indigo/5">
                     <td className="px-4 py-3 text-indigo/60">{new Date(r.created_at).toLocaleDateString()}</td>
                     <td className="px-4 py-3 font-semibold text-indigo">{r.full_name}</td>
                     <td className="px-4 py-3 text-indigo/70">{r.email}</td>

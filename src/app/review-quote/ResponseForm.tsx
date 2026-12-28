@@ -27,7 +27,7 @@ export default function ResponseForm(){
  }
  const fmt=(v:number)=>money(v,q?.currency||"NGN");
  return <main className="mx-auto max-w-2xl break-words p-6 text-indigo">
- <p className="my-6 text-sm font-bold">Konek Business</p>
+ <p className="my-6 text-sm font-bold">Ravion Business · Private quotation</p>
  {!q?<p role="status">{message}</p>:<article className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
@@ -49,7 +49,8 @@ export default function ResponseForm(){
      a.download="quotation-"+q.number+"-"+(i+1)+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    }}>Download text</button>
  </details>)}
+ <button className="my-4 rounded-xl border p-3 print:hidden" onClick={()=>window.print()}>Print or save PDF</button>
  {q.state==="sent"?<><p>Respond only if you are authorised to decide for the customer. No payment will be taken.</p>
- <div className="mt-5 flex flex-wrap gap-3"><button disabled={busy} className="rounded-xl bg-indigo p-3 text-white" onClick={()=>void answer("accept")}>Accept quotation</button><button disabled={busy} className="rounded-xl border p-3" onClick={()=>void answer("decline")}>Decline quotation</button></div></>:<p role="status">Quotation {q.state}. Your response has been recorded.</p>}
+ <div className="mt-5 flex flex-wrap gap-3 print:hidden"><button disabled={busy} className="rounded-xl bg-indigo p-3 text-white" onClick={()=>void answer("accept")}>Accept quotation</button><button disabled={busy} className="rounded-xl border p-3" onClick={()=>void answer("decline")}>Decline quotation</button></div></>:<p role="status">Quotation {q.state}. Your response has been recorded.</p>}
  </article>}</main>;
 }

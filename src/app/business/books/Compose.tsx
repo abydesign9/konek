@@ -16,7 +16,7 @@ export function Select({label,name,values,value}:{label:string;name:string;value
 }
 type Row={description:string;item:string;quantity:string;price:string;discount:string};
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
-export function Compose({initialLayout,kind,data,run,cancel,busy,selected,original,revise,replace}:{initialLayout?:string;replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
+export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selected,original,revise,replace}:{refresh:()=>void;initialLayout?:string;replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
   const expenseDraft=kind==="expense"&&original?.kind==="expense"&&original.state==="draft"?original:undefined;
   const draft=kind==="invoice"&&original?.kind==="invoice"&&original.state==="draft";
@@ -39,6 +39,7 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
   const [dirty,mark]=useState(false);
   const [error,warn]=useState("");
   const [review,preview]=useState(false);
+  useEffect(()=>{if(review)window.document.getElementById("confirm-document")?.focus();},[review]);
   useEffect(()=>{
     if(!dirty)return;
     function stop(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true;}
@@ -85,6 +86,11 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {showPreview&&<div className="rv-actions mb-4"><a className="rv-ctl" href="#draft-view">Live preview ↓</a>
       {data.role==="owner"&&<a className="rv-ctl" href="/business/books?view=Preferences&new=settings" target="_blank" rel="noopener noreferrer">Logo &amp; colours ↗</a>}</div>}
+    {showPreview&&<><h3>Customer &amp; dates</h3>
+      {!revise&&!replace&&<div className="rv-actions mb-4">
+       <a className="rv-ctl" href="/business/books?view=Contacts&new=customer" target="_blank" rel="noopener noreferrer">Add customer ↗</a>
+       <button type="button" onClick={refresh}>Refresh contacts &amp; branding</button>
+      </div>}</>}
     {kind==="invoice"&&<details className="entry">
       <summary>Invoice layout · {layout||prefs.template||"Classic"}</summary>
       <p className="muted">Choose a print layout for this business copy. The amount and payment terms stay the same.</p>
@@ -195,9 +201,11 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
         onChange={e=>update(i,{description:e.target.value})}/></label>
       </div>)}
       <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);preview(false);}}>Add line</button>
+      <h3 className="mt-5">Pricing &amp; terms</h3>
       <div className="fields">
         {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate"||k==="delivery").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}
         {kind!=="purchase"&&<>
+          <h3 style={{gridColumn:"1/-1"}}>Internal allocation</h3>
           <label>Salesperson<select name="salespersonId" defaultValue={prior?.salespersonId||""}>
             <option value="">No employee assigned</option>
             {data.assignees?.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}
@@ -217,10 +225,22 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     <p className="my-3 muted">{kind==="settings"?"Owner operated allows the owner to approve their own entries. Independent requires another reviewer.":kind==="payroll"?"Enter reviewed deductions. No statutory rates are assumed. This creates a pay record only.":kind==="item"?"Stock tracks quantities. Order items are sourced after sale. Services need no stock.":"Recording a document never moves money."}</p>
     {calc&&<p className="my-3 font-semibold" aria-live="polite">{calc}</p>}
     {error&&<p role="alert" className="alert">{error}</p>}
-    {review&&<p className="mb-3">Check the details above. Saved financial records cannot be overwritten.</p>}
+    {review&&<section tabIndex={-1} className="rv-surface my-4 scroll-mt-24" id="confirm-document">
+      <h3>Review {names[kind].toLowerCase()}</h3>
+      <p>{customer?.name||fields.name||data.brand} · {currency}</p>
+      {fields.due&&<p>{kind==="quote"?"Valid until":"Due"} · {fields.due}</p>}
+      {document&&lines.map((line,i)=><div className="rv-fee-line" key={i}>
+        <span>{line.quantity} × {data.items.find(x=>x.id===line.item)?.name}</span>
+        <b>{money(line.price*line.quantity-line.discount,currency)}</b>
+      </div>)}
+      <strong>{calc}</strong>
+      {summary&&summary.deposit>0&&<p>Deposit requested · {money(summary.deposit,currency)}</p>}
+      <p className="muted">Check the details before saving. No funds will move.</p>
+      <button type="button" onClick={e=>{preview(false);e.currentTarget.form?.scrollIntoView({block:"start"});}}>Edit details</button>
+    </section>}
     {kind==="invoice"&&!replace&&!draft&&<button className="mr-3" type="submit" value="saveDraft">Save as draft</button>}
     {kind==="expense"&&fields.split&&<button className="mr-3" type="submit" value="saveExpenseDraft" disabled={remaining<0}>Save expense draft</button>}
-    <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
+    <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):showPreview?"Review document":financial?"Review details":"Save"}</button>
     </fieldset>
   </form>
    {showPreview&&<aside id="draft-view" className="rv-preview-column">
@@ -229,7 +249,7 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
       <div className="row">{logo?<span role="img" aria-label="Company logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+logo+")"}}/>:<b className="rv-brand-tile">{data.brand.slice(0,1)}</b>}
        <div><strong>{data.brand}</strong><p>{names[kind]} · {currency}</p></div></div>
       <p className="muted">Prepared for</p><h3>{customer?.name||"Choose a customer"}</h3>
-      {(fields.due||original?.due)&&<p>{kind==="quote"?"Expires":kind==="order"?"Delivery":"Due"} · {fields.due||original?.due}</p>}
+      {<p>{kind==="quote"?"Expires":kind==="order"?"Delivery":"Due"} · {fields.due||(original&&original.due>today()?original.due:today())}</p>}
       <div className="rv-draft-total">Total <strong>{summary?money(summary.total,currency):"—"}</strong></div>
       {lines.map((l,i)=><div className="rv-fee-line" key={i}>
         <div><b>{data.items.find(x=>x.id===l.item)?.name||"Item "+(i+1)}</b>
@@ -237,7 +257,12 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
         <strong>{summary?money(l.quantity*l.price-l.discount,currency):"—"}</strong>
       </div>)}
       {summary&&<dl>{([["Subtotal",summary.subtotal],["Discount",charges.discount],["Delivery",charges.delivery],["Other charges",charges.extra],["Tax",summary.tax],["Total",summary.total],["Deposit requested",summary.deposit]] as const).map(([title,v])=><div className="row" key={title}><dt>{title}</dt><dd>{money(v,currency)}</dd></div>)}</dl>}
+      {fields.customerOrder&&<p>Order · {fields.customerOrder}</p>}
+      {fields.deliveryTerms&&<p>Delivery · {fields.deliveryTerms}</p>}
+      {fields.paymentTerms&&<p>Payment · {fields.paymentTerms}</p>}
       <p className="muted">{fields.terms??prior?.terms??prefs.terms}</p>
+      {fields.notes&&<p>{fields.notes}</p>}
+      {prefs.footer&&<p className="entry">{prefs.footer}</p>}
      </article>
      <p className="muted">{kind==="invoice"?(layout||prefs.template||"Classic")+" · ":""}Final print layout available after saving.</p>
    </aside>}

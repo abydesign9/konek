@@ -1,4 +1,5 @@
 "use client";
+import {useAssisted,useBooks} from "@/components/BooksFlag";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -58,6 +59,7 @@ function LinkRow({ href, label, sub }: { href: string; label: string; sub: strin
 }
 
 export function SettingsClient() {
+  const books=useBooks(),registration=useAssisted();
   const [business, setBusiness] = useState<Business | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [filter,setFilter]=useState("");
@@ -143,8 +145,14 @@ export function SettingsClient() {
         <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Settings</h1>
         <p className="mt-1 text-sm text-text-secondary">Company details, verification, team, notifications and branding.</p>
 
-        <section className="mt-6">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">Company</p>
+        <nav className="rv-actions my-5" aria-label="Settings sections">
+          <a className="rv-ctl" href="#company">Company</a><a className="rv-ctl" href="#team">Team access</a>
+          {canManageTeam&&<><a className="rv-ctl" href="#notifications">Notifications</a><a className="rv-ctl" href="#branding">Branding</a></>}
+          {books&&<a className="rv-ctl" href="/business/books?view=Organisation">Branches &amp; departments</a>}
+          <a className="rv-ctl" href="/business/security">Security</a>
+        </nav>
+        <section id="company" className="mt-6 scroll-mt-24">
+          <h2 className="mb-3">Company</h2>
           <div className="raviion-card-shadow flex items-center gap-4 rounded-2xl bg-white p-5">
             {brand && (
               <span
@@ -154,9 +162,11 @@ export function SettingsClient() {
                 {brand.emoji}
               </span>
             )}
-            <div className="flex-1">
+            <div className="flex-1 min-w-0 break-words">
               <p className="font-heading text-base font-bold text-indigo">{business?.legal_name}</p>
-              <p className="mt-1 text-sm capitalize text-text-secondary">{business?.business_type?.replace("_", " ")}</p>
+              <p className="mt-1 text-sm capitalize text-text-secondary">{business?.business_type?.replaceAll("_", " ")}</p>
+              {role&&<small>Your role · {role.replaceAll("_"," ")}</small>}
+              {registration&&<Link className="block text-sm mt-2 font-semibold" href="/business/registration">Registration documents →</Link>}
             </div>
             {kyb && <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${kyb.className}`}>KYB: {kyb.label}</span>}
           </div>
@@ -230,8 +240,8 @@ export function SettingsClient() {
         </section>
 
         {canManageTeam && (
-          <section className="mt-6">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">Notifications</p>
+          <section id="notifications" className="mt-6 scroll-mt-24">
+            <h2 className="mb-3">Notifications</h2>
             <div className="raviion-card-shadow flex flex-col gap-4 rounded-2xl bg-white p-5">
               <label className="flex items-center justify-between gap-3">
                 <span className="text-sm text-indigo">Alert me when a distribution has failures</span>
@@ -266,10 +276,14 @@ export function SettingsClient() {
         )}
 
         {canManageTeam && (
-          <section className="mt-6">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">Branding</p>
+          <section id="branding" className="mt-6 scroll-mt-24">
+            <h2 className="mb-3">Branding</h2>
             <div className="raviion-card-shadow rounded-2xl bg-white p-5">
-              <p className="mb-3 text-sm text-text-secondary">Pick a mark for your business — shown across the hub.</p>
+              <p className="mb-3 text-sm text-text-secondary">Choose an icon for this workspace.</p>
+              {books&&role==="owner"&&<div className="rv-actions mb-5">
+                <Link className="rv-ctl" href="/business/books?view=Preferences&new=settings">Invoice logo &amp; colours</Link>
+                <Link className="rv-ctl" href="/business/books?view=Sales&kind=invoice&layouts=1">Browse invoice layouts</Link>
+              </div>}
               <div className="flex flex-wrap gap-2">
                 {AVATAR_PRESETS.map((emoji) => {
                   const preview = parseAvatar(emojiValue(emoji));
@@ -294,8 +308,10 @@ export function SettingsClient() {
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">More</p>
           <div className="flex flex-col gap-2.5">
             <LinkRow href="/business/billing" label="Billing" sub="Review recorded business fees" />
-            <LinkRow href="/business/security" label="Security" sub="Activity log for your organization (SSO coming soon)" />
-            <ComingSoonRow label="Integrations" sub="Connect your HRIS or payroll system — needs a partner decision" />
+            <LinkRow href="/business/security" label="Security" sub="Review account security and workspace activity" />
+            <LinkRow href="/business/api" label="Developer tools" sub="API access and request history" />
+            {books&&<LinkRow href="/business/books?view=Activity" label="Books activity" sub="Review changes to business records" />}
+            <ComingSoonRow label="Integrations" sub="HR and payroll connections" />
           </div>
         </section>
       </div>
