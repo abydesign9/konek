@@ -36,10 +36,10 @@ export async function GET() {
                 COALESCE(SUM(amount_minor) FILTER (WHERE paid), 0)     AS paid_minor,
                 COUNT(*)                                              AS sales,
                 COALESCE(SUM(amount_minor) FILTER (WHERE created_at >= date_trunc('month', now())), 0) AS mtd_minor
-           FROM agent_commissions WHERE agent_id = a.id
+           FROM agent_commissions WHERE agent_id = a.id AND currency='NGN'
        ) c ON true
       ORDER BY (a.status = 'pending') DESC, a.created_at DESC`
   );
 
-  return NextResponse.json({ agents: rows });
+  return NextResponse.json({ agents: rows },{headers:{"Cache-Control":"private, no-store"}});
 }

@@ -10,18 +10,24 @@ import { logAudit } from "@/lib/audit";
 // no code change, no deploy.
 
 export async function GET() {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const staff=await gate();
+  if(staff instanceof NextResponse)return staff;
   const [methods, providers, requirements] = await Promise.all([
     query(`SELECT code, label, kind, validation_regex, active FROM verification_methods ORDER BY code`),
     query(`SELECT id, name, adapter_key, countries, methods, priority, enabled FROM kyc_providers ORDER BY priority`),
-    query(`SELECT id, country_code, tier, method_groups, label, active FROM kyc_requirements
+    query(`SELECT id, country_code, tier, method_groups, label, active, revision,
+        (SELECT json_agg(json_build_object('revision',h.revision,'groups',h.method_groups,'open',
+          (SELECT count(*) FROM admin_case_checklists x JOIN identity_cases c ON c.id=x.case_id
+           WHERE x.requirement=h.requirement AND x.revision=h.revision
+           AND c.state IN ('submitted','information','answered','second_review'))) ORDER BY h.revision DESC)
+         FROM admin_identity_rules h WHERE h.requirement=r.id AND h.active) AS history FROM kyc_requirements r
              ORDER BY COALESCE(country_code, ''), tier`),
   ]);
   return NextResponse.json({
     methods: methods.rows,
     providers: providers.rows,
     requirements: requirements.rows,
-  });
+  },{headers:{"Cache-Control":"private, no-store"}});
 }
 
 type AdminSession = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>;
@@ -53,6 +59,8 @@ export async function POST(req: NextRequest) {
   const country = b?.countryCode ? String(b.countryCode).toUpperCase() : null;
   const tier = Number(b?.tier);
   const methodGroups = b?.methodGroups;
+  if(!Number.isSafeInteger(b?.revision)||b.revision<0||b.revision>2147483646)
+    return NextResponse.json({error:"Reload the current requirements."},{status:409});
   const label = typeof b?.label === "string" ? b.label : null;
 
   if (!Number.isInteger(tier) || tier < 1 || tier > 9) {
@@ -69,13 +77,14 @@ export async function POST(req: NextRequest) {
   if (bad.length) return NextResponse.json({ error: `Unknown method(s): ${bad.join(", ")}` }, { status: 400 });
 
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO kyc_requirements (country_code, tier, method_groups, label, active)
-     VALUES ($1, $2, $3, $4, true)
-     ON CONFLICT (COALESCE(country_code, '*'), tier) DO UPDATE
-       SET method_groups = EXCLUDED.method_groups, label = EXCLUDED.label, active = true, updated_at = now()
-     RETURNING id`,
-    [country, tier, JSON.stringify(methodGroups), label]
+    b.revision===0
+     ?`INSERT INTO kyc_requirements (country_code,tier,method_groups,label,active)
+       VALUES ($1,$2,$3,$4,true) ON CONFLICT DO NOTHING RETURNING id`
+     :`UPDATE kyc_requirements SET method_groups=$3,label=$4,active=true,updated_at=now()
+       WHERE country_code IS NOT DISTINCT FROM $1 AND tier=$2 AND revision=$5 RETURNING id`,
+    [country,tier,JSON.stringify(methodGroups),label,...(b.revision?[b.revision]:[])]
   );
+  if(!rows.length)return NextResponse.json({error:"This checklist changed. Refresh before saving."},{status:409});
   await logAudit(g.adminUserId, "kyc_requirement_upserted", "kyc_requirement", rows[0].id, { country, tier, methodGroups });
   return NextResponse.json({ id: rows[0].id });
 }
@@ -115,7 +124,10 @@ export async function DELETE(req: NextRequest) {
   if (g instanceof NextResponse) return g;
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
-  await query(`UPDATE kyc_requirements SET active = false, updated_at = now() WHERE id = $1`, [id]);
+  const revision=Number(req.nextUrl.searchParams.get("revision"));
+  if(!Number.isSafeInteger(revision)||revision<1||revision>2147483646||
+     !(await query(`UPDATE kyc_requirements SET active=false,updated_at=now() WHERE id=$1 AND active AND revision=$2`,[id,revision])).rowCount)
+     return NextResponse.json({error:"This checklist changed. Refresh before removing it."},{status:409});
   await logAudit(g.adminUserId, "kyc_requirement_deactivated", "kyc_requirement", id, {});
   return NextResponse.json({ ok: true });
 }

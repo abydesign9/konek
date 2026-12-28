@@ -229,7 +229,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 228,desk7,Unified admin,Customers,Admin shell and route checked,src/app/admin/customers/page.tsx,
 229,desk8,Unified admin,CAC registration,Related view captured,src/app/admin/registration/page.tsx,registration
 230,desk9,Unified admin,Identity checks,Admin shell and route checked,src/app/admin/kyc/page.tsx,
-231,desk10,Unified admin,Agent network,Admin shell and route checked,src/app/admin/agents/page.tsx,
+231,desk10,Unified admin,Agent network,Related view captured in 0116,src/app/admin/agents/page.tsx,agentreview
 232,desk11,Unified admin,Agent programme,Admin shell and route checked,src/app/admin/agent-program/page.tsx,
 233,desk12,Unified admin,Businesses,Admin shell and route checked,src/app/admin/dashboard/business/page.tsx,
 234,desk13,Unified admin,Risk,Admin shell and route checked,src/app/admin/dashboard/ops/page.tsx,
@@ -242,14 +242,14 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 241,desk20,Unified admin,Audit trail,Admin shell and route checked,src/app/admin/audit/page.tsx,
 242,desk21,Unified admin,Rates,Admin shell and route checked,src/app/admin/rates/page.tsx,
 243,desk22,Unified admin,Funding,Admin shell and route checked,src/app/admin/funding/page.tsx,
-244,desk23,Unified admin,KYC config,Admin shell and route checked,src/app/admin/kyc-config/page.tsx,
+244,desk23,Unified admin,KYC config,Related view captured in 0116,src/app/admin/kyc-config/page.tsx,checklists
 245,desk24,Unified admin,Referrals,Admin shell and route checked,src/app/admin/referrals/page.tsx,
 246,desk25,Unified admin,Providers,Admin shell and route checked,src/app/admin/providers/page.tsx,
 247,desk26,Unified admin,Marketplace,Related view captured in 0115,src/app/admin/marketplace/page.tsx,catalog
 248,desk27,Unified admin,Notifications,Admin shell and route checked,src/app/admin/notifications/page.tsx,
 249,desk28,Unified admin,Promotions,Admin shell and route checked,src/app/admin/promotions/page.tsx,
 250,desk29,Unified admin,Onboarding tour,Admin shell and route checked,src/app/admin/onboarding/page.tsx,
-251,desk30,Unified admin,Public pages,Admin shell and route checked,src/app/admin/pages/page.tsx,
+251,desk30,Unified admin,Public pages,Related view captured in 0116,src/app/admin/pages/page.tsx,pagehistory
 252,desk31,Unified admin,Applications,Admin shell and route checked,src/app/admin/program-applications/page.tsx,
 253,desk32,Unified admin,Release controls,Admin shell and route checked,src/app/admin/releases/page.tsx,
 254,desk33,Unified admin,Financial config,Admin shell and route checked,src/app/admin/financial-config/page.tsx,

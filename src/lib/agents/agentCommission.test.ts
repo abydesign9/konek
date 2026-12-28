@@ -47,13 +47,14 @@ describe("payAgentCommissions", () => {
     const entries = (ngnCall[0] as { entries: { accountId: string; amountMinor: number }[] }).entries;
     expect(entries.find((e) => e.accountId === "agent_float-NGN")!.amountMinor).toBe(15000);
     expect(entries.find((e) => e.accountId === "expense-NGN")!.amountMinor).toBe(-15000);
-    expect(r.paidMinor).toBe(17000);
+    expect(r.paidMinor).toBeNull();
+    expect(r.amounts).toEqual({NGN:15000,USD:2000});
   });
 
   it("is a no-op when a concurrent payout already claimed the commissions", async () => {
     claimRows = []; // the guarded claim returns 0 rows
     const r = await payAgentCommissions("agent1", "admin");
     expect(postJournalMock).not.toHaveBeenCalled();
-    expect(r).toEqual({ journalId: null, paidMinor: 0 });
+    expect(r).toEqual({ journalId: null, paidMinor: 0,amounts:{} });
   });
 });

@@ -19,6 +19,8 @@ interface Provider {
   enabled: boolean;
 }
 interface Requirement {
+  revision:number;
+  history:{revision:number;groups:string[][];open:number}[];
   id: string;
   country_code: string | null;
   tier: number;
@@ -45,7 +47,7 @@ export function KycConfigConsole() {
       .then((d) => {
         setMethods(d.methods ?? []);
         setProviders(d.providers ?? []);
-        setRequirements((d.requirements ?? []).filter((r: Requirement) => r.active));
+        setRequirements(d.requirements??[]);
       });
   }
   useEffect(load, []);
@@ -53,6 +55,7 @@ export function KycConfigConsole() {
   const byCountry = useMemo(() => {
     const m = new Map<string, Requirement[]>();
     for (const r of requirements) {
+      if(!r.active)continue;
       const k = r.country_code ?? "🌍 Global default";
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(r);
@@ -71,7 +74,7 @@ export function KycConfigConsole() {
     const res = await fetch("/api/admin/kyc/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ countryCode: country.trim() || null, tier: Number(tier), methodGroups, label: label.trim() || null }),
+      body: JSON.stringify({ revision:requirements.find(r=>r.country_code===(country.trim().toUpperCase()||null)&&r.tier===Number(tier))?.revision??0, countryCode: country.trim() || null, tier: Number(tier), methodGroups, label: label.trim() || null }),
     });
     const d = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Saved." : d.error ?? "Failed");
@@ -89,9 +92,10 @@ export function KycConfigConsole() {
     setLabel(r.label ?? "");
   }
 
-  async function removeRequirement(id: string) {
+  async function removeRequirement(id: string,revision:number) {
     if (!confirm("Deactivate this requirement?")) return;
-    await fetch(`/api/admin/kyc/config?id=${id}`, { method: "DELETE" });
+    const res=await fetch("/api/admin/kyc/config?id="+id+"&revision="+revision,{method:"DELETE"});
+    if(!res.ok)setMsg("Could not remove this revision. Reload the requirements.");
     load();
   }
 
@@ -110,23 +114,24 @@ export function KycConfigConsole() {
     <>
       <PageHeader
         title="KYC configuration"
-        description="raviion is global: BVN/NIN apply only to Nigeria, and every country has its own accepted IDs. This matrix decides, per country and tier, which verification methods a customer must complete. Adding a country or provider needs no code change."
+        description="Review identity checks by country and tier. Compare past requirements before saving a change."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
       <Grid>
         <div className="col-span-1 lg:col-span-7">
-          <Card title="Requirement matrix (country → tier → methods)">
+          <Card title="Verification requirements">
+            <p className="mb-4 text-sm">New cases use the latest checklist. Existing review cases keep their recorded version. Earlier cases without a snapshot are excluded from these counts.</p>
             <div className="space-y-5">
               {byCountry.map(([cc, list]) => (
                 <div key={cc}>
                   <p className="mb-2 text-xs font-bold uppercase tracking-wide text-text-secondary">{cc}</p>
                   <div className="space-y-2">
                     {list.map((r) => (
-                      <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-border-soft p-3">
+                      <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border-soft p-3">
                         <div>
                           <p className="text-sm font-semibold text-indigo">
-                            Tier {r.tier}
+                            Tier {r.tier} · v{r.revision}
                             {r.label ? `: ${r.label}` : ""}
                           </p>
                           <p className="mt-1 text-xs text-text-secondary">
@@ -134,12 +139,15 @@ export function KycConfigConsole() {
                               .map((g) => g.map(methodLabel).join(" or "))
                               .join("  +  ")}
                           </p>
+                          <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold">Compare checklists</summary>
+                            {r.history?.map(h=><p className="my-2" key={h.revision}>v{h.revision} · {h.open} open · {h.groups.map(g=>g.map(methodLabel).join(" or ")).join(" + ")}</p>)}
+                          </details>
                         </div>
                         <div className="flex shrink-0 gap-2">
                           <button onClick={() => editRequirement(r)} className="text-xs font-semibold text-indigo">
                             Edit
                           </button>
-                          <button onClick={() => removeRequirement(r.id)} className="text-xs font-semibold text-red-600">
+                          <button onClick={() => removeRequirement(r.id,r.revision)} className="text-xs font-semibold text-red-600">
                             Remove
                           </button>
                         </div>

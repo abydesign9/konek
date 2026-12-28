@@ -9,7 +9,7 @@ Case,Handoff example,Related prototype IDs,Evidence for this revision,Full scena
 8,Account closure,desk7 desk12 deskDetail,"Two Admin closure attempts with ₦12,000 outstanding left the owner active and produced one in-app reason. After the balance cleared, closure preserved all five wallet entries. The request was simulated at the Admin service.",Verified in isolated scenario
 9,Application queue,desk8 queue,"Signed CAC requests let the assigned processor reply and open documents, denied reassignment and approval, and withdrew file access after a transfer. The new assignee retained internal history.",Verified in isolated scenario
 10,Review identification,desk9,Case tests enforce distinct active reviewers. The single-document passport correction and notification example is pending.,Partial evidence
-11,Agent commission,desk10 desk11 desk17,No complete case-specific test recorded through 0115.,Pending
+11,Agent commission,desk10 desk11 desk17,"12 delivered ₦1,000 orders at 3.5% earned ₦420. The prior 3% order stayed at ₦30. Pending and suspended agents accrued nothing new. A stale review and a replay were blocked. This uses the existing percentage programme, not a fixed-per-order rate table.",Partial evidence
 12,Investigate transaction,desk13 desk14,Pending transfers reject another start. The original row requires a confirmed outcome and evidence. Live provider enquiries are unavailable.,Partial evidence
 13,Support inbox,desk15 desk18,The restricted support fixture requested only the open support queue. Report counts and FAQ change review pending.,Partial evidence
 14,Acquisition cohort,desk16,"The synthetic cohort contained 100 signups, 42 first purchases and 21 repeat buyers. Conversion was 42% and retention was 50%. Only aggregate data was returned. Campus acquisition source is not recorded.",Partial evidence
@@ -17,12 +17,12 @@ Case,Handoff example,Related prototype IDs,Evidence for this revision,Full scena
 16,Audit event,desk20 log9 audit,"The suspension history captures actor, timestamp, scope, reason, old and new access, counts and assignment IDs. Test checked no email or bank field and rejected deletion. All-purpose audit masking still needs separate review.",Partial evidence
 17,Publish a fee,desk21 desk33,"Current governance tests reject stale fee approval and preserve versioned decisions. Future-date overlap, previous quote and rollback as a new version are not covered together.",Partial evidence
 18,Match a deposit,desk22,Existing wallet tests accept late matching funding once and reject downgrade. The exact DEP-42 Admin posting and simultaneous reconciliation closure are outstanding.,Partial evidence
-19,Identity requirements,desk23,No complete case-specific test recorded through 0115.,Pending
+19,Identity requirements,desk23,The NG tier 2 checklist changed from v4 to v5. The earlier case kept v4 and the new case acquired v5. A stale update failed. Admin compared both checklists in Chrome.,Verified in isolated scenario
 20,Referral reward,desk24,No complete case-specific test recorded through 0115.,Pending
 21,Provider status,desk25,The vendor dashboard regression covers route state and metrics. Pending payment tests deny uncertain retries. No live provider was queried.,Partial evidence
 22,Catalogue import,desk26,"50 synthetic rows gave 12 additions, 37 updates and a duplicate SKU on row 28. Browser compared old/new amounts. API checks refused the duplicate and stale replay and imported 49 once. Staff without pricing permission were denied.",Verified in isolated scenario
 23,Schedule campaign,desk27 desk28,No complete case-specific test recorded through 0115.,Pending
-24,Publish content,desk29 desk30,No complete case-specific test recorded through 0115.,Pending
+24,Publish content,desk29 desk30,Revision 13 was restored as 15 without replacing revision 14. The test used a private synthetic page and the UI uses the existing About editor. The marketing homepage is outside the requested UI scope.,Partial evidence
 25,Agent application,desk31,No complete case-specific test recorded through 0115.,Pending
 26,Payroll availability,desk32,Maintenance after approval kept all three payroll rows approved with zero attempts. Resuming the internal simulation rechecked the approved amount and source limit. No test touched a real account.,Verified in isolated scenario
 27,Issue expense card,desk34,"Synthetic card lifecycle checks cover held funds, suspension and company isolation. No live issuer decision.",Partial evidence

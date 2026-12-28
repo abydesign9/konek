@@ -272,3 +272,19 @@ The isolated Admin operations suite passed all seven tests. It measured ₦250,0
 Business and Admin only. See `docs/konek-business/28-business-admin-acceptance.md` for scope, recovery, results and outstanding work. All 1,081 source and migration files match the lab. TypeScript, lint, 340 unit tests and the fresh 215-test database rerun passed with unchanged timeouts. The populated migration, 319-page build and checks for 51 disabled financial routes passed. The 53 portal pages were present without matches for the 21 design-review markers. The offline companion covered 39 views at four widths. There are 100 PNGs in `outputs/Raviion-V10.3-Business-Admin-115`.
 
 V10.3 stands at 25 isolated examples verified, 19 partial, six pending and two excluded. Full Priority 3 and 4 acceptance remains open. Resume with case 11, then 19, 20 and 23–25. Retain the maker restriction while case 7 remains unresolved. No change to Personal UI, live integrations, shared database or deployment.
+
+### 28 December 2026 · Admin review follow-up
+
+The agent roster previously added currencies together. The page editor overwrote its prior state and the KYC configuration did not retain the revision used when a review case opened. Added local migration 0116 to preserve page versions and new review checklists. Existing cases remain unversioned where original evidence was unavailable. Verification pending. No shared database or public UI changes.
+
+Admin review follow-up · Added a reviewer-only page preview and append-only restore, KYC checklist comparison, agent monthly and currency detail, and a reviewed commission release bound to the exact outstanding accruals. Added isolated stale-save, access, suspension, replay and revision tests. Pending verification in the isolated lab.
+
+Admin lab run · Populated upgrade through 0116 and 340 unit checks passed. Two new database scenarios passed, including restoring page revision 13 as 15 and retaining the v4 identity checklist. The commission fixture correctly accrued nothing for an unapproved agent. It now asserts that behaviour before explicitly approving the synthetic account. TypeScript also identified a nullable row count, now handled. Rerunning checks.
+
+### 28 December 2026 · Admin review through 0116
+
+Local tests and screenshots passed after correcting a repeated setup step in the commission test. Approval must precede accrual. A rate change left the prior ₦30 intact. Twelve current ₦1,000 orders at 3.5% earned ₦420. A suspended account earned no further commission. Its initial ₦60,000 float rose to ₦60,420 only after a reviewed test settlement. Replaying the reviewed release failed. The API now keeps currency totals separate. Only a single currency can produce a scalar paid amount. The Admin client must request the settlement preview before submitting the current review key.
+
+Content revisions are append-only, staff access is checked on read and write, and stale saves are rejected. The test restored v13 as v15 and preserved v14. The current Admin editor manages About only. NG tier 2 identity review cases retained their v4 checklist after the v5 change. Earlier unrecorded versions were never fabricated. The rule snapshot applies to newly opened identity cases, with no change to the Personal interface.
+
+TypeScript, lint, 340 unit tests, 218 database tests in 38 files, a populated 0090–0116 upgrade, 319-page build, 51 disabled financial route denials and disabled Books, registration and invoice review checks passed. All 1,083 source and migration files match the lab. Chrome verified the three additional Admin views at 320, 390, 820 and 1440 after wrapping the roster controls. The gallery now has 106 screenshots. Case 19 passed, 11 and 24 remain partial for the differences recorded in the register. Current total is 26 verified, 21 partial, three pending and two excluded. No shared environment was touched.

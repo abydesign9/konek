@@ -20,10 +20,13 @@ interface Agent {
   mtd_minor: string;
 }
 
+interface Preview {agent:string;name:string;review:string|null;periods:{period:string;currency:string;orders:number;paid:number;unpaid:number}[]}
+const display=(value:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency}).format(value/100);
+
 const TIERS = ["bronze", "silver", "gold"];
 
 function naira(minor: number) {
-  return `₦${(minor / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  return `₦${(minor / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
 
 const STATUS_CLASS: Record<string, string> = {
@@ -35,6 +38,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export function AgentsConsole() {
+  const [preview,setPreview]=useState<Preview|null>(null);
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
@@ -50,6 +54,7 @@ export function AgentsConsole() {
   useEffect(load, []);
 
   async function patch(id: string, body: Record<string, unknown>, note: string) {
+    setPreview(null);
     setBusyId(id);
     setMessage(null);
     const res = await fetch(`/api/admin/agents/${id}`, {
@@ -63,15 +68,25 @@ export function AgentsConsole() {
     if (res.ok) load();
   }
 
-  async function payCommissions(a: Agent) {
-    if (!confirm(`Pay ${naira(Number(a.unpaid_minor))} of commission to this agent's wallet?`)) return;
-    setBusyId(a.id);
-    setMessage(null);
-    const res = await fetch(`/api/admin/agents/${a.id}/pay-commissions`, { method: "POST" });
-    setBusyId(null);
-    const data = await res.json().catch(() => ({}));
-    setMessage(res.ok ? `Paid ${naira(Number(data.paidMinor ?? 0))}.` : data.error ?? "Payout failed");
-    if (res.ok) load();
+  async function reviewCommissions(a:Agent){
+    setBusyId(a.id);setMessage(null);setPreview(null);
+    try{
+      const res=await fetch("/api/admin/agents/"+a.id+"/pay-commissions",{cache:"no-store"});
+      if(!res.ok)throw Error();
+      setPreview({...await res.json(),agent:a.id,name:a.full_name||a.email||a.id});
+    }catch{setMessage("Could not load commissions.");}
+    finally{setBusyId(null);}
+  }
+  async function payCommissions(){
+    if(!preview?.review||busyId||!confirm("Settle these test commissions separately by currency? No real funds will move."))return;
+    setBusyId(preview.agent);setMessage(null);
+    try{
+      const res=await fetch("/api/admin/agents/"+preview.agent+"/pay-commissions",{method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({review:preview.review})});
+      const data=await res.json();
+      setMessage(res.ok?"Settled "+Object.entries(data.amounts).map(([k,n])=>display(Number(n),k)).join(", "):data.error||"Settlement unavailable.");
+    }catch{setMessage("Could not confirm the result. Review the balance before retrying.");}
+    finally{setBusyId(null);setPreview(null);load();}
   }
 
   const visible = useMemo(() => {
@@ -101,7 +116,7 @@ export function AgentsConsole() {
     <>
       <PageHeader
         title="Agents"
-        description="Approve applications, set tier and commission rate, and pay out earned commission. Agents sell raviion services from their own wallet and earn a rebate on every delivered sale."
+        description="Review applications, set commission rates and check earnings in each currency."
       />
 
       <Grid>
@@ -111,7 +126,7 @@ export function AgentsConsole() {
               { label: "Agents", value: String(totals.total) },
               { label: "Pending approval", value: String(totals.pending), tone: totals.pending ? "text-gold" : "" },
               { label: "Active", value: String(totals.active), tone: "text-raviion-green" },
-              { label: "Unpaid commission", value: naira(totals.unpaid), tone: totals.unpaid ? "text-gold" : "" },
+              { label: "Unpaid · NGN", value: naira(totals.unpaid), tone: totals.unpaid ? "text-gold" : "" },
               { label: "Total float", value: naira(totals.float) },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-border-soft bg-white p-3">
@@ -121,11 +136,24 @@ export function AgentsConsole() {
             ))}
           </div>
 
+          {preview&&<Card className="mb-5" title="Commission review">
+            <h3 className="break-words font-semibold">{preview.name}</h3>
+            <p className="my-2 text-sm">Amounts earned at the time of sale, grouped by Lagos month. Suspension preserves earlier earnings.</p>
+            {!preview.periods.length&&<p>No commission recorded.</p>}
+            {preview.periods.map(r=><div key={r.period+r.currency} className="grid grid-cols-2 gap-2 border-t py-3 text-sm sm:grid-cols-4">
+              <strong>{r.period} · {r.currency}</strong><span>{r.orders} {r.orders===1?"order":"orders"}</span>
+              <span>Paid {display(r.paid,r.currency)}</span><b>Due {display(r.unpaid,r.currency)}</b>
+            </div>)}
+            <button className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
+              disabled={!preview.review||!!busyId} onClick={payCommissions}>Settle test commissions</button>
+            <button className="p-3 text-sm" disabled={!!busyId} onClick={()=>setPreview(null)}>Close</button>
+          </Card>}
           <Card
-            title="Agent roster"
+            title="Agent roster · NGN"
             action={
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 <select
+                  aria-label="Filter agents by status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   className="rounded-lg border border-border-soft px-2 py-1.5 text-xs"
@@ -139,7 +167,8 @@ export function AgentsConsole() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name, email, phone…"
-                  className="w-48 min-h-11 max-w-full rounded-xl border border-border-soft px-3 py-2 text-xs"
+                  aria-label="Search agents"
+                  className="w-full sm:w-48 min-w-0 min-h-11 max-w-full rounded-xl border border-border-soft px-3 py-2 text-xs"
                 />
               </div>
             }
@@ -244,12 +273,9 @@ export function AgentsConsole() {
                                   Reject
                                 </button>
                               )}
-                              <button
-                                onClick={() => payCommissions(a)}
-                                disabled={busyId === a.id || unpaid <= 0}
-                                className="rounded-lg bg-indigo px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
-                              >
-                                Pay
+                              <button onClick={()=>reviewCommissions(a)} disabled={!!busyId}
+                                className="rounded-lg bg-indigo px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
+                                Review accruals
                               </button>
                               {a.status !== "closed" && (
                                 <button

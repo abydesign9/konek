@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { requireProgramme } from "@/lib/security/programmes";
 import { query, withTransaction } from "@/lib/db";
 import { postJournal } from "@/lib/ledger/postJournal";
@@ -60,9 +61,35 @@ export async function recordCommissionIfAgent(
   );
 }
 
-// Pays out every unpaid commission for an agent in one journal, crediting
-// their float account from platform expense (a rebate is a cost to us).
-export async function payAgentCommissions(agentId: string, adminActor: string): Promise<{ journalId: string | null; paidMinor: number }> {
+type Accrual={id:string;amount_minor:string;currency:string};
+export class CommissionReviewChanged extends Error {}
+function reviewKey(agent:string,rows:Accrual[]){
+  const items=rows.map(r=>[r.id,r.currency,r.amount_minor].join("/")).sort();
+  return createHash("sha256").update(JSON.stringify([agent,...items])).digest("hex");
+}
+
+// Keep a historical rate change from repricing orders that already earned a rebate.
+export async function previewCommissions(agent:string){
+  const rows=(await query<Accrual & {period:string;paid:boolean;order_id:string|null}>(
+    `SELECT id,currency,amount_minor,paid,source_txn_id AS order_id,
+       to_char(created_at AT TIME ZONE 'Africa/Lagos','YYYY-MM') AS period
+       FROM agent_commissions WHERE agent_id=$1 ORDER BY created_at DESC,id`,[agent])).rows;
+  const groups=new Map<string,{period:string;currency:string;orders:number;unpaid:number;paid:number}>();
+  for(const r of rows){
+    const key=r.period+"/"+r.currency;
+    const group=groups.get(key)??{period:r.period,currency:r.currency,orders:0,unpaid:0,paid:0};
+    if(r.order_id)group.orders++;
+    const field=r.paid?"paid":"unpaid";
+    group[field]+=Number(r.amount_minor);
+    if(!Number.isSafeInteger(group[field])||Number(r.amount_minor)<=0)throw new CommissionReviewChanged();
+    groups.set(key,group);
+  }
+  const payable=rows.filter(r=>!r.paid);
+  return {periods:Array.from(groups.values()),review:payable.length?reviewKey(agent,payable):null};
+}
+
+// Each currency settles independently. A changed set of accruals requires fresh review.
+export async function payAgentCommissions(agentId: string, adminActor: string, review?:string): Promise<{ journalId: string | null; paidMinor: number|null; amounts:Record<string,number> }> {
   requireProgramme();
   const { rows: agentRows } = await query<{ user_id: string }>(`SELECT user_id FROM agents WHERE id = $1`, [agentId]);
   const agentUserId = agentRows[0]?.user_id;
@@ -73,20 +100,23 @@ export async function payAgentCommissions(agentId: string, adminActor: string): 
     // row lock. A concurrent payout gets 0 rows back — so it can never double-pay.
     const claim = await client.query(
       `UPDATE agent_commissions SET paid = true WHERE agent_id = $1 AND paid = false
-       RETURNING amount_minor, currency`,
+       RETURNING amount_minor, currency, id`,
       [agentId]
     );
-    if (claim.rowCount === 0) return { journalId: null as string | null, paidMinor: 0, count: 0 };
+    if(review!==undefined&&review!==reviewKey(agentId,claim.rows as Accrual[]))throw new CommissionReviewChanged();
+    if (claim.rowCount === 0) return { journalId: null as string | null, paidMinor: 0, count: 0,amounts:{} };
 
     // Group by currency — an agent can earn both NGN and USD rebates, and each
     // currency must settle in its own balanced journal on its own float account.
     const byCurrency = new Map<string, number>();
     for (const r of claim.rows as { amount_minor: string; currency: string }[]) {
-      byCurrency.set(r.currency, (byCurrency.get(r.currency) ?? 0) + Number(r.amount_minor));
+      const sum=(byCurrency.get(r.currency)??0)+Number(r.amount_minor);
+      if(!Number.isSafeInteger(sum)||Number(r.amount_minor)<=0)throw new CommissionReviewChanged();
+      byCurrency.set(r.currency,sum);
     }
 
     let journalId: string | null = null;
-    let paidMinor = 0;
+
     for (const [currency, total] of byCurrency) {
       const floatAccountId = await getOrCreateAccount("user", agentUserId, currency, "agent_float");
       const expenseAccountId = await getOrCreateAccount("platform", null, currency, "expense");
@@ -102,17 +132,17 @@ export async function payAgentCommissions(agentId: string, adminActor: string): 
         client as never
       );
       journalId = posted.journalId;
-      paidMinor += total;
+
     }
-    return { journalId, paidMinor, count: claim.rowCount };
+    return { journalId, paidMinor:byCurrency.size===1?[...byCurrency.values()][0]:null, amounts:Object.fromEntries(byCurrency), count: claim.rowCount };
   });
 
-  if (result.paidMinor > 0) {
+  if ((result.count??0) > 0) {
     await logAudit(adminActor, "agent_commissions_paid", "agent", agentId, {
-      paidMinor: result.paidMinor,
+      amounts:result.amounts,
       journalId: result.journalId,
       count: result.count,
     });
   }
-  return { journalId: result.journalId, paidMinor: result.paidMinor };
+  return { journalId: result.journalId, paidMinor: result.paidMinor,amounts:result.amounts };
 }
