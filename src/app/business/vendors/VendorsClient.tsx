@@ -59,10 +59,12 @@ export function VendorsClient() {
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendMsg, setSendMsg] = useState<string | null>(null);
 
+  const [failed,setFailed]=useState(false);
   function load() {
-    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    businessFetch("/api/business/vendors").then((r) => r.json()).then((d) => setVendors(d.vendors ?? []));
-    businessFetch("/api/business/vendors/transfers").then((r) => r.json()).then((d) => setTransfers(d.transfers ?? []));
+    setFailed(false);
+    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name)).catch(()=>setFailed(true));
+    businessFetch("/api/business/vendors").then((r) => r.json()).then(d=>{if(!Array.isArray(d.vendors))throw Error();setVendors(d.vendors);}).catch(()=>{setVendors(null);setFailed(true);});
+    businessFetch("/api/business/vendors/transfers").then((r) => r.json()).then(d=>{if(!Array.isArray(d.transfers))throw Error();setTransfers(d.transfers);}).catch(()=>{setTransfers(null);setFailed(true);});
   }
   useEffect(load, []);
 
@@ -76,7 +78,8 @@ export function VendorsClient() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, bankCode, accountNumber }),
-    });
+    }).catch(()=>null);
+    if(!res){setAddBusy(false);setAddError("Could not confirm this beneficiary. Check saved vendors before retrying.");return;}
     const d = await res.json().catch(() => ({}));
     setAddBusy(false);
     if (!res.ok) {
@@ -117,14 +120,15 @@ export function VendorsClient() {
   return (
     <BusinessShell businessName={businessName}>
       <div className="mx-auto max-w-6xl">
-      <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Vendors</h1>
+      <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Suppliers &amp; vendors</h1>
+      {failed&&<div className="rv-surface my-4" role="alert">Some vendor records could not be loaded. <button className="rv-ctl" onClick={load}>Retry</button></div>}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-secondary">Save vendor bank details and pay them straight from the business wallet.</p>
+        <p className="text-sm text-text-secondary">Keep supplier contacts separate from bank beneficiaries. Check the payee before sending money.</p>
         <button
           onClick={() => setShowAddVendor((s) => !s)}
           className="shrink-0 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white"
         >
-          {showAddVendor ? "Close form" : "+ Add vendor"}
+          {showAddVendor ? "Close form" : "+ Add beneficiary"}
         </button>
       </div>
 
@@ -168,7 +172,8 @@ export function VendorsClient() {
       <div className="divide-y divide-border-soft border-t border-border-soft">
         {(matches ?? []).map((v) => (
           <div key={v.id} className="p-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="rv-person">
+              <span aria-hidden="true">{v.name.split(/ +/).slice(0,2).map(s=>s[0]).join("").toUpperCase()}</span>
               <div className="min-w-0 break-words">
                 <p className="text-sm font-semibold text-indigo">{v.name}</p>
                 <p className="text-xs text-text-secondary">{v.account_name} · {v.bank_name} ••••{v.account_number_last4}</p>

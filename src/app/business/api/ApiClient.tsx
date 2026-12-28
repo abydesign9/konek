@@ -1,4 +1,5 @@
 "use client";
+import {ControlLink} from "../WorkspaceControls";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -35,13 +36,15 @@ export function ApiClient() {
   const [error, setError] = useState<string | null>(null);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
 
+  const [readError,setReadError]=useState(false);
   function load() {
+    setReadError(false);
     businessFetch("/api/business/me").then((r) => r.json()).then((d) => {
       setBusinessName(d.business?.legal_name);
       setRole(d.role);
-    });
-    businessFetch("/api/business/api-keys").then((r) => r.json()).then((d) => setKeys(d.keys ?? []));
-    businessFetch("/api/business/api-keys/requests").then((r) => r.json()).then((d) => setRequests(d.requests ?? []));
+    }).catch(()=>setReadError(true));
+    businessFetch("/api/business/api-keys").then((r) => r.json()).then(d=>{if(!Array.isArray(d.keys))throw Error();setKeys(d.keys);}).catch(()=>{setKeys(null);setReadError(true);});
+    businessFetch("/api/business/api-keys/requests").then((r) => r.json()).then(d=>{if(!Array.isArray(d.requests))throw Error();setRequests(d.requests);}).catch(()=>{setRequests(null);setReadError(true);});
   }
   useEffect(load, []);
 
@@ -51,13 +54,14 @@ export function ApiClient() {
     if (!label.trim()) return setError("Give the key a label");
     setError(null);
     setBusy(true);
+    try {
     const res = await businessFetch("/api/business/api-keys", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label, mode }),
     });
     const d = await res.json().catch(() => ({}));
-    setBusy(false);
+
     if (!res.ok) {
       setError(d.error ?? "Could not create key");
       return;
@@ -66,12 +70,19 @@ export function ApiClient() {
     setLabel("");
     setShowCreate(false);
     load();
+    } catch {setError("Could not confirm creation. Refresh the key list before trying again.");load();}
+    finally {setBusy(false);}
   }
 
   async function revoke(id: string) {
     if (!confirm("Revoke this key? Anything using it will stop working immediately.")) return;
-    await businessFetch(`/api/business/api-keys/${id}`, { method: "DELETE" });
-    load();
+    setBusy(true);setError(null);
+    try{
+      const res=await businessFetch(`/api/business/api-keys/${id}`, { method: "DELETE" });
+      if(!res.ok)throw Error();
+      setRevealedKey(null);
+    }catch{setError("Could not confirm revocation. Check the key status.");}
+    finally{setBusy(false);load();}
   }
 
   return (
@@ -79,8 +90,8 @@ export function ApiClient() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">API</h1>
-            <p className="mt-1 text-sm text-text-secondary">Programmatic access for developers, separate from your HR/ops users.</p>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Developer tools</h1>
+            <p className="mt-1 text-sm text-text-secondary">Manage API access, review requests and check integration requirements.</p>
           </div>
           {canManage && (
             <button onClick={() => { setShowCreate((s) => !s); setRevealedKey(null); }} className="shrink-0 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white">
@@ -89,6 +100,14 @@ export function ApiClient() {
           )}
         </div>
 
+        <section className="rv-surface rv-controls mt-6">
+          <ControlLink icon="AK" href="#keys" title="API keys" note="Review access and key status" action="Review"/>
+          <ControlLink icon="AR" href="#requests" title="API requests" note="Check recent calls and response codes" action="View"/>
+          <ControlLink icon="D" href="#docs" title="Documentation" note="Distribution requests and retry rules" action="Open"/>
+          <small>Webhook delivery history is coming soon.</small>
+        </section>
+        {readError&&<p role="alert">Some records could not be loaded. <button className="rv-ctl" onClick={load}>Retry</button></p>}
+        {error&&<p role="alert" className="mt-3 text-red-700">{error}</p>}
         {revealedKey && (
           <div className="raviion-card-shadow mt-5 rounded-2xl border border-gold/40 bg-gold/10 p-4">
             <p className="text-sm font-bold text-indigo">Copy this key now — it won&apos;t be shown again</p>
@@ -109,11 +128,11 @@ export function ApiClient() {
                 {busy ? "Creating…" : "Create"}
               </button>
             </div>
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
           </div>
         )}
 
-        <div className="raviion-card-shadow mt-6 divide-y divide-border-soft rounded-2xl bg-white">
+        <div id="keys" className="scroll-mt-24 raviion-card-shadow mt-6 divide-y divide-border-soft rounded-2xl bg-white">
           {(keys ?? []).map((k) => (
             <div key={k.id} className="flex items-center justify-between gap-3 p-4">
               <div className="min-w-0">
@@ -124,7 +143,7 @@ export function ApiClient() {
               </div>
               {k.status === "active" ? (
                 canManage && (
-                  <button onClick={() => revoke(k.id)} className="shrink-0 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600">
+                  <button disabled={busy} onClick={() => revoke(k.id)} className="shrink-0 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600">
                     Revoke
                   </button>
                 )
@@ -139,7 +158,7 @@ export function ApiClient() {
         </div>
 
         <div className="raviion-card-shadow mt-6 rounded-2xl border border-border-soft bg-white p-5">
-          <p className="mb-3 text-sm font-bold text-indigo">Trigger a distribution</p>
+          <p id="docs" className="scroll-mt-28 mb-3 text-sm font-bold text-indigo">Trigger a distribution</p>
           <pre className="overflow-x-auto rounded-xl bg-indigo/[0.04] p-4 text-xs leading-relaxed text-indigo/80">
 {`POST https://YOUR_DOMAIN/api/v1/business/distributions
 Authorization: Bearer knk_live_...
@@ -154,15 +173,14 @@ Idempotency-Key: <a key you generate, unique per distribution>
 }`}
           </pre>
           <p className="mt-3 text-xs text-text-secondary">
-            Sandbox keys validate the request but never send anything or move money. Live keys process
-            the distribution exactly like the Distributions page. Amounts are in kobo.
+            Sandbox keys validate the request but never send anything or move money. Live processing requires an enabled programme. Amounts are in kobo.
             <code className="rounded bg-indigo/[0.06] px-1 py-0.5">Idempotency-Key</code> is required on
             live requests — reuse the same key when retrying a timed-out call and it returns the original
             result instead of sending the distribution twice.
           </p>
         </div>
 
-        <p className="mb-3 mt-8 text-sm font-bold text-indigo">Recent API activity</p>
+        <p id="requests" className="scroll-mt-24 mb-3 mt-8 text-sm font-bold text-indigo">Recent API activity</p>
         <div className="raviion-card-shadow divide-y divide-border-soft rounded-2xl bg-white">
           {(requests ?? []).map((r) => (
             <div key={r.id} className="flex items-center justify-between p-4 text-sm">

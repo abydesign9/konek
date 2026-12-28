@@ -508,7 +508,7 @@ export function SettingsClient() {
           </div>
         </section>
 
-        <section>
+        <section id="protection" className="scroll-mt-20">
           <p className="mb-2 text-base font-bold text-indigo">Extra protection</p>
           <div className="flex flex-col gap-2.5">
             <ComingSoonRow label="2-step verification" sub="Confirm sign-in with a one-time code" />

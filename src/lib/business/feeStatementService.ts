@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 export interface FeeEntry {
   id: string;
   kind: string;
+  status: string;
   amount_minor: string;
   currency: string;
   description: string;
@@ -18,7 +19,7 @@ const FEE_KINDS = ["card_fee"];
 
 export async function listFeeStatement(businessId: string): Promise<{ entries: FeeEntry[]; totalsByCurrency: Record<string, number> }> {
   const { rows } = await query<FeeEntry>(
-    `SELECT id, kind, amount_minor, currency, description, created_at
+    `SELECT id, kind, status, amount_minor, currency, description, created_at
      FROM business_wallet_events
      WHERE business_account_id = $1 AND kind = ANY($2)
      ORDER BY created_at DESC
@@ -27,6 +28,7 @@ export async function listFeeStatement(businessId: string): Promise<{ entries: F
   );
   const totalsByCurrency: Record<string, number> = {};
   for (const r of rows) {
+    if(r.status!=="completed")continue;
     totalsByCurrency[r.currency] = (totalsByCurrency[r.currency] ?? 0) + Number(r.amount_minor);
   }
   return { entries: rows, totalsByCurrency };
