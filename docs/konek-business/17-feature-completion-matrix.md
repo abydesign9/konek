@@ -17,16 +17,16 @@
 |B11|2|Suppliers and payables|Payout vendors only|PARTIALLY COMPLETE|B, contacts and documents, Purchases|T PO, receipt, bill|Part receipts, returns and reconciliation with beneficiaries|
 |B12|2|Expenses|No external ledger|PARTIALLY COMPLETE|B, documents, Expenses|T approved project costs|Evidence upload, employee submission and multilevel review|
 |B13|2|Projects|Missing|PARTIALLY COMPLETE|B, branch and project fields, Reports|T hotel example|Formal project budgets and cost allocations|
-|B14|3|Employees and payroll|Employees and distribution module|PARTIALLY COMPLETE|B, business_employees lookup, Payroll|T inactive worker, partial payment and uniqueness|Statutory rules, cycles and batch execution|
-|B15|3|Commission|Agent systems separate|PARTIALLY COMPLETE|B, document calculation and Reports|U,T earned amounts|Plans, staff assignment and payment reconciliation|
-|B16|3|Business accounts and international settlement|Existing gates|BLOCKED BY EXTERNAL DEPENDENCY|Existing commerce and wallet APIs preserved|G release gates|Approved account, collection, FX and payout provider|
-|B17|3|Bulk payments and beneficiaries|Existing restricted services|PARTIALLY COMPLETE|Existing vendors and distribution routes, see 01|G|Salary batch reconciliation and provider verification|
-|B18|3|Card issuance|Existing restricted adapters|BLOCKED BY EXTERNAL DEPENDENCY|Existing cards API and screens|G disabled service|Issuer approval and sandbox|
-|B19|4|Branches and departments|Employee departments|PARTIALLY COMPLETE|B, reporting tags|G type checks|Formal branch records, permissions and transfers|
-|B20|4|Independent review|Existing team permissions|PARTIALLY COMPLETE|B, pending state and Preferences|T self-approval denial|Amount thresholds, per-module and sequential reviews|
-|B21|4|Analytics and reconciliation|Commerce and wallet activity|PARTIALLY COMPLETE|B, report.ts, Review, summary and CSV|T ageing, costs and reversal|Bank feed, periods, drilldowns and ledger consolidation|
-|B22|4|Pause and independently restore books|Missing|COMPLETE AND VERIFIED|A+B, config, audit_log, Business accounts|T access control and audit|Staff browser pause and self-restore refusal checked, independent restoration verified in T|
-|B23|4|Communications|Existing notifications|PARTIALLY COMPLETE|B+Q, copy link and mail draft|W private link|Sender approvals and automated delivery|
+|B14|3|Employees and payroll|Employees and distribution module|PARTIALLY COMPLETE|B · Workforce, Document, workforce, 0107–0109|T and W · mixed test payroll, dates, allocations, claims|Live funding, signed-in payroll acceptance, reviewed statutory inputs|
+|B15|3|Commission|Agent systems separate|PARTIALLY COMPLETE|B · PeoplePayments, incentive, settlements, 0109|U and T · collection basis, revisions, splits, single allocation|Historical adjustments below previously paid amounts need manual review. No live payout.|
+|B16|3|Business accounts and international settlement|Existing gates|BLOCKED BY EXTERNAL DEPENDENCY|Existing business accounts, wallet and payments. B adds simulated outgoing rows only.|W · currency displays. T · isolated instruments.|Authorised provider and settlement evidence for each supported market|
+|B17|3|Bulk payments and beneficiaries|Existing restricted services|PARTIALLY COMPLETE|B · PeoplePayments, settlements, 0109|T · 20 rows, 18 successes, 1 failure, 1 pending, 22 events after recovery|Real account validation, provider fees and settlement|
+|B18|3|Card issuance|Existing restricted adapters|BLOCKED BY EXTERNAL DEPENDENCY|Existing cards API, card desk and expense import|G · synthetic lifecycle tests. W · privacy and masking.|Issuer programme approval, hosted sensitive fields, capability checks|
+|B19|4|Branches and departments|Employee departments|PARTIALLY COMPLETE|B · ControlCentre, oversight, 0110–0111|T · owner checks, archive, private preferences and balanced expense splits|Scoped delegated branch permissions and warehouse linkage|
+|B20|4|Independent review|Existing team permissions|PARTIALLY COMPLETE|B · settlements, workforce, 0109 and staff route grants|U and T · revoked reviewer, policy change, second signer, maker exclusion|Exhaustive role, department and source-specific policies outside test payroll and batches|
+|B21|4|Analytics and reconciliation|Commerce and wallet activity|PARTIALLY COMPLETE|B · ControlCentre, intelligence, report, oversight, 0110|U and T · partial dispatch, reversals, periods, statement differences|Provider settlement files, historical close, external operating acceptance|
+|B22|4|Pause and independently restore books|Missing|COMPLETE AND VERIFIED|A · access controls, audited counts, AdminConsole, navigation|U and T · staff grants, independent restoration, aggregate summary|Signed-in lifecycle check on deployed environment remains separate|
+|B23|4|Communications|Existing notifications|PARTIALLY COMPLETE|B · ControlCentre, intelligence, oversight, 0110–0111|U and T · deduplication, read status, private member preferences|Persistent delivery archive, templates, retries and approved outbound channels|
 |B24|5|Subscription billing for books|Existing business billing|NOT STARTED|No new subscription charges|—|Plan limits, upgrade lifecycle and billing approval|
 |B25|5|Public developer API for books|Existing v1 API elsewhere|NOT STARTED|Internal session routes only|—|Scoped credentials, schemas, signed webhooks|
 |B26|5|Security and scalability|Existing session and middleware|PARTIALLY COMPLETE|B+A+Q, private schema and role checks|T,G|Data minimisation, server pagination, load and accessibility testing|
@@ -104,3 +104,5 @@ Report 25 supersedes the earlier B09–B17 rows for this checkpoint. It records 
 ## 28 December 2026 · Portal design checkpoint
 
 The V10.3 update applies to Business and Admin. [The per-screen register](26-handoff-coverage.csv) and [the 52-case register](26-review-cases.csv) separate shared design work, captured views, outstanding checks and excluded customer screens.
+
+28 December 2026 · The local status of B14–B23 is detailed in [People, payments and reporting](27-people-payments-reporting.md). Tests and simulations do not certify a live integration.

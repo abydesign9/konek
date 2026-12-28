@@ -1,3 +1,5 @@
+import {oversight,readOversight} from "./oversight";
+import {settlements,readPeople} from "./settlements";
 import type {Pool,QueryResultRow} from "pg";
 import {cashier,editor,reviewer,today,type Doc,type Item} from "./model";
 import {uuid,text,date,choose,type Data} from "./inputs";
@@ -17,6 +19,8 @@ export async function readOperations(db:DB,scope:{company:string;actor:string},r
  const rows=async(sql:string)=>(await db.query(sql,[scope.company])).rows;
  const privileged=reviewer(role);
  return {
+  oversight:await readOversight(db,scope,role,lab),
+  people:lab&&privileged?await readPeople(db,scope.company):undefined,
   ...await readWorkforce(db,scope.company,role,lab),
   cardExpenses:cashier(role)?await rows(`SELECT t.id,t.provider_ref AS reference,t.amount_minor::float8 AS amount,t.currency,
     t.merchant_name AS merchant,(t.created_at AT TIME ZONE 'UTC')::date::text AS day FROM business_card_transactions t
@@ -36,6 +40,7 @@ export async function readOperations(db:DB,scope:{company:string;actor:string},r
 }
 
 export async function operations(ctx:Context):Promise<string|undefined>{
+ const result=await settlements(ctx)??await oversight(ctx);if(result)return result;
  const {actor,role,b,op,one,document,item,db}=ctx;
  const finance=()=>check(cashier(role),"Finance access required.",403);
  const edit=()=>check(editor(role),"Editing access required.",403);
@@ -196,7 +201,7 @@ async function paymentOperation({role,actor,b,op,one,document}:Context){
  const valid=async()=>{
    check(d.state==="issued"&&!d.disputed&&outstanding(d)>0&&subject,"Choose an approved outstanding balance.",409);
    if(d.body.claim)check(!await one(`SELECT 1 FROM business_books.documents WHERE company=$1 AND kind='payroll' AND state<>'rejected'
-     AND body->>'claimId'=$2`,d.id),"This claim is already in a payroll test.",409);
+     AND (body->>'claimId'=$2 OR (body->'claimAmounts') ? $2)`,d.id),"This claim is already in a payroll test.",409);
    if(d.kind==="bill"&&d.source)check(!await unresolved(one,d.source),"Resolve supplier returns first.",409);
    const person=await one("SELECT id,kind FROM business_books.payees WHERE company=$1 AND subject=$2 AND state='approved'",subject);
    check(person&&await eligible(person.kind,subject),"Approve an active test beneficiary first.");

@@ -1,3 +1,4 @@
+import {roleHasPermission} from "@/lib/admin/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
@@ -5,7 +6,11 @@ import { query } from "@/lib/db";
 import { createPartnerAccount } from "@/lib/partners/partnerService";
 
 export async function GET() {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const session=await getAdminSession();
+  if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
+  if(!await roleHasPermission(session.role,"business.approve")){
+    return NextResponse.json({error:"Access denied."},{status:403});
+  }
 
   const { rows } = await query(
     `SELECT pa.id, pa.partner_name, pa.revenue_share_pct, pa.allowed_services, pa.status, ba.legal_name

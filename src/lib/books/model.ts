@@ -3,8 +3,10 @@ import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={locations?:Record<string,number>;stock_version?:number;backorders?:boolean;archived?:boolean;details?:{alternatives?:string[];category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
+  allocations?:{name:string;amount:number}[];
+  awards?:{id:string;amount:number}[];
   payee?:string;compensation?:string;location?:string;matched?:boolean;department?:string;taxTreatment?:string;vendor?:string;method?:string;
-  cardTransaction?:string;expenseDate?:string;claim?:boolean;statutory?:number;overtime?:number;reimbursement?:number;claimId?:string;employer?:number;
+  cardTransaction?:string;expenseDate?:string;claim?:boolean;statutory?:number;overtime?:number;reimbursement?:number;claimId?:string;claimAmounts?:Record<string,number>;employer?:number;
   salespersonId?:string;salesOrder?:string;replacementOf?:string;logo?:string;ink?:string;signer?:string;
   customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
   managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;

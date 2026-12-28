@@ -11,6 +11,8 @@ export type Worker={id:string;full_name:string;department:string;status:string;s
 export type Compensation={id:string;employee:string;effective:string;currency:string;salary:number;allowances:number;rate:number};
 export type Cycle={id:string;starts:string;ends:string;period:string;due:string;currency:string;frequency:string;state:string;actor:string;available:number;reason?:string};
 export type Operations={
+ oversight?:import("./intelligence").Oversight;
+ people?:import("./incentive").People;
  workers:Worker[];compensation:Compensation[];cycles:Cycle[];
  history:{employee:string;version:number;state:string;created_at:string}[];
  attempts:{document:string;plan:string;outcome:string;created_at:string}[];

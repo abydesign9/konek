@@ -75,16 +75,19 @@ function useBusinessNav(){
    ["Items and services","/business/books?view=Inventory"],["Purchase orders","/business/books?view=Purchases"]]);
  }
  add("People","/employees",BizIcons.Employees,"Operations",[
-   ["Employees","/business/employees"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string]]:[]),
+   ["Employees","/business/employees"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
+   ["Commissions","/business/books?view=Commissions"] as [string,string]]:[]),
    ["Distributions","/business/distributions"],["Recurring benefits","/business/recurring"]]);
+ if(books&&review)add("Bulk payments","/books?view=Bulk%20payments",BizIcons.Distributions,"Operations",[
+   ["Payment batches","/business/books?view=Bulk%20payments"],["Approval limits","/business/books?view=Approvals"],["Reconciliation","/business/books?view=Reconciliation"]]);
  add("Reports",books?"/books?view=Reports":"/reports",BizIcons.Reports,"Operations",[
-   ...(books?[["Projects and financial reports","/business/books?view=Reports"] as [string,string]]:[]),
+   ...(books?[["Projects and financial reports","/business/books?view=Reports"] as [string,string],["Analytics","/business/books?view=Analytics"] as [string,string]]:[]),
    ["Team reports","/business/reports"]]);
  if(cac)add("CAC registration","/registration",BizIcons.Invoice,"Operations");
  add("Invoices & payroll","/commerce",BizIcons.Distributions,"Operations");
  add("Vendors","/vendors",BizIcons.Vendors,"Operations");
  add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
- if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Activity","/business/books?view=Activity"]]);
+ if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Organisation","/business/books?view=Organisation"],["Notifications","/business/books?view=Notifications"],["Activity","/business/books?view=Activity"]]);
  add("Settings","/settings",BizIcons.Settings,"Workspace",[
    ["Team and settings","/business/settings"],["Security","/business/security"],["Billing","/business/billing"],["Developer API","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
@@ -97,8 +100,8 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
  const [error,setError]=useState(false);
  const view=params.get("view"),kind=params.get("kind"),draft=params.get("new");
  const current=pathname==="/business/books"?(view==="Sales"?(kind==="invoice"||draft==="invoice"?"Invoices":"Sales"):
-   view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"?"People":view==="Preferences"?"Settings":
-   view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
+   view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"||view==="Commissions"?"People":view==="Bulk payments"||view==="Approvals"||view==="Reconciliation"?"Bulk payments":view==="Preferences"?"Settings":
+   view==="Analytics"?"Reports":view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
    entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
  async function logout(){
    try{const res=await fetch("/api/auth/logout",{method:"POST"});if(!res.ok)throw Error();

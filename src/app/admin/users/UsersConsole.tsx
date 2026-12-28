@@ -1,5 +1,6 @@
 "use client";
 
+import {useAdminAccess} from "@/components/AdminAccess";
 import { useEffect, useState } from "react";
 import { Card, Grid, PageHeader } from "@/components/adminUi";
 
@@ -27,6 +28,7 @@ interface Permission {
 }
 
 export function UsersConsole() {
+  const access=useAdminAccess(),manageStaff=access.grants.includes("admin_users.manage"),manageRoles=access.grants.includes("roles.manage");
   const [admins, setAdmins] = useState<AdminUserRow[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissionTypes, setPermissionTypes] = useState<PermissionType[]>([]);
@@ -58,9 +60,9 @@ export function UsersConsole() {
   }
 
   useEffect(() => {
-    loadAdmins();
-    loadRoles();
-  }, []);
+    if(manageStaff)loadAdmins();
+    if(manageStaff||manageRoles)loadRoles();
+  }, [manageStaff,manageRoles]);
 
   async function invite() {
     if (!newEmail.trim()) return;
@@ -119,7 +121,7 @@ export function UsersConsole() {
       <PageHeader title="Users & roles" description="Manage admin accounts and what each role can do." />
 
       <Grid>
-        <div className="col-span-1 lg:col-span-12">
+        {manageStaff&&<div className="col-span-1 lg:col-span-12">
           <Card title="Admin users">
             <div className="mb-4 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
               {admins.map((a) => (
@@ -181,9 +183,9 @@ export function UsersConsole() {
             </div>
             {message && <p className="mt-2 text-xs text-text-secondary">{message}</p>}
           </Card>
-        </div>
+        </div>}
 
-        {roles.map((role) => (
+        {manageRoles&&roles.map((role) => (
           <div key={role.name} className="col-span-1 lg:col-span-4">
             <Card
               title={role.name.replace(/_/g, " ")}
