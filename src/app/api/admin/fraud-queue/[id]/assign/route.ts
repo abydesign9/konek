@@ -15,10 +15,11 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     throw err;
   }
 
-  await query(
-    `UPDATE fraud_queue SET assigned_admin_id = $2, status = 'in_review' WHERE id = $1`,
+  const result=await query(
+    `UPDATE fraud_queue SET assigned_admin_id = $2, status = 'in_review', resolved_at=NULL WHERE id = $1 AND status IN ('open','escalated')`,
     [params.id, admin.adminUserId]
   );
-  await logAudit(admin.email, "fraud_queue_assigned", "fraud_queue", params.id);
+  if (!result.rowCount) return NextResponse.json({error:"This flag changed or belongs to another reviewer. Refresh the queue."},{status:409});
+  await logAudit(admin.adminUserId, "fraud_queue_assigned", "fraud_queue", params.id);
   return NextResponse.json({ ok: true });
 }

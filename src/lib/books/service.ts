@@ -8,6 +8,7 @@ import {fulfil} from "./fulfilment";
 import {syntheticBooks} from "./synthetic";
 import {documentPng} from "./branding";
 import {addQuoteFile,quoteDownload} from "./quoteFiles";
+import {parseContacts} from "./importContacts";
 import {outstanding} from "./balances";
 import {maximumMilestones,milestoneInvoices,serviceStages} from "./stages";
 import {frequencies,nextCycle,type Frequency} from "./recurrence";
@@ -167,12 +168,22 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_duplicate_linked','business_books',$2,$3)",[actor,b.id,{businessId:company,target:b.target}]);
       return record(b.target);
     }
-    if(op==="contact"||op==="editContact"||op==="importCustomers"){
+    if(op==="contact"||op==="editContact"||op==="importContacts"||op==="importCustomers"){
       edit();
       const insert=async(input:Data,kind:string)=>{
         const {name,details}=contactInput(input);
         return (await one("INSERT INTO business_books.contacts(company,kind,name,details,updated_by) VALUES($1,$2,$3,$4,$5) RETURNING id",kind,name,details,actor)).id;
       };
+      if(op==="importContacts"){
+        const entries=parseContacts(b.rows);
+        let first="";
+        for(const row of entries){
+          const id=await insert({name:row.name,...row.details},row.kind);
+          if(!first)first=id;
+          await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_contact_imported','business_books',$2,$3)",[actor,id,{businessId:company,kind:row.kind}]);
+        }
+        return record(first);
+      }
       if(op==="importCustomers"){
         check(Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=250,"Import 1 to 250 customers.");
         let first="";

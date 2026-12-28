@@ -18,23 +18,26 @@ interface OpsAlertItem {
 }
 
 export async function GET() {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const session=await getAdminSession();
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
+  const grants=await query<{permission_key:string}>("SELECT permission_key FROM admin_role_permissions WHERE role_name=$1",[session.role]);
+  const can=(grant:string)=>grants.rows.some(r=>r.permission_key===grant);
   const [tickets, vendors, kyb, fraud] = await Promise.all([
-    query<{ id: string; subject: string; priority: string; created_at: string }>(
-      `SELECT id, subject, priority, created_at FROM support_messages WHERE status = 'open' ORDER BY created_at DESC LIMIT 5`
-    ),
-    query<{ id: string; last_health_check: string | null }>(
-      `SELECT id, last_health_check FROM vendors WHERE healthy = false ORDER BY last_health_check DESC NULLS LAST LIMIT 5`
-    ),
-    query<{ id: string; legal_name: string; created_at: string }>(
-      `SELECT id, legal_name, created_at FROM business_accounts WHERE kyb_status = 'pending' ORDER BY created_at DESC LIMIT 5`
-    ),
-    query<{ id: string; priority: string; flag: string; created_at: string }>(
-      `SELECT fq.id, fq.priority, rf.flag, fq.created_at
+    can("support.reply") ? query<{ total:string; id: string; subject: string; priority: string; created_at: string }>(
+      `SELECT count(*) OVER() AS total, id, subject, priority, created_at FROM support_messages WHERE status = 'open' ORDER BY created_at DESC LIMIT 8`
+    ) : {rows:[]},
+    can("vendors.manage") ? query<{ total:string; id: string; last_health_check: string | null }>(
+      `SELECT count(*) OVER() AS total, id, last_health_check FROM vendors WHERE healthy = false ORDER BY last_health_check DESC NULLS LAST LIMIT 8`
+    ) : {rows:[]},
+    can("business.approve") ? query<{ total:string; id: string; legal_name: string; created_at: string }>(
+      `SELECT count(*) OVER() AS total, id, legal_name, created_at FROM business_accounts WHERE kyb_status = 'pending' AND NOT management_only ORDER BY created_at DESC LIMIT 8`
+    ) : {rows:[]},
+    can("fraud.review") ? query<{ total:string; id: string; priority: string; flag: string; created_at: string }>(
+      `SELECT count(*) OVER() AS total, fq.id, fq.priority, rf.flag, fq.created_at
        FROM fraud_queue fq JOIN risk_flags rf ON rf.id = fq.risk_flag_id
-       WHERE fq.status = 'open' ORDER BY fq.created_at DESC LIMIT 5`
-    ),
+       WHERE fq.status = 'open' ORDER BY fq.created_at DESC LIMIT 8`
+    ) : {rows:[]},
   ]);
 
   const items: OpsAlertItem[] = [
@@ -51,9 +54,7 @@ export async function GET() {
       type: "provider" as const,
       label: "Provider down",
       detail: v.id,
-      // No dedicated Provider Monitoring page yet — vendor health lives on
-      // the dashboard's Overview tab until that page is built.
-      href: "/admin",
+      href: "/admin#providers",
       created_at: v.last_health_check ?? new Date(0).toISOString(),
     })),
     ...kyb.rows.map((b) => ({
@@ -61,7 +62,7 @@ export async function GET() {
       type: "kyb" as const,
       label: "Business signup",
       detail: b.legal_name,
-      href: "/admin",
+      href: "/admin#business-review",
       created_at: b.created_at,
     })),
     ...fraud.rows.map((f) => ({
@@ -69,13 +70,13 @@ export async function GET() {
       type: "fraud" as const,
       label: "Fraud queue",
       detail: `${f.flag} · ${f.priority}`,
-      href: "/admin",
+      href: "/admin#risk",
       created_at: f.created_at,
     })),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   return NextResponse.json({
-    total: tickets.rows.length + vendors.rows.length + kyb.rows.length + fraud.rows.length,
+    total: [tickets,vendors,kyb,fraud].reduce((sum,q)=>sum+Number(q.rows[0]?.total??0),0),
     items: items.slice(0, 8),
-  });
+  },{headers:{"Cache-Control":"private, no-store"}});
 }

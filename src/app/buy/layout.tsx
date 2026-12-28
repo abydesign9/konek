@@ -1,3 +1,4 @@
+import {airtimeLive} from "@/vendors/vtpass";
 import {newOrdersAllowed} from "@/lib/security/programmes";
 import {PurchasePreview} from "@/components/PurchasePreview";
 import type { ReactNode } from "react";
@@ -9,5 +10,5 @@ import type { ReactNode } from "react";
 export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return newOrdersAllowed()?children:<PurchasePreview>{children}</PurchasePreview>;
+  return newOrdersAllowed()?children:<PurchasePreview liveAirtime={airtimeLive()}>{children}</PurchasePreview>;
 }

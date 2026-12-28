@@ -1,3 +1,4 @@
+import {AirtimeStatus} from "@/components/AirtimeStatus";
 import { SaveFavourite } from "@/components/BillFavourites";
 import Link from "next/link";
 import { DeliveryAccess } from "@/components/DeliveryAccess";
@@ -145,6 +146,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
       />
 
       <div className="max-w-lg mx-auto px-6 py-8">
+        {txn.vendor==="vtpass"&&txn.type==="airtime"&&txn.status==="pending_vendor"&&<AirtimeStatus id={txn.id}/>}
         {/* Amount header */}
         <div className="rounded-3xl bg-white border border-indigo/10 p-6 text-center mb-5">
           <p className="text-sm text-indigo/50 mb-1">{txnTypeLabel(txn.type)}</p>

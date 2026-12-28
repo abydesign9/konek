@@ -1,11 +1,11 @@
 "use client";
 
-import {useAdminAccess,visibleAdminPage} from "@/components/AdminAccess";
 import Link from "next/link";
 import {BookAccess} from "./BookAccess";
 import {RegistrationCheck} from "./RegistrationCheck";
 import RefundPanel from "./RefundPanel";
-import { useEffect, useState } from "react";
+import {QueueBody,useQueue} from "./useQueue";
+import { useRef, useState } from "react";
 
 interface Txn {
   id: string;
@@ -39,6 +39,7 @@ interface Agent {
 }
 
 interface Business {
+  management_only:boolean;
   needs_authority:boolean;
   id: string;
   legal_name: string;
@@ -62,7 +63,7 @@ interface FraudItem {
   priority: string;
   status: string;
   flag: string;
-  detail: { metric?: string; attemptedMinor?: number; maxMinor?: number };
+  detail: null | { metric?: string; attemptedMinor?: number; maxMinor?: number };
   phone: string;
   assigned_admin_id: string | null;
 }
@@ -110,239 +111,247 @@ const STATUS_COLOR: Record<string, string> = {
   initiated: "text-indigo/60",
 };
 
-export function AdminConsole({books=false}:{books?:boolean}={}) {
+export function AdminConsole({books,grants,adminId,superAdmin,payments}:{
+  books:boolean; grants:string[]; adminId:string; superAdmin:boolean; payments:boolean;
+}) {
+  const can=(permission:string)=>grants.includes(permission);
+  const [busy,lock]=useState(false);
+  const [failed,fail]=useState(false);
+  const pending=useRef(false);
   const [query, setQuery] = useState("");
-  const [txns, setTxns] = useState<Txn[]>([]);
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const access=useAdminAccess(),{grants}=access,can=(key:string)=>grants.includes(key);
-  const [businessQuery,findBusiness]=useState(""),[verification,setVerification]=useState("");
-  const [agents, setAgents] = useState<Agent[]>([]);
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [partners, setPartners] = useState<Partner[]>([]);
+  const txnsState=useQueue<Txn>("transactions?q="+encodeURIComponent(query.trim()),"transactions",can("reconciliation.view"),250);
+  const txns=txnsState.rows;
+  const vendorsState=useQueue<Vendor>("vendors","vendors",can("vendors.manage"));
+  const vendors=vendorsState.rows;
+  const agentsState=useQueue<Agent>("agents","agents",can("agents.manage"));
+  const agents=agentsState.rows;
+  const businessesState=useQueue<Business>("business","businesses",can("business.approve"));
+  const businesses=businessesState.rows;
+  const partnersState=useQueue<Partner>("partners","partners",can("business.approve"));
+  const partners=partnersState.rows;
   const [newPartnerBiz, setNewPartnerBiz] = useState("");
   const [newPartnerName, setNewPartnerName] = useState("");
   const [issuedKey, setIssuedKey] = useState<string | null>(null);
-  const [fraudQueue, setFraudQueue] = useState<FraudItem[]>([]);
-  const [reconRuns, setReconRuns] = useState<ReconRun[]>([]);
-  const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
+  const [riskView,setRiskView]=useState("active");
+  const fraudQueueState=useQueue<FraudItem>("fraud-queue?view="+riskView,"items",can("fraud.review"));
+  const fraudQueue=fraudQueueState.rows;
+  const reconRunsState=useQueue<ReconRun>("reconciliation-runs","runs",can("reconciliation.view"));
+  const reconRuns=reconRunsState.rows;
+  const adminUsersState=useQueue<AdminUserRow>("admin-users","admins",can("admin_users.manage"));
+  const adminUsers=adminUsersState.rows;
   const [newAdminEmail, setNewAdminEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [supportMessages, setSupportMessages] = useState<SupportRow[]>([]);
+  const supportMessagesState=useQueue<SupportRow>("support?status=open","messages",can("support.reply"));
+  const supportMessages=supportMessagesState.rows;
   const [openReplyId, setOpenReplyId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
 
-  const visibleBusinesses=businesses.filter(b=>b.legal_name.toLowerCase().includes(businessQuery.trim().toLowerCase())&&(!verification||b.kyb_status===verification));
-  async function loadTxns(q: string) {
-    const res = await fetch(`/api/admin/transactions?q=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    setTxns(data.transactions ?? []);
+  async function perform(task:()=>Promise<void>) {
+    if(pending.current)return;
+    pending.current=true;lock(true);fail(false);setMessage(null);
+    try {
+      await task();
+      window.dispatchEvent(new Event("admin:refresh"));
+    } catch(error) {
+      fail(true);
+      setMessage(error instanceof Error ? error.message : "Check the record before retrying.");
+    } finally {pending.current=false;lock(false);}
   }
 
-  async function loadVendors() {
-    const res = await fetch("/api/admin/vendors");
-    const data = await res.json();
-    setVendors(data.vendors ?? []);
+  async function change(url:string,options:RequestInit) {
+    const response=await fetch(url,options).catch(()=>null);
+    if(!response)throw Error("Connection lost. Check the record before retrying.");
+    const data=await response.json().catch(()=>null);
+    if(!response.ok||!data||data.error){
+      if(response.status===401) throw Error("Session expired. Sign in again.");
+      throw Error(typeof data?.error==="string"?data.error:"Could not confirm the change. Refresh this queue.");
+    }
+    setMessage("Change saved.");
+    return data;
   }
-
-  async function loadAgents() {
-    const res = await fetch("/api/admin/agents");
-    const data = await res.json();
-    setAgents(data.agents ?? []);
-  }
-
-  async function loadBusinesses() {
-    const res = await fetch("/api/admin/business");
-    const data = await res.json();
-    setBusinesses(data.businesses ?? []);
-  }
-
-  async function loadPartners() {
-    const res = await fetch("/api/admin/partners");
-    const data = await res.json();
-    setPartners(data.partners ?? []);
-  }
-
-  async function loadFraudQueue() {
-    const res = await fetch("/api/admin/fraud-queue");
-    const data = await res.json();
-    setFraudQueue(data.items ?? []);
-  }
-
-  async function loadReconRuns() {
-    const res = await fetch("/api/admin/reconciliation-runs");
-    const data = await res.json();
-    setReconRuns(data.runs ?? []);
-  }
-
-  async function loadAdminUsers() {
-    const res = await fetch("/api/admin/admin-users");
-    const data = await res.json();
-    setAdminUsers(data.admins ?? []);
-  }
-
-  async function loadSupportMessages() {
-    const res = await fetch("/api/admin/support?status=open");
-    const data = await res.json();
-    setSupportMessages(data.messages ?? []);
-  }
-
-  useEffect(() => {
-    if(grants.includes("reconciliation.view")){loadTxns("");loadReconRuns();}
-    if(grants.includes("vendors.manage"))loadVendors();
-    if(grants.includes("agents.manage"))loadAgents();
-    if(grants.includes("business.approve")){loadBusinesses();loadPartners();}
-    if(grants.includes("fraud.review"))loadFraudQueue();
-    if(grants.includes("admin_users.manage"))loadAdminUsers();
-    if(grants.includes("support.reply"))loadSupportMessages();
-  }, [grants]);
 
   async function sendSupportReply(id: string, resolve: boolean) {
-    if (!replyText.trim()) return;
-    await fetch(`/api/admin/support/${id}/reply`, {
+    if (!replyText.trim()) throw Error("Enter a reply.");
+    await change(`/api/admin/support/${id}/reply`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: replyText, resolve }),
     });
     setReplyText("");
     setOpenReplyId(null);
-    loadSupportMessages();
+    supportMessagesState.refresh();
   }
 
   async function assignToMe(id: string) {
-    await fetch(`/api/admin/fraud-queue/${id}/assign`, { method: "POST" });
-    loadFraudQueue();
+    await change(`/api/admin/fraud-queue/${id}/assign`, { method: "POST" });
+    fraudQueueState.refresh();
   }
 
   async function resolveFraudItem(id: string, status: "resolved" | "escalated") {
-    await fetch(`/api/admin/fraud-queue/${id}/resolve`, {
+    await change(`/api/admin/fraud-queue/${id}/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    loadFraudQueue();
+    fraudQueueState.refresh();
   }
 
   async function inviteAdmin() {
-    if (!newAdminEmail.trim()) return;
-    await fetch("/api/admin/admin-users", {
+    if (!newAdminEmail.trim()) throw Error("Enter a staff email.");
+    await change("/api/admin/admin-users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: newAdminEmail }),
     });
     setNewAdminEmail("");
-    loadAdminUsers();
+    adminUsersState.refresh();
   }
 
   async function deactivateAdmin(id: string) {
     const reasons=["Access review","End of assignment","Role change","Security incident"];
-    const answer=window.prompt("Revoke sessions and return pending assignments to the queue? Enter a reason number.\n"+reasons.map((r,i)=>(i+1)+". "+r).join("\n"));
+    const answer=window.prompt("Revoke sessions and return pending assignments to the queue? Enter a reason number.\n"+reasons.map((reason,index)=>(index+1)+". "+reason).join("\n"));
     if(!answer)return;
-    if(!/^[1-4]$/.test(answer)){window.alert("Choose a listed reason.");return;}
-    const result=await fetch(`/api/admin/admin-users/${id}/deactivate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason:reasons[Number(answer)-1]})});
-    if(!result.ok){window.alert("Unable to suspend this account. Refresh and check permissions.");return;}
-    loadAdminUsers();
+    if(!/^[1-4]$/.test(answer))throw Error("Choose a listed reason.");
+    await change("/api/admin/admin-users/"+id+"/deactivate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason:reasons[Number(answer)-1]})});
+    adminUsersState.refresh();
   }
 
   async function createPartner() {
-    if (!newPartnerBiz.trim() || !newPartnerName.trim()) return;
-    const res = await fetch("/api/admin/partners", {
+    if (!newPartnerBiz.trim() || !newPartnerName.trim()) throw Error("Enter a business ID and partner name.");
+    setIssuedKey(null);
+    const data = await change("/api/admin/partners", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ businessAccountId: newPartnerBiz, partnerName: newPartnerName }),
     });
-    const data = await res.json();
     if (data.apiKey) setIssuedKey(data.apiKey);
     setNewPartnerBiz("");
     setNewPartnerName("");
-    loadPartners();
+    partnersState.refresh();
   }
 
   async function approveAgent(id: string) {
-    await fetch(`/api/admin/agents/${id}/approve`, { method: "POST" });
-    loadAgents();
+    await change(`/api/admin/agents/${id}/approve`, { method: "POST" });
+    agentsState.refresh();
   }
 
   async function payCommissions(id: string) {
-    const res = await fetch(`/api/admin/agents/${id}/pay-commissions`, { method: "POST" });
-    const data = await res.json();
+    const data = await change(`/api/admin/agents/${id}/pay-commissions`, { method: "POST" });
     setMessage(data.journalId ? `Paid — journal ${data.journalId}` : "Nothing owed");
-    loadAgents();
+    agentsState.refresh();
   }
 
   async function approveBusiness(id: string) {
-    await fetch(`/api/admin/business/${id}/approve`, { method: "POST" });
-    loadBusinesses();
+    await change(`/api/admin/business/${id}/approve`, { method: "POST" });
+    businessesState.refresh();
   }
 
   async function moderateBusiness(id: string, status: string) {
-    await fetch(`/api/admin/business/${id}`, {
+    if(!confirm("Change this business to "+status+"?"))return;
+    await change(`/api/admin/business/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    loadBusinesses();
+    businessesState.refresh();
   }
 
   async function blockTxn(txnId: string) {
     if (!confirm("Flag this transaction for fraud review? This will not cancel a payment already in progress.")) return;
     setMessage(null);
-    const res = await fetch(`/api/admin/transactions/${txnId}/block`, { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setMessage(`Block failed: ${data.error}`);
-      return;
-    }
-    setMessage(data.message ?? "Transaction blocked.");
-    loadTxns(query);
+    const data = await change(`/api/admin/transactions/${txnId}/block`, { method: "POST" });
+    setMessage(data.message ?? "Flag submitted.");
+    setRiskView("active");
+    fraudQueueState.refresh();
+    txnsState.refresh();
   }
 
   async function toggleVendorHealth(id: string, healthy: boolean) {
-    await fetch(`/api/admin/vendors/${id}/health`, {
+    await change(`/api/admin/vendors/${id}/health`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ healthy }),
     });
-    loadVendors();
+    vendorsState.refresh();
   }
 
-  return (
-    <>
-      <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo mb-5">Operations centre</h1>
-
-      <nav aria-label="Operations shortcuts" className="rv-links mb-5">
-        {[["approvals","Approvals"],["kyc","Identity checks"],["operations","Cases"],["audit","Audit trail"]].filter(([key])=>visibleAdminPage("/admin/"+key,access)).map(([key,label])=>
-          <Link href={"/admin/"+key} key={key}>{label}</Link>)}
-      </nav>
-      {can("fraud.review")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
-        <p className="text-base font-bold text-indigo mb-3">Fraud queue</p>
+  const modules=[
+    {id:"risk",name:"Fraud review",grant:"fraud.review",queue:fraudQueueState},
+    {id:"tickets",name:"Support",grant:"support.reply",queue:supportMessagesState},
+    {id:"providers",name:"Providers",grant:"vendors.manage",queue:vendorsState},
+    {id:"agent-review",name:"Agents",grant:"agents.manage",queue:agentsState},
+    {id:"business-review",name:"Businesses",grant:"business.approve",queue:businessesState},
+    {id:"partner-review",name:"Partners",grant:"business.approve",queue:partnersState},
+    {id:"transactions",name:"Transactions",grant:"reconciliation.view",queue:txnsState},
+    {id:"reconciliation",name:"Reconciliation",grant:"reconciliation.view",queue:reconRunsState},
+    {id:"staff",name:"Staff",grant:"admin_users.manage",queue:adminUsersState},
+  ].filter(item=>can(item.grant));
+  const caseAccess=["support.reply","fraud.review","reconciliation.view","vendors.manage","release.pause"].some(can);
+  return <div className="min-w-0 [overflow-wrap:anywhere]">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="font-heading text-2xl font-bold text-indigo">Operations centre</h1>
+      <p className="text-sm text-indigo/70">Review personal and business activity across your assigned queues.</p></div>
+      <button disabled={busy} className="rounded-xl bg-indigo px-4 py-3 text-sm font-bold text-white" onClick={()=>{
+        modules.forEach(m=>m.queue.refresh());window.dispatchEvent(new Event("admin:refresh"));
+      }}>Refresh queues</button>
+    </div>
+    <nav aria-label="Operations shortcuts" className="rv-links mb-4">
+      <Link href="/admin/approvals">Approvals</Link>
+      {can("kyc.review")&&<Link href="/admin/kyc">Identity checks</Link>}
+      {caseAccess&&<Link href="/admin/operations">Case management</Link>}
+      {superAdmin&&can("roles.manage")&&<Link href="/admin/audit">Audit trail</Link>}
+    </nav>
+    {modules.length===0&&<p className="rv-panel">No queues assigned to your role.</p>}
+    <nav aria-label="Jump to queue" className="grid grid-cols-2 gap-2 mb-5 sm:grid-cols-3">
+      {modules.map(({id,name,queue})=><a key={id} href={"#"+id} className="rounded-xl border border-indigo/10 bg-white p-3 text-sm font-semibold text-indigo hover:border-indigo">
+        {name}<span className="block text-xs font-normal text-indigo/70">{queue.phase==="ready" ? queue.rows.length+(queue.rows.length===1?" record shown":" records shown") : queue.phase==="loading"?"Loading…":"Unavailable"} →</span>
+      </a>)}
+    </nav>
+    {message&&<div role={failed?"alert":"status"} className={"fixed bottom-4 right-4 z-50 max-w-[90vw] rounded-xl p-4 text-sm text-white shadow-lg "+(failed?"bg-red-800":"bg-indigo")}>{message} <button className="ml-3 underline" onClick={()=>setMessage(null)}>Dismiss</button></div>}
+    <fieldset disabled={busy} aria-busy={busy} className="min-w-0">
+      {can("fraud.review")&&<section id="risk" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="text-base font-bold text-indigo">Fraud queue</h2>
+          <select className="rounded-xl border border-indigo/20 p-2 text-sm" aria-label="Fraud queue status" value={riskView} onChange={e=>setRiskView(e.target.value)}>
+            <option value="active">Active flags</option>
+            <option value="mine">Assigned to me</option>
+            <option value="escalated">Escalated</option>
+            <option value="resolved">Recently resolved</option>
+          </select>
+        </div>
+        <p className="text-sm text-indigo/70 mb-3">Up to 50 records · Customer details are masked</p>
+        <QueueBody queue={fraudQueueState}>
         <div className="flex flex-col gap-2">
           {fraudQueue.map((item) => (
             <div key={item.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium text-indigo">{item.phone}</span>
+                <span className="text-sm font-medium text-indigo">{item.phone || "Phone unavailable"}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${PRIORITY_COLOR[item.priority] ?? ""}`}>
                   {item.priority}
                 </span>
               </div>
               <p className="text-xs text-indigo/60 mb-2">
-                {item.flag} · {item.detail.metric} · attempted ₦{((item.detail.attemptedMinor ?? 0) / 100).toLocaleString()} vs
-                cap ₦{((item.detail.maxMinor ?? 0) / 100).toLocaleString()} · {item.status}
+                {item.flag.replaceAll("_"," ")} · {item.status.replaceAll("_"," ")}
+                {item.detail?.metric && <span> · {item.detail.metric}</span>}
+                {item.detail?.attemptedMinor!=null && <span> · Attempted ₦{(item.detail.attemptedMinor/100).toLocaleString()}</span>}
+                {item.detail?.maxMinor!=null && <span> · Limit ₦{(item.detail.maxMinor/100).toLocaleString()}</span>}
+                <span className="block break-all">Reference {item.id}</span>
               </p>
-              {item.status === "open" && (
-                <button onClick={() => assignToMe(item.id)} className="min-h-11 text-xs font-semibold text-indigo underline mr-3">
+              {(item.status === "open" || item.status==="escalated") && (
+                <button onClick={()=>perform(()=>assignToMe(item.id))} className="min-h-11 text-xs font-semibold text-indigo underline mr-3">
                   Assign to me
                 </button>
               )}
-              {item.status === "in_review" && (
+              {item.status === "in_review" && item.assigned_admin_id===adminId && (
                 <>
                   <button
-                    onClick={() => resolveFraudItem(item.id, "resolved")}
+                    onClick={()=>perform(()=>resolveFraudItem(item.id, "resolved"))}
                     className="text-xs font-semibold text-raviion-green underline mr-3"
                   >
                     Resolve
                   </button>
                   <button
-                    onClick={() => resolveFraudItem(item.id, "escalated")}
+                    onClick={()=>perform(()=>resolveFraudItem(item.id, "escalated"))}
                     className="text-xs font-semibold text-red-600 underline"
                   >
                     Escalate
@@ -351,12 +360,13 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               )}
             </div>
           ))}
-          {fraudQueue.length === 0 && <p className="text-sm text-indigo/50">Queue is clear.</p>}
+          {fraudQueue.length === 0 && <p className="text-sm text-indigo/50">{riskView==="active"?"No active flags.":"No matching flags."}</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("support.reply")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("support.reply")&&<section id="tickets" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Support (open)</p>
+        <QueueBody queue={supportMessagesState}>
         <div className="flex flex-col gap-2">
           {supportMessages.map((m) => (
             <div key={m.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -377,10 +387,10 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
                     className="w-full rounded-lg border border-indigo/20 px-3 py-2 text-sm"
                   />
                   <div className="flex gap-3">
-                    <button onClick={() => sendSupportReply(m.id, false)} className="text-xs font-semibold text-indigo underline">
+                    <button onClick={()=>perform(()=>sendSupportReply(m.id, false))} className="text-xs font-semibold text-indigo underline">
                       Reply
                     </button>
-                    <button onClick={() => sendSupportReply(m.id, true)} className="text-xs font-semibold text-raviion-green underline">
+                    <button onClick={()=>perform(()=>sendSupportReply(m.id, true))} className="text-xs font-semibold text-raviion-green underline">
                       Reply &amp; resolve
                     </button>
                     <button onClick={() => { setOpenReplyId(null); setReplyText(""); }} className="text-xs text-indigo/50 underline">
@@ -397,11 +407,13 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {supportMessages.length === 0 && <p className="text-sm text-indigo/50">No open support requests.</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("vendors.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("vendors.manage")&&<section id="providers" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Vendor health</p>
+        <QueueBody queue={vendorsState}>
         <div className="flex flex-col gap-2">
+          {!vendors.length&&<p>No vendors configured.</p>}
           {vendors.map((v) => (
             <div
               key={v.id}
@@ -414,7 +426,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
                 <p className="text-xs text-indigo/50">{v.kind}</p>
               </div>
               <button
-                onClick={() => toggleVendorHealth(v.id, !v.healthy)}
+                onClick={()=>perform(()=>toggleVendorHealth(v.id, !v.healthy))}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
                   v.healthy ? "bg-raviion-green/15 text-raviion-green" : "bg-red-100 text-red-600"
                 }`}
@@ -424,10 +436,11 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
             </div>
           ))}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("agents.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("agents.manage")&&<section id="agent-review" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Agents</p>
+        <QueueBody queue={agentsState}>
         <div className="flex flex-col gap-2">
           {agents.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -442,15 +455,16 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               <div className="flex gap-2">
                 {a.status === "pending" && (
                   <button
-                    onClick={() => approveAgent(a.id)}
+                    onClick={()=>perform(()=>approveAgent(a.id))}
                     className="rounded-full bg-raviion-green/15 text-raviion-green text-xs font-semibold px-3 py-1.5"
                   >
                     Approve
                   </button>
                 )}
-                {a.status === "active" && Number(a.unpaid_minor) > 0 && (
+                {!payments&&Number(a.unpaid_minor)>0&&<span>Commission payments paused</span>}
+                {payments && a.status === "active" && Number(a.unpaid_minor) > 0 && (
                   <button
-                    onClick={() => payCommissions(a.id)}
+                    onClick={()=>perform(()=>payCommissions(a.id))}
                     className="rounded-full bg-indigo/10 text-indigo text-xs font-semibold px-3 py-1.5"
                   >
                     Pay commissions
@@ -461,23 +475,16 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {agents.length === 0 && <p className="text-sm text-indigo/50">No agent applications.</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("business.approve")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
-        <p className="text-base font-bold text-indigo mb-3" id="business-review">Business accounts (KYB)</p>
+      {can("business.approve")&&<section id="business-review" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+        <p className="text-base font-bold text-indigo mb-3" >Business accounts (KYB)</p>
+        <QueueBody queue={businessesState}>
         <div className="flex flex-col gap-2">
-          <div className="rv-actions rv-business-filter mb-3">
-            <input type="search" aria-label="Find a business" placeholder="Find by business name" value={businessQuery} onChange={e=>findBusiness(e.target.value)}/>
-            <select aria-label="Verification status" value={verification} onChange={e=>setVerification(e.target.value)}>
-              <option value="">All verification states</option>
-              {Array.from(new Set(businesses.map(b=>b.kyb_status))).map(s=><option value={s} key={s}>{s}</option>)}
-            </select>
-          </div>
-          <p role="status" className="text-xs text-text-secondary">{visibleBusinesses.length} of {businesses.length} businesses</p>
-          {visibleBusinesses.map((b) => (
+          {businesses.map((b) => (
             <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-indigo">{b.legal_name}</p>
+                <p className="text-sm font-medium text-indigo">{b.legal_name}{b.management_only?" · Management only":""}</p>
                 <p className="text-xs text-indigo/50">
                   CAC {b.reg_number || "— not provided —"} · {b.phone} · {b.business_type} · {b.kyb_status}
                 </p>
@@ -486,17 +493,17 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {b.needs_authority && <span className="text-xs font-semibold text-amber-800">Authority check pending</span>}
-                {!b.needs_authority && b.kyb_status !== "verified" && (
+                {!b.management_only && !b.needs_authority && b.kyb_status !== "verified" && (
                   <button
-                    onClick={() => approveBusiness(b.id)}
+                    onClick={()=>perform(()=>approveBusiness(b.id))}
                     className="rounded-full bg-raviion-green/15 text-raviion-green text-xs font-semibold px-3 py-1.5"
                   >
                     {b.kyb_status === "pending" ? "Approve KYB" : "Reinstate"}
                   </button>
                 )}
-                {b.kyb_status === "pending" && (
+                {!b.management_only && b.kyb_status === "pending" && (
                   <button
-                    onClick={() => moderateBusiness(b.id, "rejected")}
+                    onClick={()=>perform(()=>moderateBusiness(b.id, "rejected"))}
                     className="rounded-full bg-red-50 text-red-600 text-xs font-semibold px-3 py-1.5"
                   >
                     Reject
@@ -504,7 +511,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
                 )}
                 {b.kyb_status === "verified" && (
                   <button
-                    onClick={() => moderateBusiness(b.id, "suspended")}
+                    onClick={()=>perform(()=>moderateBusiness(b.id, "suspended"))}
                     className="rounded-full bg-red-50 text-red-600 text-xs font-semibold px-3 py-1.5"
                   >
                     Suspend
@@ -515,16 +522,17 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {businesses.length === 0 && <p className="text-sm text-indigo/50">No business applications.</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("business.approve")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("business.approve")&&<section id="partner-review" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">White-label partners</p>
+        <QueueBody queue={partnersState}>
         <div className="flex flex-col gap-2 mb-4">
           {partners.map((p) => (
             <div key={p.id} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <p className="text-sm font-medium text-indigo">{p.partner_name}</p>
               <p className="text-xs text-indigo/50">
-                {p.legal_name} · {(Number(p.revenue_share_pct) * 100).toFixed(0)}% share · {p.allowed_services.join(", ")} · {p.status}
+                {p.legal_name} · {(Number(p.revenue_share_pct) * 100).toFixed(0)}% share · {Array.isArray(p.allowed_services)?p.allowed_services.join(", "):"Services unavailable"} · {p.status}
               </p>
             </div>
           ))}
@@ -546,7 +554,7 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               className="min-w-0 flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-xs"
             />
             <button
-              onClick={createPartner}
+              onClick={()=>perform(createPartner)}
               className="rounded-lg bg-indigo text-white text-xs font-semibold px-3 py-2 whitespace-nowrap"
             >
               Issue key
@@ -554,25 +562,25 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           </div>
           {issuedKey && (
             <p className="text-xs font-mono text-raviion-green break-all">
-              {issuedKey} — copy now, shown once
+              {issuedKey} — copy now, shown once <button onClick={()=>setIssuedKey(null)}>Dismiss</button>
             </p>
           )}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("reconciliation.view")&&<section>
-        <p className="text-base font-bold text-indigo mb-3">Transactions</p>
+      {can("reconciliation.view")&&<section id="transactions" style={{scrollMarginTop:100}} className="rv-panel">
+        <p className="text-base font-bold text-indigo mb-3">Transactions · Latest 50 matches</p>
         <input
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            loadTxns(e.target.value);
           }}
-          placeholder="Search phone, txn id, vendor ref…"
+          aria-label="Search transactions" placeholder="Search phone, transaction ID or vendor reference"
           className="w-full rounded-xl border border-indigo/20 px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-raviion-green"
         />
+        <QueueBody queue={txnsState}>
 
-        {message && <p className="text-sm text-raviion-green font-medium mb-4">{message}</p>}
+
 
         <div className="flex flex-col gap-2">
           {txns.map((t) => (
@@ -588,10 +596,10 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
               </p>
               <p className="text-[10px] text-indigo/40 font-mono mb-2">{t.id}</p>
               <div className="flex flex-wrap gap-3">
-                {can("refunds.issue") && t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);loadTxns(query);}}/>}
-                {t.status !== "refunded" && t.status !== "failed" && (
-                  <button onClick={() => blockTxn(t.id)} className="text-xs font-semibold text-gold underline">
-                    Block (fraud)
+                {can("refunds.issue") && t.status === "delivered" && <RefundPanel txnId={t.id} onDone={text=>{setMessage(text);txnsState.refresh();}}/>}
+                {can("fraud.review") && t.status !== "refunded" && t.status !== "failed" && (
+                  <button onClick={()=>perform(()=>blockTxn(t.id))} className="text-xs font-semibold text-gold underline">
+                    Flag for review
                   </button>
                 )}
               </div>
@@ -599,11 +607,13 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {txns.length === 0 && <p className="text-sm text-indigo/50">No transactions found.</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("reconciliation.view")&&<section className="mt-8 mb-8">
+      {can("reconciliation.view")&&<section id="reconciliation" style={{scrollMarginTop:100}} className="mt-8 mb-8">
         <p className="text-base font-bold text-indigo mb-3">Reconciliation history</p>
+        <QueueBody queue={reconRunsState}>
         <div className="flex flex-col gap-2">
+          {!reconRuns.length&&<p>No reconciliation runs recorded.</p>}
           {reconRuns.map((r, i) => (
             <div key={i} className="rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div className="flex items-center justify-between">
@@ -619,10 +629,11 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
           ))}
           {reconRuns.length === 0 && <p className="text-sm text-indigo/50">No reconciliation runs yet — run `npm run reconcile`.</p>}
         </div>
+        </QueueBody>
       </section>}
-
-      {can("admin_users.manage")&&<section className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
+      {can("admin_users.manage")&&<section id="staff" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3">Admin users</p>
+        <QueueBody queue={adminUsersState}>
         <div className="flex flex-col gap-2 mb-4">
           {adminUsers.map((a) => (
             <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
@@ -630,8 +641,8 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
                 <p className="text-sm text-indigo">{a.email}</p>
                 <p className="text-xs text-indigo/50">{a.role} · {a.active ? "active" : "deactivated"}</p>
               </div>
-              {a.active && (
-                <button onClick={() => deactivateAdmin(a.id)} className="text-xs font-semibold text-red-600 underline">
+              {a.active && a.id!==adminId && (
+                <button onClick={()=>perform(()=>deactivateAdmin(a.id))} className="text-xs font-semibold text-red-600 underline">
                   Deactivate
                 </button>
               )}
@@ -645,11 +656,12 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
             placeholder="new-admin@raviion.app"
             className="min-w-0 flex-1 rounded-lg border border-indigo/20 px-3 py-2 text-sm"
           />
-          <button onClick={inviteAdmin} className="rounded-lg bg-indigo text-white text-sm font-semibold px-4 py-2">
+          <button onClick={()=>perform(inviteAdmin)} className="rounded-lg bg-indigo text-white text-sm font-semibold px-4 py-2">
             Invite
           </button>
         </div>
+        </QueueBody>
       </section>}
-    </>
-  );
+    </fieldset>
+  </div>;
 }

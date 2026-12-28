@@ -109,6 +109,27 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
    expect((await query("SELECT status FROM users WHERE id=$1",[owner])).rows[0].status).toBe("closed");
    expect((await query("SELECT 1 FROM ledger_entries WHERE account_id=$1",[wallet])).rowCount).toBe(5);
  });
+ it("allows only scoped case work when simulations are disabled",async()=>{
+  vi.stubEnv("ENABLE_MOCKS","false");
+  try {
+   for(const action of ["approve","export","propose","receipt","postCorrection","requestRoute","restrict","find"]){
+    await expect(op(maker,action)).rejects.toThrow("unavailable");
+   }
+   await expect(op(support,"view")).rejects.toThrow("Permission");
+   const reference=randomUUID();
+   const opened=await op(support,"open",{area:"support",id:reference,priority:"urgent",partner:"internal",jurisdiction:"NG"});
+   if(!("id" in opened))throw Error("Missing case");
+   const state=await op(support,"view",{area:"support"});
+   if(!("cases" in state))throw Error("Missing queue");
+   expect(state.cases.some((c:{id:string;reference:string})=>c.id===opened.id&&c.reference===reference)).toBe(true);
+   expect(state).not.toHaveProperty("balances");
+   expect(state).not.toHaveProperty("refunds");
+   await op(support,"assigned",{area:"support",id:opened.id,version:1});
+   await expect(op(support,"resolved",{area:"support",id:opened.id,version:1})).rejects.toThrow();
+   await op(support,"resolved",{area:"support",id:opened.id,version:2});
+   await op(support,"closed",{area:"support",id:opened.id,version:3});
+  } finally {vi.unstubAllEnvs();}
+ });
  it("checks permission, assignment, version, deadline and permanent audit history",async()=>{
   await expect(op(support,"view")).rejects.toThrow();
   await expect(op(support,"export",{area:"support"})).rejects.toThrow();
