@@ -6,11 +6,12 @@ import {setPin} from "@/lib/auth/pin";
 import {getUserWalletAccount,getPlatformAccount} from "@/lib/ledger/accounts";
 import {postJournal} from "@/lib/ledger/postJournal";
 import {getBalance} from "@/lib/ledger/balance";
+import {operations} from "@/lib/admin/operations";
 import {POST as submit} from "@/app/api/purchases/route";
 import {POST as check} from "@/app/api/purchases/airtime/[id]/route";
 
 const user=randomUUID();
-let actor=user,wallet:string;
+let actor=user,wallet:string,requeries=0;
 vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>actor}));
 const request=(data:object)=>new NextRequest("https://fixture.invalid",{method:"POST",body:JSON.stringify(data)});
 const order={serviceType:"airtime",provider:"vtpass",network:"MTN",phone:"08011111111",amountMinor:10000,pin:"4829",idempotencyKey:randomUUID()};
@@ -26,6 +27,7 @@ describe.skipIf(!process.env.DATABASE_URL)("airtime transport with isolated resp
        if(body.phone===order.phone)throw Error("Interrupted response");
        return Response.json({code:"091",requestId:body.request_id});
      }
+     if(requeries++===0)throw Error("Provider did not respond");
      return Response.json({code:"001",requestId:body.request_id,content:{transactions:{
        unique_element:order.phone,amount:100,product_name:"MTN Airtime VTU",status:"delivered",transactionId:"1234567"
      }}});
@@ -53,10 +55,33 @@ describe.skipIf(!process.env.DATABASE_URL)("airtime transport with isolated resp
    actor=randomUUID();
    expect((await status()).status).toBe(404);
    actor=user;
+   const staff=randomUUID(),operator=randomUUID(),email=operator+"@example.invalid";
+   await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Test reviewer',$3)",[operator,email,operator.slice(0,8)]);
+   await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[staff,email]);
+   const work=(action:string,details:object)=>operations(staff,{area:"risk",reason:"Provider timeout",evidence:"Enquiry T-404",action,...details},true);
+   const opened=await work("open",{id:result.txnId,priority:"standard",partner:"payout",jurisdiction:"NG"});
+   if(!("id" in opened))throw Error("Missing risk case");
+   const caseId=opened.id;
+   await work("assigned",{id:caseId,version:1});
+   await work("escalate",{id:caseId,version:2});
+   const noResponse=await status();
+   expect(noResponse.status).toBe(503);
+   expect(await noResponse.json()).toMatchObject({error:expect.stringContaining("do not buy again")});
+   await expect(work("resolved",{id:caseId,version:3})).rejects.toThrow("awaiting a confirmed outcome");
+   expect((await query("SELECT status FROM transactions WHERE id=$1",[result.txnId])).rows[0].status).toBe("pending_vendor");
+   expect((await (await submit(request(order))).json()).txnId).toBe(result.txnId);
+   const retry=await submit(request({...order,idempotencyKey:randomUUID()}));
+   expect(retry.status).toBe(409);
+   expect(await retry.json()).toMatchObject({code:"existing_payment",txnId:result.txnId,canRepeat:false});
+   expect(await getBalance(wallet)).toBe(40000);
    expect((await (await status()).json()).status).toBe("delivered");
+   await work("resolved",{id:caseId,version:3});
+   expect((await query("SELECT state,reference,evidence FROM ops_cases WHERE id=$1",[caseId])).rows[0]).toEqual({
+     state:"resolved",reference:result.txnId,evidence:"Enquiry T-404"
+   });
    expect((await status()).status).toBe(404);
-   expect(calls).toHaveLength(2);
-   expect(calls[1]).toEqual({request_id:calls[0].request_id});
+   expect(calls).toHaveLength(3);
+   expect(calls.slice(1)).toEqual(Array(2).fill({request_id:calls[0].request_id}));
    expect(await getBalance(wallet)).toBe(40000);
    const failed=await submit(request({...order,idempotencyKey:randomUUID(),phone:"08022222222"}));
    expect((await failed.json()).status).toBe("failed");

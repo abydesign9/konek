@@ -199,6 +199,10 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
    await log(txn.id,null,{rate:b.rate,evidence:b.evidence},b.reason);return {id:txn.id};
   }
   if(action==="open"){
+   if(area==="risk"&&b.partner==="payout"){
+    ensure((await c.query("SELECT 1 FROM transactions WHERE id::text=$1 AND status IN ('pending_vendor','pending') FOR SHARE",[b.id])).rowCount,
+      "Choose an original transaction awaiting a provider result");
+   }
    if(area==="finance"&&b.partner==="payout")ensure((await c.query(`SELECT 1 FROM transactions t WHERE t.id::text=$1
      AND NOT EXISTS(SELECT 1 FROM ops_bank_matches m WHERE m.txn=t.id) FOR SHARE`,[b.id])).rowCount,"Choose an unmatched transaction");
    ensure(["standard","urgent"].includes(String(b.priority))&&["NG","GB"].includes(String(b.jurisdiction))&&["school","issuer","payout","internal"].includes(String(b.partner)));
@@ -223,6 +227,10 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
   if(area==="finance"&&old?.partner==="payout"){
    ensure(action!=="resolved","Match an independent bank row before resolution");
    if(action==="assigned")ensure(!(await c.query("SELECT 1 FROM ops_bank_matches WHERE case_id=$1",[old.id])).rowCount,"Settlement already matched");
+  }
+  if(area==="risk"&&old?.partner==="payout"&&action==="resolved"){
+   ensure((await c.query("SELECT 1 FROM transactions WHERE id::text=$1 AND status IN ('delivered','failed','refunded') FOR SHARE",[old.reference])).rowCount,
+     "The original transaction is still awaiting a confirmed outcome");
   }
   if(action==="escalate"){
    ensure(old&&old.owner===admin&&old.version===b.version&&!["closed","resolved"].includes(old.state));

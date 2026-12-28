@@ -72,6 +72,7 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  <h2 className="text-base font-bold">Open a case</h2><label>Record ID<input name="id" required className={field}/></label>
  {Object.entries({priority:["standard","urgent"],partner:["internal","payout","school","issuer"],jurisdiction:["NG","GB"]}).map(([k,values])=><label className="capitalize" key={k}>{k}<select name={k} className={field}>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
  <button className={btn}>Open with review deadline</button></form>
+ {area==="risk"&&<p className="rounded-xl bg-white p-3">For an unknown payout, add the original transaction to a risk case and record the provider enquiry reference. Keep the case open until the original transaction has a confirmed outcome.</p>}
  {!casesOnly&&<>
  {area==="support"&&<><form className={panel} onSubmit={e=>{e.preventDefault();run("find",{search:new FormData(e.currentTarget).get("search")});}}><label>Transaction ID, customer ID or last four phone digits<input name="search" required className={field}/></label><button className={btn}>Search masked records</button></form><Rows title="Transaction timeline" rows={found}/>{found.filter(t=>t.status==="delivered").map(t=><button key={t.id} className={light+" break-all"} onClick={()=>run("receipt",{id:t.id})}>Reissue to original inbox · {t.id}</button>)}</>}
  {area==="risk"&&<><Rows title="Open risk flags" rows={d.risks}/><Rows title="Identity expiry · Next 30 days and overdue" rows={d.expiries}/></>}
