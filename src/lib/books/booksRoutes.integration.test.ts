@@ -68,6 +68,34 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     expect(desk.documents).toEqual([]);
   });
 
+  it("keeps closed cards closed and audits only authorised state changes", async()=>{
+    const {setBusinessCardFrozen}=await import("@/lib/business/businessCardService");
+    const id=randomUUID();
+    await query("INSERT INTO business_cards(id,business_account_id,created_by,provider,provider_card_id,brand,last4) VALUES($1,$2,$3,'fixture',$4,'Test','0000')",[id,company,actor,randomUUID()]);
+    expect(await setBusinessCardFrozen(id,randomUUID(),actor,true)).toBe(false);
+    expect(await setBusinessCardFrozen(id,company,actor,true)).toBe(true);
+    expect(await setBusinessCardFrozen(id,company,actor,true)).toBe(false);
+    expect(await setBusinessCardFrozen(id,company,actor,false)).toBe(true);
+    await query("UPDATE business_cards SET status='closed' WHERE id=$1",[id]);
+    expect(await setBusinessCardFrozen(id,company,actor,false)).toBe(false);
+    expect((await query("SELECT action FROM audit_log WHERE entity_id=$1 AND entity='business_card'",[id])).rowCount).toBe(2);
+  });
+
+  it("imports 100 mixed contacts above the ordinary request limit and rejects 101",async()=>{
+    browser.jar=owner;
+    const rows=[["type","name","email","phone","address"],...Array.from({length:100},(_,i)=>[
+      i%2?"supplier":"customer","Contact "+i,"","",'"'.repeat(180)
+    ])];
+    const input={action:"importContacts",rows};
+    // Escaping expands otherwise valid input on the wire.
+    for(const row of rows.slice(1)){row[1]+='"'.repeat(100);row[2]='"'.repeat(80)+"@example.com";}
+    expect(JSON.stringify(input).length).toBeGreaterThan(64000);
+    await books(input);
+    await books({...input,rows:[...rows,["customer","Extra","","",""]]},400);
+    const count=await query("SELECT id FROM business_books.contacts WHERE company=$1 AND name LIKE 'Contact %'",[company]);
+    expect(count.rowCount).toBe(100);
+  });
+
   it("handles a signed-out test card deposit and pending transfer without posting a real receipt",async()=>{
     const {id:contact}=await books({action:"contact",kind:"customer",name:"Synthetic guest"});
     const {id:item}=await books({action:"item",kind:"service",name:"Printing",sku:"PRINT",unit:"project",price:100000000,currency:"NGN"});

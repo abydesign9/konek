@@ -2,7 +2,7 @@
 
 import {PortalDrawer} from "./PortalDrawer";
 import {useAdminAccess,visibleAdminPage} from "./AdminAccess";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -107,6 +107,19 @@ function useMenus(){
 }
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const groups=useMenus();
+  const rail=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const box=rail.current,active=box?.querySelector("[aria-current]");
+    if(!box||!active)return;
+    const reveal=()=>{
+    const bounds=box.getBoundingClientRect(),row=active.getBoundingClientRect();
+    if(row.bottom>bounds.bottom||row.top<bounds.top)box.scrollTop+=row.top-bounds.top-bounds.height/2;
+    };
+    reveal();
+    const observer=new ResizeObserver(reveal);
+    observer.observe(box);
+    return ()=>observer.disconnect();
+  },[pathname]);
   return (
     <nav aria-label="Administration" className="flex h-full flex-col px-3 py-6">
       <div className="mb-5 flex items-center gap-2 px-3">
@@ -114,7 +127,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
         <span className="font-heading text-base font-bold text-white">raviion<small className="rv-subbrand">Admin</small></span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
+      <div ref={rail} className="min-h-0 flex-1 space-y-5 overflow-y-auto">
         {groups.map((group) => (
           <div key={group.label}>
             <p className="mb-2 px-3 text-xs font-bold tracking-wide text-white/70">

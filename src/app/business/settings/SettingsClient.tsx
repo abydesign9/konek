@@ -60,6 +60,8 @@ function LinkRow({ href, label, sub }: { href: string; label: string; sub: strin
 export function SettingsClient() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [role, setRole] = useState<string | null>(null);
+  const [filter,setFilter]=useState("");
+  const [teamState,setTeamState]=useState("Loading members…");
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [invitePhone, setInvitePhone] = useState("");
   const [inviteRole, setInviteRole] = useState("viewer");
@@ -67,6 +69,7 @@ export function SettingsClient() {
   const [threshold, setThreshold] = useState("");
   const [prefMsg, setPrefMsg] = useState<string | null>(null);
 
+  const visibleTeam=team.filter(m=>[m.full_name,m.phone,m.role,m.status].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   function load() {
     businessFetch("/api/business/me")
       .then((r) => r.json())
@@ -79,7 +82,8 @@ export function SettingsClient() {
       });
     businessFetch("/api/business/team")
       .then((r) => r.json())
-      .then((d) => setTeam(d.team ?? []));
+      .then(d=>{if(!Array.isArray(d.team))throw Error();setTeam(d.team);setTeamState("");})
+      .catch(()=>{setTeam([]);setTeamState("Unable to load members.");});
   }
   useEffect(load, []);
 
@@ -91,7 +95,8 @@ export function SettingsClient() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: invitePhone, role: inviteRole }),
-    });
+    }).catch(()=>null);
+    if(!res){setTeamMsg("Unable to confirm invitation. Check the team list before retrying.");return;}
     const data = await res.json().catch(() => ({}));
     setTeamMsg(res.ok ? "Invitation sent. It expires in 48 hours." : data.error ?? "Failed");
     if (res.ok) {
@@ -101,7 +106,9 @@ export function SettingsClient() {
   }
 
   async function remove(memberId: string) {
-    await businessFetch(`/api/business/team/${memberId}`, { method: "DELETE" });
+    if(!confirm("Remove this member’s access to the workspace?"))return;
+    const res=await businessFetch(`/api/business/team/${memberId}`, { method: "DELETE" }).catch(()=>null);
+    setTeamMsg(res?.ok?"Access removed.":"Could not confirm removal. Check the member’s access.");
     load();
   }
 
@@ -155,13 +162,18 @@ export function SettingsClient() {
           </div>
         </section>
 
-        <section className="mt-6">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-text-secondary">Team &amp; roles</p>
+        <section id="team" className="mt-6 scroll-mt-24">
+          <div className="rv-control-head"><div><h2>Team access</h2><p>Workspace access is separate from employment.</p></div>
+          <a className="rv-ctl" href="/business/security#activity">Activity history →</a></div>
           <div className="raviion-card-shadow rounded-2xl bg-white p-5">
             <div className="mb-4 flex flex-col gap-2">
-              {team.length === 0 && <p className="text-sm text-text-secondary">Just you so far.</p>}
-              {team.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-border-soft px-3 py-2.5">
+              <input className="rv-filter" type="search" placeholder="Find a member, role or status" aria-label="Filter team members" value={filter} onChange={e=>setFilter(e.target.value)}/>
+              {teamState&&<div role="status">{teamState} {teamState.startsWith("Unable")&&<button className="rv-ctl" onClick={load}>Retry</button>}</div>}
+              {team.length>0&&!visibleTeam.length&&<p>No matching members.</p>}
+              {!teamState && team.length === 0 && <p className="text-sm text-text-secondary">Just you so far.</p>}
+              {visibleTeam.map((m) => (
+                <div key={m.id} className="rv-person">
+                  <span aria-hidden="true">{(m.full_name||"Team member").split(/ +/).slice(0,2).map(t=>t[0]).join("").toUpperCase()}</span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-indigo">{m.full_name ?? m.phone}</p>
                     <p className="truncate text-xs text-text-secondary">{m.phone}{m.status==="invited"?" · Awaiting acceptance":""}</p>
@@ -169,7 +181,7 @@ export function SettingsClient() {
                   {canManageTeam ? (
                     <div className="flex shrink-0 items-center gap-2">
                       <select
-                        disabled={m.status==="invited"} value={m.role}
+                        aria-label={"Role for "+(m.full_name||m.phone)} disabled={m.status==="invited"} value={m.role}
                         onChange={(e) => changeRole(m.id, e.target.value)}
                         className="rounded-lg border border-border-soft px-2 py-1.5 text-xs capitalize"
                       >
@@ -208,7 +220,7 @@ export function SettingsClient() {
                     ))}
                   </select>
                   <button onClick={invite} className="shrink-0 rounded-xl bg-indigo px-4 text-sm font-semibold text-white">
-                    Add
+                    Invite user
                   </button>
                 </div>
               </div>

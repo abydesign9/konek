@@ -366,3 +366,9 @@ Migration 0120 ties new additional-card requests to an active cost centre in the
 Successful staff authenticator enrolment now revokes prior sessions in the same transaction that saves the new factor and starts one fresh session. Existing active factors still prevent use of the enrolment path. The separate process to revoke an old factor and authorise recovery remains open. The staff page uses the same signed-in gate checked in the direct employee access scenario.
 
 The lab applied 121 migration files through 0120 and passed TypeScript, lint and 230 integration tests. Cases 27 and 29 gained isolated acceptance. Case 28 remains partial because an existing active factor still needs independently reviewed recovery. The register now has 39 isolated passes and 13 partial scenarios. Priority 4 remains open and Priority 5 is queued behind it. The signed session and database assertions were run separately from the offline onboarding preview.
+
+### 28 December 2026 · Synchronisation with GitHub main
+
+The requested push of `8ed821d` was rejected because GitHub main had advanced to `3d4687c`. Preserved the two incoming commits. Kept their 0120 staff-data access migration unchanged. Renumbered the unpublished cost-centre migration to 0121. No previously published migration changed. Startup scripts and the reviewed PostCSS configuration stayed unchanged. The first lab run passed 346 unit tests but could not initialise PostgreSQL because the disk was full. Older disposable lab clusters were cleared while their test logs and the recent fixtures were kept.
+
+After cleanup the merged tree passed TypeScript, lint, 346 unit tests and 232 integration tests. It generated all 323 pages and passed the compiled route restrictions. A populated database upgrade through 0121 replayed cleanly. The merge uses the repository’s existing deployment skip marker.

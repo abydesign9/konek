@@ -75,7 +75,7 @@ function useBusinessNav(){
    ["Items and services","/business/books?view=Inventory"],["Purchase orders","/business/books?view=Purchases"]]);
  }
  add("People","/employees",BizIcons.Employees,"Operations",[
-   ["Employees","/business/employees"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
+   ["Employees","/business/employees"],["Team access","/business/settings#team"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
    ["Commissions","/business/books?view=Commissions"] as [string,string]]:[]),
    ["Distributions","/business/distributions"],["Recurring benefits","/business/recurring"]]);
  if(books&&review)add("Bulk payments","/books?view=Bulk%20payments",BizIcons.Distributions,"Operations",[
@@ -85,11 +85,11 @@ function useBusinessNav(){
    ["Team reports","/business/reports"]]);
  if(cac)add("CAC registration","/registration",BizIcons.Invoice,"Operations");
  add("Invoices & payroll","/commerce",BizIcons.Distributions,"Operations");
- add("Vendors","/vendors",BizIcons.Vendors,"Operations");
+ add("Suppliers & vendors","/vendors",BizIcons.Vendors,"Operations");
  add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
  if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Organisation","/business/books?view=Organisation"],["Notifications","/business/books?view=Notifications"],["Activity","/business/books?view=Activity"]]);
  add("Settings","/settings",BizIcons.Settings,"Workspace",[
-   ["Team and settings","/business/settings"],["Security","/business/security"],["Billing","/business/billing"],["Developer API","/business/api"],
+   ["Team and settings","/business/settings"],["Security","/business/security"],["Workspace activity","/business/security#activity"],["Billing & fees","/business/billing"],["Developer tools","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
  return entries;
 }
@@ -99,10 +99,34 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
  const [expanded,expand]=useState<string|null>(null);
  const [error,setError]=useState(false);
  const view=params.get("view"),kind=params.get("kind"),draft=params.get("new");
- const current=pathname==="/business/books"?(view==="Sales"?(kind==="invoice"||draft==="invoice"?"Invoices":"Sales"):
+ const rail=useRef<HTMLDivElement>(null);
+ const [anchor,setAnchor]=useState("");
+ const route=pathname+(params.toString()?"?"+params.toString():"");
+ useEffect(()=>{
+   const sync=()=>setAnchor(location.hash);
+   sync();
+   window.addEventListener("hashchange",sync);
+   return ()=>window.removeEventListener("hashchange",sync);
+ },[route]);
+ const current=anchor==="#team"&&pathname==="/business/settings"?"People":pathname==="/business/books"?(view==="Sales"?(kind==="invoice"||draft==="invoice"?"Invoices":"Sales"):
    view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"||view==="Commissions"?"People":view==="Bulk payments"||view==="Approvals"||view==="Reconciliation"?"Bulk payments":view==="Preferences"?"Settings":
    view==="Analytics"?"Reports":view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
    entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
+ useEffect(()=>{
+   expand(null);
+   const box=rail.current;
+   if(!box)return;
+   const reveal=()=>{
+     const active=box?.querySelector(".rv-sub [aria-current]")??box?.querySelector("[aria-current]");
+     if(!box||!active)return;
+     const bounds=box.getBoundingClientRect(),link=active.getBoundingClientRect();
+     if(link.bottom>bounds.bottom||link.top<bounds.top)box.scrollTop+=link.top-bounds.top-bounds.height/2;
+   };
+   const observer=new ResizeObserver(reveal);
+   observer.observe(box);
+   const frame=requestAnimationFrame(reveal);
+   return ()=>{observer.disconnect();cancelAnimationFrame(frame);};
+ },[current,route,anchor]);
  async function logout(){
    try{const res=await fetch("/api/auth/logout",{method:"POST"});if(!res.ok)throw Error();
      window.location.replace("/login?next=/business");}catch{setError(true);}
@@ -110,15 +134,15 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
  return <nav className="rv-business-nav" aria-label="Business navigation">
    <Link href="/business" onClick={close} className="rv-brand"><Image src="/brand/raviion-v7.svg" alt="" width={37} height={37}/><span>Ravion<small className="rv-subbrand">Business</small></span></Link>
    {show&&<button type="button" className="rv-org" onClick={()=>{close?.();show();}}><span>{name}<small>{company?.role}{count>0?" · "+count+" invited":""}</small></span><span aria-hidden>⌄</span></button>}
-   <div className="rv-links-scroll">
+   <div className="rv-links-scroll" ref={rail}>
     {entries.map(({label,Icon,href,sub,group},i)=>{
       const on=label===current,opened=expanded===null?on:expanded===label;
       return <div key={label}>
        {group&&group!==entries[i-1]?.group&&<p>{group}</p>}
        <div className="rv-nav-line" data-current={on}><Link href={href} onClick={close} aria-current={on?"page":undefined}><Icon className="h-[17px] w-[17px]"/>{label}</Link>
         {sub&&<button type="button" aria-label={label+" menu"} aria-expanded={opened} onClick={()=>expand(opened?"":label)}>⌄</button>}</div>
-       {sub&&opened&&<div className="rv-sub">{sub.map(([title,url])=><Link key={url} href={url} onClick={close}
-         aria-current={url===pathname+(params.toString()?"?"+params.toString():"")?"page":undefined}>{title}</Link>)}</div>}
+       {sub&&opened&&<div className="rv-sub">{sub.map(([title,url])=><Link key={url} href={url} onClick={()=>{setAnchor(url.includes("#")?"#"+url.split("#")[1]:"");close?.();}}
+         aria-current={url===route+anchor?"page":undefined}>{title}</Link>)}</div>}
       </div>;
     })}
    </div>

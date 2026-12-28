@@ -23,9 +23,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   try {
-    await setBusinessCardFrozen(params.id, gate.membership.businessAccountId, userId, body.frozen);
+    const changed = await setBusinessCardFrozen(params.id, gate.membership.businessAccountId, userId, body.frozen);
+    if (!changed) return NextResponse.json({error:"Refresh the card before retrying."},{status:409});
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    return NextResponse.json({ error: "Card update unavailable" }, { status: 503 });
   }
 }

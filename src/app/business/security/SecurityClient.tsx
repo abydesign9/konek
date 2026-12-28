@@ -1,59 +1,40 @@
 "use client";
-import { businessFetch } from "@/lib/business/scopedFetch";
+import {useState} from "react";
+import {BusinessShell} from "@/components/BusinessShell";
+import {ControlTitle,ControlLink,useRecords} from "../WorkspaceControls";
+import type {AuditEntry} from "@/lib/business/auditLogService";
 
-import { useEffect, useState } from "react";
-import { BusinessShell } from "@/components/BusinessShell";
-
-interface AuditEntry {
-  id: string;
-  actor: string;
-  actor_name: string | null;
-  action: string;
-  entity: string | null;
-  created_at: string;
-}
-
-function actionLabel(action: string): string {
-  return action.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-}
-
-export function SecurityClient() {
-  const [businessName, setBusinessName] = useState<string | undefined>();
-  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
-
-  useEffect(() => {
-    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    businessFetch("/api/business/audit-log").then((r) => r.json()).then((d) => setEntries(d.entries ?? []));
-  }, []);
-
-  return (
-    <BusinessShell businessName={businessName}>
-      <div className="mx-auto max-w-4xl">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Security</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          A record of every change made on this business account — who did what, and when.
-        </p>
-
-        <div className="raviion-card-shadow mt-5 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-3.5 text-sm text-indigo">
-          Single sign-on (SSO) is coming soon — it needs an identity provider (Google Workspace, Microsoft
-          Entra, Okta) to be chosen first.
-        </div>
-
-        <p className="mb-3 mt-6 text-sm font-bold text-indigo">Activity log</p>
-        <div className="raviion-card-shadow divide-y divide-border-soft rounded-2xl bg-white">
-          {(entries ?? []).map((e) => (
-            <div key={e.id} className="p-4">
-              <p className="text-sm font-semibold text-indigo">{actionLabel(e.action)}</p>
-              <p className="text-xs text-text-secondary">
-                {e.actor_name ?? (e.actor === "system" ? "System" : "Team member")} · {new Date(e.created_at).toLocaleString()}
-              </p>
-            </div>
-          ))}
-          {entries !== null && entries.length === 0 && (
-            <p className="p-10 text-center text-sm text-text-secondary">No activity recorded yet.</p>
-          )}
-        </div>
-      </div>
-    </BusinessShell>
-  );
+const tools=[
+ ["A","Authenticator","Review available sign-in protection","Review","/settings#protection"],
+ ["TP","Transaction PIN","Never share this code","Change","/settings#pin"],
+ ["P","Password","Update your sign-in details","Change","/settings#security"],
+ ["SD","Signed-in devices","Review sessions and sign out","Review","/settings/sessions"],
+ ["RP","Recovery phone","Check your account phone number","Review","/profile/account"],
+ ["TA","Team access","Review members and roles","Manage","/business/settings#team"],
+ ["WA","Workspace activity","Review recent account changes","Open","#activity"]
+];
+export function SecurityClient(){
+ const {name,records,status}=useRecords<AuditEntry>("/api/business/audit-log");
+ const [filter,setFilter]=useState("");
+ const [query,setQuery]=useState("");
+ const matches=tools.filter(row=>row.slice(1,3).join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
+ const events=records?.map(e=>({id:e.id,actor:e.actor_name||(e.actor==="system"?"System":"Team member"),action:e.action.replaceAll("_"," "),date:e.created_at}))
+  .filter(e=>[e.actor,e.id,e.action].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ return <BusinessShell businessName={name}>
+  <ControlTitle title="Security" description="Manage sign-in methods, trusted devices and transaction authorisation."/>
+  <section className="rv-surface rv-controls">
+   <input aria-label="Find a security setting" placeholder="Filter these records" type="search" value={filter} onChange={e=>setFilter(e.target.value)}/>
+   {matches.map(([icon,title,note,action,href])=><ControlLink key={title} {...{icon,title,note,action,href}}/>)}
+   {!matches.length&&<p>No matching settings.</p>}
+   <small>Single sign-on is coming soon.</small>
+  </section>
+  <section id="activity" className="rv-surface rv-controls mt-6 scroll-mt-24">
+   <h2>Workspace activity</h2><p>Latest 100 recorded changes in this business.</p>
+   <input type="search" aria-label="Search workspace activity" placeholder="Search by action, actor or ID" value={query} onChange={e=>setQuery(e.target.value)}/>
+   {status}
+   {events?.length===0&&<p>{query?"No matching changes.":"No activity recorded yet."}</p>}
+   {!!events?.length&&<table className="rv-history"><thead><tr><th>ID</th><th>Actor</th><th>Action</th><th>Time</th></tr></thead>
+   <tbody>{events.map(e=><tr key={e.id}><td data-title="ID">#{e.id}</td><td data-title="Actor">{e.actor}</td><td data-title="Action">{e.action}</td><td data-title="Time">{new Date(e.date).toLocaleString()}</td></tr>)}</tbody></table>}
+  </section>
+ </BusinessShell>;
 }

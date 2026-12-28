@@ -1,5 +1,5 @@
 import {query} from "@/lib/db";
-import {logAudit} from "@/lib/audit";
+
 
 export interface BusinessCard {
   id: string;
@@ -20,17 +20,18 @@ export async function listBusinessCards(businessId: string): Promise<BusinessCar
   return rows;
 }
 
-async function loadOwnedCard(cardId: string, businessId: string) {
-  const { rows } = await query<{ id: string; provider_card_id: string; status: string }>(
-    `SELECT id, provider_card_id, status FROM business_cards WHERE id = $1 AND business_account_id = $2 AND provider<>'konek_card_lab'`,
-    [cardId, businessId]
+export async function setBusinessCardFrozen(cardId: string, businessId: string, actorUserId: string, frozen: boolean): Promise<boolean> {
+  // A closed card must never be reactivated by a stale request.
+  const result = await query(
+    `WITH changed AS (
+      UPDATE business_cards SET status=$3
+      WHERE id=$1 AND business_account_id=$2 AND provider<>'konek_card_lab'
+        AND status=$4 RETURNING id
+    )
+    INSERT INTO audit_log(actor,action,entity,entity_id,detail)
+    SELECT $5,$6,'business_card',id::text,$7 FROM changed RETURNING entity_id`,
+    [cardId,businessId,frozen?"frozen":"active",frozen?"active":"frozen",actorUserId,
+      frozen?"business_card_frozen":"business_card_unfrozen",JSON.stringify({businessId})]
   );
-  return rows[0] ?? null;
-}
-
-export async function setBusinessCardFrozen(cardId: string, businessId: string, actorUserId: string, frozen: boolean): Promise<void> {
-  const card = await loadOwnedCard(cardId, businessId);
-  if (!card) throw new Error("Card not found");
-  await query(`UPDATE business_cards SET status = $2 WHERE id = $1`, [cardId, frozen ? "frozen" : "active"]);
-  await logAudit(actorUserId, frozen ? "business_card_frozen" : "business_card_unfrozen", "business_card", cardId, { businessId });
+  return result.rows.length === 1;
 }
