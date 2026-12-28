@@ -462,6 +462,15 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
      if(saved===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=saved;
    }
  });
+ it("imports a complete roster once and rolls back the entire batch on conflicts",async()=>{
+   const header=["type","name","email","phone","address"];
+   const rows=[header,["customer","Company A","","08011111111",""],["supplier","Company B","","",""]];
+   await send("importContacts",{rows});
+   await expect(send("importContacts",{rows:[header,["customer","Rollback","","",""],rows[1]]})).rejects.toThrow();
+   const names=(await read(scope)).contacts.map(c=>c.name);
+   expect(names).toContain("Company B");
+   expect(names).not.toContain("Rollback");
+ });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);
    await expect(read({actor:member,company:other})).rejects.toThrow();

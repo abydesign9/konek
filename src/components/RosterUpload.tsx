@@ -2,7 +2,7 @@
 import {useState} from "react";
 import {importRows} from "@/lib/business/importRows";
 
-async function table(file:File) {
+export async function table(file:File) {
  if(file.size>1024*1024)throw Error("Use a file smaller than 1 MB.");
  if(/\.csv$/i.test(file.name)){
   const {parse}=await import("papaparse");

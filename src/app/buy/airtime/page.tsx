@@ -3,7 +3,8 @@
 import { Favourites } from "@/components/BillFavourites";
 import { CheckPurchase, usePurchaseReceipt } from "@/components/usePurchaseReceipt";
 
-import { useState } from "react";
+import {PreviewOnly} from "@/components/PurchasePreview";
+import { useContext,useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
@@ -19,6 +20,7 @@ function naira(minor: number) {
 export default function AirtimePage() {
   const {send,loading,uncertain,previous,repeat}=usePurchaseReceipt();
 
+  const preview=useContext(PreviewOnly);
   const [network, setNetwork] = useState("");
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState<number | null>(null);
@@ -30,6 +32,7 @@ export default function AirtimePage() {
     if (!network) return setError("Select a network");
     if (!/^0\d{10}$/.test(phone)) return setError("Enter a valid phone number");
     if (!amount || amount < 10000) return setError("Minimum amount is ₦100");
+    if(!preview&&amount%100!==0)return setError("Enter a whole naira amount.");
     setError("");
     setShowPin(true);
   }
@@ -37,7 +40,7 @@ export default function AirtimePage() {
   async function submit(finalPin:string) {
     setPin("");
     setError("");
-    await send({serviceType:"airtime",network,phone,amountMinor:amount,pin:finalPin},message=>{
+    await send({serviceType:"airtime",provider:"vtpass",network,phone,amountMinor:amount,pin:finalPin},message=>{
       setError(message);
       setShowPin(false);
     });

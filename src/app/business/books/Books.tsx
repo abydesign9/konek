@@ -1,4 +1,5 @@
 "use client";
+import {Import} from "./Import";
 import {useEffect,useRef,useState} from "react";
 import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
@@ -107,6 +108,7 @@ export default function Books(){
   {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
   {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}
   {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p></div>:<>
+  {edit&&tab==="Contacts"&&<Import run={run}/>}
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
     <ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></>}
