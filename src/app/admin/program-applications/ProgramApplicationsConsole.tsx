@@ -57,7 +57,7 @@ export function ProgramApplicationsConsole() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-indigo">Program applications</h1>
+          <h1 className="text-2xl font-bold text-indigo">Applications</h1>
           <p className="text-sm text-indigo/55">Campus Ambassadors, Influencers and Creator Club submissions.</p>
         </div>
         <a

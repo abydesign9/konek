@@ -5,6 +5,7 @@ import {BookAccess} from "./BookAccess";
 import {RegistrationCheck} from "./RegistrationCheck";
 import RefundPanel from "./RefundPanel";
 import {QueueBody,useQueue} from "./useQueue";
+import {useSearchParams} from "next/navigation";
 import { useRef, useState } from "react";
 
 interface Txn {
@@ -127,6 +128,10 @@ export function AdminConsole({books,grants,adminId,superAdmin,payments}:{
   const agents=agentsState.rows;
   const businessesState=useQueue<Business>("business","businesses",can("business.approve"));
   const businesses=businessesState.rows;
+  const requested=useSearchParams().get("business");
+  const [companySearch,filterCompanies]=useState("");
+  const companyRows=businesses.filter(b=>[b.legal_name,b.reg_number,b.business_type,b.kyb_status].join(" ").toLowerCase().includes(companySearch.trim().toLowerCase()));
+  const ordered=requested?[...companyRows].sort((a,b)=>Number(b.id===requested)-Number(a.id===requested)):companyRows;
   const partnersState=useQueue<Partner>("partners","partners",can("business.approve"));
   const partners=partnersState.rows;
   const [newPartnerBiz, setNewPartnerBiz] = useState("");
@@ -296,7 +301,7 @@ export function AdminConsole({books,grants,adminId,superAdmin,payments}:{
       }}>Refresh queues</button>
     </div>
     <nav aria-label="Operations shortcuts" className="rv-links mb-4">
-      <Link href="/admin/approvals">Approvals</Link>
+      {["programs.review","kyc.review","business.approve","agents.manage"].some(can)&&<Link href="/admin/approvals">Approvals</Link>}
       {can("kyc.review")&&<Link href="/admin/kyc">Identity checks</Link>}
       {caseAccess&&<Link href="/admin/operations">Case management</Link>}
       {superAdmin&&can("roles.manage")&&<Link href="/admin/audit">Audit trail</Link>}
@@ -479,10 +484,13 @@ export function AdminConsole({books,grants,adminId,superAdmin,payments}:{
       </section>}
       {can("business.approve")&&<section id="business-review" style={{scrollMarginTop:100}} className="mb-5 min-w-0 rounded-2xl border border-border-soft bg-white p-4 raviion-card-shadow sm:p-5">
         <p className="text-base font-bold text-indigo mb-3" >Business accounts (KYB)</p>
+        <input className="rv-filter mb-4" type="search" aria-label="Find a business" placeholder="Search business, registration or verification status" value={companySearch} onChange={e=>filterCompanies(e.target.value)}/>
         <QueueBody queue={businessesState}>
+        {!!companySearch&&!ordered.length&&<p>No businesses match this search.</p>}
+        {requested&&!companySearch&&!businesses.some(b=>b.id===requested)&&<p>Requested company not found in this queue.</p>}
         <div className="flex flex-col gap-2">
-          {businesses.map((b) => (
-            <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
+          {ordered.map((b) => (
+            <div data-selected={b.id===requested} key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium text-indigo">{b.legal_name}{b.management_only?" · Management only":""}</p>
                 <p className="text-xs text-indigo/50">

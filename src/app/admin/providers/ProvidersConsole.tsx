@@ -165,7 +165,7 @@ export function ProvidersConsole() {
   return (
     <>
       <PageHeader
-        title="Provider Operations"
+        title="Providers"
         description="Live provider health, circuit state, float, latency and routing — the same signals the failover policy reads at purchase time."
       />
 

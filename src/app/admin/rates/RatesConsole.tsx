@@ -170,7 +170,7 @@ export function RatesConsole() {
   return (
     <>
       <PageHeader
-        title="Rates configuration"
+        title="Rates"
         description="The FX rate governs every USD-priced product (intl top-up, eSIM, gift cards, dollar-account conversion). Catalog prices apply to data, cable, exam pins, gift cards and eSIM plans. Airtime, electricity and betting are pass-through (charged at the amount the user enters)."
       />
 

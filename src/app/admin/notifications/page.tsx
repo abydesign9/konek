@@ -1,3 +1,4 @@
+import {newOrdersAllowed} from "@/lib/security/programmes";
 import {requireAdminTool} from "@/lib/admin/toolAccess";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
@@ -10,7 +11,7 @@ export default async function AdminNotificationsPage() {
   await requireAdminTool(session.role,"/admin/notifications");
   return (
     <AdminShell adminEmail={session.email}>
-      <NotificationsConsole />
+      <NotificationsConsole rehearsalEnabled={newOrdersAllowed()} />
     </AdminShell>
   );
 }

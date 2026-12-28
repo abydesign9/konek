@@ -113,7 +113,7 @@ export function KycConfigConsole() {
   return (
     <>
       <PageHeader
-        title="KYC configuration"
+        title="KYC config"
         description="Review identity checks by country and tier. Compare past requirements before saving a change."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}

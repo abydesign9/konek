@@ -38,7 +38,11 @@ export function DistributionsClient() {
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<string | null>(null);
 
+  const [filter,search]=useState("");
+  const [unavailable,failed]=useState(false);
+  const visible=batches.filter(b=>[b.purpose,b.status].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   function load() {
+    failed(false);
     businessFetch("/api/business/me")
       .then((r) => r.json())
       .then((d) => {
@@ -49,7 +53,7 @@ export function DistributionsClient() {
       });
     businessFetch("/api/business/bulk-batches")
       .then((r) => r.json())
-      .then((d) => setBatches(d.batches ?? []));
+      .then(d=>{if(!Array.isArray(d.batches))throw Error();setBatches(d.batches);}).catch(()=>failed(true));
     businessFetch("/api/business/campaigns")
       .then((r) => r.json())
       .then((d) => setCampaignOptions((d.campaigns ?? []).filter((c: { status: string }) => c.status === "active")));
@@ -88,7 +92,7 @@ export function DistributionsClient() {
   return (
     <BusinessShell businessName={businessName}>
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Distributions</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Staff benefits</h1>
         <p className="mt-1 text-sm text-text-secondary">Send airtime and data benefits to your employees.</p>
 
         {!kybVerified ? (
@@ -101,7 +105,7 @@ export function DistributionsClient() {
           </div>
         ) : (
           <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-4 sm:p-6">
-            <p className="mb-4 font-heading text-base font-bold text-indigo">Create Employee Benefit</p>
+            <h2 id="new-benefit" className="mb-4">New distribution</h2>
 
             <label className="mb-2 block text-sm text-text-secondary">Distribution Name</label>
             <input
@@ -157,11 +161,13 @@ export function DistributionsClient() {
           </div>
         )}
 
-        <h2 className="mt-8 font-heading text-base font-bold text-indigo">History</h2>
+        <h2 className="mt-8 font-heading text-base font-bold text-indigo">Distribution history</h2>
+        <input className="rv-filter mt-3" type="search" value={filter} aria-label="Search distributions" onChange={e=>search(e.target.value)} placeholder="Search name or delivery status"/>
+        {unavailable&&<p role="alert">History unavailable. <button className="rv-ctl" onClick={load}>Retry</button></p>}
         <div className="raviion-card-shadow mt-3 divide-y divide-border-soft rounded-2xl bg-white">
-          {batches.length === 0 && <p className="px-5 py-8 text-center text-sm text-text-secondary">No distributions yet.</p>}
-          {batches.map((b) => (
-            <div key={b.id} className="flex items-center justify-between px-5 py-4">
+          {!unavailable&&batches.length === 0 && <p className="px-5 py-8 text-center text-sm text-text-secondary">No distributions yet.</p>}
+          {filter&&!visible.length&&!unavailable&&<p className="p-5">No matching distributions.</p>}{visible.map((b) => (
+            <div key={b.id} className="rv-person mx-5"><span>{b.purpose.slice(0,2).toUpperCase()}</span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-indigo">{b.purpose}</p>
                 <p className="text-xs text-text-secondary capitalize">

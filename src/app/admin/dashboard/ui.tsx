@@ -18,7 +18,7 @@ export function pct(v: number): string {
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-8">
+    <section className="mb-8 rv-stat-group">
       <h2 className="mb-3 text-base font-bold text-indigo">{title}</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">{children}</div>
     </section>
@@ -47,7 +47,7 @@ export function StatCard({
       {sub && <p className="mt-1 text-xs text-text-secondary">{sub}</p>}
     </>
   );
-  const className = "min-w-0 rounded-2xl border border-border-soft bg-white p-3 raviion-card-shadow sm:p-4" + (href ? " raviion-tile hover:border-indigo/30" : "");
+  const className = "rv-stat-tile min-w-0 rounded-2xl border border-border-soft bg-white p-3 raviion-card-shadow sm:p-4" + (href ? " raviion-tile hover:border-indigo/30" : "");
   return href ? (
     <Link href={href} className={className}>
       {inner}

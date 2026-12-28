@@ -48,7 +48,7 @@ export function Card({
   padding?: boolean;
 }) {
   return (
-    <div className={`rounded-2xl border border-border-soft bg-white shadow-sm ${padding ? "p-4 sm:p-6" : ""} ${className ?? ""}`}>
+    <div className={`rv-admin-panel rounded-2xl border border-border-soft bg-white shadow-sm ${padding ? "p-4 sm:p-6" : ""} ${className ?? ""}`}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -82,7 +82,7 @@ export function StatCard({
   tone?: keyof typeof STAT_TONE;
 }) {
   return (
-    <div className="rounded-2xl border border-border-soft bg-white p-5">
+    <div className="rv-stat-tile rounded-2xl border border-border-soft bg-white p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{label}</p>
       <p className={`mt-1.5 break-words font-heading text-2xl font-bold ${STAT_TONE[tone]}`}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-text-secondary">{sub}</p>}

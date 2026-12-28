@@ -39,7 +39,7 @@ export function FundingConsole() {
   return (
     <>
       <PageHeader
-        title="Funding reconciliation"
+        title="Funding"
         description="Wallet top-ups that never completed. When a customer says they were charged but the balance did not move (a gateway timeout), verify the payment here. We re-check the reference with Paystack and credit the wallet only if the payment truly succeeded, exactly once."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}

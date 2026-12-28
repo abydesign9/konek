@@ -131,7 +131,7 @@ export function AgentsConsole() {
   return (
     <>
       <PageHeader
-        title="Agents"
+        title="Agent network"
         description="Review applications, set commission rates and check earnings in each currency."
       />
 

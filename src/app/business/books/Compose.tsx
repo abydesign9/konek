@@ -53,12 +53,13 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
   const charges={discount:value("discount"),delivery:value("delivery"),extra:value("extra"),taxRate:value("taxRate"),depositRate:value("depositRate"),depositFixed:value("depositFixed"),commission:value("commission")};
   const pay={base:value("base"),bonus:value("bonus"),incentive:value("incentive"),allowances:value("allowances"),deductions:value("deductions")};
   let previewTotal:number|undefined;
+  let summary:ReturnType<typeof totals>|undefined;
   function calculation(){
     try{
       if(kind==="payroll")return "Net pay · "+money(salary(pay.base,pay.allowances,pay.bonus,pay.incentive,pay.deductions).net,currency);
       if(document){
         const t=totals(lines,charges.discount,charges.taxRate,charges.delivery,charges.extra,charges.depositRate,charges.depositFixed);
-        previewTotal=t.total;
+        previewTotal=t.total;summary=t;
         return "Total "+money(t.total,currency)+" · Tax "+money(t.tax,currency)+" · Deposit "+money(t.deposit,currency);
       }
       return "";
@@ -67,7 +68,10 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
   const allocations=(values:Record<string,string>)=>splitUnits.map((name,i)=>({name,amount:minor(values["split"+i]||"")})).filter(x=>x.amount!==0);
   const remaining=value("amount")-allocations(fields).reduce((n,x)=>n+x.amount,0);
   const calc=calculation();
-  return <form className="panel" onChange={e=>{mark(true);preview(false);set(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);}} onSubmit={e=>{
+  const customer=data.contacts.find(c=>c.id===(fields.contact??original?.contact??selected?.id));
+  const logo=data.logos?.[prefs.logo];
+  const showPreview=document&&kind!=="purchase";
+  return <div className={showPreview?"rv-studio":"rv-editor"}><form className="panel" onChange={e=>{mark(true);preview(false);set(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);}} onSubmit={e=>{
     e.preventDefault();warn("");
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
     const saveExpense=(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveExpenseDraft";
@@ -79,6 +83,8 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:expenseDraft?{id:expenseDraft.id,revision:expenseDraft.draft_revision}:{}),action:saveExpense?"saveExpenseDraft":saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
+    {showPreview&&<div className="rv-actions mb-4"><a className="rv-ctl" href="#draft-view">Live preview ↓</a>
+      {data.role==="owner"&&<a className="rv-ctl" href="/business/books?view=Preferences&new=settings" target="_blank" rel="noopener noreferrer">Logo &amp; colours ↗</a>}</div>}
     {kind==="invoice"&&<details className="entry">
       <summary>Invoice layout · {layout||prefs.template||"Classic"}</summary>
       <p className="muted">Choose a print layout for this business copy. The amount and payment terms stay the same.</p>
@@ -216,5 +222,24 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     {kind==="expense"&&fields.split&&<button className="mr-3" type="submit" value="saveExpenseDraft" disabled={remaining<0}>Save expense draft</button>}
     <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
     </fieldset>
-  </form>;
+  </form>
+   {showPreview&&<aside id="draft-view" className="rv-preview-column">
+     <div className="rv-head"><h2>Live preview</h2><span className="pill">Draft</span></div>
+     <article className="rv-draft-paper" style={{borderColor:prefs.ink||"#5144dc"}}>
+      <div className="row">{logo?<span role="img" aria-label="Company logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+logo+")"}}/>:<b className="rv-brand-tile">{data.brand.slice(0,1)}</b>}
+       <div><strong>{data.brand}</strong><p>{names[kind]} · {currency}</p></div></div>
+      <p className="muted">Prepared for</p><h3>{customer?.name||"Choose a customer"}</h3>
+      {(fields.due||original?.due)&&<p>{kind==="quote"?"Expires":kind==="order"?"Delivery":"Due"} · {fields.due||original?.due}</p>}
+      <div className="rv-draft-total">Total <strong>{summary?money(summary.total,currency):"—"}</strong></div>
+      {lines.map((l,i)=><div className="rv-fee-line" key={i}>
+        <div><b>{data.items.find(x=>x.id===l.item)?.name||"Item "+(i+1)}</b>
+        <small>{l.description}</small><small>{l.quantity||0} × {Number.isSafeInteger(l.price)&&l.price>=0?money(l.price,currency):"—"}</small></div>
+        <strong>{summary?money(l.quantity*l.price-l.discount,currency):"—"}</strong>
+      </div>)}
+      {summary&&<dl>{([["Subtotal",summary.subtotal],["Discount",charges.discount],["Delivery",charges.delivery],["Other charges",charges.extra],["Tax",summary.tax],["Total",summary.total],["Deposit requested",summary.deposit]] as const).map(([title,v])=><div className="row" key={title}><dt>{title}</dt><dd>{money(v,currency)}</dd></div>)}</dl>}
+      <p className="muted">{fields.terms??prior?.terms??prefs.terms}</p>
+     </article>
+     <p className="muted">{kind==="invoice"?(layout||prefs.template||"Classic")+" · ":""}Final print layout available after saving.</p>
+   </aside>}
+  </div>;
 }

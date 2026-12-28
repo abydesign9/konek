@@ -129,8 +129,8 @@ export function EmployeesClient() {
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Employees</h1>
-            <p className="mt-1 text-sm text-text-secondary">Everyone who can receive a benefit from your business.</p>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">People</h1>
+            <p className="mt-1 text-sm text-text-secondary">Manage your directory, employee benefits and payroll records.</p>
           </div>
           {canManage && (
             <div className="flex flex-wrap gap-2">
@@ -143,7 +143,7 @@ export function EmployeesClient() {
                 onClick={() => setShowAdd("bulk")}
                 className="min-h-11 rounded-xl border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint"
               >
-                Import list
+                Import employees
               </button>
               <button
                 onClick={() => setShowAdd("single")}
@@ -224,7 +224,7 @@ export function EmployeesClient() {
           </div>
         )}
 
-        <div className="raviion-card-shadow mt-5 overflow-hidden rounded-2xl bg-white">
+        <div className="raviion-card-shadow mt-5 overflow-hidden rounded-2xl bg-white"><h2 className="px-5 pt-5">Directory</h2>
           {employees === null && <p className="px-5 py-8 text-center text-sm text-text-secondary">Loading…</p>}
           {employees?.length === 0 && (
             <p className="px-5 py-10 text-center text-sm text-text-secondary">

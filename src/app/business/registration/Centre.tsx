@@ -28,7 +28,7 @@ function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=
  const paid=cases.filter(a=>a.payment==="Confirmed"),completed=cases.filter(a=>a.stage==="Completed");
  const sum=(f:(a:CaseRow)=>number)=>cases.reduce((s,a)=>s+f(a),0);
  const finance=(key:keyof NonNullable<CaseRow["price"]>)=>money(paid.reduce((s,a)=>s+(a.price?.[key]??0),0),"NGN");
- return <section className="panel">
+ return <section className="panel" id="application-list">
   <div className="row"><h2>{staff?"Application queue":"My applications"}</h2><button onClick={()=>open("")}>Refresh</button></div>
   {staff&&<>
    <div className="fields">
@@ -54,12 +54,16 @@ function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=
      <button onClick={()=>save(new Blob([csv([["Number","Service","Stage","Payment","NGN","Created"],...cases.map(a=>[a.number,a.code,a.stage,a.payment,(a.total/100).toFixed(2),a.created_at])])],{type:"text/csv"}),"registration.csv")}>Export filtered records</button>
    </>}
   </>}
-  {!cases.length&&<p className="muted">No applications to show.</p>}
-  {cases.map(a=><div className="row entry" key={a.id}><div>
+  {!staff&&data.cases.length>0&&<input type="search" aria-label="Search applications" value={query} placeholder="Find an application by number, stage or payment" onChange={e=>search(e.target.value)}/>}
+  {!cases.length&&<p className="muted">{query?"No matching applications.":"No applications to show."}</p>}
+  <div className="rv-case-list">
+  {cases.map(a=><div className="rv-case" key={a.id}><div>
+    <h3>{data.services.find(s=>s.code===a.code)?.config.name||a.code}</h3>
     <p className="eyebrow">{a.code} · CAC-{a.number}</p><b>{a.stage}</b>
     <p className="muted">{a.payment} · {money(a.total,"NGN")} · Updated {a.updated_at.slice(0,10)}</p></div>
     {a.unread>0&&<span className="pill">{a.unread} unread</span>}
-    <button onClick={()=>open(a.id)}>View application</button></div>)}
+    <p>Officer · {a.officer?"Assigned":"Unassigned"}</p>
+    <button onClick={()=>open(a.id)}>View application →</button></div>)}</div>
  </section>;
 }
 export default function Centre({staff}:{staff:boolean}){
@@ -101,15 +105,20 @@ export default function Centre({staff}:{staff:boolean}){
    }catch{warn("Document unavailable. Refresh and check your permissions.");}
  }
  return <section className="books registration" aria-label="CAC registration">
-   <div className="intro">
+   <div className="rv-control-title">
      <div className="row"><span className="eyebrow">{staff?"Registration operations":"Ravion Business"}</span><span className="pill">Assisted registration</span></div>
-     <h1>CAC Registration Centre</h1>
+     <h1>{staff?"CAC applications":"Application centre"}</h1>
      <p>{staff?"Review applications, check evidence and answer customer questions.":"Apply here, track each review and collect your approved documents."}</p>
    </div>
    {error&&<div className="alert" role="alert">{error} <button onClick={()=>void run({id:d?.id})}>Reload</button></div>}
    {!data&&!error&&<p role="status">Loading registration records…</p>}
    {data?.fixture&&<p className="notice" role="status">Test workspace. Use fictional details and sample files only. Payments, provider reviews and CAC filings are simulated.</p>}
    {data&&<fieldset disabled={busy}>
+    {!d&&<nav className="rv-links mb-4" aria-label="Registration sections">
+     <a href="#application-list">{staff?"Application queue":"My applications"}</a>
+     {(!staff||data.grants.includes("manage"))&&<a href="#services">Registration services</a>}
+     {!staff&&<a href="/support">Get support</a>}
+    </nav>}
     {identity&&<div className="panel row"><div><p className="eyebrow">{identity.management_only?"Trading name":"Business profile"}</p>
       <h2>{identity.brand_name||identity.legal_name}</h2>
       <p>{identity.management_only?"Verified personal name":"Submitted legal name"} · {identity.legal_name}</p>
@@ -121,7 +130,7 @@ export default function Centre({staff}:{staff:boolean}){
       {identity&&!identity.management_only&&identity.kyb_status==="pending"&&!data.cases.some(a=>a.code==="VERIFICATION")&&<button className="primary" onClick={()=>void run({action:"existingProof"})}>Add business verification documents</button>}
       <Dashboard data={data} staff={staff} open={id=>void run({id})}/>
       {(!staff||data.grants.includes("manage"))&&<>
-       <div className="row my-4"><h2>Registration services</h2>{staff&&<button onClick={()=>edit("new")}>Add service</button>}</div>
+       <div className="row my-4" id="services"><h2>Registration services</h2>{staff&&<button onClick={()=>edit("new")}>Add service</button>}</div>
        <div className="cards">{data.services.map(s=><section className="panel" key={s.code}>
         <div className="row"><p className="eyebrow">{s.config.category}</p><span className="pill">{s.enabled?"Open":"Applications paused"}</span></div>
         <h2>{s.config.name}</h2>

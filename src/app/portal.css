@@ -365,3 +365,84 @@
  .rv-control-line{gap:8px;font-size:13px}
  .rv-control-line>span:last-child{display:none}
 }
+
+/* V10.3 · workspaces, registers and document editors */
+.rv-portal .konek-workspace .rv-admin-panel,.rv-portal .konek-workspace .rv-stat-tile{
+ border:1px solid var(--edge);box-shadow:var(--shadow);background:#fff;border-radius:18px;min-width:0
+}
+.rv-portal .konek-workspace :is(.rv-stat-group,.grid)>.rv-stat-tile:first-child{
+ background:linear-gradient(132deg,#30238b,#5544db 65%,#806efb);color:#fff;border-color:transparent
+}
+.rv-portal .konek-workspace :is(.rv-stat-group,.grid)>.rv-stat-tile:first-child :is(p,b,strong){color:white}
+.rv-stat-tile{font-variant-numeric:tabular-nums;min-height:106px;overflow-wrap:anywhere}
+.rv-stat-tile p+p{font-size:clamp(18px,1.55vw,25px);font-weight:680;letter-spacing:-.045em}
+.rv-stat-tile p+p+p{font-size:12px;letter-spacing:normal;font-weight:450}
+.rv-portal .rv-admin-panel,.rv-portal .rv-surface,.rv-business .konek-workspace :is(.rv-controls,.rv-person,.rv-related){overflow-wrap:anywhere}
+.rv-portal .rv-admin-panel :is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea),
+.rv-business .konek-workspace :is(.raviion-card-shadow,.rv-editor) :is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea){
+ border:1px solid #dfe1eb;background:white;border-radius:10px;min-height:40px;font-size:14px;color:var(--ink)
+}
+.rv-portal .rv-admin-panel .mb-4.flex:has(>input[type=search],>input[placeholder]){align-items:stretch;flex-direction:column}
+.rv-portal .rv-admin-panel .mb-4.flex>input[placeholder]{width:100%;font-size:14px}
+.rv-portal .rv-admin-panel table,.rv-business .konek-directory{font-size:13px;border-collapse:collapse}
+.rv-portal .rv-admin-panel table thead,.rv-business .konek-directory thead{background:#f6f7fb}
+.rv-portal .rv-admin-panel table th,.rv-business .konek-directory th{font-size:12px;color:var(--muted);font-weight:560;text-transform:none;letter-spacing:0}
+.rv-portal .rv-admin-panel table :is(th,td){padding:13px 10px}
+.rv-portal .rv-admin-panel table tbody tr:hover{background:#fafaff}
+.rv-portal .rv-admin-panel table td button{min-height:32px}
+.rv-portal .rv-related{max-width:100%;clear:both}
+.rv-portal :is(.rv-related,.rv-surface,.rv-actions) :is(a,button){overflow-wrap:anywhere}
+.rv-portal .rv-admin-panel>div,.rv-portal .rv-admin-panel section,.rv-portal .rv-controls>*,.rv-portal .rv-person>div{min-width:0}
+.rv-portal #business-review [data-selected=true]{outline:2px solid var(--accent);background:#f6f4ff}
+.rv-portal .konek-workspace [id]{scroll-margin-top:95px}
+.rv-portal .rv-case-list,.rv-ledger-panels,.rv-studio{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rv-case-list{margin-top:16px}
+.rv-case{padding:20px;border:1px solid var(--edge);border-radius:16px;display:grid;gap:11px;min-width:0;overflow-wrap:anywhere}
+.rv-case button{justify-self:start}
+.rv-portal .books.registration .rv-control-title .pill{background:var(--pale);color:var(--accent)}
+.rv-portal .books.registration .tiles{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.rv-portal .books.registration .tiles>*{padding:16px;border:1px solid var(--edge);border-radius:14px;background:#f7f8fc}
+.rv-portal .books.registration .step{padding-bottom:20px}
+.rv-portal .books.registration .fields>label,.rv-portal .books .fields>label{font-weight:530}
+.rv-portal .books .rv-history td{font-size:13px;overflow-wrap:anywhere}
+.rv-portal .books .rv-history small,.rv-portal .rv-draft-paper small{display:block}
+.rv-portal .books .rv-history button{overflow-wrap:anywhere;text-align:left;white-space:normal}
+.rv-portal .books .rv-fee-line{padding:11px 0}
+.rv-portal .books .rv-ledger-panels .panel{margin:4px 0 14px}
+.rv-ledger-panels h2{margin:0 0 10px}
+.rv-studio{align-items:start;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr)}
+.rv-studio form,.rv-editor,.rv-preview-column{min-width:0}
+.rv-portal .rv-studio .line{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rv-studio .line label:first-child{grid-column:1/-1}
+.rv-studio .line button{justify-self:start;grid-column:1/-1}
+.rv-studio .rv-layouts{grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr))}
+.rv-preview-column{position:sticky;top:90px;max-height:calc(100dvh - 104px);overflow:auto;scrollbar-width:thin;padding:16px 4px}
+.rv-preview-column>.rv-head{margin-bottom:12px}
+.rv-portal .rv-draft-paper{border-left:5px solid;background:white;border-radius:15px;box-shadow:0 4px 20px #1e19420a;overflow-wrap:anywhere;padding:clamp(16px,2vw,30px);line-height:1.55}
+.rv-portal .rv-draft-paper>.row:first-child{margin-bottom:22px}
+.rv-draft-paper dl{padding-top:18px;margin:12px 0 24px;border-top:1px solid var(--edge)}
+.rv-draft-paper dl .row{padding:4px 0;font-size:13px}
+.rv-draft-paper dl .row:nth-last-child(2){font-size:17px;font-weight:700;color:var(--accent)}
+.rv-draft-total{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:17px;color:var(--accent);border:1px solid currentColor;padding:14px 16px;border-radius:12px;margin:20px 0}
+.rv-brand-tile{display:grid;place-items:center;border-radius:13px;width:48px;height:48px;background:var(--accent);color:white;font-size:21px}
+.rv-editor{max-width:880px;margin:0 auto}
+.rv-portal .books :is(.rv-editor,.rv-studio) .compose-line{padding:12px;background:#f8f9fc;border:1px solid var(--edge);border-radius:14px}
+.rv-portal .books .rv-editor .panel{padding:clamp(15px,3vw,32px)}
+.rv-business .konek-workspace>.mx-auto:is(.max-w-4xl,.max-w-5xl){max-width:100%}
+@media(max-width:1140px){
+ .rv-studio{display:block}
+ .rv-preview-column{position:static;max-height:none;overflow:visible}
+}
+@media(max-width:760px){
+ .rv-case-list,.rv-ledger-panels{grid-template-columns:minmax(0,1fr);gap:8px}
+ .rv-stat-group.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rv-portal .books .rv-history td{padding:7px 0;text-align:left}
+ .rv-portal .rv-stat-tile{padding:13px;min-height:95px}
+ .rv-portal .rv-admin-panel{max-width:100%}
+ .rv-portal .rv-admin-panel table td button{min-height:40px}
+ .rv-portal .rv-admin-panel :is(select,input:not([type=checkbox],[type=radio])),.rv-portal .books .fields :is(input,select,textarea){font-size:16px}
+ .rv-studio .line label{min-width:0}
+ .rv-portal .books .rv-studio .line{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rv-portal .books .rv-studio .line label:last-of-type{grid-column:1/-1}
+}
+@media print{.rv-related,.rv-preview-column{display:none!important}}

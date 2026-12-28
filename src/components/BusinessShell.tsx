@@ -77,7 +77,7 @@ function useBusinessNav(){
  add("People","/employees",BizIcons.Employees,"Operations",[
    ["Employees","/business/employees"],["Team access","/business/settings#team"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
    ["Commissions","/business/books?view=Commissions"] as [string,string]]:[]),
-   ["Distributions","/business/distributions"],["Recurring benefits","/business/recurring"]]);
+   ["Staff benefits","/business/distributions"],["Recurring benefits","/business/recurring"]]);
  if(books&&review)add("Bulk payments","/books?view=Bulk%20payments",BizIcons.Distributions,"Operations",[
    ["Payment batches","/business/books?view=Bulk%20payments"],["Approval limits","/business/books?view=Approvals"],["Reconciliation","/business/books?view=Reconciliation"]]);
  add("Reports",books?"/books?view=Reports":"/reports",BizIcons.Reports,"Operations",[
@@ -92,6 +92,29 @@ function useBusinessNav(){
    ["Team and settings","/business/settings"],["Security","/business/security"],["Workspace activity","/business/security#activity"],["Billing & fees","/business/billing"],["Developer tools","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
  return entries;
+}
+const nextTools:Record<string,string[]>={
+ employees:["Payroll","Staff benefits","Team access","Commissions"],
+ distributions:["Employees","Recurring benefits","Campaigns","Reports"],
+ recurring:["Staff benefits","Employees","Campaigns"],
+ campaigns:["Staff benefits","Reports","Customers"],
+ cards:["Billing & fees","Workspace activity","Security"],
+ commerce:["Invoices","Payroll","Approvals","Suppliers & vendors"],
+ reports:["Sales","Inventory","Staff benefits","Campaigns","Billing & fees"],
+ registration:["Team and settings","Workspace activity"],
+ vendors:["Suppliers","Purchase orders","Expenses","Accounts"],
+ security:["Team access","Workspace activity"],
+ settings:["Security","Billing & fees","Developer tools"],
+ billing:["Workspace activity","Cards","Reports"],api:["Security","Workspace activity"]
+};
+function RelatedTools({path,entries}:{path:string;entries:Destination[]}){
+ const wanted=nextTools[path.split("/")[2]];
+ if(!wanted)return null;
+ const available=new Map(entries.flatMap(d=>[[d.label,d.href] as [string,string],...(d.sub??[])]));
+ const links=wanted.filter(k=>available.has(k));
+ if(!links.length)return null;
+ return <section className="rv-surface rv-related no-print mt-6"><h2>Related actions</h2>
+  <nav aria-label="Related actions" className="rv-links mt-3">{links.map(k=><Link key={k} href={available.get(k)!}>{k} →</Link>)}</nav></section>;
 }
 function BusinessNav({name,entries,close}:{name:string;entries:Destination[];close?:()=>void}){
  const pathname=usePathname(),params=useSearchParams();
@@ -186,7 +209,8 @@ export function BusinessShell({businessName,children}:{businessName?:string;chil
      {show&&<button type="button" className="rv-switch-org" onClick={show}>{count?count+" invitations":name} ▾</button>}
      <Link className="rv-initial" aria-label="Workspace settings" href="/business/settings">{name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</Link>
     </header>
-    <main className="konek-workspace">{children}</main>
+    <main className="konek-workspace">{children}
+    <RelatedTools path={path} entries={entries}/></main>
    </div>
  </div>;
 }

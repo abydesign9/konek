@@ -80,7 +80,7 @@ const STATUS_TONE: Record<string, "indigo" | "gold" | "green" | "neutral"> = {
   inactive: "neutral",
 };
 
-export function NotificationsConsole() {
+export function NotificationsConsole({rehearsalEnabled}:{rehearsalEnabled:boolean}) {
   const [section, setSection] = useState("campaigns");
 
   // Templates
@@ -304,9 +304,9 @@ export function NotificationsConsole() {
 
   return (
     <>
-      <PageHeader title="Notification center" description="Campaigns, templates, and in-app messages — one place, no engineering needed to update copy." />
+      <PageHeader title="Notifications" description="Campaigns, templates, and in-app messages — one place, no engineering needed to update copy." />
 
-      <EmailRehearsal/>
+      {rehearsalEnabled?<EmailRehearsal/>:<p className="rv-panel" role="status">Email rehearsals are paused. You can still review previous campaigns.</p>}
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
         {SECTIONS.map((s) => (
           <button

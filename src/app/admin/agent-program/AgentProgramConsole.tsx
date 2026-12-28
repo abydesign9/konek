@@ -49,19 +49,19 @@ export function AgentProgramConsole() {
   return (
     <>
       <PageHeader
-        title="Agent program"
-        description="Affiliates, campus ambassadors and marketing partners refer customers and earn commission on those customers' purchases across the whole catalogue, with fee and limit perks. Every setting here is live and can be switched off — nothing is hardcoded."
+        title="Agent programme"
+        description="Review partner commission, eligibility and programme benefits before saving changes."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
       {stats && (
-        <div className="mb-6 grid grid-cols-3 gap-3">
+        <div className="rv-stat-group mb-6 grid grid-cols-3 gap-3">
           {[
             { label: "Active agents", value: stats.activeAgents.toLocaleString() },
             { label: "Unpaid commission", value: naira(stats.unpaidMinor) },
             { label: "Paid commission", value: naira(stats.paidMinor) },
           ].map((s) => (
-            <div key={s.label} className="rounded-xl border border-border-soft bg-white p-4">
+            <div key={s.label} className="rv-stat-tile rounded-xl border border-border-soft bg-white p-4">
               <p className="text-xs text-text-secondary">{s.label}</p>
               <p className="mt-1 font-heading text-xl font-bold text-indigo">{s.value}</p>
             </div>
@@ -71,7 +71,7 @@ export function AgentProgramConsole() {
 
       <Grid>
         <div className="col-span-1 lg:col-span-6">
-          <Card title="Program">
+          <Card title="Programme rules">
             <Toggle label="Program enabled" hint="Master switch — turn the whole programme on or off" checked={program.enabled} onChange={(v) => save({ enabled: v })} />
             <NumRow label="Affiliate commission %" hint="Agents earn this on their referred customers' purchases" value={program.affiliateCommissionPct} onSave={(v) => save({ affiliateCommissionPct: v })} />
             <NumRow label="Limit multiplier" hint="Agents get this multiple of the normal transaction limits" value={program.limitMultiplier} onSave={(v) => save({ limitMultiplier: v })} />

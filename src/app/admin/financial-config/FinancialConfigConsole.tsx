@@ -78,8 +78,8 @@ export function FinancialConfigConsole() {
   return (
     <>
       <PageHeader
-        title="Financial configuration"
-        description="Tune the settings the live code actually reads: transaction limits (enforced by the spend checks), fees, account rules, and card controls. Provider API keys are managed in environment variables, never here — this panel only shows which providers are live."
+        title="Financial config"
+        description="Manage transaction limits, fees, account rules and card controls. Provider status is read-only. API keys are managed in the deployment environment."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 

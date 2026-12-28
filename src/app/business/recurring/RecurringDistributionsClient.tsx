@@ -121,8 +121,8 @@ export function RecurringDistributionsClient() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Recurring Benefits</h1>
-            <p className="mt-1 text-sm text-text-secondary">Automatic weekly or monthly benefits — set once, runs itself.</p>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Recurring benefits</h1>
+            <p className="mt-1 text-sm text-text-secondary">Review recipients, frequency and the next scheduled run.</p>
           </div>
           {!showForm && (
             <button onClick={openNew} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-indigo/90">

@@ -124,7 +124,7 @@ export function MarketplaceConsole() {
   return (
     <>
       <PageHeader
-        title="eSIM marketplace"
+        title="Marketplace"
         description="One customer listing per plan, backed by many suppliers. Prices are derived from the lowest supplier cost via pricing rules; suppliers are chosen and failed over automatically at checkout."
       />
 

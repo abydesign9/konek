@@ -105,6 +105,28 @@ function useMenus(){
   const access=useAdminAccess();
   return NAV_GROUPS.map(g=>({...g,items:g.items.filter(i=>visibleAdminPage(i.href,access))})).filter(g=>g.items.length);
 }
+const connections:Record<string,string[]>={
+ "dashboard/transactions":["dashboard/revenue","dashboard/gmv","operations"],
+ "dashboard/gmv":["dashboard/transactions","dashboard/revenue","rates"],
+ "dashboard/revenue":["dashboard/finance","dashboard/transactions","financial-config"],
+ "dashboard/finance":["funding","operations","audit"],
+ "dashboard/business":["customers","approvals","registration","card-issue-exceptions"],
+ "dashboard/ops":["operations","providers","releases"],
+ "dashboard/agents":["agents","agent-program","referrals"],
+ "dashboard/support":["support","operations"],"dashboard/growth":["referrals","promotions","program-applications"],
+ customers:["kyc","dashboard/business","approvals","support","audit"],
+ kyc:["approvals","customers","kyc-config","audit"],"kyc-config":["kyc","audit"],
+ agents:["agent-program","dashboard/agents","approvals"],"agent-program":["agents","dashboard/agents","referrals"],
+ operations:["","dashboard/ops","support","audit"],support:["operations","dashboard/support","notifications"],
+ registration:["approvals","dashboard/business","audit"],approvals:["","registration","kyc","audit"],
+ rates:["providers","marketplace","financial-config","audit"],funding:["dashboard/finance","operations","audit"],
+ providers:["rates","marketplace","dashboard/ops","releases"],referrals:["agents","dashboard/growth","promotions"],
+ marketplace:["rates","providers","releases"],notifications:["promotions","support","audit"],promotions:["notifications","referrals","dashboard/growth"],
+ onboarding:["pages","notifications"],pages:["onboarding","audit"],"program-applications":["approvals","agents","support"],
+ releases:["providers","operations","audit"],"card-products":["card-issue-exceptions","financial-config","audit"],
+ "card-issue-exceptions":["card-products","dashboard/business","audit"],"financial-config":["rates","card-products","audit"],
+ settings:["users","audit","releases"]
+};
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const groups=useMenus();
   const rail=useRef<HTMLDivElement>(null);
@@ -183,6 +205,9 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   const [query, setQuery] = useState("");
   const [collapsed,collapse]=useState(false);
   const access=useAdminAccess(),groups=useMenus();
+  const area=pathname.replace(/^\/admin\/?/,"");
+  const related=(connections[area.startsWith("dashboard/gmv/")?"dashboard/gmv":area]??[])
+    .map(k=>groups.flatMap(g=>g.items).find(item=>item.href===(k?"/admin/"+k:"/admin"))).filter((x):x is NonNullable<typeof x>=>!!x);
   const matches = query.trim() ? groups.flatMap(group => group.items)
     .filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())) : [];
   const [profileOpen, setProfileOpen] = useState(false);
@@ -337,7 +362,9 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
               </section>)}
             </div>
           </details>}
-          {children}</main>
+          {children}
+          {!!related.length&&<section className="rv-related rv-surface mt-6 no-print"><h2>Related actions</h2>
+           <nav className="rv-links mt-3" aria-label="Related actions">{related.map(item=><Link key={item.href} href={item.href}>{item.label} →</Link>)}</nav></section>}</main>
       </div>
     </div>
   );

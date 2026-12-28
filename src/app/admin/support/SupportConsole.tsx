@@ -232,7 +232,7 @@ export function SupportConsole() {
 
   return (
     <>
-      <PageHeader title="Customer support" description="Tickets, assignment, and the help center." />
+      <PageHeader title="Support" description="Tickets, assignment, and the help center." />
 
       {stats && (
         <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">

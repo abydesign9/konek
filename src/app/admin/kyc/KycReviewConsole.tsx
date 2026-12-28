@@ -64,6 +64,7 @@ function formatDate(
 }
 
 export function KycReviewConsole() {
+  const [find,search]=useState("");
   const [
     applications,
     setApplications,
@@ -278,10 +279,11 @@ export function KycReviewConsole() {
     }
   }
 
+  const filtered=applications.filter(a=>[a.full_name,a.phone,a.email,a.document_type.replaceAll("_"," "),a.id].join(" ").toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <>
       <PageHeader
-        title="KYC review"
+        title="Identity checks"
         description="Review encrypted government documents and approve or reject Tier 2 applications."
       />
 
@@ -300,7 +302,7 @@ export function KycReviewConsole() {
       <Grid>
         <Col span={7}>
           <Card
-            title="Pending applications"
+            title="Identity submissions"
             description={`${applications.length} application${applications.length === 1 ? "" : "s"} awaiting review`}
             action={
               <button
@@ -313,12 +315,13 @@ export function KycReviewConsole() {
               </button>
             }
           >
+            <input className="rv-filter mb-4" aria-label="Find identity submissions" type="search" placeholder="Search applicant, document or ID" value={find} onChange={e=>search(e.target.value)}/>
             {loading ? (
               <p className="py-8 text-center text-sm text-text-secondary">
                 Loading applications...
               </p>
-            ) : applications.length === 0 ? (
-              <EmptyState message="No KYC applications are waiting for review." />
+            ) : filtered.length === 0 ? (
+              <EmptyState message={find?"No matching applicants.":"No KYC applications are waiting for review."} />
             ) : (
               <Table>
                 <thead>
@@ -332,7 +335,7 @@ export function KycReviewConsole() {
                 </thead>
 
                 <tbody>
-                  {applications.map(
+                  {filtered.map(
                     (application) => (
                       <tr key={application.id}>
                         <Td>

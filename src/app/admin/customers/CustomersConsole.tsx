@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {useAdminAccess} from "@/components/AdminAccess";
+import { useEffect, useState, useRef } from "react";
 import { Card, PageHeader, Badge } from "@/components/adminUi";
 
 interface Customer {
@@ -29,10 +30,36 @@ export function CustomersConsole() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  const {grants}=useAdminAccess();
+  const canReview=grants.includes("business.approve");
+  const [scope,setScope]=useState("All"),[subset,setSubset]=useState("");
+  const [companies,setCompanies]=useState<{id:string;legal_name:string;kyb_status:string;reg_number:string|null;business_type:string}[]>([]);
+  const [companyError,failCompanies]=useState(false),[error,fail]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const latest=useRef(0);
+  const personal=scope!=="Business";
+  const business=canReview&&scope!=="Personal";
+  const rows=customers.filter(c=>!subset||c.status===subset);
+  const firms=companies.filter(c=>[c.legal_name,c.reg_number,c.business_type,c.kyb_status].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
+  useEffect(()=>{
+    if(!canReview)return;
+    const controller=new AbortController();
+    fetch("/api/admin/business",{signal:controller.signal,cache:"no-store"}).then(async r=>{
+      if(!r.ok)throw Error();
+      const d=await r.json();
+      if(!Array.isArray(d.businesses))throw Error();
+      if(!controller.signal.aborted)setCompanies(d.businesses);
+    }).catch(()=>{if(!controller.signal.aborted)failCompanies(true);});
+    return ()=>controller.abort();
+  },[canReview]);
   function load(search = "") {
+    const revision=++latest.current;
+    setLoading(true);fail(false);
     fetch(`/api/admin/customers?q=${encodeURIComponent(search)}`)
       .then((r) => r.json())
-      .then((d) => setCustomers(d.customers ?? []));
+      .then(d=>{if(!Array.isArray(d.customers))throw Error();if(latest.current===revision)setCustomers(d.customers);})
+      .catch(()=>{if(latest.current===revision){fail(true);setCustomers([]);}})
+      .finally(()=>{if(latest.current===revision)setLoading(false);});
   }
   useEffect(() => load(), []);
 
@@ -52,28 +79,39 @@ export function CustomersConsole() {
 
   return (
     <>
+      {canReview&&<nav className="rv-actions mb-5" aria-label="Account type">{["All","Personal","Business"].map(s=><button type="button" key={s} className="rv-ctl" aria-pressed={scope===s} onClick={()=>{setScope(s);setSubset("");}}>{s}</button>)}</nav>}
       <PageHeader
         title="Customers"
-        description="Everyone on raviion. Search, review balances and verification, and suspend, reactivate or close an account. Accounts are never hard deleted; a closed account keeps its financial history but loses access."
+        description="Search accounts and review verification. Closing an account ends access and preserves its financial history."
       />
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
+      {personal&&!error&&!loading&&<div className="rv-access-stats">
+       {["","suspended","closed"].map((s,i)=><button type="button" key={s} aria-pressed={s===subset} onClick={()=>setSubset(s)}>{["Personal profiles","Suspended","Closed"][i]}
+       <strong>{customers.filter(c=>!s||c.status===s).length}</strong><small>In results · View records →</small></button>)}
+      </div>}
       <Card
-        title="Directory"
+        title="Account directory"
         action={
           <input
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
-              load(e.target.value);
+              setSubset("");load(e.target.value);
             }}
-            placeholder="Search name, email, phone…"
+            aria-label="Search accounts" placeholder="Search accounts…"
             className="w-56 min-h-11 max-w-full rounded-xl border border-border-soft px-3 py-2 text-xs"
           />
         }
       >
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+        {business&&<section className="mb-6"><h3>Businesses</h3>
+         {companyError?<p role="alert">Company records unavailable. Refresh to try again.</p>:!firms.length?<p>No matching businesses.</p>:firms.map(c=><div className="rv-person" key={c.id}>
+           <span>{c.legal_name.slice(0,2).toUpperCase()}</span><div><b>{c.legal_name}</b><p>{c.business_type} · {c.reg_number||"No registration number"}</p></div>
+           <Badge tone={c.kyb_status==="verified"?"green":"gold"}>{c.kyb_status}</Badge>
+           <a className="rv-ctl" href={"/admin?business="+encodeURIComponent(c.id)+"#business-review"}>Review →</a></div>)}
+        </section>}
+        {personal&&<><h3>Personal profiles</h3>{error?<p role="alert">Could not load profiles. <button onClick={()=>load(q)}>Retry</button></p>:loading?<p role="status">Loading profiles…</p>:<div className="overflow-x-auto">
+          <table className="rv-history w-full text-left text-sm">
             <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
               <tr>
                 <th className="py-2 pr-3">Customer</th>
@@ -86,22 +124,22 @@ export function CustomersConsole() {
               </tr>
             </thead>
             <tbody>
-              {customers.map((c) => (
+              {rows.map((c) => (
                 <tr key={c.id} className="border-b border-border-soft">
-                  <td className="py-2 pr-3">
+                  <td data-title="Customer" className="py-2 pr-3">
                     <p className="font-medium text-indigo">{c.full_name ?? "Unnamed"}</p>
                     <p className="text-[11px] text-text-secondary">{c.email ?? c.phone}</p>
                   </td>
-                  <td className="py-2 pr-3">{c.country_code}</td>
-                  <td className="py-2 pr-3">
+                  <td data-title="Country" className="py-2 pr-3">{c.country_code}</td>
+                  <td data-title="Tier" className="py-2 pr-3">
                     {c.kyc_tier} · {c.kyc_status}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">₦{(c.ngn_minor / 100).toLocaleString()}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">${(c.usd_minor / 100).toLocaleString()}</td>
-                  <td className="py-2 pr-3">
+                  <td data-title="NGN" className="py-2 pr-3 text-right tabular-nums">₦{(c.ngn_minor / 100).toLocaleString()}</td>
+                  <td data-title="USD" className="py-2 pr-3 text-right tabular-nums">${(c.usd_minor / 100).toLocaleString()}</td>
+                  <td data-title="Status" className="py-2 pr-3">
                     <Badge tone={STATUS_TONE[c.status] ?? "neutral"}>{c.status}</Badge>
                   </td>
-                  <td className="py-2">
+                  <td data-title="Actions" className="py-2">
                     <div className="flex gap-2 whitespace-nowrap">
                       {c.status === "active" ? (
                         <button onClick={() => setStatus(c, "suspended", "Suspend")} disabled={busy === c.id} className="text-xs font-semibold text-gold">
@@ -121,7 +159,7 @@ export function CustomersConsole() {
                   </td>
                 </tr>
               ))}
-              {customers.length === 0 && (
+              {rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-6 text-center text-sm text-text-secondary">
                     No customers found.
@@ -130,7 +168,7 @@ export function CustomersConsole() {
               )}
             </tbody>
           </table>
-        </div>
+        </div>}</>}
       </Card>
     </>
   );

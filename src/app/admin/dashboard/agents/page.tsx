@@ -24,7 +24,7 @@ export default async function AgentsDashboardPage() {
     <AdminShell adminEmail={session.email}>
       <p className="mb-4 break-words rounded-xl border border-border-soft bg-white px-4 py-3 text-xs leading-5 text-text-secondary">As of {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC · Internal records only. External settlement and cost feeds unavailable.</p>
       <div className="min-w-0">
-        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Agents</h1>
+        <h1 className="mb-1 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Agent performance</h1>
         <p className="mb-5 text-sm text-text-secondary">
           The agent network: onboarding, float, commission liabilities and top performers.
         </p>

@@ -41,12 +41,16 @@ export function CampaignsClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [filter,search]=useState("");
+  const [unavailable,failed]=useState(false);
+  const visible=campaigns?.filter(c=>[c.name,c.status,c.description].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   function load() {
+    failed(false);
     businessFetch("/api/business/me").then((r) => r.json()).then((d) => {
       setBusinessName(d.business?.legal_name);
       setRole(d.role);
     });
-    businessFetch("/api/business/campaigns").then((r) => r.json()).then((d) => setCampaigns(d.campaigns ?? []));
+    businessFetch("/api/business/campaigns").then((r) => r.json()).then((d) => {if(!Array.isArray(d.campaigns))throw Error();setCampaigns(d.campaigns);}).catch(()=>failed(true));
   }
   useEffect(load, []);
 
@@ -98,8 +102,7 @@ export function CampaignsClient() {
           <div>
             <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Campaigns</h1>
             <p className="mt-1 text-sm text-text-secondary">
-              Group related distributions together — like &quot;Graduate Trainee Welcome&quot; or &quot;December Bonus
-              Data&quot; — with a shared budget and timeline.
+              Organise distributions, track spend and compare delivery against your budget.
             </p>
           </div>
           {canManage && (
@@ -131,7 +134,10 @@ export function CampaignsClient() {
         )}
 
         <div className="mt-6 flex flex-col gap-3">
-          {(campaigns ?? []).map((c) => {
+          <input className="rv-filter" type="search" aria-label="Search campaigns" placeholder="Search campaigns or status" value={filter} onChange={e=>search(e.target.value)}/>
+          {unavailable&&<p role="alert">Campaigns unavailable. <button className="rv-ctl" onClick={load}>Retry</button></p>}
+          {filter&&visible?.length===0&&<p>No matching campaigns.</p>}
+          {(visible ?? []).map((c) => {
             const budgetMinor = c.budget_minor != null ? Number(c.budget_minor) : null;
             const spentMinor = Number(c.spent_minor);
             const pct = budgetMinor ? Math.min(100, Math.round((spentMinor / budgetMinor) * 100)) : null;

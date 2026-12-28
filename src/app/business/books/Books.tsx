@@ -122,7 +122,7 @@ export default function Books(){
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
     {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
   return <>
-  <div className="rv-head"><div><h1>{form==="invoice"?"Invoice studio":gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
+  <div className="rv-head"><div><h1>{form==="invoice"?"New invoice":form==="settings"?"Document preferences":form&&names[form]?"New "+names[form].toLowerCase():gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab==="Sales"?"Sales & collections":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
    <details className="rv-sections no-print"><summary>Sections</summary>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":!restricted(t)||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");navigate(t);}}>{t}</button>)}</nav></details></div>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
@@ -184,8 +184,17 @@ export default function Books(){
   {tab==="Sales"&&<>
     <div className="rv-metrics">{([["Recognised sales",numbers.netSales,"Delivered before tax"],["Collected",numbers.received,"Recorded payments"],["Open",numbers.receivable,"Unpaid invoices"],["Overdue",numbers.overdue,"Past due"]] as const).map(([title,n,info])=>
       <div key={title}>{title}<strong>{money(n,currency).replace(/\.00$/,"")}</strong><small>{info}</small></div>)}</div>
+    {!category&&<div className="rv-ledger-panels">
+     <section className="panel"><div className="row"><h2>Profit</h2><button onClick={()=>navigate("Reports")}>Reports →</button></div>
+     {([["Gross profit",numbers.gross],["Commission",numbers.commission],["Operating expenses",numbers.expenses-numbers.direct],["Contribution before payroll",numbers.contribution]] as const).map(([k,v])=><div className="rv-fee-line" key={k}>{k}<strong>{money(v,currency)}</strong></div>)}</section>
+     <section className="panel"><h2>Revenue breakdown</h2>
+     {([["Recognised sales",numbers.netSales],["Stock cost",numbers.stockCost],["Supplier costs",numbers.billCost],["Direct expenses",numbers.direct]] as const).map(([k,v])=><div className="rv-fee-line" key={k}>{k}<strong>{money(v,currency)}</strong></div>)}</section>
+    </div>}
     <p className="muted mb-4">All sales · {currency}. Document search covers all currencies.</p>
   </>}
+  {tab==="Sales"&&!category&&<section className="panel"><h2>Sales history</h2><div className="rv-links mt-3">
+   {kinds.Sales.map(k=><a href={"/business/books?view=Sales&kind="+k} key={k}>{names[k]}s</a>)}
+   {["Contacts","Inventory","Activity",...(reviewer(a.role)?["Commissions"]:[])].map(k=><button key={k} onClick={()=>navigate(k)}>{k}</button>)}</div></section>}
   {tab==="Payroll"&&<Workforce data={a} run={run} open={open}/>}
   {tab==="Expenses"&&<Budgets data={a} run={run}/>}
   {reports&&<Projects data={a} run={run} open={open}/>}
@@ -203,7 +212,20 @@ export default function Books(){
   <label className="rv-doc-search">Search records<input type="search" value={query} onChange={e=>{matchStatus("");search(e.target.value);more(20);}}/></label>
   <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><button type="button" className="rv-contact-row" key={x.id} onClick={()=>open(x.id)}>
     <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small></span>
-    <span>{x.kind} ›</span></button>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.archived?"Archived · ":""}{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
+    <span>{x.kind} ›</span></button>):tab==="Inventory"?<>
+   <div className="row"><h2>Stock by item</h2><button onClick={()=>navigate("Purchases")}>Purchase orders →</button></div>
+   <table className="rv-history"><thead><tr>{["SKU","Product","On hand","Reserved","Available","Unit price","Stock value"].map(t=><th key={t}>{t}</th>)}</tr></thead>
+   <tbody>{items.slice(0,limit).map(x=><tr key={x.id}>
+    <td data-title="SKU">{x.sku||"—"}</td><td data-title="Product"><button onClick={()=>open(x.id)}>{x.name}</button><small>{x.archived?"Archived":x.kind}</small></td>
+    <td data-title="On hand">{x.kind==="stock"?x.quantity:"—"}</td><td data-title="Reserved">{x.kind==="stock"?x.reserved:"—"}</td>
+    <td data-title="Available">{x.kind==="stock"?x.quantity-x.reserved:"—"}{x.kind==="stock"&&x.quantity-x.reserved<=x.minimum&&<small>Low stock</small>}</td>
+    <td data-title="Unit price">{money(x.price,x.currency)} / {x.unit}</td>
+    <td data-title="Stock value">{x.kind==="stock"?money(x.valuation,x.currency):"—"}</td></tr>)}</tbody></table>
+    <p className="muted">Reservations reduce availability. Select a product to adjust stock or review its history.</p>
+    <h2 className="mt-6">Movement history</h2>
+    {!a.movements.length&&<p className="muted">No stock movements recorded.</p>}
+    {a.movements.filter(m=>items.some(i=>i.id===m.item)).slice(0,limit).map((m,i)=><div key={i} className="rv-fee-line"><button onClick={()=>open(m.item)}>{items.find(x=>x.id===m.item)?.name}</button><span>{m.kind.replaceAll("_"," ")} · {m.quantity}</span><time>{m.created_at.slice(0,10)}</time></div>)}
+   </>:list}
   {!count&&<p className="muted my-3">{query?"No matching records.":"No records yet. Start with a contact and an inventory item to prepare a sale."}</p>}</div></>}</>}
   {!controlTabs.includes(tab)&&!paymentTabs.includes(tab)&&!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}
   </>;
