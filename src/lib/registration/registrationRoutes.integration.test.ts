@@ -8,7 +8,9 @@ import {deactivateAdminUser,suspensionHistory} from "@/lib/admin/adminUsers";
 import {POST as customer} from "@/app/api/business/registration/route";
 import {POST as staff} from "@/app/api/admin/registration/route";
 import {createAdminSession} from "@/lib/admin/session";
-import {createSession} from "@/lib/auth/session";
+import {GET as roleMatrix} from "@/app/api/admin/roles/route";
+import {requireAdminPageSession} from "@/lib/admin/toolAccess";
+import {createSession,getSessionUserId} from "@/lib/auth/session";
 import {verifyPasswordLogin} from "@/lib/auth/password";
 import {applyAsBusiness} from "@/lib/business/businessService";
 import {sealStaff} from "@/lib/crypto/pii";
@@ -112,6 +114,18 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await act(owner,id,{action:"cancel",message:"End transfer fixture"});
   },30000);
 
+  it("keeps a signed-in workspace employee out of direct staff URLs and APIs",async()=>{
+    const employee=randomUUID(),email=employee+"@example.invalid",password=randomUUID();
+    await query("INSERT INTO users(id,email,full_name,password_hash,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Test employee',$3,2,'verified',$4)",
+      [employee,email,await bcrypt.hash(password,4),employee.slice(0,8)]);
+    await query("INSERT INTO business_team_members(business_account_id,user_id,role,invited_by) VALUES($1,$2,'viewer',$3)",[company,employee,owner]);
+    browser.jar=new Map();
+    const login=await verifyPasswordLogin(email,password);
+    await createSession(login.userId,{verifiedHash:login.verifiedHash});
+    expect(await getSessionUserId()).toBe(employee);
+    expect((await roleMatrix()).status).toBe(401);
+    await expect(requireAdminPageSession()).rejects.toMatchObject({digest:expect.stringContaining("/admin/login")});
+  });
   it("revokes both sessions, returns three cases for assignment and preserves the staff decision",async()=>{
     const admin=randomUUID(),officer=randomUUID();
     for(const [id,role] of [[admin,"super_admin"],[officer,"cac_officer"]]){

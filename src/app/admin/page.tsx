@@ -1,13 +1,11 @@
 import {query} from "@/lib/db";
 import {newOrdersAllowed} from "@/lib/security/programmes";
-import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/admin/session";
+import {requireAdminPageSession} from "@/lib/admin/toolAccess";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminConsole } from "./AdminConsole";
 
 export default async function AdminPage() {
-  const session = (await getAdminSession());
-  if (!session) redirect("/admin/login");
+  const session=await requireAdminPageSession();
   const {rows}=await query<{permission_key:string}>("SELECT permission_key FROM admin_role_permissions WHERE role_name=$1",[session.role]);
   const grants=rows.map(row=>row.permission_key);
   return (

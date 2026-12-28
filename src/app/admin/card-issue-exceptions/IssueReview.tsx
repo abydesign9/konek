@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from "react";
 import {money} from "@/lib/books/math";
 
-export type RequestRow={id:string;legal_name:string;full_name:string;currency:string;monthly:string;request_reason:string};
+export type RequestRow={id:string;legal_name:string;full_name:string;currency:string;monthly:string;request_reason:string;cost_centre_name?:string|null};
 
 export function IssueReview({initial}:{initial:RequestRow[]}){
  const [requests,setRequests]=useState(initial),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -27,6 +27,7 @@ export function IssueReview({initial}:{initial:RequestRow[]}){
    {!requests.length&&<p>No requests awaiting review.</p>}
    {requests.map(row=><form className="rounded-xl bg-white p-4" key={row.id} onSubmit={event=>review(event,row.id)}>
      <h2 className="font-semibold">{row.legal_name} · {row.full_name}</h2>
+     {row.cost_centre_name&&<p>Cost centre · {row.cost_centre_name}</p>}
      <p>Monthly limit · {money(Number(row.monthly),row.currency)}</p>
      <p className="break-words">{row.request_reason}</p>
      <label className="my-2 block">Review reason<textarea className="block w-full rounded-lg border p-2" name="reason" required minLength={8} maxLength={300}/></label>

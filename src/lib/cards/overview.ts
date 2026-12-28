@@ -27,6 +27,7 @@ export async function overview(s:Scope){
     FROM card_profiles p LEFT JOIN cards a ON a.id=p.personal_id LEFT JOIN business_cards b ON b.id=p.company_id
     JOIN users u ON u.id=p.holder LEFT JOIN account_balances v ON v.account_id=CASE WHEN p.wallet_linked THEN p.wallet ELSE p.purse END
     WHERE owner_id=$1 AND (company_id IS NOT NULL)=$3 AND ($4 OR holder=$2) ORDER BY p.created_at DESC`,[s.business??s.actor,s.actor,!!s.business,manager])).rows;
-  return {manager,products,people,cards:rows.map(p=>({...p,enabled:p.product_active&&approved&&enabled(!!s.business,p.form,p.currency)}))};
+  const costCentres=manager&&s.business?(await c.query("SELECT id,name FROM business_books.units WHERE company=$1 AND kind='Cost centre' AND NOT archived ORDER BY name",[s.business])).rows:[];
+  return {manager,products,people,costCentres,cards:rows.map(p=>({...p,enabled:p.product_active&&approved&&enabled(!!s.business,p.form,p.currency)}))};
  });
 }

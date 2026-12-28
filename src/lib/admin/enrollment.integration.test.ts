@@ -1,11 +1,22 @@
-import {randomBytes, randomUUID} from "node:crypto";
+import {createHmac, randomBytes, randomUUID} from "node:crypto";
 import bcrypt from "bcryptjs";
 import {NextRequest} from "next/server";
 import {beforeAll, describe, expect, it, vi} from "vitest";
 import {query} from "@/lib/db";
 import {POST} from "@/app/api/admin/enroll/route";
 
-const mail=vi.hoisted(()=>vi.fn());
+const {mail,publish}=vi.hoisted(()=>({mail:vi.fn(),publish:vi.fn()}));
+vi.mock("next/headers",()=>({cookies:()=>({set:publish})}));
+
+function fixtureCode(secret:string){
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits=[...secret].map(char=>alphabet.indexOf(char).toString(2).padStart(5,"0")).join("");
+  const seed=Buffer.from(bits.match(/.{8}/g)!.map(byte=>parseInt(byte,2)));
+  const counter=Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
+  const digest=createHmac("sha1",seed).update(counter).digest();
+  return ((digest.readUInt32BE(digest[digest.length-1]&15)&0x7fffffff)%1000000).toString().padStart(6,"0");
+}
 vi.mock("@/lib/email",()=>({emailSender:{send:mail}}));
 
 describe.skipIf(!process.env.DATABASE_URL)("staff first enrollment",()=>{
@@ -72,5 +83,27 @@ describe.skipIf(!process.env.DATABASE_URL)("staff first enrollment",()=>{
     expect((await post({action:"scan",code:"123456"},qr.headers.get("set-cookie")!.split(";")[0])).status).toBe(409);
     expect((await query("SELECT 1 FROM admin_factors WHERE admin_id=$1",[admin])).rowCount).toBe(0);
     expect((await query("SELECT 1 FROM admin_sessions WHERE admin_id=$1",[admin])).rowCount).toBe(0);
+  });
+  it("revokes every previous staff session when approved operator enrolment completes",async()=>{
+    const address=randomUUID()+"@example.invalid",staff=randomUUID(),user=randomUUID(),other=randomUUID();
+    await query("INSERT INTO users(id,email,full_name,password_hash,referral_code) VALUES($1,$2,'Test recovery',$3,$4)",
+      [user,address,await bcrypt.hash(password,4),user.slice(0,8)]);
+    await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[staff,address]);
+    for(let n=0;n<3;n++)await query("INSERT INTO admin_sessions(id,admin_id,user_id,expires_at) VALUES(gen_random_uuid(),$1,$2,now()+interval '1 hour')",[staff,user]);
+    const response=await POST(new NextRequest("https://example.invalid/api/admin/enroll",{method:"POST",headers:{"x-real-ip":other},
+      body:JSON.stringify({...start,email:address,method:"operator"})}));
+    expect(await response.json()).toMatchObject({step:"operator"});
+    await query("UPDATE otp_codes SET purpose='staff_enrollment_approved' WHERE email=$1 AND purpose='staff_enrollment_pending'",[address]);
+    const qr=await post({action:"operator"},response.headers.get("set-cookie")!.split(";")[0]);
+    const {step,secret}=await qr.json();
+    expect(step).toBe("scan");
+    const cookie=qr.headers.get("set-cookie")!.split(";")[0],code=fixtureCode(secret);
+    expect((await post({action:"scan",code},cookie)).status).toBe(200);
+    expect((await post({action:"scan",code},cookie)).status).toBe(409);
+    const {rows:[sessions]}=await query(`SELECT count(*) FILTER(WHERE revoked_at IS NOT NULL)::int AS revoked,
+      count(*) FILTER(WHERE revoked_at IS NULL AND factor_id IS NOT NULL)::int AS current
+      FROM admin_sessions WHERE admin_id=$1`,[staff]);
+    expect(sessions).toEqual({revoked:3,current:1});
+    expect(publish).toHaveBeenCalled();
   });
 });

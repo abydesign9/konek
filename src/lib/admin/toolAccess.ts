@@ -1,6 +1,13 @@
 import {redirect} from "next/navigation";
 import {query} from "@/lib/db";
 import {visibleAdminPage} from "./navigation";
+import {getAdminSession} from "./session";
+
+export async function requireAdminPageSession(){
+ const session=await getAdminSession();
+ if(!session)redirect("/admin/login");
+ return session;
+}
 
 // Recheck on direct requests, even if a cached menu still shows the link.
 export async function requireAdminTool(role:string,path:string){

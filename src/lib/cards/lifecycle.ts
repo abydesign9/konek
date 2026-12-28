@@ -48,7 +48,14 @@ async function issue(c:Client,s:Scope,b:Body){
  const additional=!!s.business&&!!(await c.query(`SELECT 1 FROM card_profiles
   WHERE owner_id=$1 AND company_id IS NOT NULL AND holder=$2 AND state NOT IN ('terminated','rejected','expired') AND expires_at>now() LIMIT 1`,[owner,holder])).rowCount;
  const reason=typeof b.exceptionReason==="string"?b.exceptionReason.trim():"";
- if(additional&&(reason.length<8||reason.length>300))throw new CardError("Give a reason for an additional card for this holder.",400);
+ let centre:{id:string;name:string}|undefined;
+ if(additional){
+   if(reason.length<8||reason.length>300)throw new CardError("Give a reason for an additional card for this holder.",400);
+   const result=await c.query<{id:string;name:string}>(`SELECT id,name FROM business_books.units WHERE company=$1
+     AND id::text=$2 AND kind='Cost centre' AND NOT archived FOR SHARE`,[owner,b.costCentre??""]);
+   centre=result.rows[0];
+   if(!centre)throw new CardError("Choose an active cost centre for the additional card.",400);
+ }
  const id=randomUUID(),ending=String(randomInt(10000)).padStart(4,"0");
  const purse=await getOrCreateAccount(s.business?"business":"user",owner,product.currency,"card_"+id,c);
  const fields=[id,owner,"lab_"+id,product.form_factor,product.brand,ending,product.currency];
@@ -59,8 +66,9 @@ async function issue(c:Client,s:Scope,b:Body){
  await c.query(`INSERT INTO card_profiles(id,personal_id,company_id,owner_id,holder,product,currency,form,fees,wallet,purse,per_purchase,monthly,categories,destination,wallet_linked)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,[id,s.business?null:id,s.business?id:null,owner,holder,product.id,product.currency,product.form_factor,fees,wallet,purse,single,monthly,categories,physical?b.address:null,product.wallet_linked]);
  const result=await order(c,await profile(c,id),"issue",0,fees.issue,additional);
- if(additional){
-   await c.query("INSERT INTO card_issue_exceptions(instruction,requester,request_reason) VALUES($1,$2,$3)",[result.instruction,s.actor,reason]);
+ if(centre){
+   await c.query(`INSERT INTO card_issue_exceptions(instruction,requester,request_reason,company,cost_centre,cost_centre_name)
+     VALUES($1,$2,$3,$4,$5,$6)`,[result.instruction,s.actor,reason,owner,centre.id,centre.name]);
    return {...result,message:"Additional card held for independent review."};
  }
  return result;

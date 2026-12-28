@@ -122,6 +122,7 @@ async function advance(c:Challenge,code:string) {
       VALUES($1,$2,$3) ON CONFLICT (admin_id) DO NOTHING RETURNING id`,[c.admin,envelope,counter]);
     if (!factor) return {res:expired()};
     await db.query("UPDATE otp_codes SET consumed_at=now() WHERE id=$1",[c.id]);
+    await db.query("UPDATE admin_sessions SET revoked_at=now() WHERE admin_id=$1 AND revoked_at IS NULL",[c.admin]);
     await db.query("INSERT INTO admin_sessions(id,admin_id,user_id,expires_at,factor_id) VALUES($1,$2,$3,$4,$5)",
       [session.id,c.admin,c.user,session.expires,factor.id]);
     await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES($1,'staff_factor_enrolled','admin_user',$1)",[c.admin]);
