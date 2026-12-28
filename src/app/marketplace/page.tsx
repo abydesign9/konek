@@ -52,6 +52,22 @@ export default function MarketplacePage() {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState("");
   useEffect(()=>{setSearch(new URLSearchParams(location.search).get("destination")?.slice(0,90) ?? "")},[]);
+  const [previous,setPrevious]=useState<Product|null|undefined>();
+  const [previousError,setPreviousError]=useState(false);
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    const plan=new URLSearchParams(location.search).get("plan");
+    if(!plan)return;
+    const controller=new AbortController();
+    setPreviousError(false);
+    fetch("/api/marketplace/catalog?plan="+encodeURIComponent(plan),{cache:"no-store",signal:controller.signal})
+      .then(async r=>{
+        if(!r.ok)throw new Error();
+        const d=await r.json();
+        if(!controller.signal.aborted)setPrevious(d.products?.find((p:Product)=>p.id===plan)??null);
+      }).catch(()=>{if(!controller.signal.aborted)setPreviousError(true);});
+    return ()=>controller.abort();
+  },[attempt]);
   const [selected, setSelected] = useState<Product | null>(null);
 
   // purchase flow
@@ -200,6 +216,15 @@ export default function MarketplacePage() {
         {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
         {state==="available" && <>
 
+        {previousError && <p role="alert">We couldn’t check your previous plan. <button className="underline" onClick={()=>retry(n=>n+1)}>Retry</button></p>}
+        {previous===null && <p className="mb-4 rounded-xl bg-amber-50 p-4">Your previous plan is unavailable. Check the alternatives below before choosing a new plan.</p>}
+        {previous && <section className="mb-4 rounded-2xl border border-indigo/15 bg-white p-4">
+          <h2 className="font-semibold">Your previous plan</h2>
+          <p>{previous.name} · {dataLabel(previous.dataAmount)} · {previous.validity} days</p>
+          <p>Current price · {price(previous.walletMinor,"NGN")}</p>
+          <p className="my-2 text-sm">This is a separate purchase. Your existing eSIM stays unchanged.</p>
+          <button className="rounded-xl bg-indigo px-4 py-3 text-white" onClick={()=>{setRepeatOf(undefined);setSelected(previous);setError(null);setShowPin(true);}}>Review this plan</button>
+        </section>}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}

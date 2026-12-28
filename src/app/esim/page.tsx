@@ -11,6 +11,7 @@ interface EsimRow {
   id: string;
   status:string;
   recipient: {
+    catalogProductId?: string;
     network?: string;
     planExternalId?: string;
   } | null;
@@ -43,7 +44,7 @@ await query<EsimRow>(
  t.status,
  t.recipient,
  t.created_at,
- c.meta AS plan_meta
+ coalesce(c.meta,jsonb_build_object('place',coalesce(p.country,p.region,p.display_name),'dataMb',t.recipient->'dataMb','validityDays',t.recipient->'validityDays')) AS plan_meta
 
  FROM transactions t
 
@@ -51,6 +52,7 @@ await query<EsimRow>(
  ON c.service_type='esim'
  AND c.vendor=t.vendor AND c.external_id=t.recipient->>'planExternalId'
 
+ LEFT JOIN catalog_products p ON p.id::text=t.recipient->>'catalogProductId'
  WHERE t.user_id=$1
  AND t.type='esim'
  AND t.status IN ('delivered','pending_vendor','initiated','refunded') AND t.recipient->>'businessAccountId' IS NULL
@@ -268,7 +270,7 @@ Validity
 
 
 </Link>
-{item.status==="delivered" && <Link className="rv-action" href={"/marketplace?destination="+encodeURIComponent(item.plan_meta?.place??"")}>Find current plans for this trip →</Link>}
+{item.status==="delivered" && <Link className="rv-action" href={"/marketplace?destination="+encodeURIComponent(item.plan_meta?.place??"")+(item.recipient?.catalogProductId?"&plan="+encodeURIComponent(item.recipient.catalogProductId):"")}>Check this plan and current prices →</Link>}
 </article>
 ))}
 

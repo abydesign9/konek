@@ -2,7 +2,7 @@
 import {CardDesk} from "@/components/CardDesk";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
 
 interface BizCard {
@@ -17,25 +17,58 @@ interface BizCard {
 export function CardsClient() {
   const [businessName, setBusinessName] = useState<string | undefined>();
   const [cards, setCards] = useState<BizCard[] | null>(null);
-  function load() {
-    businessFetch("/api/business/me").then((r) => r.json()).then((d) => setBusinessName(d.business?.legal_name));
-    businessFetch("/api/business/cards").then((r) => r.json()).then((d) => setCards(d.cards ?? []));
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+  async function refresh(card?: BizCard) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    let saved = false;
+    try {
+      if (card) {
+        const res = await businessFetch(`/api/business/cards/${card.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ frozen: card.status !== "frozen" }),
+        });
+        if (res.status === 403) {
+          setError("You don’t have permission to manage this card.");
+          return;
+        }
+        if (!res.ok || (await res.json()).ok !== true) throw new Error();
+        saved = true;
+      }
+      const response = await businessFetch("/api/business/cards");
+      if (!response.ok) {
+        if ([401,403].includes(response.status)) setCards(null);
+        throw new Error();
+      }
+      const result = await response.json();
+      if (!Array.isArray(result.cards)) throw new Error();
+      setCards(result.cards);
+    } catch {
+      setError(saved ? "Card updated. Refresh to see its current status." : card
+        ? "We couldn’t confirm this change. Refresh before trying again."
+        : "We couldn’t load previous cards. Refresh to check their status.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
   }
-  useEffect(load, []);
-
-  async function toggleFreeze(card: BizCard) {
-    await businessFetch(`/api/business/cards/${card.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ frozen: card.status !== "frozen" }),
-    });
-    load();
-  }
+  useEffect(() => {
+    void refresh();
+    businessFetch("/api/business/me").then(r => r.ok ? r.json() : null)
+      .then(d => setBusinessName(d?.business?.legal_name)).catch(() => {});
+  }, []);
 
   return (
     <BusinessShell businessName={businessName}>
       <h1 className="mb-4 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Expense cards</h1>
       <div className="rv-business-cards"><CardDesk company/></div>
+      {error && <div role="alert" className="my-4 rounded-xl bg-amber-50 p-4 text-sm">{error} <button type="button" className="underline" disabled={busy} onClick={()=>void refresh()}>Refresh cards</button></div>}
+      {busy && <p role="status">Checking previous cards…</p>}
       {!!cards?.length&&<h2 className="mb-3 font-semibold">Previous cards</h2>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(cards ?? []).map((c) => (
@@ -51,9 +84,9 @@ export function CardsClient() {
               </span>
             </div>
             <div className="mt-4 flex gap-2">
-              <button onClick={() => toggleFreeze(c)} className="flex-1 rounded-lg bg-white/15 py-2 text-xs font-semibold">
+              {["active","frozen"].includes(c.status) && <button disabled={busy || !!error} onClick={() => void refresh(c)} className="flex-1 rounded-lg bg-white/15 py-2 text-xs font-semibold">
                 {c.status === "frozen" ? "Unfreeze" : "Freeze"}
-              </button>
+              </button>}
             </div>
           </div>
         ))}

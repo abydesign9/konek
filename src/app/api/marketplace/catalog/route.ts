@@ -17,6 +17,14 @@ export async function GET(req: NextRequest) {
 
   const params: unknown[] = [[...visible]];
   const where = ["id=ANY($1::uuid[])","active = true", "display_price_minor IS NOT NULL", "category = 'esim'"];
+  const plan=req.nextUrl.searchParams.get("plan");
+  if (plan!==null) {
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(plan)) {
+      return NextResponse.json({error:"Invalid plan"},{status:400});
+    }
+    params.push(plan);
+    where.push(`id=$${params.length}::uuid`);
+  }
   if (country) {
     params.push(country.toUpperCase());
     where.push(`country = $${params.length}`);

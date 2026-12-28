@@ -16,6 +16,7 @@ import {Review} from "./Review";
 import {report,csv} from "@/lib/books/report";
 import {Compose,names,type Run} from "./Compose";
 import {CustomerRecords} from "./CustomerRecords";
+import {Import} from "./Import";
 import {ContactFiles,CustomerActivity} from "./Contacts";
 import {outstanding} from "@/lib/books/balances";
 import Document from "./Document";
@@ -198,7 +199,7 @@ export default function Books(){
   {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
-    <details className="rv-file-tools"><summary>Import or export contacts</summary><ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></details></>}
+    <details className="rv-file-tools"><summary>Import or export contacts</summary>{edit&&<Import run={run}/>}<ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></details></>}
   <label className="rv-doc-search">Search records<input type="search" value={query} onChange={e=>{matchStatus("");search(e.target.value);more(20);}}/></label>
   <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><button type="button" className="rv-contact-row" key={x.id} onClick={()=>open(x.id)}>
     <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small></span>
