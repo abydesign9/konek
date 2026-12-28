@@ -1334,8 +1334,19 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await expect(send("expense",{...expense,allocations:split(1500000)})).rejects.toThrow("full expense");
    await expect(send("expense",{...expense,allocations:split(2100000)})).rejects.toThrow("full expense");
    await expect(send("expense",{...expense,allocations:split(2000000).map(x=>({...x,name:"Operations"}))})).rejects.toThrow("once");
-   const id=await send("expense",{...expense,allocations:split(2000000)});
-   expect((await read(scope)).documents.find(d=>d.id===id)?.body.allocations).toEqual(split(2000000));
+   const id=await send("saveExpenseDraft",{...expense,allocations:split(1500000)});
+   const saved=await read(scope);
+   expect(saved.documents.find(d=>d.id===id)).toMatchObject({state:"draft",draft_revision:1,body:{allocations:split(1500000)}});
+   expect(saved.payments.some(p=>p.document===id)).toBe(false);
+   await expect(send("expense",{...expense,id,revision:1,allocations:split(1500000)})).rejects.toThrow("full expense");
+   await expect(send("expense",{...expense,id,revision:2,allocations:split(2000000)})).rejects.toThrow("draft changed");
+   expect(await send("expense",{...expense,id,revision:1,allocations:split(2000000)})).toBe(id);
+   expect((await read(scope)).documents.find(d=>d.id===id)).toMatchObject({state:"pending",draft_revision:2,body:{allocations:split(2000000)}});
+   await expect(send("expense",{...expense,id,revision:1,allocations:split(2000000)})).rejects.toThrow("draft changed");
+   const secondExpense={...expense,reference:randomUUID(),allocations:split(1500000)};
+   const discarded=await send("saveExpenseDraft",secondExpense);
+   await send("discardExpenseDraft",{id:discarded,revision:1});
+   expect(await send("saveExpenseDraft",secondExpense)).not.toBe(discarded);
  });
  it("splits actual collections, reserves each share once and rechecks the paid amount before test payroll",async()=>{
    const saved=process.env.BUSINESS_BOOKS,prior=process.env.PII_MASTER_KEY;

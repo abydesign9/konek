@@ -40,7 +40,7 @@ export function supplierSummary(data:Desk,id:string,currency:string){
    payments:data.payments.filter(p=>bills.some(d=>d.id===p.document))};
 }
 export function budgetSummary(data:Desk,month:string,currency:string){
- const docs=data.documents.filter(x=>x.kind==="expense"&&x.currency===currency&&(x.cost_month||x.issued).startsWith(month)&&x.state!=="rejected");
+ const docs=data.documents.filter(x=>x.kind==="expense"&&x.currency===currency&&(x.cost_month||x.issued).startsWith(month)&&["pending","issued"].includes(x.state));
  const budgets=data.operations?.budgets.filter(x=>x.currency===currency&&x.month.startsWith(month))??[];
  const names=new Set([...budgets.map(b=>b.category),...docs.map(x=>x.body.category!)]);
  return Array.from(names).map(category=>{

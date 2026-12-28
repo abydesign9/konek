@@ -186,8 +186,11 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await act(owner,id,{action:"submit",answers:{declaration:"yes",names:"First name"},consent:true});
     const confirmed={action:"payment",status:"Confirmed",reference:"TEST-"+randomUUID(),amount:27500};
     await act(finance,id,confirmed);
-    await call(manager,{...publish,version:1,config:{...cfg,requirements:"Changed requirements",costs:{...cfg.costs,fixed:49000}}});
-    expect(await detail(owner,id)).toMatchObject({total:27500,version:1,config:{requirements:"Initial requirements"},submitted:{names:"First name"}});
+    const fields=cfg.fields.map(field=>field.key==="ownership"?{...field,required:true}:field);
+    await call(manager,{...publish,version:1,config:{...cfg,fields,requirements:"Changed requirements",costs:{...cfg.costs,fixed:49000}}});
+    const original=await detail(owner,id);
+    expect(original).toMatchObject({total:27500,version:1,config:{requirements:"Initial requirements"},submitted:{names:"First name"}});
+    expect(original.config.fields.find(field=>field.key==="ownership")?.required).toBeFalsy();
     const refund={...confirmed,status:"Refunded",reference:"TEST-"+randomUUID()};
     await act(finance,id,refund,400);
     await act(owner,id,{action:"refund",message:"Cancel registration"});
@@ -204,6 +207,10 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await call(owner,{action:"start",code,version:1},409);
     const next=await call(owner,{action:"start",code,version:2});
     expect(await detail(owner,next.id)).toMatchObject({total:49000,config:{requirements:"Changed requirements"}});
+    const submit={action:"submit",answers:{declaration:"yes",names:"Next name"},consent:true};
+    await act(owner,next.id,submit,400);
+    await act(owner,next.id,{...submit,answers:{...submit.answers,ownership:"Synthetic owner"}});
+    expect(await detail(owner,next.id)).toMatchObject({version:2,submitted:{ownership:"Synthetic owner"}});
     await query("UPDATE admin_sessions SET revoked_at=now() WHERE admin_id=$1",[finance]);
     await call(finance,{id},401);
     await query("DELETE FROM sessions WHERE user_id=$1",[owner]);

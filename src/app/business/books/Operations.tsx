@@ -192,6 +192,10 @@ export function Expense({data,run,d}:Base&{d:Doc}){
  const review=reviewer(data.role)&&data.plan==="standard"&&(data.actor!==d.author||
    !d.body.claim&&data.role==="owner"&&data.preferences.approval==="Owner operated");
  const claim=d.body.claim;
+ if(d.state==="draft")return <section className="panel ops no-print">
+   <h3>Expense draft</h3><p>Unallocated · {money(d.total-(d.body.allocations??[]).reduce((sum,row)=>sum+row.amount,0),d.currency)}</p>
+   <p>Submit the full allocation to send this expense for approval.</p>
+ </section>;
  return <section className="panel ops no-print">
   <p className="eyebrow">{claim?"Employee reimbursement":"Expense"} · {d.body.category}</p>
   <h3>{d.state==="issued"?outstanding(d)?"Approved · balance due":"Paid":d.state==="rejected"?"Rejected":claim?d.claim_reviewer?"Awaiting finance":"Awaiting manager":"Awaiting approval"}</h3>

@@ -246,7 +246,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       const seq=await one("UPDATE business_books.config SET serial_no=serial_no+1 WHERE company=$1 RETURNING serial_no",);
       const prefix:Record<string,string>={order:"SO",invoice:settings.prefix||"INV",quote:"QUO",purchase:"PO",bill:"BILL",expense:"EXP",payroll:"PAY"};
       const number=prefix[kind]+"-"+String(seq.serial_no).padStart(6,"0");
-      const state=kind==="order"&&op==="createOrder"?"confirmed":kind==="order"||kind==="quote"||kind==="purchase"&&b.saveOnly===true||op==="saveDraft"?"draft":["purchase","expense","bill","payroll"].includes(kind)?"pending":"issued";
+      const state=kind==="order"&&op==="createOrder"?"confirmed":kind==="order"||kind==="quote"||kind==="purchase"&&b.saveOnly===true||["saveDraft","saveExpenseDraft"].includes(op)?"draft":["purchase","expense","bill","payroll"].includes(kind)?"pending":"issued";
       const m=body.milestone;
       const final=body.stage==="balance"||!!m&&m.position===m.count;
       const middle=m&&m.position>1&&!final?m.position:null;
@@ -342,7 +342,18 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       }
       return create(op,body,sums.total,due,currency,b.contact,null,text(b.project),text(b.branch));
     }
-    if(op==="expense"||op==="payroll"){
+    if(op==="discardExpenseDraft"){
+      edit();
+      const draft=await document(b.id);
+      allow(draft.author===actor);
+      check(draft.kind==="expense"&&draft.state==="draft"&&draft.draft_revision===b.revision,"Expense draft changed. Reopen it before editing.",409);
+      await one("UPDATE business_books.documents SET state='rejected',decision_reason='Draft discarded' WHERE company=$1 AND id=$2",draft.id);
+      return record(draft.id);
+    }
+    if(["expense","payroll","saveExpenseDraft"].includes(op)){
+      const saveExpense=op==="saveExpenseDraft";
+      const expense=op!=="payroll";
+      let draft:Doc|undefined;
       let total:number;
       const body:Body={...identity,contact:text(b.name),address:"",email:"",lines:[],subtotal:0,net:0,tax:0,discount:0,delivery:0,extra:0,deposit:0,taxRate:0,commission:0,agent:""};
       if(op==="payroll"){
@@ -360,19 +371,28 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         total=calc.net;
       }else{
         edit();check(body.contact&&body.reference,"Add a payee and unique expense reference.");
+        if(b.id){
+          draft=await document(b.id);
+          check(draft.kind==="expense"&&draft.state==="draft"&&draft.draft_revision===b.revision,"Expense draft changed. Reopen it before editing.",409);
+          allow(draft.author===actor);
+        }
+        if(saveExpense||draft)check(!b.cardTransaction,"Import settled card transactions from Expenses.");
+        if(saveExpense)check(Array.isArray(b.allocations),"Select split allocation before saving this draft.");
         const category=text(b.category,60,true);
         check(categories.includes(category)||await one("SELECT 1 FROM business_books.budgets WHERE company=$1 AND category=$2",category),"Choose an existing category or set its budget.");
         body.category=category;
         total=integer(b.amount,9e12,1);
         if(b.allocations!==undefined){
-          check(Array.isArray(b.allocations)&&b.allocations.length>=2&&b.allocations.length<=30,"Select at least two departments or cost centres.");
+          check(Array.isArray(b.allocations)&&(saveExpense||b.allocations.length>=2)&&b.allocations.length<=30,"Select at least two departments or cost centres.");
           const names=new Set<string>();
           body.allocations=b.allocations.map(entry=>{
             const row=data(entry),name=text(row.name,80,true);
             check(!names.has(name.toLowerCase()),"Choose each allocation once.");names.add(name.toLowerCase());
             return {name,amount:integer(row.amount,total,1)};
           });
-          check(body.allocations.reduce((n,x)=>n+x.amount,0)===total&&!b.department,"Allocate the full expense before submitting.");
+          const allocated=body.allocations.reduce((n,x)=>n+x.amount,0);
+          check(!b.department&&(saveExpense?allocated<=total:allocated===total),
+            saveExpense?"Allocations cannot exceed the expense.":"Allocate the full expense before submitting.");
           for(const row of body.allocations)check(await one("SELECT 1 FROM business_books.units WHERE company=$1 AND name=$2 AND NOT archived AND kind IN ('Department','Cost centre')",row.name),"Choose active departments or cost centres.");
         }
         body.expenseDate=date(b.expenseDate||today());check(body.expenseDate<=today(),"Use the actual expense date.");
@@ -398,7 +418,8 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         }
         const origin=text(b.originRef,120).toUpperCase();
         check(!await one(`SELECT 1 FROM business_books.documents WHERE company=$1 AND kind='expense' AND state<>'rejected'
-          AND (upper(body->>'reference') IN ($2,nullif($3,'')) OR upper(origin_ref) IN ($2,nullif($3,'')))`,body.reference.toUpperCase(),origin),
+          AND id IS DISTINCT FROM $4::uuid
+          AND (upper(body->>'reference') IN ($2,nullif($3,'')) OR upper(origin_ref) IN ($2,nullif($3,'')))`,body.reference.toUpperCase(),origin,draft?.id??null),
           "This expense or transaction reference has already been recorded.",409);
         check(!b.monthly||!body.claim&&!b.orderId&&!b.cardTransaction,"Only ordinary expenses can recur.");
       }
@@ -408,18 +429,34 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         await one("UPDATE business_books.documents SET cost_month=$3,origin_ref=nullif($4,''),next_expense=$5 WHERE company=$1 AND id=$2",
           id,body.expenseDate,text(b.originRef,120).toUpperCase(),next);
       };
-      if(op==="expense"&&b.orderId){
-        const order=await document(b.orderId);
+      let order:Doc|undefined;
+      if(expense&&b.orderId){
+        order=await document(b.orderId);
         check(order.kind==="order"&&["confirmed","procurement","processing","ready","completed"].includes(order.state)
           &&order.currency===b.currency&&["Delivery","Direct cost"].includes(body.category??""),
           "Link delivery or direct costs to a confirmed order in the same currency.");
-        const expense=await create("expense",{...body,salesOrder:order.number},total,date(b.due),order.currency,null,null,order.project,order.branch);
-        await one("UPDATE business_books.documents SET order_id=$3 WHERE company=$1 AND id=$2",expense.id,order.id);
-        await expenseFields(expense.id);
-        return expense;
+        body.salesOrder=order.number;
       }
-      const result=await create(op,body,total,date(b.due),choose(b.currency,currencies),null,null,text(b.project),text(b.branch));
-      if(op==="expense")await expenseFields(result.id);
+      if(saveExpense){
+        body.expenseDraft={monthly:b.monthly===true,orderId:order?.id};
+      }
+      const currency=choose(b.currency,currencies),due=date(b.due);
+      const project=order?.project??text(b.project),branch=order?.branch??text(b.branch);
+      if(draft&&project){
+        const job=await one("SELECT name,currency,closed_at FROM business_books.projects WHERE company=$1 AND lower(name)=lower($2)",project);
+        if(job)check(!job.closed_at&&job.name===project&&job.currency===currency,"Use the open project’s exact name and currency.");
+      }
+      if(draft){
+        await one(`UPDATE business_books.documents SET body=$3,total=$4,due=$5,currency=$6,project=$7,branch=$8,
+          state=$9,draft_revision=draft_revision+1,issued=CASE WHEN $9='pending' THEN $10::date ELSE issued END
+          WHERE company=$1 AND id=$2`,draft.id,body,total,due,currency,project,branch,saveExpense?"draft":"pending",today());
+      }
+      const result=draft?await record(draft.id):await create(expense?"expense":"payroll",body,total,due,currency,null,null,project,branch);
+      if(expense){
+        if(order&&!saveExpense)await one("UPDATE business_books.documents SET order_id=$3 WHERE company=$1 AND id=$2",result.id,order.id);
+        if(saveExpense)await one("UPDATE business_books.documents SET origin_ref=nullif($3,'') WHERE company=$1 AND id=$2",result.id,text(b.originRef,120).toUpperCase());
+        else await expenseFields(result.id);
+      }
       return result;
     }
     if(op==="reverse"){

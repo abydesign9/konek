@@ -18,13 +18,20 @@ type Row={description:string;item:string;quantity:string;price:string;discount:s
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
 export function Compose({initialLayout,kind,data,run,cancel,busy,selected,original,revise,replace}:{initialLayout?:string;replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
+  const expenseDraft=kind==="expense"&&original?.kind==="expense"&&original.state==="draft"?original:undefined;
   const draft=kind==="invoice"&&original?.kind==="invoice"&&original.state==="draft";
   const format=(value:number)=>(value/100).toFixed(2);
   const [rows,change]=useState<Row[]>(()=>prior?prior.lines.map(l=>({description:l.description??"",item:l.item,quantity:String(l.quantity),price:format(l.price),discount:format(l.discount)})):[blank]);
   const editing=selected&&kind===selected.kind?selected:undefined;
   const profile=editing?.details??{};
   const [currency,choose]=useState(original?.currency||selected?.details.preferredCurrency||"NGN");
-  const [fields,set]=useState<Record<string,string>>(():Record<string,string>=>prior?{
+  const splitUnits=Array.from(new Set((data.operations?.oversight?.units||[]).filter(x=>!x.archived&&["Department","Cost centre"].includes(x.kind)).map(x=>x.name)));
+  const savedAllocations=new Map(expenseDraft?.body.allocations?.map(row=>[row.name,row.amount]));
+  const retiredAllocations=[...savedAllocations.keys()].filter(name=>!splitUnits.includes(name));
+  const [fields,set]=useState<Record<string,string>>(():Record<string,string>=>expenseDraft?{
+    split:"on",amount:format(expenseDraft.total),category:expenseDraft.body.category??"Operating",orderId:expenseDraft.body.expenseDraft?.orderId??"",
+    ...Object.fromEntries(splitUnits.map((name,i)=>["split"+i,format(savedAllocations.get(name)??0)]))
+  }:prior?{
     salespersonId:prior.salespersonId??"",discount:format(prior.discount),taxRate:format(prior.taxRate),commission:format(prior.commission),
     delivery:format(prior.delivery),extra:format(prior.extra),depositFixed:format(prior.deposit)
   }:{});
@@ -57,19 +64,19 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
       return "";
     }catch{return "Check amounts, percentages and discounts.";}
   }
-  const splitUnits=Array.from(new Set((data.operations?.oversight?.units||[]).filter(x=>!x.archived&&["Department","Cost centre"].includes(x.kind)).map(x=>x.name)));
   const allocations=(values:Record<string,string>)=>splitUnits.map((name,i)=>({name,amount:minor(values["split"+i]||"")})).filter(x=>x.amount!==0);
   const remaining=value("amount")-allocations(fields).reduce((n,x)=>n+x.amount,0);
   const calc=calculation();
   return <form className="panel" onChange={e=>{mark(true);preview(false);set(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);}} onSubmit={e=>{
     e.preventDefault();warn("");
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
-    if(b.split&&(allocations(b).length<2||allocations(b).some(x=>x.amount<1)||allocations(b).reduce((n,x)=>n+x.amount,0)!==minor(b.amount)))return warn("Fully allocate the amount across at least two units.");
+    const saveExpense=(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveExpenseDraft";
+    if(!saveExpense&&b.split&&(allocations(b).length<2||allocations(b).some(x=>x.amount<1)||allocations(b).reduce((n,x)=>n+x.amount,0)!==minor(b.amount)))return warn("Fully allocate the amount across at least two units.");
     if(b.preparingLogo)return warn("Wait for the logo to finish loading.");
     if(calc.startsWith("Check"))return warn(calc);
     const saveDraft=draft||(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveDraft";
-    if(financial&&!saveDraft&&!review){preview(true);return;}
-    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
+    if(financial&&!saveDraft&&!saveExpense&&!review){preview(true);return;}
+    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:expenseDraft?{id:expenseDraft.id,revision:expenseDraft.draft_revision}:{}),action:saveExpense?"saveExpenseDraft":saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {kind==="invoice"&&<details className="entry">
@@ -134,19 +141,20 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
         {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing"].includes(x.state)).map(x=>
           <option key={x.id} value={x.id}>{x.number} · {x.body.contact}</option>)}
       </select></label>}
-      {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
-        <Select label="Expense category" name="category" values={data.operations?.categories??categories} value="Operating"/>
-        <Field label="Expense date" name="expenseDate" type="date" value={today()} required/>
-        {splitUnits.length>=2&&<label><input name="split" type="checkbox"/> Split across departments or cost centres</label>}
-        {fields.split?<div className="entry">{splitUnits.map((name,i)=><Field key={name} name={"split"+i} label={name} type="money"/>)}
+      {kind==="expense"&&<><Field label="Payee" name="name" value={expenseDraft?.body.contact} required/><Field label="Amount" type="money" name="amount" value={expenseDraft?format(expenseDraft.total):undefined} required/>
+        <Select label="Expense category" name="category" values={data.operations?.categories??categories} value={expenseDraft?.body.category??"Operating"}/>
+        <Field label="Expense date" name="expenseDate" type="date" value={expenseDraft?.body.expenseDate??today()} required/>
+        {(splitUnits.length>=2||expenseDraft)&&<label><input name="split" type="checkbox" defaultChecked={!!expenseDraft}/> Split across departments or cost centres</label>}
+        {fields.split?<div className="entry">{splitUnits.map((name,i)=><Field key={name} name={"split"+i} label={name} type="money" value={savedAllocations.has(name)?format(savedAllocations.get(name)!):undefined}/>)}
+        {retiredAllocations.length>0&&<p className="alert">Reallocate amounts from inactive units · {retiredAllocations.join(", ")}</p>}
         <strong role="status">{remaining<0?"Overallocated":"Unallocated"} · {money(Math.abs(remaining),currency)}</strong></div>:<label>Department<input name="department" list="books-departments" maxLength={80}/><datalist id="books-departments">
-        {data.operations?.oversight?.units.filter(x=>x.kind==="Department"&&!x.archived).map(x=><option value={x.name} key={x.id}/>)}</datalist></label>}<Field label="Tax treatment" name="taxTreatment" max={100}/>
-        <Select label="Payment method" name="method" values={["Other","Cash","Card","Wallet","Bank transfer"]}/>
-        <Field label="Related transaction reference" name="originRef"/>
-        <label>Supplier<select name="vendor"><option value="">No supplier</option>{data.contacts.filter(x=>x.kind==="supplier"&&!x.archived).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
-        <label>Employee<select name="employee" required={fields.category==="Reimbursement"}><option value="">Select employee</option>{data.assignees.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
-        {fields.category==="Reimbursement"?<p>Attach your receipt to the saved request for manager and finance review.</p>:!fields.orderId&&<label><input type="checkbox" name="monthly"/>Repeat monthly for approval</label>}
-        {["Delivery","Direct cost"].includes(fields.category)&&<label>Charge to order (optional)<select name="orderId" key={currency}>
+        {data.operations?.oversight?.units.filter(x=>x.kind==="Department"&&!x.archived).map(x=><option value={x.name} key={x.id}/>)}</datalist></label>}<Field label="Tax treatment" name="taxTreatment" max={100} value={expenseDraft?.body.taxTreatment}/>
+        <Select label="Payment method" name="method" values={["Other","Cash","Card","Wallet","Bank transfer"]} value={expenseDraft?.body.method}/>
+        <Field label="Related transaction reference" name="originRef" value={expenseDraft?.origin_ref??undefined}/>
+        <label>Supplier<select name="vendor" defaultValue={expenseDraft?.body.vendor}><option value="">No supplier</option>{data.contacts.filter(x=>x.kind==="supplier"&&!x.archived).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
+        <label>Employee<select name="employee" defaultValue={expenseDraft?.body.employee} required={fields.category==="Reimbursement"}><option value="">Select employee</option>{data.assignees.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
+        {fields.category==="Reimbursement"?<p>Attach your receipt to the saved request for manager and finance review.</p>:!fields.orderId&&<label><input type="checkbox" name="monthly" defaultChecked={expenseDraft?.body.expenseDraft?.monthly}/>Repeat monthly for approval</label>}
+        {["Delivery","Direct cost"].includes(fields.category)&&<label>Charge to order (optional)<select name="orderId" key={currency} defaultValue={expenseDraft?.body.expenseDraft?.orderId}>
           <option value="">No order</option>
           {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing","ready","completed"].includes(x.state)).map(x=>
             <option key={x.id} value={x.id}>{x.number} · {x.body.contact}</option>)}
@@ -157,7 +165,7 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
         {Object.keys(pay).map(k=><Field key={k} name={k} type="money" label={k==="incentive"?"Commission":k[0].toUpperCase()+k.slice(1)}/>)}
       </>}
       {financial&&<>
-        <Field label={kind==="quote"?"Expiry date":kind==="order"?"Expected delivery":"Due date"} name="due" type="date" value={original&&original.due>today()?original.due:today()} required/>
+        <Field label={kind==="quote"?"Expiry date":kind==="order"?"Expected delivery":"Due date"} name="due" type="date" value={expenseDraft?.due??(original&&original.due>today()?original.due:today())} required/>
         <label>Branch<input name="branch" maxLength={120} list="books-branches" defaultValue={original?.branch}/><datalist id="books-branches">
         {data.operations?.oversight?.units.filter(x=>x.kind==="Branch"&&!x.archived).map(x=><option value={x.name} key={x.id}/>)}</datalist></label><label>Project<input name="project" maxLength={100} defaultValue={original?.project} list="contract-options"/></label>
         <datalist id="contract-options">{data.operations?.projects.filter(x=>x.currency===currency&&!x.closed_at).map(x=><option key={x.id} value={x.name}/>)}</datalist>
@@ -205,6 +213,7 @@ export function Compose({initialLayout,kind,data,run,cancel,busy,selected,origin
     {error&&<p role="alert" className="alert">{error}</p>}
     {review&&<p className="mb-3">Check the details above. Saved financial records cannot be overwritten.</p>}
     {kind==="invoice"&&!replace&&!draft&&<button className="mr-3" type="submit" value="saveDraft">Save as draft</button>}
+    {kind==="expense"&&fields.split&&<button className="mr-3" type="submit" value="saveExpenseDraft" disabled={remaining<0}>Save expense draft</button>}
     <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
     </fieldset>
   </form>;

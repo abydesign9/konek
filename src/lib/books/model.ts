@@ -4,6 +4,7 @@ export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax
 export type Item={locations?:Record<string,number>;stock_version?:number;backorders?:boolean;archived?:boolean;details?:{alternatives?:string[];category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
   workBranch?:string;
+  expenseDraft?:{monthly:boolean;orderId?:string};
   allocations?:{name:string;amount:number}[];
   awards?:{id:string;amount:number}[];
   payee?:string;compensation?:string;location?:string;matched?:boolean;department?:string;taxTreatment?:string;vendor?:string;method?:string;

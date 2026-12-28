@@ -322,3 +322,11 @@ Fixed the buyer PDF after inspecting three pages. Reduced row spacing and groupe
 ### 28 December 2026 · 0118 verification
 
 The local build passed with 320 pages, 341 unit tests, 222 database tests and the populated upgrade through 0118. Browser verification passed after the print and search fixes. The 40-item PDF now fits two pages. The 73-section gallery and archive were checked. Source parity covered 1,090 files. Cases 11, 14, 16 and 38 passed in isolation. 32 of 52 now pass and 20 remain partial, including the Personal eSIM handoff. The detailed open list is in `docs/konek-business/30-business-admin-0118.md`. Priority 3 and 4 remain open. Built-in simulations only. No production change.
+
+### 28 December 2026 · Expense draft and CAC form version
+
+Business Books now saves partially allocated expenses under a draft number. The author can resume or discard them. Submitting the full allocation updates the same record and sends it through existing approval rules. A revision check rejects edits from an older copy. Drafts are excluded from the budget summary and cannot post a payment. References are reserved while a draft is active and become available on discard.
+
+Added database coverage for the V10.3 CAC ownership change. An application keeps its original optional field and price. A new application uses the revised price and rejects submission until the required ownership field is supplied. The isolated TypeScript and database checks passed, including all 222 integration tests. This update applies to Business and Admin only. No provider connection or deployment was made.
+
+The 320-page build, lint and TypeScript passed. Browser checks with synthetic responses passed at widths 320, 390, 820 and 1440. Cases 45 and 49 passed in isolation, bringing the register to 34 passes and 18 partial cases. Preview images are under `outputs/Raviion-expense-draft`. Draft commands are documented in `06-api-documentation.md`. Priorities 3–5 and the remaining V10.3 acceptance work are still open.

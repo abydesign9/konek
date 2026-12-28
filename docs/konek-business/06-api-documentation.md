@@ -81,3 +81,9 @@ Sales, quote and invoice creation and revision accept optional `salespersonId`. 
 ## 28 December 2026 · Operations and payroll through 0108
 
 GET /api/business/books adds operations, subject to existing membership and role checks. POST uses the existing session, x-konek-workspace and Idempotency-Key for ordinary commands. Added stockCheck, purchaseStage, resolveReturn, reviewClaim, expenseCycle, budget, project, projectStage, proposePayee, reviewPayee, planPayment, paymentDecision, employment, employmentState, compensation, payCycle, cycleStep and cyclePay. Extended item, purchase, bill, fulfil, expense, approve, payment and reverse. addEvidence and readEvidence follow a separate authenticated path. Uploads include kind, id, expected count and base64 value. Reads require kind, id and file ID. Never log bodies. See report 25 for preconditions and test-only results.
+
+## Business expense drafts
+
+Use the existing signed-in `POST /api/business/books` route with `x-konek-workspace` and `Idempotency-Key`. To save a split, send `saveExpenseDraft` with the ordinary expense fields and an `allocations` array of active department or cost-centre names and integer minor amounts. The sum can be below the total. The command returns the draft ID. A draft reserves its reference and appears in the workspace document register.
+
+To update, include the draft `id` and its latest `draft_revision` as `revision`. To submit, send the `expense` action with those fields and a complete allocation. The author can also send `discardExpenseDraft` with the ID and revision. A successful submission moves the same record to pending approval. An older revision returns 409. For an interrupted connection, repeat the identical request with its original idempotency key. Use a new key after changing the request body.
