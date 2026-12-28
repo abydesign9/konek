@@ -234,7 +234,12 @@ export function AdminConsole({books=false}:{books?:boolean}={}) {
   }
 
   async function deactivateAdmin(id: string) {
-    await fetch(`/api/admin/admin-users/${id}/deactivate`, { method: "POST" });
+    const reasons=["Access review","End of assignment","Role change","Security incident"];
+    const answer=window.prompt("Revoke sessions and return pending assignments to the queue? Enter a reason number.\n"+reasons.map((r,i)=>(i+1)+". "+r).join("\n"));
+    if(!answer)return;
+    if(!/^[1-4]$/.test(answer)){window.alert("Choose a listed reason.");return;}
+    const result=await fetch(`/api/admin/admin-users/${id}/deactivate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason:reasons[Number(answer)-1]})});
+    if(!result.ok){window.alert("Unable to suspend this account. Refresh and check permissions.");return;}
     loadAdminUsers();
   }
 

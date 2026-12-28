@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useRef, useState } from "react";
-import { parsePriceSheet, type ParsedRow } from "@/lib/admin/priceSheet";
+import { parsePriceSheet, reviewPrices, type ParsedRow } from "@/lib/admin/priceSheet";
 
 export interface CatalogItem {
   id: string;
@@ -68,6 +68,8 @@ export function CatalogTable({
   const [importService, setImportService] = useState("");
   const [importVendor, setImportVendor] = useState("manual");
   const [replaceMissing, setReplaceMissing] = useState(false);
+  const comparison=reviewPrices(importRows||[],items,importVendor||"manual",Number(markupPct));
+  const valid=comparison.filter(x=>!x.duplicate),flagged=comparison.filter(x=>x.duplicate);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const services = useMemo(() => Array.from(new Set(items.map((i) => i.service_type))).sort(), [items]);
@@ -234,6 +236,7 @@ export function CatalogTable({
       ]);
       return;
     }
+    if(!/\.(csv|tsv)$/i.test(lower)||file.size>2000000){setImportErrors(["Choose a CSV or TSV up to 2 MB."]);return;}
     const text = await file.text();
     const parsed = parsePriceSheet(text, importService);
     setImportErrors(parsed.errors);
@@ -241,7 +244,8 @@ export function CatalogTable({
   }
 
   async function runImport() {
-    if (!importRows) return;
+    if (!importRows||!valid.length||importErrors.length||replaceMissing&&flagged.length) return;
+    if(!confirm("Apply "+valid.length+" reviewed prices for "+(importVendor||"manual")+"? "+flagged.length+" duplicate rows will stay in the review."))return;
     setBusy(true);
     setMessage(null);
     const res = await fetch("/api/admin/rates/catalog/import", {
@@ -251,7 +255,8 @@ export function CatalogTable({
         vendor: importVendor,
         markupPct: Number(markupPct),
         deactivateMissing: replaceMissing,
-        rows: importRows.map((r) => ({
+        rows: valid.map(({source:r,prior}) => ({
+          prior,
           serviceType: r.serviceType,
           externalId: r.externalId,
           name: r.name,
@@ -271,8 +276,8 @@ export function CatalogTable({
     setMessage(
       `Imported ${data.rows} row(s): ${data.created} new, ${data.updated} updated${data.deactivated ? `, ${data.deactivated} retired` : ""}.`
     );
-    setImportRows(null);
-    setShowImport(false);
+    setImportRows(flagged.length?flagged.map(x=>x.source):null);
+    setShowImport(!!flagged.length);
     if (fileRef.current) fileRef.current.value = "";
     onReload();
   }
@@ -405,28 +410,39 @@ export function CatalogTable({
           {importRows && (
             <div className="mt-3">
               <p className="mb-2 text-xs text-text-secondary">
-                Parsed <span className="font-semibold text-indigo">{importRows.length}</span> row(s). First few:
+                {importRows.length} rows · {valid.filter(x=>!x.prior).length} new · {valid.filter(x=>x.prior).length} updates · {flagged.length} duplicate {flagged.length===1?"SKU":"SKUs"}
               </p>
-              <div className="mb-3 overflow-x-auto">
-                <table className="w-full text-left text-xs">
+              {flagged.map(x=><label className="mb-2 block text-sm text-red-700" key={x.row}>Row {x.row} · Duplicate SKU
+                <input className="block rounded-lg border p-2" defaultValue={x.sku} onBlur={e=>{
+                  const value=e.target.value.trim();if(value)setImportRows(importRows.map((v,i)=>i===x.row-1?{...v,externalId:value}:v));
+                }}/></label>)}
+              {!!flagged.length&&replaceMissing&&<p role="alert">Resolve duplicates before retiring any missing products.</p>}
+              <div className="mb-3 max-h-96 overflow-auto">
+                <div className="grid gap-3 sm:hidden">{valid.map(({source:r,prior,proposed},i)=><article key={i} className="rounded-xl border border-border-soft p-3 text-xs">
+                  <strong>{r.name} · {r.externalId}</strong><p className="mt-1">{r.serviceType} · Cost {money(r.costMinor,r.currency)}</p>
+                  <div className="mt-2 flex flex-wrap justify-between gap-2">
+                    <span>Current<br/><b>{prior?money(Number(prior.amount),prior.currency):"New"}</b></span>
+                    <span>Proposed<br/><b>{money(proposed,r.currency)}</b></span>
+                  </div></article>)}</div>
+                <table className="hidden w-full text-left text-xs sm:table">
                   <thead className="text-text-secondary">
                     <tr>
                       <th className="py-1 pr-3">Service</th>
                       <th className="py-1 pr-3">Code</th>
                       <th className="py-1 pr-3">Name</th>
                       <th className="py-1 pr-3">Cost</th>
-                      <th className="py-1">Price</th>
+                      <th className="py-1">Current</th><th className="py-1">Proposed</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {importRows.slice(0, 5).map((r, i) => (
+                    {valid.map(({source:r,prior,proposed},i) => (
                       <tr key={i} className="border-t border-border-soft">
                         <td className="py-1 pr-3">{r.serviceType}</td>
                         <td className="py-1 pr-3">{r.externalId}</td>
                         <td className="py-1 pr-3">{r.name}</td>
                         <td className="py-1 pr-3">{money(r.costMinor, r.currency)}</td>
                         <td className="py-1">
-                          {r.priceMinor != null ? money(r.priceMinor, r.currency) : <em className="text-text-secondary">cost + {markupPct}%</em>}
+                          {prior?money(Number(prior.amount),prior.currency):"New"}</td><td>{money(proposed,r.currency)}
                         </td>
                       </tr>
                     ))}
@@ -435,10 +451,10 @@ export function CatalogTable({
               </div>
               <button
                 onClick={runImport}
-                disabled={busy}
+                disabled={busy||!!importErrors.length||!valid.length||replaceMissing&&!!flagged.length}
                 className="rounded-lg bg-raviion-green px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
-                {busy ? "Importing…" : `Import ${importRows.length} row(s)`}
+                {busy ? "Importing…" : `Import ${valid.length} reviewed rows`}
               </button>
             </div>
           )}

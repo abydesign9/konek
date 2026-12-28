@@ -6,7 +6,9 @@ import {query} from "@/lib/db";
 import {operations} from "./operations";
 import {command,checkout,desk} from "@/lib/commerce/service";
 import {getBalance} from "@/lib/ledger/balance";
-import {getBusinessWalletAccount} from "@/lib/ledger/accounts";
+import {setCustomerStatus} from "./customerAdmin";
+import {postJournal} from "@/lib/ledger/postJournal";
+import {getBusinessWalletAccount,getPlatformAccount} from "@/lib/ledger/accounts";
 const maker=randomUUID(),checker=randomUUID(),support=randomUUID(),company=randomUUID(),actor=randomUUID();
 const op=(admin:string,action:string,b:Record<string,unknown>={})=>operations(admin,{area:"finance",action,reason:"Duplicate",evidence:"Case-"+randomUUID(),...b});
 describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
@@ -18,6 +20,93 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
    if(id!==actor)await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,$3)",[id,email,id===support?"support":"finance"]);
   }
   await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,business_type,kyb_status) VALUES($1,$2,'Lab Agency','sme','verified')",[company,actor]);
+ });
+ it("separates sales, fees and exceptions and matches each bank row once",async()=>{
+  const saved=process.env.BUSINESS_BOOKS;process.env.BUSINESS_BOOKS="true";
+  try{
+   const route="test-"+randomUUID();
+   async function post(type:string,amount:number,fee=0,status="delivered"){
+    const id=randomUUID();
+    await query(`INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor,fee_minor,vendor)
+      VALUES($1,$2,$3,$4,$5,'NGN',$6,$7,$8)`,[id,actor,randomUUID(),type,status,amount,fee,route]);return id;
+   }
+   const load=async()=>{const r=await op(maker,"view",{route});if(!("metrics" in r))throw Error("Missing finance");
+    type Values=Record<string,string>;
+    return r as {metrics:Values[];products:Values[];exposure:Values[]};};
+   const airtime=await post("airtime",2000000,120000),id=await post("fund_wallet",700000),other=await post("fund_wallet",14300000);
+   const zero={cost:0,loss:0,tax:0,passThrough:0,refund:0,rate:"v3"};
+   expect((await load()).metrics.find(x=>x.type==="airtime")?.net_fees).toBeNull();
+   await expect(op(support,"reportCosts",{...zero,id})).rejects.toThrow();
+   await op(checker,"reportCosts",{...zero,id:airtime,cost:25000,tax:10000,passThrough:5000});
+   for(const ref of [id,other])await op(checker,"reportCosts",{...zero,id:ref});
+   const create={priority:"standard",partner:"payout",jurisdiction:"NG",id};
+   const created=await op(maker,"open",create);
+   if(!("id" in created))throw Error("Case not created");
+   const key=created.id;
+   const totals=async()=>{
+    const {metrics,products,exposure}=await load();
+    return {value:metrics.reduce((n,x)=>n+Number(x.volume),0),fees:metrics.reduce((n,x)=>n+Number(x.net_fees),0),
+     product:products.find(x=>x.product==="All products")?.net,open:exposure.find(x=>x.currency==="NGN")};
+   };
+   const fixed={value:17000000,fees:80000,product:"2000000"};
+   expect(await totals()).toMatchObject({...fixed,open:{unassigned:"1",amount:"700000"}});
+   await op(maker,"assigned",{id:key,version:1});
+   expect(await totals()).toMatchObject({...fixed,open:{assigned:"1",unassigned:"0",amount:"700000"}});
+   await expect(op(maker,"resolved",{id:key,version:2})).rejects.toThrow("bank row");
+   const input={id,currency:"NGN",amount:700000,row:3,evidence:"Bank file 17"};
+   await expect(op(checker,"recordBankLine",{...input,amount:700001})).rejects.toThrow();
+   const row=await op(checker,"recordBankLine",input);
+   if(!("id" in row))throw Error("No line");
+   await expect(op(checker,"recordBankLine",{...input,evidence:"bank file 17"})).rejects.toThrow("already");
+   const match={line:row.id,id:key,version:2};
+   await expect(op(checker,"matchSettlement",match)).rejects.toThrow();
+   await op(maker,"matchSettlement",match);
+   await expect(op(maker,"matchSettlement",match)).rejects.toThrow();
+   expect(await totals()).toEqual({...fixed,open:undefined});
+   await expect(query("DELETE FROM ops_bank_matches WHERE line=$1",[row.id])).rejects.toThrow();
+   const data=await post("data",800000);
+   await op(checker,"reportCosts",{...zero,id:data,refund:200000});
+   await post("electricity",500000,0,"failed");
+   expect((await load()).products.find(x=>x.product==="All products")).toMatchObject({gross:"2800000",net:"2600000",fulfilled:"2",failures:"1"});
+  }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;}
+ });
+ it("shows only aggregate cohort counts and separates conversion from retention",async()=>{
+   const ids=Array.from({length:100},()=>randomUUID());
+   const month="date_trunc('month',now() AT TIME ZONE 'Africa/Lagos')-interval '5 months'";
+   await query("INSERT INTO users(id,email,full_name,referral_code,created_at) SELECT id,id::text||'@example.invalid','Campus tester',left(id::text,8),("+month+")+interval '6 days' FROM unnest($1::uuid[]) AS t(id)",[ids]);
+   for(const [count,delta] of [[42,0],[21,1]])await query("INSERT INTO transactions(user_id,idempotency_key,type,status,currency,amount_minor,created_at) SELECT id,id::text||$2::text,'airtime','delivered','NGN',2000,("+month+")+interval '10 days'+$2::int*interval '1 month' FROM unnest($1::uuid[]) AS t(id)",[ids.slice(0,count),delta]);
+   const result=await op(maker,"view");
+   if(!("cohorts" in result))throw Error("Missing cohort totals");
+   expect(result.cohorts).toEqual(expect.arrayContaining([expect.objectContaining({signups:"100",first_purchase:"42",returned:"21",conversion_percent:"42.00",retention_percent:"50.00"})]));
+   expect(JSON.stringify(result.cohorts)).not.toMatch(/Campus tester|@example|user_id/);
+   const limited=await op(support,"view",{area:"support"});
+   expect(limited).toMatchObject({cohorts:[],funds:[],exposure:[],bank:[]});
+ });
+ it("keeps a linked owner active with an unsettled credit, preserves the balance and gives one in-app reason",async()=>{
+   const owner=randomUUID(),biz=randomUUID();
+   await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Business owner',2,'verified',$3)",[owner,owner+"@example.invalid",owner.slice(0,8)]);
+   await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,business_type,kyb_status) VALUES($1,$2,'Closure fixture','sme','verified')",[biz,owner]);
+   const wallet=await getBusinessWalletAccount(biz,"NGN"),gateway=await getPlatformAccount("NGN","gateway"),hold=await getPlatformAccount("NGN","payroll_hold");
+   const record=async(from:string,to:string,n:number)=>postJournal({description:"Test business balance",journalType:"adjustment",
+     entries:[{accountId:from,currency:"NGN",amountMinor:-n},{accountId:to,currency:"NGN",amountMinor:n}]});
+   const funds=async()=>{
+     const report=await op(maker,"view");
+     if(!("funds" in report))throw Error("Missing liabilities");
+     const ngn=report.funds.find((r:{currency:string})=>r.currency==="NGN");
+     return [Number(ngn?.liability||0),Number(ngn?.payroll_reserved||0),Number(ngn?.available||0)];
+   };
+   const before=await funds();
+   await record(gateway,wallet,25000000);await record(wallet,hold,3000000);
+   expect((await funds()).map((n,i)=>n-before[i])).toEqual([25000000,3000000,22000000]);
+   await record(hold,wallet,3000000);await record(wallet,gateway,23800000);
+   for(let i=0;i<2;i++)await expect(setCustomerStatus(owner,"closed",maker)).rejects.toThrow("Account kept open");
+   expect(await getBalance(wallet)).toBe(1200000);
+   expect((await query("SELECT status FROM users WHERE id=$1",[owner])).rows[0].status).toBe("active");
+   expect((await query("SELECT 1 FROM notifications WHERE user_id=$1 AND title='Account closure on hold'",[owner])).rowCount).toBe(1);
+   await record(wallet,gateway,1200000);
+   await setCustomerStatus(owner,"closed",maker);
+   expect((await query("SELECT status FROM users WHERE id=$1",[owner])).rows[0].status).toBe("closed");
+   expect((await query("SELECT 1 FROM ledger_entries WHERE account_id=$1",[wallet])).rowCount).toBe(5);
  });
  it("checks permission, assignment, version, deadline and permanent audit history",async()=>{
   await expect(op(support,"view")).rejects.toThrow();

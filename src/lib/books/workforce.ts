@@ -1,4 +1,5 @@
-import {allocate,signoff} from "./settlements";
+import {inspectRoster,type Candidate} from "./routing";
+import {allocate,signoff,checkPayoutRelease} from "./settlements";
 import type {Context} from "./operations";
 import {check,integer,currencies,salary} from "./math";
 import {today,cashier,reviewer} from "./model";
@@ -16,6 +17,9 @@ export async function readWorkforce(db:Context["db"],company:string,role:string,
    WHERE e.business_account_id=$1 ORDER BY e.full_name`):[];
  const workers:Worker[]=profiles.map(row=>({...row,profile:row.profile?decryptJson<Profile>(row.profile,aad(company,row.id,row.version)):undefined}));
  return {workers,
+  rosters:lab&&cashier(role)?(await rows("SELECT id,roster FROM business_books.pay_cycles WHERE company=$1 AND roster IS NOT NULL")).map(r=>({
+    id:r.id,source:decryptJson<{original:string}>(r.roster,["roster",company,r.id].join(":")).original
+  })):[],
   history:cashier(role)?await rows("SELECT employee,version,state,created_at FROM business_books.employment_history WHERE company=$1 ORDER BY created_at DESC"):[],
   compensation:cashier(role)?await rows("SELECT id,employee,effective::text,currency,salary::float8,allowances::float8,rate FROM business_books.compensation WHERE company=$1 ORDER BY effective DESC"):[],
   cycles:lab&&reviewer(role)?await rows("SELECT id,period,frequency,actor,starts::text,ends::text,due::text,currency,available::float8,state,reason FROM business_books.pay_cycles WHERE company=$1 ORDER BY starts DESC"):[],
@@ -79,11 +83,12 @@ export async function workforce(ctx:Context){
    check(Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=100,"Choose 1 to 100 employees.");
    const cycle=await one(`INSERT INTO business_books.pay_cycles(company,actor,period,frequency,due,starts,ends,currency,available,state)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING id`,actor,period,frequency,due,starts,ends,currency,available);
+   const candidates:Candidate[]=[],source=text(b.roster,30000);
    let total=0;
    for(const raw of b.rows){
      const line=data(raw);
      check(uuid(line.employee)&&uuid(line.compensation));
-     const emp=await one(`SELECT e.full_name,e.department,c.id,c.salary::float8,c.allowances::float8,c.currency,p.id AS payee
+     const emp=await one(`SELECT e.full_name,e.department,h.version,h.profile,p.label,c.id,c.salary::float8,c.allowances::float8,c.currency,p.id AS payee
        FROM business_employees e JOIN business_books.employment h ON h.employee=e.id AND h.company=$1 AND h.state='active'
        JOIN business_books.payees p ON p.company=$1 AND p.kind='employee' AND p.subject=e.id AND p.state='approved'
        JOIN business_books.compensation c ON c.company=$1 AND c.employee=e.id AND c.effective<=$3
@@ -119,7 +124,9 @@ export async function workforce(ctx:Context){
      total=integer(total+amount.net);
      const serial=await one("UPDATE business_books.config SET serial_no=serial_no+1 WHERE company=$1 RETURNING serial_no");
      const business=await one("SELECT legal_name,brand_name FROM business_accounts WHERE id=$1");
-     const body={company:business!.legal_name,brand:business!.brand_name||business!.legal_name,contact:emp.full_name,employee:line.employee,
+     const profile=decryptJson<Profile>(emp.profile,aad(company,line.employee,emp.version));
+     candidates.push({employee:line.employee,email:profile.email,beneficiary:emp.label,eligible:true});
+     const body={workBranch:profile.branch,company:business!.legal_name,brand:business!.brand_name||business!.legal_name,contact:emp.full_name,employee:line.employee,
        department:emp.department,awards,period,claimId:claims.length===1?Object.keys(claimAmounts)[0]:undefined,claimAmounts,reimbursement,base:emp.salary,allowances:emp.allowances,bonus,incentive,overtime,deductions,statutory,employer,gross:amount.gross,
        payee:emp.payee,compensation:emp.id,lines:[],net:amount.net,subtotal:amount.net,tax:0,taxRate:0,commission:0,delivery:0,extra:0,discount:0,deposit:0,
        agent:"",template:"Classic",notes:"Simulated payroll. No money moved.",issuer:"",terms:"",reference:"Isolated test cycle"};
@@ -127,6 +134,11 @@ export async function workforce(ctx:Context){
        VALUES($1,'payroll',$2,$3,$4,$5,$6,$7,$8,'calculated') RETURNING id`,"PAY-"+String(serial!.serial_no).padStart(6,"0"),currency,amount.net,actor,body,due,cycle!.id);
      await one(`INSERT INTO business_books.payment_plans(company,document,payee,method,due,amount,author,state)
        VALUES($1,$2,$3,$4,$5,$6,$7,'review')`,doc!.id,emp.payee,developmentAdapter(line.method).method,due,amount.net,actor);
+   }
+   if(source){
+     const matched=inspectRoster(source,candidates);
+     check(matched.length===candidates.length&&matched.every(x=>!x.issue),"Resolve roster exceptions and include each employee exactly once.",409);
+     await one("UPDATE business_books.pay_cycles SET roster=$3 WHERE company=$1 AND id=$2",cycle!.id,encryptJson({original:source},["roster",company,cycle!.id].join(":")));
    }
    check(total<=available,"Insufficient test funds.",409);
    return cycle!.id as string;
@@ -138,12 +150,15 @@ export async function workforce(ctx:Context){
    FROM business_books.documents d JOIN business_books.payment_plans p ON p.company=d.company AND p.document=d.id
    WHERE d.company=$1 AND d.payroll_cycle=$2 ORDER BY d.id FOR UPDATE OF d,p`,[company,b.id])).rows;
  check(rows.length>0);
- const approve=(sign:boolean)=>signoff(ctx,cycle.id,"payroll",cycle.actor,cycle.currency,rows.reduce((n,r)=>n+r.total,0),sign);
+ const approve=(sign:boolean)=>signoff(ctx,cycle.id,"payroll",cycle.actor,cycle.currency,rows.reduce((n,r)=>n+r.total,0),sign,rows.map(r=>({method:r.method,branch:r.body.workBranch,department:r.body.department})));
  const active=async(row:typeof rows[number])=>{
-   const current=await one(`SELECT c.id FROM business_employees e JOIN business_books.employment h ON h.company=$1 AND h.employee=e.id AND h.state='active'
+   const current=await one(`SELECT c.id,e.department,h.profile,h.version FROM business_employees e JOIN business_books.employment h ON h.company=$1 AND h.employee=e.id AND h.state='active'
      JOIN business_books.payees p ON p.company=$1 AND p.subject=e.id AND p.state='approved' AND p.id=$3
      JOIN business_books.compensation c ON c.company=$1 AND c.employee=e.id AND c.effective<=$4
      WHERE e.business_account_id=$1 AND e.id=$2 AND e.status='active' ORDER BY c.effective DESC LIMIT 1 FOR SHARE OF e`,row.body.employee,row.payee,cycle.last_day);
+   if(row.body.workBranch!==undefined)check(current&&current.department===row.body.department&&
+     decryptJson<Profile>(current.profile,aad(company,row.body.employee,current.version)).branch===row.body.workBranch,
+     "Branch or department changed. Cancel and recalculate the cycle.",409);
    if(row.body.awards?.length){
      const awards=await allocate(ctx,row.body.employee,cycle.currency,cycle.day,row.body.awards.map((x:{id:string})=>x.id),row.id);
      check(awards.every((x,i)=>x.amount===row.body.awards[i].amount),"Commission allocation changed.",409);
@@ -159,11 +174,14 @@ export async function workforce(ctx:Context){
    if(next==="approved"){check(reviewer(role)&&cycle.actor!==actor&&["review","approved"].includes(cycle.state),"Independent approval required.",403);}
    else if(next==="review"){finance();check(cycle.state==="draft"&&actor===cycle.actor);}
    else check((cashier(role)||reviewer(role)&&cycle.actor!==actor)&&(["review","draft"].includes(cycle.state)||cycle.state==="approved"&&rows.every(r=>r.state==="approved")));
-   if(next!=="cancelled")for(const row of rows)await active(row);
+   if(next==="approved"&&cycle.state==="approved")check(rows.some(r=>["approved","failed"].includes(r.state)),
+     "No remaining payroll rows require a new approval.",409);
+   if(next!=="cancelled")for(const row of rows)if(!["confirmed","pending"].includes(row.state))await active(row);
    if(next==="approved"&&!await approve(true))return b.id;
    const reason=next==="cancelled"?text(b.reason,300,true):null;
    await one("UPDATE business_books.pay_cycles SET state=$3,reviewer=$4,reason=$5 WHERE company=$1 AND id=$2",b.id,next,next==="approved"?actor:null,reason);
-   if(next!=="review"){
+   // Reapproval records the new decision only. Never reset a previously attempted row.
+   if(next!=="review"&&!(next==="approved"&&cycle.state==="approved")){
      await one("UPDATE business_books.documents SET state=$3 WHERE company=$1 AND payroll_cycle=$2",b.id,next==="cancelled"?"rejected":"test_approved");
      await one(`UPDATE business_books.payment_plans SET state=$3,reviewer=$4 WHERE company=$1 AND document IN
        (SELECT id FROM business_books.documents WHERE company=$1 AND payroll_cycle=$2)`,b.id,next==="approved"?"approved":"cancelled",next==="approved"?actor:null);
@@ -172,6 +190,11 @@ export async function workforce(ctx:Context){
  }
  finance();check(cycle.state==="approved"&&cycle.day<=today()&&Array.isArray(b.rows)&&b.rows.length>0,"Check the approved payment date.");
  const seen=new Set();
+ if(b.rows.some(x=>rows.find(r=>r.id===data(x).id)?.state!=="pending")){
+   await checkPayoutRelease(ctx);
+   check(rows.reduce((n,x)=>integer(n+x.total),0)<=Number(cycle.available),"Insufficient test funds.",409);
+   await approve(false);
+ }
  for(const value of b.rows){
    const entry=data(value),row=rows.find(r=>r.id===entry.id);
    check(row&&!seen.has(row.id)&&row.state===entry.expected&&["approved","failed","pending"].includes(row.state),"Choose only outstanding eligible rows.",409);
@@ -181,7 +204,7 @@ export async function workforce(ctx:Context){
    check(entry.attempts===before?.n,"Attempt history changed.",409);
    let outcome:string;
    if(row.state==="pending"){check(method.resolve);outcome=method.resolve(entry.scenario);}
-   else{await approve(false);await active(row);outcome=method.start(entry.scenario);}
+   else{await active(row);outcome=method.start(entry.scenario);}
    await one("INSERT INTO business_books.pay_attempts(company,document,actor,plan,outcome) VALUES($1,$2,$3,$4,$5)",row.id,actor,row.plan,outcome);
    await one("UPDATE business_books.payment_plans SET state=$3 WHERE company=$1 AND id=$2",row.plan,outcome);
  }

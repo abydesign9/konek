@@ -85,7 +85,11 @@ export default function Centre({staff}:{staff:boolean}){
  async function download(file?:string,preview=false){
    warn("");
    try{
-     const load=()=>request(staff,{action:file?"download":"package",file,id:d?.id});
+     const load=async()=>{
+       const official=!staff&&file&&d?.files.some(x=>x.id===file&&x.category==="official");
+       const grant=official?(await request(false,{action:"documentAccess",file,id:d?.id})).grant:undefined;
+       return request(staff,{action:file?"download":"package",file,id:d?.id,grant});
+     };
      const result=staff?await load():await workspaceExport(document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope,load);
      if(!result||!active.current)return;
      if(!file)return save(new Blob([JSON.stringify(result)],{type:"application/json"}),"private-application.json");

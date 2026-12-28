@@ -1,3 +1,5 @@
+import {paymentRights,permits} from "./routing";
+import {alerts} from "./intelligence";
 import {invoiceLayouts} from "./model";
 import {type Data,uuid,text,choose,date,data} from "./inputs";
 import {operations,readOperations,unresolved} from "./operations";
@@ -37,12 +39,17 @@ export async function access(db:DB,{company,actor}:Scope,write=false){
     check(config.plan==="standard","New entries are paused. History remains available.",403);
     check(!(await db.query("SELECT 1 FROM ops_restrictions WHERE company=$1 AND released_by IS NULL AND restriction IN ('all','invoices','payroll')",[company])).rowCount,"New entries are paused by operations.",403);
   }
-  return {role,managementOnly:Boolean(b.management_only),name:String(b.legal_name),brand:String(b.brand_name||b.legal_name),registration:String(b.reg_number||""),preferences:config?.preferences??{},plan:config?.plan??"standard"};
+  const limits=role==="owner"?null:(await db.query("SELECT permissions FROM business_books.current_assignments WHERE company=$1 AND member=$2",[company,actor])).rows[0]?.permissions as string[]|undefined;
+  return {role,paymentRights:limits??null,managementOnly:Boolean(b.management_only),name:String(b.legal_name),brand:String(b.brand_name||b.legal_name),registration:String(b.reg_number||""),preferences:config?.preferences??{},plan:config?.plan??"standard"};
 }
 
 export async function read(scope:Scope):Promise<Desk>{
   return withTransaction(async db=>{
     await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+    return snapshot(db,scope);
+  });
+}
+async function snapshot(db:DB,scope:Scope):Promise<Desk>{
     const a=await access(db,scope);
     const rows=async(sql:string)=>(await db.query(sql,[scope.company])).rows;
     const finance=cashier(a.role)||a.role==="approver";
@@ -72,7 +79,6 @@ export async function read(scope:Scope):Promise<Desk>{
       movements:await rows("SELECT item,document,kind,quantity,cost::float8,created_at FROM business_books.movements WHERE company=$1 ORDER BY created_at DESC"),
       employees:finance?await rows("SELECT id,full_name,department FROM business_employees WHERE business_account_id=$1 AND status='active' ORDER BY full_name"):[],
       history:await rows("SELECT operation,result,created_at FROM business_books.actions WHERE company=$1 ORDER BY created_at DESC LIMIT 100")};
-  });
 }
 
 export async function command(scope:Scope,input:unknown,key:string):Promise<{id:string;replay:boolean;token?:string|null}>{
@@ -82,6 +88,8 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
   try{const outcome=await withTransaction(async db=>{
     const a=await access(db,scope,true);
     const role=a.role,settings=a.preferences;
+    const permission=op==="cycleStep"&&b.next==="review"?"payCycle":op==="batchCancel"?"batchReview":op;
+    if(Object.hasOwn(paymentRights,permission))check(permits(a,permission as keyof typeof paymentRights),"Your payment profile does not allow this action.",403);
     const one=async(sql:string,...args:unknown[])=>(await db.query(sql,[company,...args])).rows[0];
     const old=await one("SELECT actor,result,fingerprint FROM business_books.actions WHERE company=$1 AND request=$2",key);
     if(old){
@@ -105,6 +113,17 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       if(d.kind==="payroll")allow(cashier(role)||role==="approver");
       return d;
     };
+    if(op==="inbox"&&Array.isArray(b.seen)&&b.seen.length<=1000){
+      const current=await snapshot(db,scope);
+      const ids=new Set(b.seen);
+      const changes=alerts(current).filter(x=>x.read!==ids.has(x.id)).map(x=>({
+        event:x.id,label:x.title,category:x.group,destination:x.view,seen:ids.has(x.id)
+      }));
+      if(changes.length)await one(`INSERT INTO business_books.notice_history(company,actor,event,label,category,destination,read_at)
+        SELECT $1,$2,event,label,category,destination,CASE WHEN seen THEN now() END
+        FROM jsonb_to_recordset($3::jsonb) AS f(event text,label text,category text,destination text,seen boolean)
+        ON CONFLICT(company,actor,event) DO UPDATE SET read_at=excluded.read_at`,actor,JSON.stringify(changes));
+    }
     const handled=await operations({db,company,actor,role,key,b,op,one,item,document});
     if(handled)return record(handled);
     if(op==="settings"){
@@ -185,6 +204,11 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     }
     if(op==="archive"||op==="restore"){
       edit();check(uuid(b.id));
+      if(op==="archive")check(!await one(`SELECT 1 FROM business_books.documents d
+        WHERE company=$1 AND contact=$2 AND kind='invoice' AND state='issued' AND
+          (disputed OR total>paid+coalesce(credited,0) OR EXISTS(SELECT 1 FROM business_books.follow_ups f
+            WHERE f.company=$1 AND f.document=d.id AND f.completed_at IS NULL))`,b.id),
+        "Settle open invoices, resolve disputes and complete follow-ups before archiving this customer.",409);
       const row=await one("UPDATE business_books.contacts SET archived=$3,updated_at=now(),updated_by=$4,revision=revision+1 WHERE company=$1 AND id=$2 AND merged_into IS NULL AND archived<>$3 RETURNING id",b.id,op==="archive",actor);
       check(row,"Contact unavailable.");
       if(op==="archive")await one("UPDATE business_books.documents SET link_digest=NULL,guest_digest=NULL,guest_slot=NULL,receipt_only=false,request_expires_at=NULL,reminder_user=NULL,reminder_consent_at=NULL,reminder_days='{}' WHERE company=$1 AND contact=$2",b.id);
@@ -497,10 +521,48 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       return transition(next);
     }
     const linkedOrder=sale&&d.source?await one("SELECT state FROM business_books.documents WHERE company=$1 AND id=$2 AND kind='order'",d.source):null;
+    if(op==="followUp"||op==="completeFollowUp"){
+      edit();check(sale&&d.state==="issued","Choose an issued invoice.");
+      if(op==="followUp"){
+        const day=date(b.day);
+        check(day>=today()&&outstanding(d)>0&&!d.disputed,"Choose today or a later date for an open invoice.");
+        const task=await one(`INSERT INTO business_books.follow_ups(company,document,actor,day,subject)
+          VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id`,d.id,actor,day,text(b.subject,160,true));
+        check(task,"A follow-up is already scheduled for that date.",409);
+        return record(task.id);
+      }
+      check(uuid(b.task)&&await one(`UPDATE business_books.follow_ups SET completed_at=now(),completed_by=$4
+        WHERE company=$1 AND document=$2 AND id=$3 AND completed_at IS NULL RETURNING id`,d.id,b.task,actor),"Refresh your follow-ups.",409);
+      return record(b.task);
+    }
+    if(op==="cancelRemainder"){
+      allow(cashier(role));
+      check(sale&&d.state==="issued"&&d.delivery==="partial"&&!d.disputed&&!await one(
+        "SELECT 1 FROM business_books.dispatch_closures WHERE company=$1 AND document=$2",d.id),"Review the partial delivery.",409);
+      const reason=text(b.reason,240,true),units:Record<string,number>={};
+      const dispatched=(await db.query(`SELECT item,sum(quantity)::int AS n FROM business_books.fulfilments
+        WHERE company=$1 AND document=$2 AND kind='dispatch' GROUP BY item`,[company,d.id])).rows;
+      check(dispatched.reduce((n,x)=>n+x.n,0)===b.expected,"Dispatch changed. Refresh before cancelling.",409);
+      for(const line of d.body.lines){
+        const remaining=integer(line.quantity-(dispatched.find(x=>x.item===line.item)?.n||0));
+        if(!remaining)continue;
+        units[line.item]=remaining;
+        const product=await item(line.item);
+        if(product.kind!=="stock")continue;
+        check(await one(`UPDATE business_books.items SET reserved=reserved-$3 WHERE company=$1 AND id=$2
+          AND reserved>=$3 RETURNING id`,line.item,remaining),"Reserved stock changed.",409);
+        await one(`INSERT INTO business_books.movements(company,document,item,quantity,cost,kind)
+          VALUES($1,$2,$3,$4,0,'release')`,d.id,line.item,-remaining);
+      }
+      check(Object.keys(units).length,"No remaining units.");
+      await one("INSERT INTO business_books.dispatch_closures(company,document,actor,reason,units) VALUES($1,$2,$3,$4,$5)",d.id,actor,reason,units);
+      return record(d.id);
+    }
     if(op==="fulfil"){
       edit();check(!d.closed_at,"Purchase is closed.",409);
       const kind=choose(b.kind,["receipt","dispatch","customer_return","supplier_return"]) as import("./model").Fulfilment["kind"];
       if(kind==="supplier_return"||kind==="customer_return")allow(cashier(role));
+      if(kind==="dispatch")check(!await one("SELECT 1 FROM business_books.dispatch_closures WHERE company=$1 AND document=$2",d.id),"Remaining dispatch cancelled.",409);
       if(linkedOrder&&kind==="dispatch")check(linkedOrder.state==="ready","Mark the order ready before dispatch.",409);
       await fulfil(db,{company,actor,request:key},d,{item:await item(b.item),quantity:b.quantity,expected:b.expected,
         reference:text(b.reference,100,true).toUpperCase(),kind});

@@ -1,4 +1,4 @@
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 
 export interface AdminUser {
@@ -64,9 +64,32 @@ export async function inviteAdminUser(email: string, role: string, actorId: stri
 
 // Named risk control from the spec: deactivation is explicit and logged,
 // never a silent delete — admin_users rows are never removed.
-export async function deactivateAdminUser(id: string, actorId: string): Promise<void> {
-  await query(`UPDATE admin_users SET active = false, deactivated_at = now() WHERE id = $1`, [id]);
-  await logAudit(actorId, "admin_user_deactivated", "admin_user", id);
+export const staffReasons=["Access review","End of assignment","Role change","Security incident"];
+export async function deactivateAdminUser(id:string,actorId:string,reason:string) {
+  if(!staffReasons.includes(reason)||id===actorId)return false;
+  return withTransaction(async db=>{
+    const permitted=await db.query(`SELECT 1 FROM admin_users a JOIN admin_role_permissions p ON p.role_name=a.role
+      WHERE a.id=$1 AND a.active AND p.permission_key='admin_users.manage' FOR SHARE OF a,p`,[actorId]);
+    if(!permitted.rowCount)return false;
+    const target=(await db.query("SELECT id,role FROM admin_users WHERE id::text=$1 AND active FOR UPDATE",[id])).rows[0];
+    if(!target)return false;
+    const sessions=await db.query("SELECT id FROM admin_sessions WHERE admin_id=$1 AND revoked_at IS NULL AND expires_at>now() FOR UPDATE",[id]);
+    // The existing database trigger revokes all sessions for a deactivated member.
+    await db.query("UPDATE admin_users SET active=false,deactivated_at=now() WHERE id=$1",[id]);
+    const cases=await db.query(`UPDATE assisted.cases SET officer=NULL,revision=revision+1,updated_at=now()
+      WHERE officer=$1 AND stage NOT IN ('Completed','Cancelled','Rejected','Refunded') RETURNING id`,[id]);
+    const tickets=await db.query(`UPDATE assisted.tickets SET officer=NULL WHERE officer=$1
+      AND status NOT IN ('Resolved','Closed') RETURNING number`,[id]);
+    const queue=await db.query(`UPDATE ops_cases SET owner=NULL,state='open',version=version+1
+      WHERE owner=$1 AND state NOT IN ('closed','resolved') RETURNING id`,[id]);
+    const after={active:false,reason,role:target.role,sessions:sessions.rowCount,applications:cases.rows.map(x=>x.id),
+      tickets:tickets.rows.map(x=>x.number),cases:queue.rows.map(x=>x.id)};
+    await db.query(`INSERT INTO ops_history(actor,area,subject,action,reason,before_value,after_value)
+      VALUES($1,'controls',$2,'suspend_staff',$3,$4,$5)`,[actorId,id,reason,{active:true,role:target.role},after]);
+    await db.query(`INSERT INTO audit_log(actor,action,entity,entity_id,detail)
+      VALUES($1,'admin_user_deactivated','admin_user',$2,$3)`,[actorId,id,{...after,previous:"Active"}]);
+    return true;
+  });
 }
 
 export class InvalidRoleError extends Error {

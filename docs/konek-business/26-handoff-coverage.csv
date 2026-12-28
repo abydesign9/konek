@@ -135,9 +135,9 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 134,newemployee,People,Employee details,Individual review pending,src/app/business/employees/page.tsx,
 135,employee,People,Ada Ojo,Individual review pending,src/app/business/employees/page.tsx,
 136,roster,People,Import team or vendors,Individual review pending,src/app/business/employees/page.tsx,
-137,rostercheck,People,Check roster,Individual review pending,src/app/business/employees/page.tsx,
+137,rostercheck,People,Check roster,Related view captured in 0115,src/app/business/employees/page.tsx,roster
 138,payroll,People,December payroll,Related view captured,src/app/business/books/Books.tsx,payroll
-139,payentry,People,Prepare salary,Individual review pending,src/app/business/books/Compose.tsx,
+139,payentry,People,Prepare salary,Related view captured in 0115,src/app/business/books/Compose.tsx,rollover
 140,payslip,People,Payslip preview,Individual review pending,src/app/business/commerce/page.tsx,
 141,payrun,People,Pay run review,Individual review pending,src/app/business/commerce/page.tsx,
 142,commission,People,Sales commissions,Related view captured in 0111,src/app/business/books/PeoplePayments.tsx,commissions
@@ -155,11 +155,11 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 154,billsdue,Insights,Money to pay,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,ageing
 155,spend,Insights,Benefit spend,Individual review pending,src/app/business/reports/page.tsx,
 156,recon,Insights,Reconciliation,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,reconcile
-157,export,Insights,Export records,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,print-report
+157,export,Insights,Export records,Related view captured in 0115,src/app/business/books/ControlCentre.tsx,print-report
 158,campaigns,Insights,Campaigns,Individual review pending,src/app/business/campaigns/page.tsx,
 159,campaign,Insights,New campaign,Individual review pending,src/app/business/campaigns/page.tsx,
 160,campaignresults,Insights,Campaign performance,Individual review pending,src/app/business/campaigns/page.tsx,
-161,approvals,Controls,Approvals,Individual review pending,src/app/business/commerce/page.tsx,
+161,approvals,Controls,Approvals,Related view captured in 0115,src/app/business/commerce/page.tsx,review-rules
 162,approval,Controls,Review expense,Individual review pending,src/app/business/commerce/page.tsx,
 163,reject,Controls,Request changes,Individual review pending,src/app/business/commerce/page.tsx,
 164,approved,Controls,Expense approved,Individual review pending,src/app/business/commerce/page.tsx,
@@ -171,7 +171,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 170,member,Controls,Kola Ojo,Individual review pending,src/app/business/settings/page.tsx,
 171,suspend,Controls,Suspend this member?,Individual review pending,src/app/business/settings/page.tsx,
 172,access,Controls,Access restricted,Individual review pending,src/app/business/security/page.tsx,
-173,settings,Controls,Settings,Individual review pending,src/app/business/settings/page.tsx,
+173,settings,Controls,Settings,Related view captured in 0115,src/app/business/settings/page.tsx,branch
 174,company,Controls,Company details,Individual review pending,src/app/business/settings/page.tsx,
 175,branding,Controls,Invoice studio,Individual review pending,src/app/business/books/Compose.tsx,
 176,branches,Controls,Branches & departments,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,organisation
@@ -224,7 +224,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 223,desk2,Unified admin,Fee revenue,Admin shell and route checked,src/app/admin/dashboard/revenue/page.tsx,
 224,desk3,Unified admin,Product sales,Admin shell and route checked,src/app/admin/dashboard/gmv/page.tsx,
 225,desk4,Unified admin,Operations centre,Related view captured in 0111,src/app/admin/AdminConsole.tsx,ops
-226,desk5,Unified admin,Finance review,Admin shell and route checked,src/app/admin/dashboard/finance/page.tsx,
+226,desk5,Unified admin,Finance review,Related view captured in 0115,src/app/admin/dashboard/finance/page.tsx,finance
 227,desk6,Unified admin,Approvals,Admin shell and route checked,src/app/admin/approvals/page.tsx,
 228,desk7,Unified admin,Customers,Admin shell and route checked,src/app/admin/customers/page.tsx,
 229,desk8,Unified admin,CAC registration,Related view captured,src/app/admin/registration/page.tsx,registration
@@ -235,7 +235,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 234,desk13,Unified admin,Risk,Admin shell and route checked,src/app/admin/dashboard/ops/page.tsx,
 235,desk14,Unified admin,Case management,Admin shell and route checked,src/app/admin/operations/page.tsx,
 236,desk15,Unified admin,Support,Admin shell and route checked,src/app/admin/support/page.tsx,
-237,desk16,Unified admin,Growth,Admin shell and route checked,src/app/admin/dashboard/growth/page.tsx,
+237,desk16,Unified admin,Growth,Related view captured in 0115,src/app/admin/dashboard/growth/page.tsx,retention
 238,desk17,Unified admin,Agent performance,Admin shell and route checked,src/app/admin/dashboard/agents/page.tsx,
 239,desk18,Unified admin,Support performance,Admin shell and route checked,src/app/admin/dashboard/support/page.tsx,
 240,desk19,Unified admin,Access & roles,Admin shell and route checked,src/app/admin/users/page.tsx,
@@ -245,7 +245,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 244,desk23,Unified admin,KYC config,Admin shell and route checked,src/app/admin/kyc-config/page.tsx,
 245,desk24,Unified admin,Referrals,Admin shell and route checked,src/app/admin/referrals/page.tsx,
 246,desk25,Unified admin,Providers,Admin shell and route checked,src/app/admin/providers/page.tsx,
-247,desk26,Unified admin,Marketplace,Admin shell and route checked,src/app/admin/marketplace/page.tsx,
+247,desk26,Unified admin,Marketplace,Related view captured in 0115,src/app/admin/marketplace/page.tsx,catalog
 248,desk27,Unified admin,Notifications,Admin shell and route checked,src/app/admin/notifications/page.tsx,
 249,desk28,Unified admin,Promotions,Admin shell and route checked,src/app/admin/promotions/page.tsx,
 250,desk29,Unified admin,Onboarding tour,Admin shell and route checked,src/app/admin/onboarding/page.tsx,
@@ -282,7 +282,7 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 281,accounts,Workspace,Business accounts,Individual review pending,src/app/business/BusinessWallet.tsx,
 282,staffauth,Unified admin,Set up authenticator,Individual review pending,src/app/admin/login/page.tsx,
 283,matrix,Workspace,Review checklist,Package review aid,,
-284,invoice101,Workspace,Sale document,Individual review pending,src/app/business/books/Document.tsx,
+284,invoice101,Workspace,Sale document,Related view captured in 0115,src/app/business/books/Document.tsx,follow
 285,profile101,Workspace,Employee record,Individual review pending,src/app/business/employees/page.tsx,
 286,ops101,Unified admin,Operation details,Individual review pending,src/app/admin/page.tsx,
 287,journal101,Workspace,Linked activity,Individual review pending,src/app/business/books/page.tsx,
@@ -290,17 +290,17 @@ Order,Prototype ID,Area,Design label,Scope or evidence,Source to inspect,Related
 289,deskRun,Unified admin,Record workspace,Individual review pending,src/app/admin/page.tsx,
 290,deskOverride,Unified admin,Decision centre,Individual review pending,src/app/admin/approvals/page.tsx,
 291,deskRoles,Unified admin,Role matrix,Individual review pending,src/app/admin/users/page.tsx,
-292,deskTrace,Unified admin,Settlement review,Individual review pending,src/app/admin/dashboard/transactions/page.tsx,
+292,deskTrace,Unified admin,Settlement review,Related view captured in 0115,src/app/admin/dashboard/transactions/page.tsx,match
 293,deskApplication,Unified admin,Registration case,Individual review pending,src/app/business/registration/page.tsx,
 294,deskSchema,Unified admin,Registration settings,Individual review pending,src/app/business/registration/Builder.tsx,
 295,work102,Workspace,Work record,Individual review pending,src/app/business/commerce/page.tsx,
 296,report102,Workspace,Report centre,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,analytics
-297,roster102,Workspace,Payroll import,Individual review pending,src/app/business/commerce/page.tsx,
+297,roster102,Workspace,Payroll import,Related view captured in 0115,src/app/business/commerce/page.tsx,roster
 298,staff102,Workspace,Employee profile,Individual review pending,src/app/business/employees/page.tsx,
 299,money102,Workspace,Currency details,Individual review pending,src/app/business/BusinessWallet.tsx,
 300,cardops102,Workspace,Card lifecycle,Individual review pending,src/app/business/cards/page.tsx,
 301,case102,Workspace,Application timeline,Individual review pending,src/app/business/registration/page.tsx,
-302,export102,Workspace,Download report,Related view captured in 0111,src/app/business/books/ControlCentre.tsx,print-report
+302,export102,Workspace,Download report,Related view captured in 0115,src/app/business/books/ControlCentre.tsx,print-report
 303,cardPrivacy,Workspace,Card privacy,Related view captured,src/app/business/BusinessWallet.tsx,home-private
 304,stock103,Workspace,Stock by item,Individual review pending,src/app/business/books/page.tsx,
 305,receive103,Workspace,Record a receipt,Individual review pending,src/app/business/books/page.tsx,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
-import { setCustomerStatus, CustomerNotFoundError, type CustomerStatus } from "@/lib/admin/customerAdmin";
+import { setCustomerStatus, UnsettledBusinessError, CustomerNotFoundError, type CustomerStatus } from "@/lib/admin/customerAdmin";
 
 const ALLOWED: CustomerStatus[] = ["active", "suspended", "closed"];
 
@@ -27,6 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     await setCustomerStatus(params.id, status, admin.adminUserId);
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof UnsettledBusinessError) return NextResponse.json({ error:err.message },{status:409});
     if (err instanceof CustomerNotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
     throw err;
   }

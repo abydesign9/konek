@@ -3,6 +3,7 @@ import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={locations?:Record<string,number>;stock_version?:number;backorders?:boolean;archived?:boolean;details?:{alternatives?:string[];category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
+  workBranch?:string;
   allocations?:{name:string;amount:number}[];
   awards?:{id:string;amount:number}[];
   payee?:string;compensation?:string;location?:string;matched?:boolean;department?:string;taxTreatment?:string;vendor?:string;method?:string;
@@ -38,6 +39,7 @@ export type Refund={document:string;payment:string;credit:string;number:string;a
 export type QuoteFile={document:string;id:string;label:string;mime:string;size_bytes:number;shared:boolean};
 export type Fulfilment={request?:string;document:string;item:string;kind:"receipt"|"dispatch"|"customer_return"|"supplier_return";quantity:number;cost:number;reference:string;created_at:string};
 export type Desk={
+  paymentRights?:string[]|null;
   operations?:import('./workflows').Operations;
   fulfilments?:Fulfilment[];
   corrections?:{document:string;revision:number;field:string;value:string;created_at:string}[];

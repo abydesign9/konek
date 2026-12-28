@@ -20,6 +20,10 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const retry=failures.some(x=>x.cycle===d.next_issue);
  const cycles=data.documents.filter(x=>x.series===d.id);
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
+ const control=data.operations?.oversight;
+ const closure=control?.closures?.find(x=>x.document===d.id);
+ const tasks=control?.followUps?.filter(x=>x.document===d.id)||[];
+ const dispatched=(data.fulfilments||[]).filter(x=>x.document===d.id&&x.kind==="dispatch").reduce((n,x)=>n+x.quantity,0);
  const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
  const changes=(data.corrections??[]).filter(x=>x.document===d.id);
@@ -140,7 +144,24 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {edit&&!d.disputed&&["open","reserved"].includes(d.delivery)&&<>
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{source?.kind!=="order"&&action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
- {((sale&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"&&!d.closed_at))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
+ {sale&&issued&&!p&&<section className="entry">
+   <h3>Customer follow-up</h3>
+   {tasks.map(x=><div className="entry row" key={x.id}><span>{x.day} · {x.subject}</span>
+    {x.completed_at?<b>Complete</b>:editor(data.role)&&<button onClick={()=>void run({action:"completeFollowUp",id:d.id,task:x.id})}>Mark complete</button>}</div>)}
+   {editor(data.role)&&balance>0&&!d.disputed&&<form onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);
+      void run({action:"followUp",id:d.id,day:f.get("day"),subject:f.get("subject")});}}>
+     <p>Schedule an internal reminder for {d.number}. No message will be sent to your customer.</p>
+     <div className="fields"><label>Next contact<input type="date" name="day" min={today()} required/></label>
+     <Field name="subject" label="What to discuss" max={160} required/></div>
+     <button>Schedule follow-up</button></form>}
+   {!balance&&!tasks.length&&<p>Invoice settled.</p>}
+ </section>}
+ {closure?<section className="entry"><h3>Remaining dispatch cancelled</h3><p>{dispatched} sent · {Object.values(closure.units).reduce((n,x)=>n+x,0)} cancelled · {closure.reason}</p>
+  <p>The original invoice is unchanged. Review any credit due separately.</p></section>:sale&&issued&&d.delivery==="partial"&&cashier(data.role)&&!d.disputed&&
+   <details className="entry"><summary>Cancel remaining dispatch</summary><p>{dispatched} units already sent. Only undelivered reservations will be released. The invoice amount and any receipts stay unchanged.</p>
+    <form onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);if(confirm("Release the undelivered units?"))void run({action:"cancelRemainder",id:d.id,expected:dispatched,reason:f.get("reason")});}}>
+    <Field label="Cancellation reason" name="reason" required/><button>Release remaining units</button></form></details>}
+ {((sale&&!closure&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"&&!d.closed_at))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
  {accepted&&activeBuyer&&<form className="panel no-print" onSubmit={e=>{
     e.preventDefault();if(confirm("Convert this quotation to one internal sales order? No amount will be invoiced yet."))void run({action:"createOrder",id:d.id,due:new FormData(e.currentTarget).get("due")});
   }}>

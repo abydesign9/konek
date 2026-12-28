@@ -1,3 +1,4 @@
+import {syntheticBooks} from "@/lib/books/synthetic";
 import {withTransaction} from "@/lib/db";
 import {ensure,label,positive} from "@/lib/commerce/rules";
 import {wallet,move} from "@/lib/commerce/access";
@@ -30,27 +31,76 @@ export async function operations(admin:string,b:Record<string,unknown>){
    const reviews=area==="finance"?(await c.query("SELECT id,invoice,amount,created_at FROM commerce_receipts WHERE state='review' ORDER BY created_at LIMIT 100")).rows:[];
    const days=[1,7,30,90].includes(Number(b.days))?Number(b.days):30;
    const metrics=area==="finance"?(await c.query(`WITH activity AS (
-    SELECT t.*,p.cost,p.loss,p.txn AS matched,row_number() OVER (PARTITION BY t.user_id ORDER BY t.created_at,t.id) AS sequence FROM transactions t LEFT JOIN ops_report_lines p ON p.txn=t.id AND p.currency=t.currency AND p.amount=t.amount_minor AND p.route=coalesce(t.vendor,'internal') AND p.reported_at<=now() WHERE status='delivered')
+    SELECT t.*,p.cost,p.loss,p.tax_minor,p.pass_minor,p.rate_version,p.txn AS matched,row_number() OVER (PARTITION BY t.user_id ORDER BY t.created_at,t.id) AS sequence FROM transactions t LEFT JOIN ops_report_lines p ON p.txn=t.id AND p.currency=t.currency AND p.amount=t.amount_minor AND p.route=coalesce(t.vendor,'internal') AND p.reported_at<=now() WHERE status='delivered')
     SELECT type,currency,coalesce(vendor,'internal') route,count(*) AS successful,sum(amount_minor) AS volume,sum(fee_minor) AS fees,count(*)-count(matched) AS missing_reports,
     CASE WHEN count(*)=count(matched) THEN sum(cost) END AS provider_cost,
     CASE WHEN count(*)=count(matched) THEN sum(loss) END AS loss,
-    CASE WHEN count(*)=count(matched) THEN sum(fee_minor-cost-loss) END AS net_contribution,
+    CASE WHEN count(*)=count(tax_minor) THEN sum(tax_minor) END AS tax,
+    CASE WHEN count(*)=count(pass_minor) THEN sum(pass_minor) END AS pass_through,
+    CASE WHEN count(*)=count(tax_minor+pass_minor) THEN sum(fee_minor-cost-tax_minor-pass_minor) END AS net_fees,
+    CASE WHEN count(*)=count(tax_minor+pass_minor) THEN sum(fee_minor-cost-tax_minor-pass_minor-loss) END AS net_contribution,
     count(DISTINCT user_id) FILTER(WHERE sequence=1) AS first_users,count(DISTINCT user_id) FILTER(WHERE sequence>1) AS repeat_users
     FROM activity WHERE created_at>=now()-$1::int*interval '1 day' AND ($2::text IS NULL OR type=$2)
     AND ($3::text IS NULL OR currency=$3) AND ($4::text IS NULL OR coalesce(vendor,'internal')=$4)
     AND ($5::text IS NULL OR CASE WHEN sequence=1 THEN 'first' ELSE 'repeat' END=$5) GROUP BY 1,2,3 ORDER BY 1,2,3 LIMIT 150`,
     [days,b.product||null,b.currency||null,b.route||null,b.cohort||null])).rows:[];
+   const evidenceMode=area==="finance"&&await syntheticBooks(c);
+   const bank=area==="finance"?(await c.query(`SELECT l.id,l.file_ref,l.row_no,l.txn,l.amount,l.currency,l.recorded_by<>$1 AS independent,
+     m.case_id,m.created_at AS matched_at FROM ops_bank_lines l LEFT JOIN ops_bank_matches m ON m.line=l.id
+     ORDER BY (m.line IS NULL) DESC,l.created_at DESC LIMIT 150`,[admin])).rows:[];
+   const exposure=area==="finance"?(await c.query(`SELECT t.currency,count(*) AS outstanding,
+     count(*) FILTER(WHERE c.owner IS NULL) AS unassigned,count(*) FILTER(WHERE c.owner IS NOT NULL) AS assigned,
+     sum(t.amount_minor) AS amount FROM ops_cases c JOIN transactions t ON t.id=c.reference
+     WHERE c.area='finance' AND c.partner='payout' AND c.state NOT IN ('resolved','closed') GROUP BY t.currency ORDER BY 1`)).rows:[];
+   const products=area==="finance"?(await c.query(`WITH mix AS (
+     SELECT t.type,t.currency,t.status,t.amount_minor,p.refund_minor
+     FROM transactions t LEFT JOIN ops_report_lines p ON p.txn=t.id AND p.amount=t.amount_minor AND p.currency=t.currency
+       AND p.route=coalesce(t.vendor,'internal') AND p.reported_at<=now()
+     WHERE t.created_at>=now()-$1::int*interval '1 day' AND t.type IN ('airtime','data','cable','electricity','exam_pin','betting','intl_topup','esim')
+      AND t.status IN ('delivered','refunded','failed') AND ($2::text IS NULL OR t.type=$2) AND ($3::text IS NULL OR t.currency=$3)
+      AND ($4::text IS NULL OR coalesce(t.vendor,'internal')=$4))
+     SELECT currency,coalesce(type,'All products') AS product,count(*) FILTER(WHERE status<>'failed') AS fulfilled,
+      count(*) FILTER(WHERE status='failed') AS failures,sum(CASE WHEN status='failed' THEN 0 ELSE amount_minor END) AS gross,
+      CASE WHEN count(*) FILTER(WHERE status='delivered' AND refund_minor IS NULL)=0 THEN
+        sum(CASE WHEN status='delivered' THEN amount_minor-refund_minor ELSE 0 END) END AS net
+      FROM mix GROUP BY GROUPING SETS((currency,type),(currency)) ORDER BY 1,2`,[days,b.product||null,b.currency||null,b.route||null])).rows:[];
    const balances=area==="finance"?(await c.query(`SELECT a.currency,
     coalesce(sum(e.amount_minor) FILTER(WHERE j.created_at<now()-$1::int*interval '1 day'),0) AS opening,
     sum(e.amount_minor) AS closing FROM ledger_entries e JOIN journals j ON j.id=e.journal_id JOIN ledger_accounts a ON a.id=e.account_id
     WHERE a.kind='wallet' AND a.owner_type IN ('user','business') GROUP BY a.currency`,[days])).rows:[];
+   // Aggregate only. The two dates are calendar-month boundaries in Lagos.
+   const cohorts=area==="finance"?(await c.query(`WITH members AS (
+     SELECT u.id,date_trunc('month',u.created_at AT TIME ZONE 'Africa/Lagos') AS month FROM users u
+     WHERE u.created_at>=date_trunc('month',now())-interval '12 months'
+   ), activity AS (
+     SELECT m.month,m.id,
+       bool_or(t.created_at IS NOT NULL AND t.created_at<((m.month+interval '1 month') AT TIME ZONE 'Africa/Lagos')) AS converted,
+       bool_or(t.created_at>=((m.month+interval '1 month') AT TIME ZONE 'Africa/Lagos')) AS returned
+     FROM members m LEFT JOIN transactions t ON t.user_id=m.id AND t.status='delivered'
+       AND t.type IN ('airtime','data','electricity','cable','exam_pin','betting','gift_card','intl_topup','intl_data','esim')
+       AND t.created_at>=m.month AT TIME ZONE 'Africa/Lagos' AND t.created_at<(m.month+interval '2 months') AT TIME ZONE 'Africa/Lagos'
+     GROUP BY m.month,m.id)
+     SELECT to_char(month,'YYYY-MM') AS month,count(*) AS signups,count(*) FILTER(WHERE converted) AS first_purchase,
+       count(*) FILTER(WHERE converted AND returned) AS returned,
+       round(100.0*count(*) FILTER(WHERE converted)/count(*),2) AS conversion_percent,
+       round(100.0*count(*) FILTER(WHERE converted AND returned)/nullif(count(*) FILTER(WHERE converted),0),2) AS retention_percent,
+       CASE WHEN month+interval '2 months'>now() AT TIME ZONE 'Africa/Lagos' THEN 'In progress' ELSE 'Closed' END AS period
+     FROM activity GROUP BY month HAVING count(*)>=10 ORDER BY month DESC`)).rows:[];
+   const funds=area==="finance"?(await c.query(`SELECT a.currency,
+    sum(e.amount_minor) AS liability,
+    coalesce(sum(e.amount_minor) FILTER(WHERE a.kind='payroll_hold'),0) AS payroll_reserved,
+    coalesce(sum(e.amount_minor) FILTER(WHERE a.kind='wallet'),0) AS available,
+    'Open · rate evidence required' AS fx_review
+    FROM ledger_entries e JOIN ledger_accounts a ON a.id=e.account_id
+    WHERE (a.kind='wallet' AND a.owner_type IN ('user','business')) OR (a.kind='payroll_hold' AND a.owner_type='platform')
+    GROUP BY a.currency ORDER BY a.currency`)).rows:[];
    const routes=area==="partners"?(await c.query(`SELECT coalesce(vendor,'internal') AS route,currency,count(*) AS attempts,
     count(*) FILTER(WHERE status='delivered') AS delivered,round(100.0*count(*) FILTER(WHERE status='delivered')/count(*),2) AS success_percent,
     round(extract(epoch FROM now()-min(created_at) FILTER(WHERE status IN ('initiated','pending_vendor')))/60) AS pending_minutes,min(created_at) FILTER(WHERE status IN ('initiated','pending_vendor')) AS oldest,
     round(avg(extract(epoch FROM updated_at-created_at)) FILTER(WHERE status='delivered')) AS seconds FROM transactions
     WHERE created_at>=now()-interval '30 days' GROUP BY 1,2 ORDER BY 1,2`)).rows:[];
    await log(admin,null,{count:cases.length,days,scope:area},action==="export"?String(b.reason):"Queue review");
-   return {...await reports(c,area,admin),at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Simulation only. Live partner feeds unavailable. Missing or mismatched evidence leaves contribution unknown."};
+   return {...await reports(c,area,admin),products,cohorts,funds,exposure,bank,evidenceMode,at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Simulation only. Live partner feeds unavailable. Missing or mismatched evidence leaves contribution unknown."};
   }
   ensure(label(b.reason),"Enter a short reason without customer details");
   if(action==="receipt"){
@@ -123,7 +173,25 @@ export async function operations(admin:string,b:Record<string,unknown>){
    await log(proposal.id,{state:"pending"},{state,posting,amount,receipt:r.id},b.reason);return {id:proposal.id};
   }
   ensure(label(b.evidence),"Evidence reference required");
+  if(action==="recordBankLine"||action==="reportCosts"){
+   ensure(area==="finance"&&await syntheticBooks(c),"Isolated finance tests only");
+   const txn=(await c.query("SELECT id,currency,amount_minor,coalesce(vendor,'internal') AS route,status FROM transactions WHERE id::text=$1 FOR SHARE",[b.id])).rows[0];
+   ensure(txn&&txn.status==="delivered","Choose a delivered test transaction");
+   if(action==="recordBankLine"){
+    ensure(positive(b.row)&&positive(b.amount)&&b.currency===txn.currency&&String(b.amount)===txn.amount_minor,"Check row, amount and currency");
+    const line=(await c.query(`INSERT INTO ops_bank_lines(file_ref,row_no,txn,amount,currency,recorded_by)
+     VALUES(upper($1),$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING id`,[b.evidence,b.row,b.id,b.amount,b.currency,admin])).rows[0];
+    ensure(line,"Bank file row already recorded");await log(line.id,null,{txn:txn.id,file:b.evidence,row:b.row},b.reason);return {id:line.id};
+   }
+   ensure(label(b.rate)&&[b.cost,b.loss,b.tax,b.passThrough,b.refund].every(x=>x===0||positive(x))&&Number(b.refund)<=Number(txn.amount_minor),"Check costs, refund and rate version");
+   const saved=await c.query(`INSERT INTO ops_report_lines(txn,route,currency,amount,cost,loss,tax_minor,pass_minor,refund_minor,rate_version)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING RETURNING txn`,[txn.id,txn.route,txn.currency,txn.amount_minor,b.cost,b.loss,b.tax,b.passThrough,b.refund,b.rate]);
+   ensure(saved.rowCount,"A report already exists. Retain the original for review.");
+   await log(txn.id,null,{rate:b.rate,evidence:b.evidence},b.reason);return {id:txn.id};
+  }
   if(action==="open"){
+   if(area==="finance"&&b.partner==="payout")ensure((await c.query(`SELECT 1 FROM transactions t WHERE t.id::text=$1
+     AND NOT EXISTS(SELECT 1 FROM ops_bank_matches m WHERE m.txn=t.id) FOR SHARE`,[b.id])).rowCount,"Choose an unmatched transaction");
    ensure(["standard","urgent"].includes(String(b.priority))&&["NG","GB"].includes(String(b.jurisdiction))&&["school","issuer","payout","internal"].includes(String(b.partner)));
    const minutes=b.priority==="urgent"?15:(b.jurisdiction==="GB"?480:240)+(b.partner==="school"?240:0);
    const row=(await c.query(`INSERT INTO ops_cases(area,reference,priority,partner,jurisdiction,due,next_update,evidence,reason)
@@ -132,6 +200,21 @@ export async function operations(admin:string,b:Record<string,unknown>){
    ensure(row,"Case already open");await log(row.id,null,row,b.reason);return {id:row.id};
   }
   const old=(await c.query("SELECT * FROM ops_cases WHERE id::text=$1 AND area=$2 FOR UPDATE",[b.id,area])).rows[0];
+  if(action==="matchSettlement"){
+   ensure(area==="finance"&&await syntheticBooks(c)&&old?.owner===admin&&old.version===b.version&&old.partner==="payout"&&
+     ["assigned","customer","partner"].includes(old.state),"Assign the current settlement case first");
+   const match=(await c.query(`INSERT INTO ops_bank_matches(line,case_id,txn,matched_by,reason)
+    SELECT l.id,$2,t.id,$3,$4 FROM ops_bank_lines l JOIN transactions t ON t.id=l.txn
+     WHERE l.id::text=$1 AND l.txn=$5 AND l.amount=t.amount_minor AND l.currency=t.currency AND l.recorded_by<>$3
+      AND t.status='delivered' ON CONFLICT DO NOTHING RETURNING line`,[b.line,old.id,admin,b.reason,old.reference])).rows[0];
+   ensure(match,"An unused matching row from another finance officer is required");
+   const changed=(await c.query(`UPDATE ops_cases SET state='resolved',evidence=$2,reason=$3,version=version+1 WHERE id=$1 RETURNING *`,[old.id,match.line,b.reason])).rows[0];
+   await log(old.id,old,changed,b.reason);return {id:old.id};
+  }
+  if(area==="finance"&&old?.partner==="payout"){
+   ensure(action!=="resolved","Match an independent bank row before resolution");
+   if(action==="assigned")ensure(!(await c.query("SELECT 1 FROM ops_bank_matches WHERE case_id=$1",[old.id])).rowCount,"Settlement already matched");
+  }
   if(action==="escalate"){
    ensure(old&&old.owner===admin&&old.version===b.version&&!["closed","resolved"].includes(old.state));
    const changed=(await c.query("UPDATE ops_cases SET priority='urgent',reason=$2,evidence=$3,next_update=now()+interval '15 minutes',due=least(due,now()+interval '15 minutes'),version=version+1 WHERE id=$1 RETURNING *",[old.id,b.reason,b.evidence])).rows[0];

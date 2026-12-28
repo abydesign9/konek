@@ -6,6 +6,11 @@ import {integer,portion} from "./math";
 export const units=["Branch","Department","Cost centre","Warehouse"];
 export const groups=["Sales","Payments","Expenses","Payroll","Stock","Approvals","Cards","Suppliers"];
 export type Oversight={
+ profiles?:{id:string;name:string;permissions:string[]}[];
+ members?:{id:string;name:string;role:string;profile:string|null;version:number}[];
+ closures?:{document:string;reason:string;units:Record<string,number>;created_at:string}[];
+ followUps?:{id:string;document:string;day:string;subject:string;completed_at:string|null}[];
+ history?:{event:string;label:string;category:string;destination:string;read_at:string}[];
  views?:{branch:string;layout:string;version:number;muted:string[]}[];
  units:{id:string;kind:string;name:string;manager:string|null;archived:boolean;version:number}[];
  inbox:{muted:string[];seen:string[];revision:number};
@@ -41,6 +46,9 @@ export function alerts(data:Desk,day=today()){
  for(const d of data.documents){
    const n=d.number+" · ";
    if(d.kind==="invoice"){
+     if(d.state==="issued"&&outstanding(d))for(const task of ops.oversight!.followUps||[]){
+       if(!task.completed_at&&task.document===d.id&&task.day<=day)add("Sales","task"+task.id,n+"Follow up · "+task.day,"Sales",d.branch);
+     }
      if(d.sent_at)add("Sales","sent"+d.id,n+"Invoice sent","Sales",d.branch);
      if(d.viewed_at)add("Sales","seen"+d.id,n+"Customer viewed invoice","Sales",d.branch);
      if(d.state==="issued"&&d.due<day&&outstanding(d))add("Sales","late"+d.id+d.due,n+"Overdue since "+d.due,"Sales",d.branch);

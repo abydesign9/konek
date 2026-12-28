@@ -53,6 +53,8 @@ describe.skipIf(!process.env.DATABASE_URL)("risk, policy and reporting",()=>{
   await query("INSERT INTO ops_report_lines(txn,route,currency,amount,cost,loss) VALUES($1,$2,'USD',10000,250,50)",[txn,route]);
   expect((await report()).net_contribution).toBeNull();
   await query("UPDATE ops_report_lines SET currency='NGN' WHERE txn=$1",[txn]);
+  expect((await report()).net_contribution).toBeNull();
+  await query("UPDATE ops_report_lines SET tax_minor=0,pass_minor=0 WHERE txn=$1",[txn]);
   expect((await report()).net_contribution).toBe("500");
   await query("INSERT INTO ops_route_reports VALUES($1,'NGN',now(),100000,500000,now(),false,now()+interval '30 days')",[route]);
   await op(maker,"partners","requestRoute",{route,kind:"alternative"});

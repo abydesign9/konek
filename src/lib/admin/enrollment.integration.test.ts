@@ -51,6 +51,9 @@ describe.skipIf(!process.env.DATABASE_URL)("staff first enrollment",()=>{
     expect((await post(check,cookie)).status).toBe(409);
     const again=await post(request);
     const next=again.headers.get("set-cookie")!.split(";")[0];
+    await query("UPDATE otp_codes SET expires_at=now()-interval '1 minute' WHERE email=$1 AND purpose='staff_enrollment_pending'",[address]);
+    expect((await post(check,next)).status).toBe(409);
+    expect((await post({action:"scan",code:"123456"},next)).status).toBe(409);
     await post({action:"cancel"},next);
     expect((await post(check,next)).status).toBe(409);
     expect((await query("SELECT 1 FROM admin_factors WHERE admin_id=$1",[staff])).rowCount).toBe(0);

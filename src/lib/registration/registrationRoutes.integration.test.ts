@@ -1,6 +1,10 @@
 import {createHmac,randomBytes,randomUUID} from "node:crypto";
 import bcrypt from "bcryptjs";
 import {afterAll,beforeAll,describe,expect,it,vi} from "vitest";
+import {registration} from "./service";
+import {NextRequest} from "next/server";
+import {POST as prices} from "@/app/api/admin/rates/catalog/import/route";
+import {deactivateAdminUser} from "@/lib/admin/adminUsers";
 import {POST as customer} from "@/app/api/business/registration/route";
 import {POST as staff} from "@/app/api/admin/registration/route";
 import {createAdminSession} from "@/lib/admin/session";
@@ -88,6 +92,8 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await act(owner,id,{action:"submit",answers:{declaration:"yes"},consent:true});
     await act(manager,id,{action:"assign",officer:finance},400);
     await act(manager,id,{action:"assign",officer:first});
+    await act(first,id,{action:"assign",officer:second},403);
+    await act(first,id,{action:"review",file:(await detail(first,id)).files[0].id,status:"Approved",message:"Test review"},403);
     await act(first,id,{action:"message",message:"First officer reply"});
     await act(first,id,{action:"note",message:"Private transfer detail"});
     const before=await detail(first,id),file=before.files[0].id;
@@ -106,6 +112,43 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await act(owner,id,{action:"cancel",message:"End transfer fixture"});
   },30000);
 
+  it("revokes both sessions, returns three cases for assignment and preserves the staff decision",async()=>{
+    const admin=randomUUID(),officer=randomUUID();
+    for(const [id,role] of [[admin,"super_admin"],[officer,"cac_officer"]]){
+      const email=id+"@example.invalid";
+      await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Officer',$3)",[id,email,id.slice(0,8)]);
+      await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,$3)",[id,email,role]);
+    }
+    for(let i=0;i<2;i++)await query("INSERT INTO admin_sessions(id,admin_id,user_id,expires_at) VALUES($1,$2,$2,now()+interval '1 hour')",[randomUUID(),officer]);
+    const records=[];
+    for(let i=0;i<3;i++){
+      const actor=randomUUID();
+      await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Test owner',2,'verified',$3)",[actor,actor+"@example.invalid",actor.slice(0,8)]);
+      const account=(await applyAsBusiness(actor,{registered:false,brand:"Synthetic business "+i})).businessAccountId;
+      const workspace={actor,company:account,staff:false};
+      const {id}=await registration(workspace,{action:"start",code,version:1}) as {id:string};
+      await registration(workspace,{id,revision:1,action:"submit",answers:{declaration:"yes"},consent:true});
+      await act(manager,id,{action:"assign",officer});
+      records.push(id);
+    }
+    expect(await deactivateAdminUser(officer,manager,"Access review")).toBe(false);
+    expect(await deactivateAdminUser(admin,admin,"Access review")).toBe(false);
+    expect(await deactivateAdminUser(officer,admin,"Unlisted")).toBe(false);
+    expect(await deactivateAdminUser(officer,admin,"Access review")).toBe(true);
+    expect((await query("SELECT 1 FROM admin_sessions WHERE admin_id=$1 AND revoked_at IS NOT NULL",[officer])).rowCount).toBe(2);
+    expect((await query("SELECT 1 FROM assisted.cases WHERE id=ANY($1::uuid[]) AND officer IS NULL",[records])).rowCount).toBe(3);
+    const audit=(await query("SELECT * FROM ops_history WHERE subject=$1 AND action='suspend_staff'",[officer])).rows[0];
+    expect(audit).toMatchObject({actor:admin,area:"controls",reason:"Access review",before_value:{active:true},after_value:{active:false,sessions:2}});
+    expect(audit.after_value.applications).toHaveLength(3);
+    expect(JSON.stringify(audit)).not.toMatch(/@|account_number|password/);
+    await expect(query("DELETE FROM ops_history WHERE id=$1",[audit.id])).rejects.toThrow();
+    for(const id of records)expect((await detail(manager,id)).officer).toBeNull();
+  });
+  it("denies a catalogue change from an officer without pricing access",async()=>{
+    browser.jar=jars.get(first)!;
+    const response=await prices(new NextRequest("https://fixture.invalid/api/admin/rates/catalog/import",{method:"POST",body:"{}"}));
+    expect(response.status).toBe(403);
+  });
   it("isolates test checkout and blocks duplicate or unresolved charges",async()=>{
     const {id}=await call(owner,{action:"start",code,version:1});
     await act(owner,id,{action:"submit",answers:{declaration:"yes"},consent:true});

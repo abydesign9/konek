@@ -151,3 +151,17 @@ export function parsePriceSheet(text: string, defaultServiceType = ""): ParseRes
 
   return { rows, errors, headers };
 }
+
+type ExistingPrice={vendor:string;service_type:string;external_id:string;price_minor:string;currency:string};
+export function reviewPrices(rows:ParsedRow[],items:ExistingPrice[],vendor:string,markup:number){
+ const key=(service:string,id:string)=>JSON.stringify([service.trim(),id.trim()]);
+ const current=new Map(items.filter(i=>i.vendor===vendor.trim()).map(i=>[key(i.service_type,i.external_id),i]));
+ const seen=new Set<string>();
+ return rows.map((r,i)=>{
+   const sku=key(r.serviceType,r.externalId),prior=current.get(sku);
+   const duplicate=seen.has(sku);
+   seen.add(sku);
+   return {row:i+1,source:r,sku:r.externalId,duplicate,prior:prior?{amount:prior.price_minor,currency:prior.currency}:null,
+     proposed:r.priceMinor??Math.ceil(r.costMinor*(1+markup/100))};
+ });
+}

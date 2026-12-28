@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePriceSheet } from "./priceSheet";
+import { parsePriceSheet,reviewPrices } from "./priceSheet";
 
 describe("price sheet parser", () => {
   it("parses a standard sheet and converts money to minor units", () => {
@@ -74,4 +74,16 @@ describe("price sheet parser", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/no usable cost or price/i);
   });
+});
+
+it("reviews 50 catalogue rows by vendor and service, keeping duplicate row 28 available for correction",()=>{
+ const rows=Array.from({length:50},(_,i)=>({serviceType:"data",externalId:"SKU"+(i===27?4:i),costMinor:2500,priceMinor:4000,name:"Test",currency:"NGN",network:""}));
+ const items=rows.filter((_,i)=>i!==27).slice(0,37).map(x=>({service_type:x.serviceType,external_id:x.externalId,vendor:"manual",price_minor:"3000",currency:"NGN"}));
+ const diff=reviewPrices(rows,items,"manual",20);
+ expect(diff.filter(x=>!x.duplicate&&x.prior)).toHaveLength(37);
+ expect(diff.filter(x=>!x.duplicate&&!x.prior)).toHaveLength(12);
+ expect(diff.filter(x=>x.duplicate)).toMatchObject([{row:28,sku:"SKU4",proposed:4000,prior:{amount:"3000"}}]);
+ rows[27].externalId="SKU27";
+ expect(reviewPrices(rows,items,"manual",20).some(x=>x.duplicate)).toBe(false);
+ expect(reviewPrices(rows,items,"other",20).some(x=>x.prior)).toBe(false);
 });

@@ -159,7 +159,7 @@ export type Service={code:string;version:number;enabled:boolean;effective:string
 export type CaseRow={overdue_tickets?:number;resolution_hours?:number|null;id:string;number:string;stage:string;payment:string;code:string;version:number;officer:string|null;revision:number;created_at:string;updated_at:string;completed_at:string|null;total:number;unread:number;open_tickets:number;price?:ReturnType<typeof price>};
 export type Doc={ticket?:string;id:string;category:string;slot:string;version:number;status:string;mime:string;size_bytes:number;created_at:string};
 export type Ticket={rating?:number;comment?:string;number:string;category:string;status:string;priority:string;created_at:string;resolved_at:string|null;officer:string|null;subject:string;description:string;resolution?:string};
-export type Detail=CaseRow&{authorised?:boolean;decision?:{payee:string;result:string};config:Config;answers?:Answers;submitted?:Answers;files:Doc[];tickets:Ticket[];
+export type Detail=CaseRow&{contentVersion?:number;confirmed?:boolean;consents?:{version:number;service_version:number;case_revision:number;created_at:string}[];authorised?:boolean;decision?:{payee:string;result:string};config:Config;answers?:Answers;submitted?:Answers;files:Doc[];tickets:Ticket[];
  events:{id:string;kind:string;stage:string;staff:boolean;internal:boolean;message:string;created_at:string}[];
  payments:{reference:string;amount:number;kind:string;created_at:string}[]};
 export type State={services:Service[];cases:CaseRow[];grants:string[];officers:{id:string;role:string}[];identity?:{legal_name:string;brand_name:string;management_only:boolean;kyb_status:string;registered_name?:string;registration_number?:string;verification?:string};detail?:Detail;sampleOnly?:boolean;fixture:boolean};

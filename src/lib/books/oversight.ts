@@ -1,3 +1,4 @@
+import {paymentRights} from "./routing";
 import {check,integer,currencies} from "./math";
 import {choose,date,text,uuid} from "./inputs";
 import {cashier,reviewer} from "./model";
@@ -11,13 +12,42 @@ export async function readOversight(db:Context["db"],scope:{actor:string;company
  const inbox=(await db.query("SELECT revision,muted,seen FROM business_books.inbox WHERE company=$1 AND actor=$2",[company,actor])).rows[0];
  const view=lab&&reviewer(role);
  const views=(await db.query("SELECT branch,version,layout,muted FROM business_books.branch_views WHERE company=$1 AND actor=$2",[company,actor])).rows;
- return {views,inbox:inbox||{revision:0,muted:[],seen:[]},
+ return {views,
+   profiles:role==="owner"?await rows("SELECT id,name,permissions FROM business_books.payment_profiles WHERE company=$1 ORDER BY name"):[],
+   members:role==="owner"?await rows(`SELECT u.id,u.full_name AS name,m.role,p.profile,coalesce(p.version,0) AS version
+    FROM business_team_members m JOIN users u ON u.id=m.user_id LEFT JOIN business_books.current_assignments p ON p.company=$1 AND p.member=u.id
+    WHERE m.business_account_id=$1 AND m.status='active' AND u.status='active' AND m.role IN ('finance','approver') ORDER BY u.full_name`):[],
+   closures:await rows("SELECT document,reason,units,created_at FROM business_books.dispatch_closures WHERE company=$1"),
+   followUps:await rows("SELECT id,document,day::text,subject,completed_at FROM business_books.follow_ups WHERE company=$1 ORDER BY day"),
+   history:(await db.query(`SELECT event,label,category,destination,read_at FROM business_books.notice_history WHERE company=$1 AND actor=$2
+     AND read_at IS NOT NULL AND ($3 OR category NOT IN ('Payroll','Approvals','Cards') AND destination<>'Payroll') ORDER BY read_at DESC LIMIT 200`,[company,actor,reviewer(role)])).rows,
+   inbox:inbox||{revision:0,muted:[],seen:[]},
    units:await rows("SELECT id,name,kind,archived,version,"+(reviewer(role)?"manager":"NULL AS manager")+" FROM business_books.units WHERE company=$1 ORDER BY kind,name"),
    lines:view?await rows("SELECT id,day::text,reference,amount::float8,currency,direction,actor FROM business_books.statement_lines WHERE company=$1 ORDER BY day DESC,created_at DESC"):[],
    exceptions:view?await rows("SELECT line,version,status,reason,reviewer,created_at FROM business_books.exceptions WHERE company=$1 ORDER BY created_at DESC,version DESC"):[]
  } as Oversight;
 }
 export async function oversight({op,one,db,actor,b,role}:Context){
+ if(op==="paymentProfile"){
+   check(role==="owner","Owner access required.",403);
+   check(Array.isArray(b.permissions)&&b.permissions.length<=Object.keys(paymentRights).length);
+   const permissions=[...new Set(b.permissions.map(x=>choose(x,Object.keys(paymentRights))))];
+   const row=await one(`INSERT INTO business_books.payment_profiles(company,name,permissions,actor)
+     VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`,text(b.name,60,true),permissions,actor);
+   check(row,"Choose a different profile name.",409);
+   return row.id as string;
+ }
+ if(op==="assignPaymentProfile"){
+   check(role==="owner","Owner access required.",403);
+   check(uuid(b.id)&&b.id!==actor&&await one(`SELECT 1 FROM business_team_members WHERE business_account_id=$1 AND user_id=$2
+     AND status='active' AND role IN ('finance','approver') FOR SHARE`,b.id),"Choose an active member.");
+   check(b.profile===null||uuid(b.profile)&&await one("SELECT 1 FROM business_books.payment_profiles WHERE company=$1 AND id=$2",b.profile),"Select a current profile.");
+   const previous=await one("SELECT version FROM business_books.current_assignments WHERE company=$1 AND member=$2",b.id);
+   check((previous?.version||0)===b.version,"Refresh the member’s permissions.",409);
+   await one("INSERT INTO business_books.payment_assignments(company,member,version,profile,actor,reason) VALUES($1,$2,$3,$4,$5,$6)",
+     b.id,integer(b.version)+1,b.profile,actor,text(b.reason,240,true));
+   return b.id;
+ }
  if(op==="saveUnit"){
    check(role==="owner","Owner access required.",403);
    const manager=b.manager||null;

@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {permits,inspectRoster,requirements,nextMonth,rosterHeader} from "@/lib/books/routing";
 import {statement} from "@/lib/books/incentive";
 import {csv} from "@/lib/books/report";
 import {adjusted} from "@/lib/books/balances";
@@ -27,7 +28,7 @@ export function Workforce({data,run,open}:Props){
   {data.lab&&<section className="panel ops payroll-ops">
     <p className="eyebrow">Isolated test funds</p><h2>Payroll cycles</h2>
     <p className="muted">Simulated results do not change wallets, bank accounts or recorded external payments.</p>
-    {cash&&<NewCycle data={data} run={run}/>}
+    {cash&&permits(data,"payCycle")&&<NewCycle data={data} run={run}/>}
     {!ops.cycles.length&&<p>No test payroll created yet.</p>}
     {ops.cycles.map(c=><PayRun data={data} key={c.id} run={run} cycle={c} open={open}/>)}
   </section>}
@@ -86,6 +87,8 @@ function Profile({data,person:e,run,open}:Props&{person:Worker}){
 function NewCycle({data,run}:Omit<Props,"open">){
  const monthEnd=new Date(Date.parse(today().slice(0,8)+"01") + 32*86400000);
  monthEnd.setUTCDate(0);
+ const [source,edit]=useState(""),[fileError,warn]=useState(""),[start,setStart]=useState(today().slice(0,8)+"01"),
+   [due,setDue]=useState(monthEnd.toISOString().slice(0,10)),[frequency,setFrequency]=useState("Monthly");
  const [end,chooseEnd]=useState(monthEnd.toISOString().slice(0,10)),[currency,select]=useState("NGN");
  const ops=data.operations!;
  const claims=(id:string)=>data.documents.filter(d=>d.kind==="expense"&&d.state==="issued"&&d.body.claim&&d.body.employee===id&&
@@ -93,29 +96,53 @@ function NewCycle({data,run}:Omit<Props,"open">){
    !data.documents.some(s=>(s.body.claimId===d.id||s.body.claimAmounts?.[d.id])&&s.state!=="rejected"));
  const available=ops.workers.filter(e=>e.state==="active"&&e.status==="active"&&e.profile&&ops.payees.some(p=>p.subject===e.id&&p.state==="approved"))
    .map(e=>({e,c:ops.compensation.find(c=>c.employee===e.id&&c.effective<=end)})).filter(x=>x.c?.currency===currency);
+ const previous=ops.cycles.find(c=>c.frequency==="Monthly"&&c.state!=="cancelled"&&c.currency===currency);
+ const candidates=ops.workers.filter(x=>x.profile).map(x=>({employee:x.id,email:x.profile!.email,
+    beneficiary:ops.payees.find(p=>p.subject===x.id&&p.state==="approved")?.label||"",eligible:available.some(y=>y.e.id===x.id)}));
+ let matched:ReturnType<typeof inspectRoster>=[],error=fileError;
+ if(source)try{matched=inspectRoster(source,candidates);}catch{error="Use the CSV header shown below and 1–100 employee rows.";}
+ const exceptions=matched.filter(x=>x.issue);
+ const selectedPeople=source?available.filter(x=>matched.some(m=>!m.issue&&m.employee===x.e.id)):available;
  return <details className="entry"><summary>Calculate a payroll cycle</summary>
+  {previous&&<button onClick={()=>{const dates=nextMonth(previous.ends);setStart(dates.starts);chooseEnd(dates.ends);setDue(dates.ends);setFrequency("Monthly");}}>Start month after {previous.period}</button>}
+  <details className="entry"><summary>Import employee roster</summary>
+   <p>Use a CSV with staff ID, work email and the approved test beneficiary label. Check each exception before calculating pay. Scans and workbooks are unsupported.</p>
+   <label>Roster CSV<input type="file" accept=".csv,text/csv" onChange={async ev=>{
+    const f=ev.target.files?.[0];if(!f)return;edit("");warn("Reading file…");
+    try{if(!/\.csv$/i.test(f.name)||f.size>30000||!f.size)throw Error();
+      const content=await f.text();if(!content.trim()||/[\0\ufffd]/.test(content))throw Error();edit(content);warn("");
+    }catch{warn("Select a readable CSV file up to 30 KB.");}ev.target.value="";
+   }}/></label>
+   <label>Review roster<textarea rows={5} maxLength={30000} placeholder={rosterHeader} value={source} onChange={ev=>{warn("");edit(ev.target.value);}}/></label>
+   <small>{rosterHeader}</small>
+   {error&&<p role="alert">{error}</p>}
+   {!!matched.length&&<p aria-live="polite">{matched.length} rows · {matched.length-exceptions.length} matched · {exceptions.length} need review</p>}
+   {exceptions.map(x=><div className="entry" key={x.row}><strong>Row {x.row-1} · {x.issue}</strong>
+    <label>Correct row {x.row-1}<input value={x.original} onChange={ev=>{const rows=source.trim().split(/\r?\n/);rows[x.row-1]=ev.target.value;edit(rows.join("\n"));}}/></label></div>)}
+  </details>
   <form onSubmit={ev=>{
    const f=formValues(ev);
-   const rows=available.filter(({e})=>f["use"+e.id]).map(({e,c})=>{
+   if(error||exceptions.length)return;
+   const rows=selectedPeople.filter(({e})=>source||f["use"+e.id]).map(({e,c})=>{
      const get=(k:string)=>minor(f[k+e.id]||"");
      const selected=claims(e.id).filter(x=>f["claim"+x.id]).map(x=>({id:x.id,amount:x.total-x.paid}));
      return {awards:(ops.people?.awards||[]).filter(a=>f["award"+a.id+e.id]).map(a=>a.id),employee:e.id,compensation:c!.id,claims:selected,reimbursement:selected.reduce((n,x)=>n+x.amount,0),incentive:get("incentive"),bonus:get("bonus"),overtime:get("overtime"),deductions:get("deductions"),
        statutory:get("statutory"),employer:get("employer"),method:f["method"+e.id]};
    });
-   void run({action:"payCycle",currency,starts:f.starts,ends:end,due:f.due,available:minor(f.available),frequency:f.frequency,rows});
+   void run({action:"payCycle",roster:source,currency,starts:f.starts,ends:end,due:f.due,available:minor(f.available),frequency:f.frequency,rows});
   }}>
    <div className="fields">
-    <Select label="Frequency" name="frequency" values={["Monthly","Weekly","Biweekly","Custom"]}/>
+    <label>Frequency<select name="frequency" value={frequency} onChange={e=>setFrequency(e.target.value)}>{["Monthly","Weekly","Biweekly","Custom"].map(k=><option key={k}>{k}</option>)}</select></label>
     <label>Currency<select value={currency} onChange={e=>select(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label>
-    <Field label="Period start" name="starts" type="date" value={today().slice(0,8)+"01"} required/>
+    <label>Period start<input name="starts" type="date" value={start} onChange={e=>setStart(e.target.value)} required/></label>
     <label>Period end<input type="date" value={end} required onChange={e=>chooseEnd(e.target.value)}/></label>
-    <Field label="Payment date" name="due" type="date" required value={monthEnd.toISOString().slice(0,10)}/>
+    <label>Payment date<input name="due" type="date" value={due} onChange={e=>setDue(e.target.value)} required/></label>
     <Field name="available" label="Available test funds" type="money" required/>
    </div>
    <p>Amounts are per cycle. Review statutory and employer amounts manually. No preset rates apply.</p>
    {!available.length&&<p className="muted">Add active employees with pay terms for this period and an approved test beneficiary.</p>}
-   {available.map(({e,c})=><fieldset key={e.id} className="entry">
-    <label><input type="checkbox" name={"use"+e.id}/> {e.full_name} · {money(c!.salary+c!.allowances,currency)} including allowances</label>
+   {selectedPeople.map(({e,c})=><fieldset key={e.id} className="entry">
+    <label>{source?<b>Included · </b>:<input type="checkbox" name={"use"+e.id}/> } {e.full_name} · {money(c!.salary+c!.allowances,currency)} including allowances</label>
     <div className="fields"><Select name={"method"+e.id} label="Test method" values={["transfer","wallet","card"]}/>
     {claims(e.id).map(x=><label key={x.id}><input name={"claim"+x.id} type="checkbox"/> Reimburse {x.number} · {money(x.total-x.paid,currency)}</label>)}
     {ops.people?.awards.filter(a=>a.approved&&a.rule.team.some(x=>x.employee===e.id)).map(a=>{
@@ -126,11 +153,14 @@ function NewCycle({data,run}:Omit<Props,"open">){
     {Object.entries({incentive:"Other incentive",bonus:"Bonus",overtime:"Overtime",deductions:"Approved deductions",statutory:"Reviewed statutory amount",employer:"Employer contribution"}).map(([k,label])=>
        <Field type="money" key={k} name={k+e.id} label={label}/> )}</div>
    </fieldset>)}
-   <button disabled={!available.length} className="primary">Calculate and save draft</button>
+   <button disabled={!selectedPeople.length||!!error||!!exceptions.length} className="primary">Calculate and save draft</button>
   </form></details>;
 }
 function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
  const s=cycleSummary(data,c),fmt=(n:number)=>money(n,c.currency),can=cashier(data.role)&&data.plan==="standard";
+ const control=data.operations!.people?.controls.find(x=>x.currency===c.currency);
+ const policy=requirements(control,"payroll",s.total,s.entries.map(({p,d})=>({method:p?.method||"",branch:d.body.workBranch,department:d.body.department})));
+ const roster=data.operations!.rosters?.find(r=>r.id===c.id);
  const step=(next:string,label:string)=><button onClick={()=>{
    const reason=next==="cancelled"?prompt("Reason for cancelling or rejecting this payroll"):undefined;
    if(next==="cancelled"?!reason?.trim():!confirm(label+" · "+fmt(s.total)+"?"))return;
@@ -146,16 +176,18 @@ function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  };
  const initial=s.entries.filter(x=>x.p?.state==="approved");
- const day=can&&c.state==="approved"&&c.due<=today();
+ const day=can&&permits(data,"cyclePay")&&c.state==="approved"&&c.due<=today();
  return <section className="entry cycle-summary"><div className="row"><h3>{c.period}</h3><span className="pill">{s.status==="review"?"Awaiting approval":s.status==="draft"?"Calculated draft":s.status}</span></div>
    <p className="muted">{c.frequency} · Pay date {c.due} · {s.entries.length} employees · Test funds {fmt(c.available)}</p>
    <Facts rows={[["Net pay",fmt(s.total)],["Test confirmed",fmt(s.settled)],["Awaiting transfer",s.pending.length],["Failed",s.failed.length]]}/>
+   {["review","draft","approved"].includes(c.state)&&<p>Required reviewers · {policy.count} {policy.roles.join(" + ")}</p>}
+   {roster&&can&&<details><summary>Submitted roster</summary><textarea readOnly value={roster.source} rows={5}/></details>}
    {can&&<button onClick={download}>Download test payroll report</button>}
    {c.reason&&<p>{c.reason}</p>}
    {data.plan==="standard"&&<div className="bar">
-    {c.state==="draft"&&c.actor===data.actor&&can&&step("review","Submit for approval")}
-    {["review","approved"].includes(c.state)&&c.actor!==data.actor&&!data.operations!.people?.reviews.some(r=>r.subject===c.id&&r.actor===data.actor&&r.version===(data.operations!.people?.controls.find(x=>x.currency===c.currency)?.version||0))&&step("approved","Approve test payroll")}
-    {(["draft","review"].includes(c.state)||c.state==="approved"&&initial.length===s.entries.length)&&(can||c.actor!==data.actor)&&step("cancelled","Cancel cycle")}
+    {c.state==="draft"&&c.actor===data.actor&&can&&permits(data,"payCycle")&&step("review","Submit for approval")}
+    {(c.state==="review"||c.state==="approved"&&!!(initial.length+s.failed.length))&&permits(data,"cycleStep")&&c.actor!==data.actor&&!data.operations!.people?.reviews.some(r=>!r.expired&&r.subject===c.id&&r.actor===data.actor&&r.version===(data.operations!.people?.controls.find(x=>x.currency===c.currency)?.version||0))&&step("approved","Approve test payroll")}
+    {(["draft","review"].includes(c.state)||c.state==="approved"&&initial.length===s.entries.length)&&permits(data,"cycleStep")&&(can||c.actor!==data.actor)&&step("cancelled","Cancel cycle")}
     {day&&!!initial.length&&<button className="primary" onClick={()=>execute(initial.map(({d,p})=>attempt(d.id,"approved",p!.method==="transfer"?"pending":"approve")))}>Run outstanding tests</button>}
    </div>}
    {s.entries.map(({d,p})=><div className="entry" key={d.id}>

@@ -106,3 +106,7 @@ Report 25 supersedes the earlier B09–B17 rows for this checkpoint. It records 
 The V10.3 update applies to Business and Admin. [The per-screen register](26-handoff-coverage.csv) and [the 52-case register](26-review-cases.csv) separate shared design work, captured views, outstanding checks and excluded customer screens.
 
 28 December 2026 · The local status of B14–B23 is detailed in [People, payments and reporting](27-people-payments-reporting.md). Tests and simulations do not certify a live integration.
+
+## 28 December 2026 · Business and Admin through 0115
+
+[Report 28](28-business-admin-acceptance.md) updates B14–B23. Payroll imports, test releases, approval conditions and membership restrictions now have additional evidence. Branch-specific exports, remaining stock cancellation, invoice follow-up, registration and staff access are covered in the report. Keep the external dependencies and the open scenarios in [the review register](26-review-cases.csv) visible. No issuer programme, settlement or live notifications were enabled.

@@ -1,6 +1,8 @@
 import {useState} from "react";
 import {cashier,today,type Desk} from "@/lib/books/model";
 import {minor,money,currencies} from "@/lib/books/math";
+import {paymentRights} from "@/lib/books/routing";
+import {saveReport} from "@/lib/books/presentation";
 import {csv} from "@/lib/books/report";
 import {growth,workbook,units,groups,alerts,reconciliation,insights,range,previous,breakdowns,periods,type Filter} from "@/lib/books/intelligence";
 import {Field,Select,type Run} from "./Compose";
@@ -8,11 +10,31 @@ import {formValues} from "./Operations";
 import {download,Stats} from "./PeoplePayments";
 
 type Props={data:Desk;run:Run;navigate:(tab:string)=>void;open:(id:string)=>void};
+function PaymentAccess({data,run}:Pick<Props,"data"|"run">){
+ const o=data.operations!.oversight!;
+ return <details className="panel"><summary>Team payment permissions</summary>
+ <p>Choose which actions a finance member or approver may keep. A profile cannot grant rights beyond the member’s role. Other business tools keep their existing permissions.</p>
+ <form className="entry" onSubmit={e=>{const f=formValues(e);void run({action:"paymentProfile",name:f.name,permissions:Object.keys(paymentRights).filter(k=>f[k])});}}>
+  <Field label="New profile name" name="name" max={60} required/>
+  <div className="fields">{Object.entries(paymentRights).map(([value,label])=><label key={value}><input type="checkbox" name={value}/> {label}</label>)}</div>
+  <button>Create profile</button>
+ </form>
+ {o.profiles?.map(p=><div className="entry" key={p.id}><strong>{p.name}</strong><p>{p.permissions.map(k=>paymentRights[k as keyof typeof paymentRights]).join(" · ")||"All listed actions blocked"}</p></div>)}
+ {!o.members?.length&&<p>No eligible team members.</p>}
+ {o.members?.map(m=><form key={m.id+m.version} className="entry" onSubmit={e=>{const f=formValues(e);void run({action:"assignPaymentProfile",id:m.id,version:m.version,profile:f.profile||null,reason:f.reason});}}>
+  <b>{m.name} · {m.role}</b>
+  <div className="fields"><label>Allowed actions<select name="profile" defaultValue={m.profile||""}><option value="">Existing role permissions</option>
+  {o.profiles?.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+  <Field name="reason" label="Reason for access change" max={240} required/></div>
+  <button className="primary">Save permissions</button>
+ </form>)}</details>;
+}
 function Organisation({data,run}:Props){
  const ops=data.operations!,list=ops.oversight!.units,owner=data.role==="owner";
  const manager=(id="")=><label>Responsible employee<select name="manager" defaultValue={id}><option value="">Unassigned</option>
  {ops.workers.filter(x=>x.status==="active"&&x.state==="active").map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>;
  return <><Stats items={units.map(k=>[k,list.filter(x=>!x.archived&&x.kind===k).length,"Active"])}/>
+ {owner&&<PaymentAccess data={data} run={run}/>}
  {owner&&<details className="panel"><summary>Add a business unit</summary>
  <form onSubmit={e=>void run({...formValues(e),action:"saveUnit"})}><div className="fields"><Select label="Type" name="kind" values={units}/>
  <Field name="name" label="Name" required max={80}/>{manager()}</div><button className="primary">Create unit</button></form></details>}
@@ -37,10 +59,13 @@ function BranchPreferences({data,run,id}:{data:Desk;run:Run;id:string}){
 }
 function Inbox({data,run,navigate}:Props){
  const [filter,set]=useState("Unread"),prefs=data.operations!.oversight!.inbox,all=alerts(data);
+ const previous=(data.operations!.oversight!.history||[]).filter(h=>!all.some(x=>x.id===h.event));
  const viewed=all.filter(x=>filter==="All"||!x.read);
  const save=(seen:string[],muted=prefs.muted)=>void run({action:"inbox",revision:prefs.revision,muted,seen:[...new Set(seen)].slice(-1000)});
  return <><div className="rv-actions my-4">{["Unread","All"].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>set(f)}>{f}</button>)}
  <button disabled={!all.some(x=>!x.read)} onClick={()=>save([...prefs.seen,...all.map(x=>x.id)])}>Mark all read</button></div>
+ {!!previous.length&&<details className="panel"><summary>Previously read · {previous.length}</summary>
+ {previous.map(h=><p key={h.event}>{h.read_at.slice(0,10)} · {h.category} · {h.label}</p>)}</details>}
  <details className="panel"><summary>Notification preferences</summary>
  <p>Choose which in-app alerts to show here. No email or SMS is sent.</p>
  <form onSubmit={e=>{const f=formValues(e);save(prefs.seen,groups.filter(k=>!f[k]));}}>
@@ -122,7 +147,7 @@ function Reports({data,open}:Props){
  <table><caption>{data.brand} · {view} · {f.currency}</caption><tbody>{exportRows.map((r,i)=><tr key={i}>{r.map((cell,j)=><td key={j}>{cell}</td>)}</tr>)}</tbody></table>
  </div><div className="rv-report-print"><div className="row"><div><h2>{view}</h2>
  <p>{view==="Stock"?"Current company inventory · Currency filter only":f.start+" – "+f.end+" · "+f.currency+" · Compared with "+compare.start+" – "+compare.end}</p></div>
- <div className="rv-actions no-print"><button onClick={()=>download("business-report",csv(exportRows))}>Export CSV</button><button onClick={()=>download("business-report",workbook(exportRows),true)}>Excel XML</button><button onClick={()=>window.print()}>Print / PDF</button></div></div>
+ <div className="rv-actions no-print"><button onClick={()=>download("business-report",csv(exportRows))}>Export CSV</button><button onClick={()=>download("business-report",workbook(exportRows),true)}>Excel XML</button><button onClick={()=>saveReport(exportRows,"document")}>Document (HTML)</button><button onClick={()=>saveReport(exportRows,"slides")}>Slides (HTML)</button><button onClick={()=>window.print()}>Print / PDF</button></div></div>
  {view!=="Stock"&&<Stats items={[["Delivered sales",fmt(t.netSales),delta(t.netSales,prior.totals.netSales)],["Gross profit",fmt(t.gross),delta(t.gross,prior.totals.gross)],
  ["Contribution",fmt(t.contribution),growth(t.contribution,prior.totals.contribution)],["Net cash",fmt(s.cash),delta(s.cash,prior.cash)]]}/>}
  {view==="Profitability"&&s.missing>0&&<p className="rv-cost-note">Estimated margin · Check costs for {s.missing} delivered {s.missing===1?"invoice":"invoices"} without a linked expense, bill or stock cost.</p>}

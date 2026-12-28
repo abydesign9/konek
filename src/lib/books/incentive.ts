@@ -8,9 +8,9 @@ export type Rule={basis:string;event:string;rate:number;target:number;upper:numb
  team:{employee:string;share:number}[]};
 export type Award={id:string;actor:string;invoice:string;rule:Rule;approved:number|null;reviewer:string|null;version:number};
 export type Transfer={id:string;payee:string;batch:string;reference:string;category:string;amount:number;fee:number;method:string;state:string;revision:number};
-export type People={awards:Award[];batches:{id:string;label:string;currency:string;actor:string;state:string}[];
- transfers:Transfer[];controls:{currency:string;threshold:number;version:number;reason:string}[];
- reviews:{subject:string;actor:string;role:string;version:number;kind:string;value:number;note:string;created_at:string}[];
+export type People={awards:Award[];batches:{id:string;branch?:string;department?:string;label:string;currency:string;actor:string;state:string}[];
+ transfers:Transfer[];controls:{rules?:import("./routing").Route[];currency:string;threshold:number;version:number;reason:string}[];
+ reviews:{profile_version?:number;expired?:boolean;subject:string;actor:string;role:string;version:number;kind:string;value:number;note:string;created_at:string}[];
  events:{transfer:string;revision:number;outcome:string;reason:string;created_at:string}[]};
 
 export function calculate(d:Doc,r:Rule){

@@ -82,6 +82,14 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  <div className="tiles">{Object.entries({"Application":"CAC-"+d.number,"Current stage":d.stage,"Quoted total":money(d.total,"NGN"),"Payment":d.payment}).map(([k,v])=><div className="tile" key={k}>{k}<strong>{v}</strong></div>)}</div>
  <div className="columns"><div>
  <section className="panel"><p className="eyebrow">{d.code} · Form version {d.version}</p><h2>{d.config.name}</h2>
+ {d.contentVersion&&d.code!=="VERIFICATION"&&<div className="entry">
+  <strong>Filing details · Revision {d.contentVersion}</strong>
+  <p>{d.confirmed?"Owner consent recorded":"Owner confirmation required before filing"}</p>
+  {!!d.consents?.length&&<details><summary>Consent history</summary>
+    {d.consents.map(x=><p key={x.version}>Revision {x.version} · Form {x.service_version} · {date(x.created_at)}</p>)}</details>}
+  {!staff&&!d.confirmed&&d.submitted&&!editable&&["Application received","Under internal review","Name reservation in progress","Name approved","Ready for filing"].includes(d.stage)&&
+    <button onClick={()=>{if(confirm("Have you reviewed and authorised these filing details and the quoted price?"))void run({action:"confirmRevision",contentVersion:d.contentVersion,consent:true});}}>Confirm filing details</button>}
+ </div>}
  <p>{d.config.instructions}</p><p>Requirements · {d.config.requirements}</p>
  <p className="muted">Estimated processing · {d.config.duration}</p>
  {editable&&<p className="notice">Save your draft before uploading documents. Never share passwords or authentication codes.</p>}
@@ -97,6 +105,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  </div></>}
  </section>
  <section className="panel"><h2>Document centre</h2>
+ {!staff&&d.files.some(x=>x.category==="official")&&<p>Each approved document download uses a single-use pass valid for two minutes. Downloading does not verify a bank account.</p>}
  {editable&&fields.filter(f=>f.type==="file").map(f=><div key={f.key}><b>{f.label} · {f.required?"Required":"Optional"}</b>{upload("customer",f.key)}</div>)}
  {editable&&<details open={d.code==="VERIFICATION"}><summary>Additional document or replacement</summary>{upload("customer")}</details>}
  {manager&&d.payment==="Confirmed"&&<details><summary>Filing evidence and completed documents</summary><p>Use the exact stage as the evidence label. Label the certificate “Certificate”.</p>{upload("evidence")}{upload("official")}</details>}

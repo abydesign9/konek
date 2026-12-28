@@ -217,3 +217,7 @@ Added stock counts and warehouse transfers, approved procurement stages and retu
 ## 28 December 2026 · Portal design checkpoint
 
 Integrated the portal navigation, Business account and performance views, private invoice layouts and staff reporting. Kept customer routes and provider controls unchanged. See [report 26](26-raviion-portals.md).
+
+## 28 December 2026 · Business and Admin through 0115
+
+Added encrypted payroll roster imports, scoped payment profiles and review conditions. Corrected the handling of previously attempted rows after reapproval. Added cancellation of undelivered stock, member read history, dated invoice follow-up, filtered reports, finance evidence and matching, price sheet review, suspension controls, owner consent and one-use certificate access. Admin account closure checks unsettled linked businesses. See [verification and limitations](28-business-admin-acceptance.md).

@@ -5,7 +5,7 @@ import {Summary,money} from "@/components/CommerceViews";
 type Case={id:string;reference:string;priority:string;state:string;mine:boolean;version:number;next_update:string;due:string;evidence:string;reason:string;partner:string;jurisdiction:string};
 type Return={remaining:string;id:string;receipt:string;reason:string;amount:string;independent:boolean;evidence:string;state:string};
 type Row=Record<string,string>;
-type Data={holds:{id:string;company:string;category:string;restriction:string;review_at:string;independent:boolean;evidence:string}[];
+type Data={cohorts?:Row[];funds?:Row[];evidenceMode?:boolean;products?:Row[];exposure?:Row[];bank?:{id:string;file_ref:string;row_no:number;txn:string;amount:string;currency:string;independent:boolean;case_id?:string}[];holds:{id:string;company:string;category:string;restriction:string;review_at:string;independent:boolean;evidence:string}[];
  policies:{id:string;company:string;service:string;version:number;ceiling:number;fee:number;enabled:boolean;notice:string;state:string;independent:boolean}[];
  verified:number;feeds:Row[];requests:Row[];corrections:{id:string;independent:boolean;reason:string;evidence:string;fee:string;attempt:string}[];risks:Row[];expiries:Row[];at:string;cases:Case[];refunds:Return[];metrics:Row[];balances:Row[];routes:Row[];history:Row[];unsettled:Row[];reviews:Row[];missing:string;canRefund:boolean};
 const panel="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-white p-4 raviion-card-shadow";
@@ -41,7 +41,8 @@ export default function Console({areas}:{areas:string[]}){
  }
  const initial=useRef(run);
  useEffect(()=>{initial.current("view");},[]);
- const open=d?.cases.filter(x=>x.state!=="closed")??[];
+ const [capture,mode]=useState("recordBankLine");
+ const open=d?.cases.filter(x=>!["closed","resolved"].includes(x.state))??[];
  return <div className="grid min-w-0 grid-cols-1 gap-4 text-sm text-indigo">
  <h1 className="font-heading text-2xl font-bold">Case management</h1>
  <p className="rounded-xl bg-amber-50 p-3">Simulation only · Use synthetic records.</p>
@@ -49,13 +50,20 @@ export default function Console({areas}:{areas:string[]}){
  <p role="status" className="empty:hidden">{msg}</p>
  {d&&<><p>As of {new Date(d.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC"} · {d.missing}</p>
  <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
- <section className={panel}><Summary label="OPERATIONS" title="Payment review" amount={open.length+" open cases"} rows={[["Urgent",String(open.filter(x=>x.priority==="urgent").length)],["Waiting for partner",String(open.filter(x=>x.state==="partner").length)]]} detail="Synthetic records only. External feeds unavailable."/>
+ <section className={panel}><Summary label="OPERATIONS" title="Payment review" amount={open.length+(open.length===1?" open case":" open cases")} rows={[["Urgent",String(open.filter(x=>x.priority==="urgent").length)],["Waiting for partner",String(open.filter(x=>x.state==="partner").length)]]} detail="Synthetic records only. External feeds unavailable."/>
  <p>Use short reason codes and evidence references only. Never enter contact, account or identity details.</p>
  <label>Reason for action<input className={field} value={reason} onChange={e=>why(e.target.value)}/></label>
  <label>Evidence or communication reference<input className={field} value={evidence} onChange={e=>proof(e.target.value)}/></label>
  {area==="controls"&&<a className={light} href="/admin/releases">Manage release pauses</a>}
  {area==="risk"&&<a className={light} href="/admin/kyc">Review identity queue</a>}
  {area==="partners"&&<a className={light} href="/admin/providers">Provider health and maintenance</a>}</section>
+ {area==="finance"&&d.exposure&&<section className={panel}>
+  <h2 className="text-base font-bold">Settlement exceptions</h2>
+  <p>Assigning a case leaves the amount outstanding. Match an independently recorded bank row to resolve it.</p>
+  {!d.exposure.length&&<p>No unmatched payouts.</p>}
+  {d.exposure.map(x=><Summary key={x.currency} label={x.currency+" · All open payouts"} title="Outstanding" amount={money(x.amount,x.currency)}
+   rows={[["Assigned",x.assigned],["Unassigned",x.unassigned]]} detail="All dates · no currency conversion"/>)}
+ </section>}
  <form className={panel} onSubmit={e=>{e.preventDefault();run("open",Object.fromEntries(new FormData(e.currentTarget)));}}>
  <h2 className="text-base font-bold">Open a case</h2><label>Record ID<input name="id" required className={field}/></label>
  {Object.entries({priority:["standard","urgent"],partner:["internal","payout","school","issuer"],jurisdiction:["NG","GB"]}).map(([k,values])=><label className="capitalize" key={k}>{k}<select name={k} className={field}>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
@@ -99,6 +107,27 @@ export default function Console({areas}:{areas:string[]}){
  <button className={btn} onClick={()=>run("view")}>Apply filters</button><button className={light} onClick={()=>run("export")}>Export audited finance report</button></section>
  <p>Currently verified customers · {d.verified}</p>
  {d.metrics.map((m,i)=><section key={i} className={panel}><strong>{m.type} · {m.route}</strong><Contribution fees={m.fees} cost={m.provider_cost} loss={m.loss} net={m.net_contribution} currency={m.currency}/></section>)}
+ {d.evidenceMode&&<form className={panel} key={capture} onSubmit={ev=>{
+   ev.preventDefault();const form=new FormData(ev.currentTarget),values:Record<string,unknown>=Object.fromEntries(form);
+   for(const k of ["row","amount","cost","loss","tax","passThrough","refund"])if(k in values)values[k]=Number(values[k]);
+   void run(capture,values);
+ }}>
+ <h2 className="text-base font-bold">Record test evidence</h2>
+ <p>Use the reason and evidence reference above. Record costs and refunds in minor units. No settlement or refund will be sent.</p>
+ <label>Evidence type<select className={field} value={capture} onChange={e=>mode(e.target.value)}>
+ <option value="recordBankLine">Bank statement row</option><option value="reportCosts">Fee and refund report</option></select></label>
+ <label>Delivered transaction ID<input required className={field} name="id"/></label>
+ {capture==="recordBankLine"?<><label>Bank file row<input className={field} required type="number" min={1} name="row"/></label>
+ <label>Currency<input className={field} required name="currency" maxLength={3}/></label><label>Statement amount<input className={field} required type="number" min={1} name="amount"/></label></>:
+ <><label>Rate version<input className={field} required name="rate"/></label>
+ {Object.entries({cost:"Provider cost",tax:"Tax",passThrough:"Pass-through",loss:"Other loss",refund:"Product refund"}).map(([k,v])=>
+  <label key={k}>{v}<input type="number" required min={0} name={k} className={field}/></label>)}</>}
+ <button className={btn}>Record evidence</button></form>}
+ {d.products&&<Rows title="Product mix · All customer cohorts · minor units" rows={d.products}/>}
+ {d.cohorts&&<details className={panel}><summary className="font-semibold">Acquisition and retention</summary>
+ <p>Conversion counts first purchases in the signup month. Retention counts those buyers who returned the following month. All channels, Lagos time. Groups below ten signups are hidden.</p>
+ <Rows title="Monthly cohorts" rows={d.cohorts}/></details>}
+ {d.funds&&<Rows title="Wallet and payroll liabilities · minor units" rows={d.funds}/>}
  <Rows title="Wallet balances · All products" rows={d.balances}/><Rows title="Delivered transactions" rows={d.metrics}/>
  <Rows title="Unconfirmed payroll · NGN kobo" rows={d.unsettled}/><Rows title="Invoice exceptions · USD cents" rows={d.reviews}/>
  {d.canRefund&&<form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("propose",{id:f.get("id"),destination:"original",amount:Math.round(Number(f.get("amount"))*100)});}}>
@@ -112,7 +141,11 @@ export default function Console({areas}:{areas:string[]}){
  {r.state==="pending"&&r.independent&&d.canRefund&&<><button className={btn} onClick={()=>run("approve",{id:r.id})}>Approve return</button><button className={light} onClick={()=>run("reject",{id:r.id})}>Reject proposal</button></>}</section>)}</>}
  {d.cases.map(c=><section className={panel} key={c.id}><strong>{c.priority} · {c.state} · {c.jurisdiction} · {c.partner}</strong><p className="break-all">{c.reference}</p><p>{c.reason} · {c.evidence}</p><p>Due {c.due} · Next update {c.next_update}</p>
  {c.mine&&!["closed","resolved"].includes(c.state)&&<button className={light} onClick={()=>run("escalate",{id:c.id,version:c.version})}>Escalate to urgent review</button>}
- {(c.mine||c.state==="open")&&next[c.state]?.map(a=><button key={a} className={light} onClick={()=>run(a,{id:c.id,version:c.version})}>{a==="assigned"?"Assign to me":a==="customer"||a==="partner"?"Wait for "+a:"Mark "+a}</button>)}</section>)}
+ {(c.mine||c.state==="open")&&next[c.state]?.filter(a=>area!=="finance"||c.partner!=="payout"||a!=="resolved"&&!(a==="assigned"&&d.bank?.some(l=>l.case_id===c.id))).map(a=><button key={a} className={light} onClick={()=>run(a,{id:c.id,version:c.version})}>{a==="assigned"?"Assign to me":a==="customer"||a==="partner"?"Wait for "+a:"Mark "+a}</button>)}
+ {area==="finance"&&c.partner==="payout"&&d.bank?.filter(l=>l.txn===c.reference).map(l=><div key={l.id} className="rounded-xl border border-indigo/20 p-3">
+  <b>{l.file_ref} · Row {l.row_no}</b><p>{money(l.amount,l.currency)} · {l.case_id?"Matched":l.independent?"Independent bank evidence":"Awaiting another officer"}</p>
+  {c.mine&&d.evidenceMode&&l.independent&&!l.case_id&&["assigned","partner","customer"].includes(c.state)&&
+   <button className={btn} onClick={()=>void run("matchSettlement",{id:c.id,version:c.version,line:l.id})}>Match settlement</button>}</div>)}</section>)}
  <Rows title="Recent access and decisions" rows={d.history}/>
  </fieldset></>}</div>;
 }

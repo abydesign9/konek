@@ -1,4 +1,5 @@
 import {useState,type FormEvent} from "react";
+import {permits} from "@/lib/books/routing";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {cashier,editor,reviewer,status,today,type Doc,type Desk,type Item,type Contact} from "@/lib/books/model";
 import {projectSummary,budgetSummary,supplierSummary,mainStock} from "@/lib/books/workflows";
@@ -118,9 +119,9 @@ export function PayeeReview({data,run,kind,id}:Base&{kind:string;id:string}){
  const pending=links.find(p=>p.state==="pending"),active=links.find(p=>p.state==="approved");
  return <details className="entry no-print"><summary>Test beneficiary · {active?.label||"Unassigned"}</summary>
   <p className="muted">Use a fictional label. A different reviewer must approve the test link. No bank details are used.</p>
-  {pending?<div className="bar"><b>{pending.label} · awaiting review</b>{pending.actor!==data.actor&&[true,false].map(approve=>
+  {pending?<div className="bar"><b>{pending.label} · awaiting review</b>{permits(data,"reviewPayee")&&pending.actor!==data.actor&&[true,false].map(approve=>
     <button key={String(approve)} onClick={()=>void run({action:"reviewPayee",approve,id:pending.id})}>{approve?"Approve":"Reject"} test link</button>)}</div>:
-    cashier(data.role)&&<form className="bar" onSubmit={e=>void run({action:"proposePayee",kind,id,label:formValues(e).label})}>
+    cashier(data.role)&&permits(data,"proposePayee")&&<form className="bar" onSubmit={e=>void run({action:"proposePayee",kind,id,label:formValues(e).label})}>
      <Field label="Reference beginning TEST-" name="label" required/><button>Request review</button></form>}
  </details>;
 }

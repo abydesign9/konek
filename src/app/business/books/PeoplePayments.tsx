@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {permits,approvalKinds,reviewers,sources,requirements,type Route} from "@/lib/books/routing";
 import {bases,events,header,parseBatch,batchTotals,statement,shareOf,type People,type Transfer} from "@/lib/books/incentive";
 import {cashier,today,type Desk} from "@/lib/books/model";
 import {money,minor,currencies} from "@/lib/books/math";
@@ -54,20 +55,20 @@ function Commissions(p:Props){
  {workers.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select><select aria-label="Statement currency" value={currency} onChange={e=>set(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select>
  <button onClick={()=>download("commissions",csv([["Employee","Invoice","Currency","Potential","Earned","Paid","Due","Status"],...lines.map(x=>[x.name,x.s.invoice.number,currency,potential(x)/100,x.s.earned/100,x.s.paid/100,x.a.rule.due,x.s.state])]))}>Export statement</button></div>
  <Stats items={[["Earned",sum("earned"),"Before payouts"],["Remaining",fmt(lines.reduce((n,x)=>n+potential(x)-x.s.earned,0)),"Potential earnings"],["In payroll",sum("reserved"),"Allocated to a pay run"],["Paid",sum("paid"),"Confirmed in test"]]}/>
- {cashier(data.role)&&<NewRule {...p}/>}
+ {cashier(data.role)&&permits(data,"commissionRule")&&<NewRule {...p}/>}
  <section className="panel"><h2>Commission statements</h2>{!lines.length&&<p>No commissions in this selection.</p>}
  {lines.map(({a,s,name,employee})=><div className="entry" key={a.id+employee}>
  <div className="row"><div><strong>{name}</strong><p>{s.invoice.number} · {s.invoice.body.contact} · {a.rule.basis} · {a.rule.event}</p></div>
  <strong>{fmt(s.earned)}</strong><span className="pill" data-outcome={s.state}>{s.state}</span></div>
  <p>Pay from {a.rule.due} · {a.rule.basis==="fixed"?fmt(a.rule.fixed):a.rule.rate/100+"%"} · Eligible {fmt(s.eligible)}{a.rule.target>0?" of "+fmt(a.rule.target):""}</p>
  {s.due<0&&<p role="alert">Review excess of {fmt(-s.due)} before further payouts. No automatic clawback.</p>}
- {a.actor!==data.actor&&a.approved!==s.earnedTotal&&(s.earnedTotal>0||a.approved!==null)&&
+ {permits(data,"commissionReview")&&a.actor!==data.actor&&a.approved!==s.earnedTotal&&(s.earnedTotal>0||a.approved!==null)&&
  <form className="bar" onSubmit={e=>{const f=formValues(e);void run({action:"commissionReview",id:a.id,version:a.version,amount:s.earnedTotal,note:f.note});}}>
  <Field name="note" label="Review note" required={a.approved!==null}/><button>Approve team total {fmt(s.earnedTotal)}</button></form>}
  </div>)}</section></>;
 }
 function Upload({data,people,run}:Props){
- const [input,set]=useState(""),[error,warn]=useState(""),[currency,choose]=useState("NGN"),[group,label]=useState("");
+ const [input,set]=useState(""),[error,warn]=useState(""),[currency,choose]=useState("NGN"),[group,label]=useState(""),[branch,place]=useState(""),[department,unit]=useState("");
  const payees=data.operations!.payees.filter(p=>p.state==="approved");
  let rows:ReturnType<typeof parseBatch>=[],message="";
  try{if(input){rows=parseBatch(input);batchTotals(rows);for(const x of rows){
@@ -81,6 +82,8 @@ function Upload({data,people,run}:Props){
  {people.batches.map(b=><button key={b.id} onClick={()=>{choose(b.currency);label(b.label);set([header,...people.transfers.filter(x=>x.batch===b.id).map(x=>[payees.find(p=>p.id===x.payee)?.label,"",x.category,(x.amount/100).toFixed(2),x.method].join(","))].join("\n"));}}>Reuse {b.label}</button>)}</div>
  <div className="fields"><label>Group name<input value={group} maxLength={70} onChange={e=>label(e.target.value)}/></label>
  <label>Currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
+ <label>Branch<input value={branch} maxLength={100} onChange={e=>place(e.target.value)}/></label>
+ <label>Department<input value={department} maxLength={80} onChange={e=>unit(e.target.value)}/></label>
  <label>Upload CSV<input type="file" accept=".csv" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;set("");warn("");
  if(file.size>50000){warn("Choose a file up to 50 KB.");return;}try{set(await file.text());}catch{warn("Unable to open file.");}}}/></label></div>
  <p>Use Payroll, Supplier, Contractor, Reimbursement, Commission or Other. Enter a new reference for every payment.</p>
@@ -89,14 +92,14 @@ function Upload({data,people,run}:Props){
  {(error||message)&&<p role="alert">{error||message}</p>}
  {!!rows.length&&<><p>{rows.length} payments · {fmt(totals.sum)} + {fmt(totals.fees)} fees</p>
  {rows.map(r=><p key={r.reference}>{r.reference} · {r.label} · {r.method} · {fmt(r.amount)} + {fmt(r.fee)}</p>)}
- <button className="primary" disabled={!group.trim()} onClick={()=>void run({action:"submitBatch",csv:input,label:group,currency,debit:totals.debit})}>Submit {fmt(totals.debit)} for approval</button></>}</details>;
+ <button className="primary" disabled={!group.trim()} onClick={()=>void run({action:"submitBatch",branch,department,csv:input,label:group,currency,debit:totals.debit})}>Submit {fmt(totals.debit)} for approval</button></>}</details>;
 }
 function Batch({data,people,run,b}:{b:People["batches"][number]}&Props){
  const [filter,choose]=useState("All"),[declines,mark]=useState<string[]>([]);
- const can=cashier(data.role),fmt=format(b.currency),rows=people.transfers.filter(x=>x.batch===b.id),t=batchTotals(rows);
+ const can=cashier(data.role)&&permits(data,"batchRun"),fmt=format(b.currency),rows=people.transfers.filter(x=>x.batch===b.id),t=batchTotals(rows);
  const ready=rows.filter(x=>x.state==="ready"),approved=b.state==="approved";
- const control=people.controls.find(c=>c.currency===b.currency),reviews=people.reviews.filter(r=>r.subject===b.id&&r.version===(control?.version||0));
- const needed=control&&t.debit>=control.threshold?2:1;
+ const control=people.controls.find(c=>c.currency===b.currency),reviews=people.reviews.filter(r=>!r.expired&&r.subject===b.id&&r.version===(control?.version||0));
+ const policy=requirements(control,"batch",t.debit,rows.map(x=>({method:x.method,branch:b.branch,department:b.department}))),needed=policy.count;
  function execute(list:Transfer[],decision?:string){
    const reason=decision?window.prompt("Reason for this test decision")?.trim():"";
    if(decision&&!reason)return;
@@ -104,13 +107,13 @@ function Batch({data,people,run,b}:{b:People["batches"][number]}&Props){
     (x.method==="transfer"?"pending":declines.includes(x.id)?"decline":"approve")}))});
  }
  return <section className="panel">
- <div className="row"><div><h2>{b.label}</h2><p>{rows.length} payments · {fmt(t.sum)} + {fmt(t.fees)} fees · {reviews.length}/{needed} approvals</p></div>
+ <div className="row"><div><h2>{b.label}</h2><p>{rows.length} payments · {fmt(t.sum)} + {fmt(t.fees)} fees · {reviews.length}/{needed} approvals · {[b.branch,b.department,...policy.roles].filter(Boolean).join(" · ")}</p></div>
  <span className="pill" data-outcome={approved?t.status:b.state}>{approved?t.status:b.state}</span></div>
  <Stats items={[["Total debit",fmt(t.debit),"Including test fees"],["Confirmed",t.confirmed,"No further action"],["Failed",t.failed,"Eligible for retry"],["Pending",t.pending,"Reconcile first"]]}/>
  <div className="bar"><select aria-label="Filter batch" value={filter} onChange={e=>choose(e.target.value)}>{["All","confirmed","pending","failed","ready"].map(v=><option key={v}>{v}</option>)}</select>
  <button onClick={()=>download("payment-report",csv([["Reference","Beneficiary","Category","Method","Currency","Amount","Fee","Outcome","Events"],...rows.map(x=>[x.reference,data.operations!.payees.find(p=>p.id===x.payee)?.label||"",x.category,x.method,b.currency,x.amount/100,x.fee/100,x.state,x.revision])]))}>Export batch</button>
- {b.state!=="cancelled"&&b.actor!==data.actor&&!reviews.some(r=>r.actor===data.actor)&&(ready.length>0||t.failed>0)&&<button onClick={()=>void run({action:"batchReview",id:b.id})}>Approve {fmt(t.debit)}</button>}
- {b.state!=="cancelled"&&ready.length===rows.length&&<button onClick={()=>{const reason=prompt("Cancellation reason");if(reason)void run({action:"batchCancel",id:b.id,reason});}}>Cancel batch</button>}
+ {permits(data,"batchReview")&&b.state!=="cancelled"&&b.actor!==data.actor&&!reviews.some(r=>r.actor===data.actor)&&(ready.length>0||t.failed>0)&&<button onClick={()=>void run({action:"batchReview",id:b.id})}>Approve {fmt(t.debit)}</button>}
+ {permits(data,"batchReview")&&b.state!=="cancelled"&&ready.length===rows.length&&<button onClick={()=>{const reason=prompt("Cancellation reason");if(reason)void run({action:"batchCancel",id:b.id,reason});}}>Cancel batch</button>}
  {approved&&can&&ready.length>0&&<button className="primary" onClick={()=>execute(ready)}>Run {ready.length} test payments</button>}</div>
  {rows.filter(x=>filter==="All"||x.state===filter).map(x=><div key={x.id} className="entry"><div className="row">
  <div><strong>{x.reference}</strong><p>{data.operations!.payees.find(p=>p.id===x.payee)?.label} · {x.category} · {x.method}</p></div><strong>{fmt(x.amount)}</strong><span className="pill" data-outcome={x.state}>{x.state}</span>
@@ -119,15 +122,33 @@ function Batch({data,people,run,b}:{b:People["batches"][number]}&Props){
  {approved&&can&&x.state==="pending"&&<><button onClick={()=>execute([x],"receive")}>Confirm receipt</button><button onClick={()=>execute([x],"reject")}>Confirm failure</button></>}</div>
  {!!x.revision&&<details><summary>History ({x.revision})</summary>{people.events.filter(y=>y.transfer===x.id).map(y=><p key={y.revision}>{y.created_at.slice(0,10)} · {y.outcome} {y.reason}</p>)}</details>}</div>)}</section>;
 }
+function PolicyEditor({current,run,currency}:{current?:People["controls"][number];run:Run;currency:string}){
+ const [rules,update]=useState<Route[]>(current?.rules||[]),[error,warn]=useState("");
+ return <>
+ <h3>Review conditions</h3>
+ <p>All matching conditions apply. An unspecified branch or department keeps the stricter review. The preparer cannot sign.</p>
+ {rules.map((r,i)=><div className="row entry" key={i}><div><b>{r.review} · {money(r.floor,currency)} and above</b>
+  <p>{r.kind} · {r.source} · {r.branch||"All branches"} · {r.department||"All departments"}</p></div>
+  <button onClick={()=>update(rules.filter((_,j)=>j!==i))}>Remove</button></div>)}
+ <form onSubmit={ev=>{const f=formValues(ev),floor=minor(f.floor);
+  if(floor<0){warn("Check the amount.");return;}warn("");update([...rules,{kind:f.kind,source:f.source,branch:f.branch.trim(),department:f.department.trim(),review:f.review,floor}]);ev.currentTarget.reset();
+ }}>
+ <div className="fields"><Select name="kind" label="Payment type" values={approvalKinds}/><Select name="source" label="Method" values={sources}/>
+ <Field name="branch" label="Branch" max={100}/><Field name="department" label="Department" max={80}/>
+ <Field name="floor" label="From amount" type="money"/><Select name="review" label="Require" values={reviewers}/></div>
+ {error&&<p role="alert">{error}</p>}<button disabled={rules.length>=20}>Add condition</button></form>
+ <form className="entry" onSubmit={e=>{const f=formValues(e);void run({action:"limitRule",rules,currency,threshold:minor(f.threshold),reason:f.reason,version:current?.version||0});}}>
+ <div className="fields"><Field label="Dual approval from" name="threshold" value={current?(current.threshold/100).toFixed(2):""} type="money" required/>
+ <Field label="Reason for change" name="reason" required/></div><button className="primary">Save approval limit and conditions</button></form></>;
+}
 function Approvals({data,people,run}:Props){
  const [currency,choose]=useState("NGN"),current=people.controls.find(x=>x.currency===currency);
  return <><section className="panel"><h2>Payroll and bulk payments</h2>
  <p>One independent approval is always required. A payment at or above the limit needs two separate reviewers. Changes require a fresh review of outstanding payments.</p>
  {people.controls.map(x=><p key={x.currency}>{money(x.threshold,x.currency)} · {x.reason}</p>)}
- {data.role==="owner"&&<form onSubmit={e=>{const f=formValues(e);void run({action:"limitRule",currency,threshold:minor(f.threshold),reason:f.reason,version:current?.version||0});}}>
- <div className="fields"><label>Currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
- <Field label="Dual approval from" name="threshold" type="money" required/><Field label="Reason for change" name="reason" required/></div><button className="primary">Save approval limit</button></form>}</section>
- <section className="panel"><h2>Review history</h2>{!people.reviews.length&&<p>No decisions recorded.</p>}{people.reviews.map(x=><div className="entry" key={x.subject+x.actor+x.version}>
+ {data.role==="owner"&&<><label>Currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
+ <PolicyEditor key={currency+current?.version} current={current} currency={currency} run={run}/></>}</section>
+ <section className="panel"><h2>Review history</h2>{!people.reviews.length&&<p>No decisions recorded.</p>}{people.reviews.map(x=><div className="entry" key={[x.subject,x.actor,x.version,x.profile_version].join(":")}>{x.expired&&<b>Previous access · </b>}
  {x.created_at.slice(0,10)} · {x.role} · {x.kind} · {people.batches.find(b=>b.id===x.subject)?.label||data.operations!.cycles.find(c=>c.id===x.subject)?.period||data.documents.find(d=>d.id===people.awards.find(a=>a.id===x.subject)?.invoice)?.number} {x.note}</div>)}</section></>;
 }
 export function PeoplePayments({data,run,tab}:{data:Desk;run:Run;tab:string}){
@@ -136,7 +157,7 @@ export function PeoplePayments({data,run,tab}:{data:Desk;run:Run;tab:string}){
  const props={data,run,people};
  return <div className="rv-settle"><p className="muted">No funds move and no bank instructions are sent.</p>
  {tab==="Commissions"?<Commissions {...props}/>:tab==="Approvals"?<Approvals {...props}/>:<>
- {cashier(data.role)&&<Upload {...props}/>}
+ {cashier(data.role)&&permits(data,"submitBatch")&&<Upload {...props}/>}
  {!people.batches.length&&<p className="panel">No batches yet. Approve test beneficiaries in Payroll or Purchases to get started.</p>}
  {people.batches.map(b=><Batch {...props} b={b} key={b.id}/>)}</>}</div>;
 }

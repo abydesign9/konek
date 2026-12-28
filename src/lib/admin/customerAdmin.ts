@@ -1,5 +1,4 @@
-import { query } from "@/lib/db";
-import { logAudit } from "@/lib/audit";
+import { query,withTransaction } from "@/lib/db";
 
 // Admin-side customer directory and account actions. Blocking a customer sets
 // their status and revokes every session so the lockout is immediate (login
@@ -55,15 +54,49 @@ export class CustomerNotFoundError extends Error {
   }
 }
 
-// Change a customer's account status. Suspend/close both revoke live sessions so
-// the change bites right away; reactivating simply restores access at next login.
-export async function setCustomerStatus(userId: string, status: CustomerStatus, actorId: string): Promise<void> {
-  const { rows } = await query<{ status: string }>(`SELECT status FROM users WHERE id = $1`, [userId]);
-  if (!rows[0]) throw new CustomerNotFoundError();
+export class UnsettledBusinessError extends Error {
+  constructor(){super("Account kept open. Resolve the linked business balance, settlement or hold first.");}
+}
 
-  await query(`UPDATE users SET status = $2, updated_at = now() WHERE id = $1`, [userId, status]);
-  if (status !== "active") {
-    await query(`DELETE FROM sessions WHERE user_id = $1`, [userId]);
-  }
-  await logAudit(actorId, "customer_status_changed", "user", userId, { from: rows[0].status, to: status });
+// Serialise closure with business activity. A refusal commits the reason and
+// owner notice only. Never move a balance or turn a pending item into success.
+export async function setCustomerStatus(userId:string,status:CustomerStatus,actorId:string):Promise<void>{
+  const changed=await withTransaction(async db=>{
+    const current=(await db.query("SELECT status FROM users WHERE id=$1 FOR UPDATE",[userId])).rows[0];
+    if(!current)throw new CustomerNotFoundError();
+    if(current.status===status)return true;
+    if(status==="closed"){
+      const businesses=(await db.query("SELECT id FROM business_accounts WHERE owner_user_id=$1 ORDER BY id FOR UPDATE",[userId])).rows.map(r=>r.id);
+      if(businesses.length){
+        const accounts=(await db.query(`SELECT id FROM ledger_accounts WHERE owner_type='business'
+          AND owner_id=ANY($1::uuid[]) ORDER BY id FOR UPDATE`,[businesses])).rows.map(r=>r.id);
+        const balances=await db.query("SELECT balance_minor FROM account_balances WHERE account_id=ANY($1::uuid[]) ORDER BY account_id FOR UPDATE",[accounts]);
+        const positive=balances.rows.some(r=>r.balance_minor!=="0")||(await db.query(`SELECT 1 FROM ledger_entries WHERE account_id=ANY($1::uuid[])
+            GROUP BY account_id HAVING sum(amount_minor)<>0 LIMIT 1`,[accounts])).rowCount;
+        const open=positive||(await db.query(`SELECT 1 WHERE
+          EXISTS(SELECT 1 FROM ops_restrictions WHERE company=ANY($1::uuid[]) AND released_by IS NULL)
+          OR EXISTS(SELECT 1 FROM commerce_attempts a JOIN commerce_runs r ON r.id=a.run WHERE r.company=ANY($1::uuid[]) AND a.state='unknown')
+          OR EXISTS(SELECT 1 FROM commerce_receipts r JOIN commerce_invoices i ON i.id=r.invoice WHERE i.company=ANY($1::uuid[]) AND (r.state='review' OR i.disputed))
+          OR EXISTS(SELECT 1 FROM ops_returns r JOIN commerce_receipts p ON p.id=r.receipt JOIN commerce_invoices i ON i.id=p.invoice WHERE i.company=ANY($1::uuid[]) AND r.state='pending')
+          OR EXISTS(SELECT 1 FROM business_books.documents WHERE company=ANY($1::uuid[]) AND (disputed OR
+             (kind IN ('invoice','bill') AND state='issued' AND total>paid+coalesce(credited,0))))
+          OR EXISTS(SELECT 1 FROM business_books.payment_plans WHERE company=ANY($1::uuid[]) AND state='pending')
+          OR EXISTS(SELECT 1 FROM business_books.transfers WHERE company=ANY($1::uuid[]) AND state='pending')`,[businesses])).rowCount;
+        if(open){
+          const reason=positive?"A linked business has an outstanding balance.":"A linked business has a pending settlement, dispute or account hold.";
+          await db.query(`INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'business_closure_blocked','user',$2,$3)`,
+            [actorId,userId,{reason,from:current.status}]);
+          await db.query(`INSERT INTO notifications(user_id,channel,kind,title,body,sent_at)
+            SELECT $1,'in_app','support','Account closure on hold',$2,now() WHERE NOT EXISTS(
+             SELECT 1 FROM notifications WHERE user_id=$1 AND title='Account closure on hold' AND body=$2 AND sent_at>now()-interval '1 hour')`,[userId,reason]);
+          return false;
+        }
+      }
+    }
+    await db.query("UPDATE users SET status=$2,updated_at=now() WHERE id=$1",[userId,status]);
+    if(status!=="active")await db.query("DELETE FROM sessions WHERE user_id=$1",[userId]);
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'customer_status_changed','user',$2,$3)",[actorId,userId,{from:current.status,to:status}]);
+    return true;
+  });
+  if(!changed)throw new UnsettledBusinessError();
 }

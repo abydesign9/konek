@@ -238,3 +238,37 @@ Multi-claim payroll preserves the original one-claim input, rechecks each approv
 The final build generated 319 pages. TypeScript, lint, 335 unit tests, 206 synthetic database tests and 51 compiled financial-route denials passed. Fresh and populated migration checks reached 0111. Chrome covered 35 Business/Admin views at four widths, with scoped staff access, idle masking, filtered export contents, allocation validation and selective retry. The 86-image offline gallery is in outputs/Raviion-V10.3-Business-Admin-111 beside the checkout.
 
 The local review register has three verified example cases, 24 partial, 23 pending and two excluded. Provider evidence, custom approval scope, signed-in acceptance, outstanding portal states and incident/release sign-off remain open. No live adapters, external messages, production changes, remote push or deployment.
+
+## Business and Admin acceptance follow-up · 28 December 2026
+
+Resuming from `9892e1e`. Verified all 1,072 source and migration files against the isolated copy. Scope remains Business and Admin, excluding the public invoice and Personal services cases. Only the existing built-in test instruments are authorised. Work is starting with payroll, scoped approvals and the staff and financial acceptance cases.
+
+Payroll and batch review in progress · Added versioned conditional reviewer requirements, server-side role rechecks, a payroll month shortcut and roster exception review. Evidence pending isolated database and browser runs. No external payment path was added.
+
+First isolated pass · TypeScript and lint passed, 338 unit tests and 77 focused database tests passed with 112 migrations. The test database preserved the December confirmation and created a separate January draft with a different payment reference. Conditional approval, beneficiary rejection and encrypted roster checks passed. Added partial cancellation, customer follow-up, archive controls and read history for the next pass.
+
+Second isolated pass · 79 focused database checks passed. S-101 released seven undelivered reservations after three dispatches without changing stock on hand, recognition or cash. Invoice reminders stayed private to the member’s read history and the customer could be archived only after settlement and task completion. Added Finance evidence storage, assignment and independent matching for the next full regression.
+
+Full SQL regression · 210 tests and the populated migration drill passed through 0113. The first TypeScript run flagged implicit types in the new finance test. Added explicit row types and scheduled a rerun. Business Analytics now exports offline HTML documents and slide pages from the same filtered rows used for CSV, Excel XML and print.
+
+Registration and staff access · Added immutable content-specific owner consent, a two-minute single-use download pass for current approved official files and staff suspension with a reason, atomic reassignment and revocation through the existing session trigger. Signed registration and permission checks are running against synthetic records.
+
+Payment safety review · Found that renewing approval after a partial payroll run could reset attempted rows. Restricted reapproval to outstanding work, retained all row outcomes and added a service pause, programme and funds recheck before a new test attempt. Added regression checks for a pause before release and a policy change during a mixed payroll.
+
+The corrected suspension fixture uses three separate synthetic workspaces, preserving the application uniqueness constraint. All 80 focused integration tests passed, including the payment-pause, mixed-result reapproval and staff-revocation checks. Added price comparison, duplicate detection and aggregate conversion and retention reporting. Full regression pending.
+
+Added owner-managed payment profiles to narrow existing finance and approver permissions across payroll, commissions, batches and beneficiary review. The server verifies current membership and profile permissions again when counting approvals. Existing roles remain the maximum grant. Database and browser checks pending.
+
+Admin closure review · The first build passed 319 pages and disabled route checks. Found an Admin closure request could bypass linked business balances. Added a transactional guard before the existing account status change, owner in-app notices and a ledger-based wallet and hold test. Rerun required after this change.
+
+Visual acceptance · The approved offline Chrome companion checked 15 focused views and 24 portal regression views at 320, 390, 820 and 1440 CSS pixels. No page-level horizontal overflow. The gallery contains 100 PNGs in 60 sections. Its ZIP passed an integrity and file-count check. The first 0115 run passed 340 unit tests, 214 integration tests, populated migration, build and disabled-route checks. The closure guard is under separate verification.
+
+### 28 December 2026 · Linked business closure and V10.3 evidence
+
+The isolated Admin operations suite passed all seven tests. It measured ₦250,000 of additional NGN liability with ₦30,000 reserved. The blocked closure left ₦12,000 intact and the owner active. Repeated attempts sent one local notice. After the fixture cleared the balance, all five wallet entries remained. Cases 6 and 8 now record the tested scope. The wider database run passed 214 of 215 tests. A separate money quote validation test exceeded its 60-second deadline during a system pause. Rerun required without changing the test or time limit.
+
+### 28 December 2026 · Priority 3, Priority 4 and V10.3 checkpoint through 0115
+
+Business and Admin only. See `docs/konek-business/28-business-admin-acceptance.md` for scope, recovery, results and outstanding work. All 1,081 source and migration files match the lab. TypeScript, lint, 340 unit tests and the fresh 215-test database rerun passed with unchanged timeouts. The populated migration, 319-page build and checks for 51 disabled financial routes passed. The 53 portal pages were present without matches for the 21 design-review markers. The offline companion covered 39 views at four widths. There are 100 PNGs in `outputs/Raviion-V10.3-Business-Admin-115`.
+
+V10.3 stands at 25 isolated examples verified, 19 partial, six pending and two excluded. Full Priority 3 and 4 acceptance remains open. Resume with case 11, then 19, 20 and 23–25. Retain the maker restriction while case 7 remains unresolved. No change to Personal UI, live integrations, shared database or deployment.

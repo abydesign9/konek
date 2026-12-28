@@ -1,3 +1,6 @@
+import {requirements,routes,type PayoutScope} from "./routing";
+import {newOrdersAllowed} from "@/lib/security/programmes";
+import {checkScope} from "@/lib/commerce/policy";
 import {developmentAdapter} from "@/lib/payments/development";
 import type {Context} from "./operations";
 import {choose,data,date,text,uuid} from "./inputs";
@@ -6,35 +9,46 @@ import {cashier,reviewer} from "./model";
 import {bases,events,calculate,parseBatch,batchTotals,shareOf,type Rule,type People} from "./incentive";
 import {syntheticBooks} from "./synthetic";
 
+export async function checkPayoutRelease(ctx:Context){
+ check(newOrdersAllowed()&&await syntheticBooks(ctx.db),"Test payments are paused.",403);
+ await checkScope(ctx.db,ctx.company,"payroll");
+ const enabled=await ctx.db.query("SELECT 1 FROM service_controls WHERE service='payroll' AND mode='internal' FOR SHARE");
+ check(enabled.rowCount,"Payment service is paused. Existing approvals are retained.",409);
+}
+
 export async function readPeople(db:Context["db"],company:string):Promise<People>{
  const rows=async(sql:string)=>(await db.query(sql,[company])).rows;
  return {
    awards:await rows("SELECT id,invoice,rule,actor,reviewer,version,approved::float8 FROM business_books.awards WHERE company=$1 ORDER BY created_at DESC"),
-   controls:await rows("SELECT DISTINCT ON(currency) currency,version,threshold::float8,reason FROM business_books.controls WHERE company=$1 ORDER BY currency,version DESC"),
-   batches:await rows("SELECT id,label,currency,state,actor FROM business_books.batches WHERE company=$1 ORDER BY created_at DESC"),
+   controls:await rows("SELECT DISTINCT ON(currency) currency,version,threshold::float8,reason,rules FROM business_books.controls WHERE company=$1 ORDER BY currency,version DESC"),
+   batches:await rows("SELECT id,label,currency,state,actor,branch,department FROM business_books.batches WHERE company=$1 ORDER BY created_at DESC"),
    transfers:await rows("SELECT id,batch,payee,amount::float8,fee::float8,method,reference,category,revision,state FROM business_books.transfers WHERE company=$1 ORDER BY batch,position"),
-   reviews:await rows("SELECT subject,actor,role,version,kind,value::float8,note,created_at FROM business_books.reviews WHERE company=$1 ORDER BY created_at DESC"),
+   reviews:await rows("SELECT r.subject,r.actor,r.role,r.version,r.kind,r.value::float8,r.note,r.created_at,r.profile_version,(r.kind IN ('payroll','batch') AND r.profile_version<>coalesce(q.version,0)) AS expired FROM business_books.reviews r LEFT JOIN business_books.current_assignments q ON q.company=r.company AND q.member=r.actor WHERE r.company=$1 ORDER BY r.created_at DESC"),
    events:await rows("SELECT transfer,revision,outcome,reason,created_at FROM business_books.transfer_events WHERE company=$1 ORDER BY created_at DESC")
  } as People;
 }
 async function policy(ctx:Context,currency:string){
- return ctx.one("SELECT threshold::float8,version FROM business_books.controls WHERE company=$1 AND currency=$2 ORDER BY version DESC LIMIT 1",currency);
+ return ctx.one("SELECT threshold::float8,version,rules FROM business_books.controls WHERE company=$1 AND currency=$2 ORDER BY version DESC LIMIT 1",currency);
 }
 // A higher threshold never drops the mandatory independent reviewer.
-export async function signoff(ctx:Context,id:string,kind:string,maker:string,currency:string,value:number,sign:boolean){
+export async function signoff(ctx:Context,id:string,kind:string,maker:string,currency:string,value:number,sign:boolean,scope:PayoutScope[]){
  const {one,role,actor}=ctx,control=await policy(ctx,currency),version=control?.version||0;
  if(sign){
    check(reviewer(role)&&actor!==maker,"Independent approval required.",403);
-   const row=await one(`INSERT INTO business_books.reviews(company,subject,actor,version,kind,value,role,note)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING actor`,id,actor,version,kind,value,role,text(ctx.b.note,240));
+   const row=await one(`INSERT INTO business_books.reviews(company,subject,actor,version,kind,value,role,note,profile_version)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,coalesce((SELECT version FROM business_books.current_assignments WHERE company=$1 AND member=$3),0)) ON CONFLICT DO NOTHING RETURNING actor`,id,actor,version,kind,value,role,text(ctx.b.note,240));
    check(row,"Already reviewed.",409);
  }
- const approvals=await one(`SELECT count(*)::int AS n FROM business_books.reviews r
+ const required=requirements(control?{threshold:control.threshold,rules:control.rules}:undefined,kind,value,scope);
+ const approvals=await one(`SELECT count(*)::int AS n,array_agg(r.role) AS roles FROM business_books.reviews r
    JOIN business_accounts a ON a.id=r.company JOIN users u ON u.id=r.actor AND u.status='active' AND identity_tier(u)>=1
    WHERE r.company=$1 AND subject=$2 AND version=$3 AND value=$4 AND kind=$5 AND r.actor<>$6
-   AND (a.owner_user_id=r.actor OR EXISTS(SELECT 1 FROM business_team_members m WHERE m.business_account_id=$1
-    AND m.user_id=r.actor AND m.status='active' AND m.role IN ('finance','approver')))`,id,version,value,kind,maker);
- const ok=approvals!.n>=(control&&value>=control.threshold?2:1);
+   AND r.profile_version=coalesce((SELECT q.version FROM business_books.current_assignments q WHERE q.company=r.company AND q.member=r.actor),0)
+   AND ((a.owner_user_id=r.actor AND r.role='owner') OR EXISTS(SELECT 1 FROM business_team_members m WHERE m.business_account_id=$1
+    AND m.user_id=r.actor AND m.status='active' AND m.role IN ('finance','approver') AND m.role::text=r.role
+    AND NOT EXISTS(SELECT 1 FROM business_books.current_assignments q WHERE q.company=r.company AND q.member=r.actor
+       AND q.profile IS NOT NULL AND NOT (CASE WHEN r.kind='payroll' THEN 'cycleStep' ELSE 'batchReview' END = ANY(q.permissions)))))`,id,version,value,kind,maker);
+ const ok=approvals!.n>=required.count&&required.roles.every(role=>approvals!.roles?.includes(role));
  if(!sign)check(ok,"Current independent approvals required. Review again before execution.",409);
  return ok;
 }
@@ -75,7 +89,7 @@ export async function settlements(ctx:Context){
    check(role==="owner","Owner access required.",403);
    const currency=choose(b.currency,currencies),prev=await policy(ctx,currency);
    check((prev?.version||0)===b.version,"Refresh the approval rules.",409);
-   await one("INSERT INTO business_books.controls(company,currency,threshold,version,actor,reason) VALUES($1,$2,$3,$4,$5,$6)",currency,integer(b.threshold,9e12,1),Number(b.version)+1,actor,text(b.reason,240,true));
+   await one("INSERT INTO business_books.controls(company,currency,threshold,version,actor,reason,rules) VALUES($1,$2,$3,$4,$5,$6,$7)",currency,integer(b.threshold,9e12,1),Number(b.version)+1,actor,text(b.reason,240,true),JSON.stringify(routes(b.rules??prev?.rules)));
    return company;
  }
  if(op==="commissionRule"){
@@ -110,7 +124,7 @@ export async function settlements(ctx:Context){
    finance();
    const currency=choose(b.currency,currencies),rows=parseBatch(text(b.csv,50000,true));
    check(batchTotals(rows).debit===b.debit,"Check the total including simulated fees.");
-   const id=(await one("INSERT INTO business_books.batches(company,label,currency,actor) VALUES($1,$2,$3,$4) RETURNING id",text(b.label,70,true),currency,actor))!.id as string;
+   const id=(await one("INSERT INTO business_books.batches(company,label,currency,actor,branch,department) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",text(b.label,70,true),currency,actor,text(b.branch,100),text(b.department,80)))!.id as string;
    for(const [i,r] of rows.entries()){
      const payee=await beneficiary(ctx,r.label);
      check(await one(`INSERT INTO business_books.transfers(company,batch,payee,position,category,reference,amount,fee,method)
@@ -124,7 +138,7 @@ export async function settlements(ctx:Context){
  const rows=(await db.query(`SELECT t.id,t.payee,p.label,t.amount::float8,t.fee::float8,t.state,t.method,t.revision FROM business_books.transfers t
   JOIN business_books.payees p ON p.company=t.company AND p.id=t.payee WHERE t.company=$1 AND t.batch=$2 FOR UPDATE OF t`,[company,b.id])).rows;
  const debit=batchTotals(rows.map(r=>({amount:r.amount,fee:r.fee}))).debit;
- const approve=(sign:boolean)=>signoff(ctx,batch.id,"batch",batch.actor,batch.currency,debit,sign);
+ const approve=(sign:boolean)=>signoff(ctx,batch.id,"batch",batch.actor,batch.currency,debit,sign,rows.map(r=>({method:r.method,branch:batch.branch,department:batch.department})));
  if(op==="batchCancel"){
    check((cashier(role)||actor!==batch.actor)&&rows.every(r=>r.state==="ready"),"Only unstarted batches can be cancelled.");
    await one("INSERT INTO business_books.reviews(company,subject,version,actor,role,kind,value,note) VALUES($1,$2,-1,$3,$4,'cancel',$5,$6)",b.id,actor,role,debit,text(b.reason,240,true));
@@ -136,7 +150,7 @@ export async function settlements(ctx:Context){
    finance();
    check(batch.state==="approved"&&Array.isArray(b.rows)&&b.rows.length&&b.rows.length<=rows.length);
    const seen=new Set();
-   if(b.rows.some(x=>rows.find(r=>r.id===data(x).id)?.state!=="pending"))await approve(false);
+   if(b.rows.some(x=>rows.find(r=>r.id===data(x).id)?.state!=="pending")){await checkPayoutRelease(ctx);await approve(false);}
    for(const item of b.rows){
      const x=data(item),r=rows.find(r=>r.id===x.id);
      check(r&&r.revision===x.revision&&!seen.has(r.id)&&r.state!=="confirmed","Refresh the outstanding rows.",409);

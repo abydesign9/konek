@@ -11,7 +11,8 @@ import {respond} from "./quote";
 import {manageBooks} from "./admin";
 import {evidence} from "./evidence";
 import {cycleSummary,budgetSummary,projectSummary,mainStock,supplierSummary} from "./workflows";
-import {orderResult,report,aging} from "./report";
+import {alerts,groups} from "./intelligence";
+import {orderResult,report,aging,recognised} from "./report";
 
 const actor=randomUUID(),company=randomUUID(),other=randomUUID(),member=randomUUID();
 const scope={actor,company};
@@ -250,6 +251,8 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await send("generate",{id,cycle,due});
    const next=new Date(Date.parse(cycle)+14*86400000).toISOString().slice(0,10);
    expect((await read(scope)).documents.find(x=>x.id===id)?.next_issue).toBe(next);
+   await expect(send("archive",{id:c})).rejects.toThrow("Settle open");
+   for(const invoice of (await read(scope)).documents.filter(d=>d.contact===c&&d.kind==="invoice"))await pay(invoice.id,invoice.total);
    await send("archive",{id:c});
    await expect(send("generate",{id,cycle:next,due})).rejects.toThrow("archived");
    await send("pause",{id});await expect(send("resume",{id})).rejects.toThrow("archived");
@@ -264,6 +267,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    for(let retry=0;retry<2;retry++)await expect(send("generate",invalid,actor,key)).rejects.toThrow("valid due date");
    await send("dispute",{id});await expect(send("generate",{id,cycle,due})).rejects.toThrow("dispute");
    await send("resolve",{id});
+   await pay(id,71000);
    await send("archive",{id:customer});await expect(send("generate",{id,cycle,due})).rejects.toThrow("archived");
    await send("restore",{id:customer});
    const before=await read(scope);
@@ -569,6 +573,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await query("UPDATE business_books.documents SET request_expires_at=now()-interval '1 day' WHERE company=$1 AND id=$2",[company,id]);
    await expect(reviewInvoice(third.token,"view",null)).rejects.toThrow();
    const fourth=await request();
+   await pay(id,700);
    await send("archive",{id:customer});await send("restore",{id:customer});
    await expect(reviewInvoice(fourth.token,"view",null)).rejects.toThrow();
  });
@@ -1244,6 +1249,13 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
      await expect(send("branchView",view)).rejects.toThrow("Refresh");
      expect((await read(scope)).operations!.oversight!.views).toMatchObject([{branch:id,layout:"Grid",muted:view.muted}]);
      expect((await read({actor:member,company})).operations!.oversight!.views).toEqual([]);
+     const lagos=await send("saveUnit",{kind:"Branch",name:"Lagos office"});
+     const muted=groups.filter(g=>g!=="Approvals");
+     await send("branchView",{branch:lagos,version:0,layout:"Grid",muted});
+     const preferences=(await read(scope)).operations!.oversight!.views!;
+     expect(preferences.find(v=>v.branch===lagos)).toMatchObject({layout:"Grid",muted});
+     expect(preferences.find(v=>v.branch===id)).toMatchObject({layout:"Grid",muted:view.muted});
+     expect((await read({actor:member,company})).operations!.oversight!.views).toEqual([]);
      await send("saveUnit",{id,version:1,archived:true});
      await expect(send("branchView",{...view,version:1})).rejects.toThrow("active branch");
      await send("inbox",{revision:0,muted:["Sales"],seen:["item1"]});
@@ -1273,6 +1285,47 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    const after=await read(scope);
    expect(report(after,currency,project)).toMatchObject({receivable:72000000,received:70000000});
    expect(after.payments.filter(p=>p.document===id)).toMatchObject([{balance_after:30000000}]);
+ });
+ it("releases only undelivered reservations without recognising cancelled units or creating cash",async()=>{
+   const id=await item("EV-01","stock");
+   const stock=async()=>(await read(scope)).items.find(x=>x.id===id)!;
+   await send("stockCheck",{id,kind:"opening",quantity:44,reference:randomUUID(),reason:"Opening check",version:(await stock()).stock_version,unitCost:2500});
+   const invoice=await send("invoice",{due,currency,contact:await contact("S-101"),lines:[{item:id,quantity:10,price:9500000}]});
+   await send("reserve",{id:invoice});
+   const amount=async()=>{const s=await read(scope);return recognised(s,s.documents.find(d=>d.id===invoice)!).beforeTax;};
+   expect(await amount()).toBe(0);expect(await stock()).toMatchObject({quantity:44,reserved:10});
+   const delivery={id:invoice,kind:"dispatch",item:id,expected:0,quantity:3,reference:"S-101-1"};
+   await send("fulfil",delivery);
+   expect(await stock()).toMatchObject({quantity:41,reserved:7});
+   expect(await amount()).toBe(28500000);
+   const stop={id:invoice,expected:3,reason:"Customer cancelled the balance"};
+   await expect(send("cancelRemainder",{...stop,expected:1})).rejects.toThrow("changed");
+   await send("cancelRemainder",stop);
+   await expect(send("cancelRemainder",stop)).rejects.toThrow();
+   await expect(send("fulfil",{...delivery,expected:3,reference:"S-101-2"})).rejects.toThrow("cancelled");
+   expect(await stock()).toMatchObject({quantity:41,reserved:0});
+   expect(await amount()).toBe(28500000);
+   expect((await read(scope)).payments.filter(p=>p.document===invoice)).toHaveLength(0);
+ });
+ it("links reminders to one invoice, keeps read history private and blocks early archival",async()=>{
+   const customer=await contact("Fọlà Hotels"),id=await issue("invoice",customer,await item("FOLA"),50000);
+   const input={id,day:today(),subject:"Confirm invoice receipt"};
+   const task=await send("followUp",input);
+   await expect(send("followUp",input)).rejects.toThrow("already");
+   const get=async()=> (await read(scope)).operations!.oversight!;
+   const before=(await get()).inbox;
+   await send("inbox",{revision:before.revision,muted:[],seen:before.seen});
+   const event="task"+task;
+   expect(alerts(await read(scope)).some(x=>x.id===event)).toBe(true);
+   await send("inbox",{revision:(await get()).inbox.revision,muted:[],seen:[event]});
+   await expect(send("archive",{id:customer})).rejects.toThrow("Settle");
+   await pay(id,50000);
+   await expect(send("archive",{id:customer})).rejects.toThrow("Settle");
+   await send("completeFollowUp",{id,task});
+   await send("archive",{id:customer});
+   expect(alerts(await read(scope)).some(x=>x.id===event)).toBe(false);
+   expect((await get()).history!.some(x=>x.event===event)).toBe(true);
+   expect((await read({actor:member,company})).operations!.oversight!.history).toEqual([]);
  });
  it("requires each expense to be fully allocated once across active units",async()=>{
    for(const name of ["Operations","Marketing"])await send("saveUnit",{kind:"Department",name});
@@ -1364,6 +1417,60 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;
     if(prior===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=prior;}
  });
+ it("rechecks effective pay, roster, scoped reviewer and a fresh January reference",async()=>{
+   const saved=process.env.BUSINESS_BOOKS,prior=process.env.PII_MASTER_KEY;
+   process.env.BUSINESS_BOOKS="true";process.env.PII_MASTER_KEY=Buffer.alloc(32,45).toString("base64");
+   try{
+    const employee=randomUUID(),starts="2025-12-01",ends="2025-12-31",email="joiner@example.invalid";
+    await query("INSERT INTO business_employees(id,business_account_id,full_name,department,phone,network,created_by) VALUES($1,$2,'Test starter','Sales','08053399994','mtn',$3)",[employee,company,actor]);
+    await send("employment",{id:employee,version:0,started:starts,email,title:"Sales",employment:"Contract",branch:"Studio"});
+    await send("compensation",{id:employee,effective:starts,base:14500000,allowances:0,currency,rate:0});
+    await send("proposePayee",{id:employee,kind:"employee",label:"TEST-STARTER"});
+    const current=async()=>(await read(scope)).operations!,ops=await current();
+    const roster="staffId,workEmail,beneficiary\nE121,"+email+",TEST-STARTER";
+    const input={currency,frequency:"Monthly",starts,ends,due:ends,available:15000000,roster,rows:[{employee,compensation:ops.compensation.find(c=>c.employee===employee)!.id,method:"wallet"}]};
+    await expect(send("payCycle",input)).rejects.toThrow("beneficiaries");
+    await send("reviewPayee",{id:ops.payees.find(p=>p.subject===employee)!.id,approve:true},member);
+    await expect(send("payCycle",{...input,roster:roster+"-OTHER"})).rejects.toThrow("roster");
+    const rule={branch:"Studio",department:"Sales",source:"wallet",kind:"payroll",floor:14500000,review:"Approver"};
+    const policy={currency,threshold:20000000,reason:"Test staff review",version:ops.people!.controls.find(c=>c.currency===currency)?.version||0,rules:[rule]};
+    await send("limitRule",policy);
+    const id=await send("payCycle",input);
+    await send("cycleStep",{id,expectedState:"draft",next:"review"});
+    const approve=()=>send("cycleStep",{id,expectedState:"review",next:"approved"},member);
+    await approve();
+    expect((await current()).cycles.find(c=>c.id===id)?.state).toBe("review");
+    await send("limitRule",{...policy,version:policy.version+1,rules:[{...rule,review:"Finance"}]});
+    await approve();
+    const summary=async(key:string)=>{const desk=await read(scope);return cycleSummary(desk,desk.operations!.cycles.find(x=>x.id===key)!);};
+    const dec=(await summary(id)).entries[0];
+    const role={name:"Prepare only",permissions:["payCycle","submitBatch"]};
+    await expect(send("paymentProfile",role,member)).rejects.toThrow("Owner");
+    await expect(send("paymentProfile",{...role,permissions:["owner"]})).rejects.toThrow();
+    const profile=await send("paymentProfile",role);
+    const assignment={id:member,version:0,profile,reason:"Separate preparation and approval"};
+    await send("assignPaymentProfile",assignment);
+    await expect(send("assignPaymentProfile",assignment)).rejects.toThrow("Refresh");
+    expect((await read({company,actor:member})).operations!.oversight!.members).toEqual([]);
+    await expect(send("cyclePay",{id},member)).rejects.toThrow("profile");
+    await expect(send("cycleStep",{id,next:"approved"},member)).rejects.toThrow("profile");
+    await expect(send("cyclePay",{id,expectedState:"approved",rows:[{id:dec.d.id,expected:"approved",attempts:0,scenario:"approve"}]})).rejects.toThrow("Current independent");
+    await send("assignPaymentProfile",{...assignment,version:1,profile:null,reason:"End review"});
+    await expect(send("cyclePay",{id,expectedState:"approved",rows:[{id:dec.d.id,expected:"approved",attempts:0,scenario:"approve"}]})).rejects.toThrow("Current independent");
+    await send("cycleStep",{id,expectedState:"approved",next:"approved"},member);
+    expect((await current()).people!.reviews.filter(x=>x.subject===id&&x.expired).length).toBeGreaterThan(0);
+
+    await send("cyclePay",{id,expectedState:"approved",rows:[{id:dec.d.id,expected:"approved",attempts:0,scenario:"approve"}]});
+    const next=await send("payCycle",{...input,starts:"2026-01-01",ends:"2026-01-31",due:"2026-01-31"});
+    expect((await summary(id)).status).toBe("completed");
+    expect((await summary(next)).status).toBe("draft");
+    expect((await summary(next)).entries[0].p!.id).not.toBe(dec.p!.id);
+    expect((await current()).rosters!.find(x=>x.id===id)!.source).toBe(roster);
+    expect((await query("SELECT roster::text FROM business_books.pay_cycles WHERE id=$1",[id])).rows[0].roster).not.toContain(email);
+    await send("limitRule",{...policy,version:policy.version+2,rules:[],threshold:900000000000});
+   }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;
+    if(prior===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=prior;}
+ });
  it("keeps employment separate from access and reconciles mixed payroll without resending a success",async()=>{
    const saved=process.env.BUSINESS_BOOKS,prior=process.env.PII_MASTER_KEY;
    process.env.BUSINESS_BOOKS="true";process.env.PII_MASTER_KEY=Buffer.alloc(32,45).toString("base64");
@@ -1422,7 +1529,18 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     const make=(method:string,expected:string,scenario:string,attempts:number)=>({id:entries.find(x=>x.p?.method===method)!.d.id,expected,scenario,attempts});
     const run=(...list:object[])=>send("cyclePay",{id,expectedState:"approved",rows:list});
     const a=make("card","approved","decline",0),w=make("wallet","approved","approve",0),t=make("transfer","approved","pending",0);
+    await query("UPDATE service_controls SET mode='maintenance' WHERE service='payroll'");
+    try{
+      await expect(run(a,w,t)).rejects.toThrow("paused");
+      expect((await summary()).entries.every(x=>x.p?.state==="approved")).toBe(true);
+      expect((await read(scope)).operations!.attempts.filter(x=>[a.id,w.id,t.id].includes(x.document))).toHaveLength(0);
+    }finally{await query("UPDATE service_controls SET mode='internal' WHERE service='payroll'");}
     await run(a,w,t);
+    const current=(await read(scope)).operations!.people!.controls.find(c=>c.currency===currency)!;
+    await send("limitRule",{currency,version:current.version,threshold:current.threshold,reason:"Policy change after partial run"});
+    await step("approved","approved",member);
+    expect((await summary()).entries.map(x=>x.p?.state).sort()).toEqual(["confirmed","failed","pending"]);
+    await expect(run({...w,attempts:1})).rejects.toThrow();
     expect((await summary()).status).toBe("processing");
     await expect(run(w)).rejects.toThrow();
     await expect(run(make("transfer","pending","pending",1))).rejects.toThrow();
@@ -1433,6 +1551,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     await run(retry);
     await expect(run(retry)).rejects.toThrow();
     expect(await summary()).toMatchObject({status:"completed",settled:332500});
+    await expect(step("approved","approved",member)).rejects.toThrow("No remaining");
     expect((await summary()).entries.every(x=>x.d.paid===0)).toBe(true);
     await expect(pay(w.id,1000)).rejects.toThrow();
     expect((await read(scope)).documents.find(x=>x.id===claimId)?.paid).toBe(0);

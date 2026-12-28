@@ -1,53 +1,53 @@
 Case,Handoff example,Related prototype IDs,Evidence for this revision,Full scenario
-1,Sales overview,admin,Sales overview and the product chart rendered. Settlement and exception replay remain separate checks.,Pending
-2,Dispute timeline,desk1 deskTrace,No case-specific evidence collected in this pass,Pending
-3,Fee breakdown,desk2,Existing governance tests withhold net fees without matching reports. Exact fee example and cost waterfall pending.,Partial evidence
-4,Product mix,desk3,Delivered sales by product rendered with amounts and links.,Pending
-5,Operations queue,desk4,"Admin operations tests cover grants, assignment, stale versions, deadlines and preserved audit history. Staff search filtered two businesses to one. The T-404 finance rollup is pending.",Partial evidence
-6,Finance evidence,desk5,No case-specific evidence collected in this pass,Pending
-7,Review payroll,desk6 deskOverride routing,Batch and payroll tests enforce independent review and current grants. No direct staff override or real debit was introduced.,Partial evidence
-8,Account closure,desk7 desk12 deskDetail,No case-specific evidence collected in this pass,Pending
-9,Application queue,desk8 queue,"Existing registration route tests cover transfer, retained history and removal of the previous officer’s messaging access. Exact processing-only role journey pending.",Partial evidence
+1,Sales overview,admin,"Finance test held ₦170,000 transaction value, ₦800 net fees and ₦20,000 product sales constant as the ₦7,000 case went from unassigned to assigned to resolved. See operations.integration.test.ts.",Verified in isolated scenario
+2,Dispute timeline,desk1 deskTrace,"Bank file 17 row 3 matched once. Wrong amount, duplicate file row, other case owner, duplicate match and deletion were refused. No payment was posted.",Verified in isolated scenario
+3,Fee breakdown,desk2,"₦1,200 less ₦250 provider cost, ₦100 tax and ₦50 pass-through yielded ₦800. Historical rows without complete deductions and mismatched provider reports returned null.",Verified in isolated scenario
+4,Product mix,desk3,"Airtime ₦20,000, data ₦8,000, ₦2,000 refund and a failed ₦5,000 bill produced two fulfilled orders, one failure, ₦28,000 gross and ₦26,000 net.",Verified in isolated scenario
+5,Operations queue,desk4,"Assignment changed the outstanding case counts from 0 assigned / 1 unassigned to 1 / 0. The ₦7,000 stayed outstanding until independent evidence was matched.",Verified in isolated scenario
+6,Finance evidence,desk5,"Synthetic ledger increased NGN liabilities by ₦250,000 including ₦30,000 held and ₦220,000 available. The browser kept the missing FX position open without a substituted rate.",Verified in isolated scenario
+7,Review payroll,desk6 deskOverride routing,Payment profiles and approval conditions are enforced on the server. The independent approver remains mandatory. The prototype’s direct Super Admin exception conflicts with the existing maker restriction and is not enabled.,Partial evidence
+8,Account closure,desk7 desk12 deskDetail,"Two Admin closure attempts with ₦12,000 outstanding left the owner active and produced one in-app reason. After the balance cleared, closure preserved all five wallet entries. The request was simulated at the Admin service.",Verified in isolated scenario
+9,Application queue,desk8 queue,"Signed CAC requests let the assigned processor reply and open documents, denied reassignment and approval, and withdrew file access after a transfer. The new assignee retained internal history.",Verified in isolated scenario
 10,Review identification,desk9,Case tests enforce distinct active reviewers. The single-document passport correction and notification example is pending.,Partial evidence
-11,Agent commission,desk10 desk11 desk17,No case-specific evidence collected in this pass,Pending
+11,Agent commission,desk10 desk11 desk17,No complete case-specific test recorded through 0115.,Pending
 12,Investigate transaction,desk13 desk14,Pending transfers reject another start. The original row requires a confirmed outcome and evidence. Live provider enquiries are unavailable.,Partial evidence
 13,Support inbox,desk15 desk18,The restricted support fixture requested only the open support queue. Report counts and FAQ change review pending.,Partial evidence
-14,Acquisition cohort,desk16,No case-specific evidence collected in this pass,Pending
-15,Revoke access,desk19 deskRoles,Direct staff page access rechecks current grants. A revoked payroll reviewer could not authorise execution. No two-session reassignment test.,Partial evidence
-16,Audit event,desk20 log9 audit,Existing operations checks preserve audit history. Review events and exception decisions are immutable. Full masked staff timeline pending.,Partial evidence
-17,Publish a fee,desk21 desk33,No case-specific evidence collected in this pass,Pending
-18,Match a deposit,desk22,No case-specific evidence collected in this pass,Pending
-19,Identity requirements,desk23,No case-specific evidence collected in this pass,Pending
-20,Referral reward,desk24,No case-specific evidence collected in this pass,Pending
+14,Acquisition cohort,desk16,"The synthetic cohort contained 100 signups, 42 first purchases and 21 repeat buyers. Conversion was 42% and retention was 50%. Only aggregate data was returned. Campus acquisition source is not recorded.",Partial evidence
+15,Revoke access,desk19 deskRoles,Two active sessions revoked. Three open cases from three synthetic businesses returned to the unassigned queue. The previous decision is retained and protected from deletion.,Verified in isolated scenario
+16,Audit event,desk20 log9 audit,"The suspension history captures actor, timestamp, scope, reason, old and new access, counts and assignment IDs. Test checked no email or bank field and rejected deletion. All-purpose audit masking still needs separate review.",Partial evidence
+17,Publish a fee,desk21 desk33,"Current governance tests reject stale fee approval and preserve versioned decisions. Future-date overlap, previous quote and rollback as a new version are not covered together.",Partial evidence
+18,Match a deposit,desk22,Existing wallet tests accept late matching funding once and reject downgrade. The exact DEP-42 Admin posting and simultaneous reconciliation closure are outstanding.,Partial evidence
+19,Identity requirements,desk23,No complete case-specific test recorded through 0115.,Pending
+20,Referral reward,desk24,No complete case-specific test recorded through 0115.,Pending
 21,Provider status,desk25,The vendor dashboard regression covers route state and metrics. Pending payment tests deny uncertain retries. No live provider was queried.,Partial evidence
-22,Catalogue import,desk26,No case-specific evidence collected in this pass,Pending
-23,Schedule campaign,desk27 desk28,No case-specific evidence collected in this pass,Pending
-24,Publish content,desk29 desk30,No case-specific evidence collected in this pass,Pending
-25,Agent application,desk31,No case-specific evidence collected in this pass,Pending
-26,Payroll availability,desk32,The disabled compiled routes denied payment requests. Governance tests cover independent release and withheld approvals. Operational resume scenario pending.,Partial evidence
+22,Catalogue import,desk26,"50 synthetic rows gave 12 additions, 37 updates and a duplicate SKU on row 28. Browser compared old/new amounts. API checks refused the duplicate and stale replay and imported 49 once. Staff without pricing permission were denied.",Verified in isolated scenario
+23,Schedule campaign,desk27 desk28,No complete case-specific test recorded through 0115.,Pending
+24,Publish content,desk29 desk30,No complete case-specific test recorded through 0115.,Pending
+25,Agent application,desk31,No complete case-specific test recorded through 0115.,Pending
+26,Payroll availability,desk32,Maintenance after approval kept all three payroll rows approved with zero attempts. Resuming the internal simulation rechecked the approved amount and source limit. No test touched a real account.,Verified in isolated scenario
 27,Issue expense card,desk34,"Synthetic card lifecycle checks cover held funds, suspension and company isolation. No live issuer decision.",Partial evidence
 28,Security recovery,desk35 deskConfig ops101 deskRun,Staff enrolment tests require independent approval bound to a single browser. Full recovery and revocation of every active session pending.,Partial evidence
 29,Workspace search,deskIndex search readonly,"Grant checks were extended to sixteen staff tools. Restricted support fixture requested no business, role or reconciliation data. Direct grant loss was tested.",Partial evidence
-30,Currency account,home accounts money102,Changing currency updated the Business dashboard and the NGN vendor label.,Pending
-31,Card history,cards carddetail card101 cardops102 newcard,Masked card details and the separate protected-details message were exercised.,Pending
-32,Reserve an order,sale sales invoice101 journal101,"The three-of-ten unit example recognises ₦285,000 with zero revenue while reserved. A separate database run confirmed one of three units dispatched and two reserved.",Partial evidence
+30,Currency account,home accounts money102,Currency views rendered and expired or changed quotes are covered in separate commerce checks. USD account issuance plus the expired-transfer sequence remains open.,Partial evidence
+31,Card history,cards carddetail card101 cardops102 newcard,"Masked card and protected-details views rendered. Issuer controls, freezing and history have separate tests. End-to-end replacement with disputes attached is open.",Partial evidence
+32,Reserve an order,sale sales invoice101 journal101,"Reserved ten ₦95,000 kits. Recognition remained zero until three units went out, then ₦285,000. Seven remained reserved and no payment or receipt was created.",Verified in isolated scenario
 33,Profit comparison,reports reports10 report102 cash products analysis9,"Verified ₦3.7m delivered sales less ₦1.8m operating costs, ₦1.9m contribution and 18.75% growth over ₦1.6m. Missing linked costs trigger an estimate warning.",Verified in isolated scenario
-34,Stock movement,inventory movements deliver adjust sku orders returns,Concurrent dispatch permits one winner. Stock and reservation counts after one dispatch were checked. Cancellation of the exact seven remaining units is pending.,Partial evidence
+34,Stock movement,inventory movements deliver adjust sku orders returns,EV-01 went from 44 on hand / 10 reserved to 41 / 7. Available remained 34. Releasing the seven left 41 / 0. Repeated release and subsequent dispatch failed.,Verified in isolated scenario
 35,Issue invoice,newinv invoices issued invoice invactions overdue buyerinv,"An open ₦420,000 plus a ₦1m invoice requesting ₦300,000 left ₦1.42m due with no receipt. Verified against isolated PostgreSQL.",Verified in isolated scenario
 36,Allocate payment,pay payreview receipt receipt10 partreceipt finalreceipt,"One ₦700,000 payment and idempotent replay left ₦300,000 invoice balance, ₦720,000 overall and one receipt. Verified against isolated PostgreSQL.",Verified in isolated scenario
-37,Customer follow-up,customers customer statement newcust,Business contact rows and import controls rendered.,Pending
+37,Customer follow-up,customers customer statement newcust,"Scheduled a dated internal follow-up on a single Fọlà Hotels invoice. It appeared in the member inbox, with private read history. Archive was refused until payment and follow-up completion.",Verified in isolated scenario
 38,Public invoice,gallery branding library9,Outside the requested UI scope,Excluded
-39,Start a new month,payroll hr payrun payentry payslip salaryReview,Overlapping payroll entries are blocked. Each cycle has independent review and payment instructions. Exact December to January rollover pending.,Partial evidence
-40,Add employee,staff102 employee employees profile101 people newemployee,"A test payroll requires current employment, effective compensation and an approved beneficiary. The original roster repair example remains open.",Partial evidence
-41,Import exceptions,roster102 roster rostercheck importer,No case-specific evidence collected in this pass,Pending
-42,Business approval,approvals approval work102 vendorReview sendreview transfer,"Maker exclusion, dual approval and withdrawal of approval authority were verified. Changing a limit blocks execution until fresh review. Exact vendor editing journey pending.",Partial evidence
-43,Export report,export export102,"Browser checked the same branch and invoice inclusion and exclusion in CSV, Excel XML and the printable report. No slide export.",Partial evidence
-44,Filing consent,hub case102 case tracking officer deskApplication staffcase creview,Registration route tests cover transfer and protected simulated checkout. Final consent review against official filing remains open.,Partial evidence
-45,Edit registration service,deskSchema services form9 builder,No case-specific evidence collected in this pass,Pending
-46,Release documents,files upload filecheck filesDone release certificate upgrade,No case-specific evidence collected in this pass,Pending
-47,Authenticator recovery,staffauth stafflogin,The staff sign-in and enrolment entry rendered. Recovery was not submitted.,Pending
+39,Start a new month,payroll hr payrun payentry payslip salaryReview,"Browser moved December 2026 to January 2027 with fresh dates. A separate December–January database fixture retained the completed cycle, created a draft and allocated a distinct payment reference.",Verified in isolated scenario
+40,Add employee,staff102 employee employees profile101 people newemployee,"E121 with ₦145,000 effective pay was excluded until beneficiary approval. The submitted valid roster was stored encrypted, with source row and effective pay retained separately. Original rejected uploads are not stored server-side.",Partial evidence
+41,Import exceptions,roster102 roster rostercheck importer,"Offline Chrome and the parser showed 22 rows, 20 matched, row 9 unverified and row 21 duplicate. Both could be corrected to reach 22 matches. The scan was rejected and calculation was blocked.",Verified in isolated scenario
+42,Business approval,approvals approval work102 vendorReview sendreview transfer,"Versioned payment conditions and the fee-inclusive debit are checked independently. Removing and restoring approval permissions required a fresh signature. The exact ₦45,100 vendor fixture and provider workflow remain separate.",Partial evidence
+43,Export report,export export102,"One filtered branch report included INV-000041 and excluded INV-000042 in CSV, parsed SpreadsheetML, HTML document, HTML slide pages and print. Hidden staff IDs were checked. The document and slides use offline HTML.",Verified in isolated scenario
+44,Filing consent,hub case102 case tracking officer deskApplication staffcase creview,"Synthetic registration correction workflow invalidated the prior consent, rejected staff consent and an unconfirmed resubmission, then retained both encrypted revisions. Filing checks require the current owner consent.",Verified in isolated scenario
+45,Edit registration service,deskSchema services form9 builder,Service version change kept the existing form requirements and ₦275 quote. A subsequent application used the revised requirements and ₦490. The specific ownership field rule still needs a dedicated check.,Partial evidence
+46,Release documents,files upload filecheck filesDone release certificate upgrade,Official certificate v1 was superseded. Only approved v2 was released to its owner. Expired and reused passes failed. Successful download was logged and financial access stayed blocked pending separate verification.,Verified in isolated scenario
+47,Authenticator recovery,staffauth stafflogin,"Staff onboarding tests rejected unapproved, expired, wrong-browser and repeated setup attempts. A preview code could not finish the expired request. No real staff changes.",Verified in isolated scenario
 48,Personal services,personal entry10,Outside the requested UI scope,Excluded
-49,Split expense,expenses newexp claim expense,"₦50,000 split into ₦30,000 and ₦15,000 stayed blocked with ₦5,000 unallocated. Completing the split restored review. API rejected over, under and duplicate allocations. No persisted incomplete draft.",Partial evidence
-50,Switch business,switch confirmSwitch other,The workspace picker was opened. Switching between live memberships was not tested.,Pending
-51,Branch preferences,settings,Member-specific branch layout and alert choices round-trip in the database. A different member saw no saved preferences. The UI was captured. Full reload and switching across two saved branches remain open.,Partial evidence
-52,Production navigation,matrix map9 about10,"Production-mode compile, route gates, navigation at four widths and denied staff queues checked locally. No prototype selector or test identity was added to the deployed application.",Partial evidence
+49,Split expense,expenses newexp claim expense,"Browser and service rejected a ₦50,000 expense split into ₦30,000 and ₦15,000 until allocation reached ₦50,000. Duplicate and excess rows were rejected. Persistent incomplete drafts are still outstanding.",Partial evidence
+50,Switch business,switch confirmSwitch other,"Browser opened the workspace picker. Tests cover invitation revocation, workspace separation and invalid selection. Full card reveal, saved draft and pending action switch together are outstanding.",Partial evidence
+51,Branch preferences,settings,Saved Grid with only Approvals enabled. Fresh reads preserved a separate branch’s muted settings and a different member saw neither. Stale edits and updates for archived branches failed.,Verified in isolated scenario
+52,Production navigation,matrix map9 about10,"Found all 53 portal pages in the production-mode build. No matches for 21 prototype-specific markers across 123 UI source files and 70 JS assets. Offline browser exercised mobile drawers, Escape and permissions. No deployment.",Verified in isolated scenario
