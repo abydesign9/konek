@@ -221,3 +221,7 @@ Integrated the portal navigation, Business account and performance views, privat
 ## 28 December 2026 · Business and Admin through 0115
 
 Added encrypted payroll roster imports, scoped payment profiles and review conditions. Corrected the handling of previously attempted rows after reapproval. Added cancellation of undelivered stock, member read history, dated invoice follow-up, filtered reports, finance evidence and matching, price sheet review, suspension controls, owner consent and one-use certificate access. Admin account closure checks unsettled linked businesses. See [verification and limitations](28-business-admin-acceptance.md).
+
+## 28 December 2026 · Admin review through 0117
+
+Added separate commission totals per currency, historical content and identity checklists, proof requests on pending agent applications, campaign consent and budget tests, and linked referral refund rehearsals. Added migrations 0116–0117 in the isolated lab. [Open the acceptance results](29-admin-review-and-follow-up.md).

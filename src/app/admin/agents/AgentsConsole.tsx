@@ -6,6 +6,7 @@ import { Card, Grid, PageHeader } from "@/components/adminUi";
 interface Agent {
   id: string;
   tier: string;
+  address_state:"none"|"requested"|"attached";
   commission_rate: string;
   status: string;
   created_at: string;
@@ -68,6 +69,20 @@ export function AgentsConsole() {
     if (res.ok) load();
   }
 
+  async function address(a:Agent){
+    if(busyId)return;
+    const request=a.address_state!=="requested";
+    if(request&&!confirm("Ask the applicant to confirm their address with an in-app notice?"))return;
+    setBusyId(a.id);setMessage(null);
+    try{
+      const r=await fetch("/api/admin/agents/"+a.id+"/address",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:request?"request":"attach"})});
+      const result=await r.json();
+      setMessage(r.ok?(request?"Address requested. Membership is pending.":"Address proof linked. Review membership separately."):(result.error||"Address review unavailable."));
+      load();
+    }catch{setMessage("Could not confirm the request. Reload the roster.");}
+    finally{setBusyId(null);}
+  }
   async function reviewCommissions(a:Agent){
     setBusyId(a.id);setMessage(null);setPreview(null);
     try{
@@ -136,6 +151,14 @@ export function AgentsConsole() {
             ))}
           </div>
 
+          {visible.some(a=>a.status==="pending"&&a.address_state==="requested")&&<Card className="mb-5" title="Waiting for address proof">
+            <p className="mb-3 text-sm text-text-secondary">Membership stays pending until the applicant has a new verified address. Linking the result leaves the approval decision with you.</p>
+            {visible.filter(a=>a.status==="pending"&&a.address_state==="requested").map(a=>
+              <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3 text-sm">
+                <div className="min-w-0 break-words"><b>{a.full_name||a.email||a.id}</b><p className="text-xs text-text-secondary">Address requested · Pending</p></div>
+                <button disabled={!!busyId} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" onClick={()=>address(a)}>Check for new proof</button>
+              </div>)}
+          </Card>}
           {preview&&<Card className="mb-5" title="Commission review">
             <h3 className="break-words font-semibold">{preview.name}</h3>
             <p className="my-2 text-sm">Amounts earned at the time of sale, grouped by Lagos month. Suspension preserves earlier earnings.</p>
@@ -246,7 +269,11 @@ export function AgentsConsole() {
                           </td>
                           <td className="py-2">
                             <div className="flex flex-wrap gap-1.5">
-                              {a.status !== "active" && (
+                              {a.status==="pending"&&(a.address_state==="attached"?<span className="p-2 text-xs">Proof linked</span>:
+                                <button disabled={!!busyId} onClick={()=>address(a)} className="rounded-lg border px-3 py-2 text-xs font-semibold">
+                                  {a.address_state==="requested"?"Link verified proof":"Request address proof"}
+                                </button>)}
+                              {a.status !== "active" && a.address_state!=="requested" && (
                                 <button
                                   onClick={() => patch(a.id, { status: "active" }, "Agent approved.")}
                                   disabled={busyId === a.id}

@@ -1,5 +1,6 @@
 "use client";
 
+import {EmailRehearsal} from "./EmailRehearsal";
 import { useEffect, useState } from "react";
 import { Badge, Card, EmptyState, Grid, PageHeader } from "@/components/adminUi";
 
@@ -305,6 +306,7 @@ export function NotificationsConsole() {
     <>
       <PageHeader title="Notification center" description="Campaigns, templates, and in-app messages — one place, no engineering needed to update copy." />
 
+      <EmailRehearsal/>
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
         {SECTIONS.map((s) => (
           <button

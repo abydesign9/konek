@@ -19,7 +19,9 @@ interface RecentReferral {
   created_at: string;
 }
 
+interface Review {id:string;sale:string;amount:string;credit:string;reward:string;adjustment?:string}
 interface ReferralsData {
+  rehearsal?:boolean;
   totalReferred: number;
   qualified: number;
   pending: number;
@@ -38,10 +40,25 @@ const STATUS_TONE: Record<string, "indigo" | "green" | "gold" | "red"> = {
 export function ReferralsConsole() {
   const [data, setData] = useState<ReferralsData | null>(null);
 
+  const [review,setReview]=useState<Review|null>(null);
+  const [notice,setNotice]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function simulate(id:string,source?:Review){
+    if(busy)return;
+    setBusy(true);setNotice("");
+    try{
+      const r=await fetch("/api/admin/referrals/"+id+"/review",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...source,action:source?"simulate":"preview"})});
+      const result=await r.json();
+      if(!r.ok){setReview(null);setNotice(result.error||"No supported refund.");return;}
+      setReview({...result,id});
+    }catch{setNotice("Could not confirm this review. Reopen it before retrying.");}
+    finally{setBusy(false);}
+  }
   function load() {
     fetch("/api/admin/referrals")
-      .then((res) => res.json())
-      .then(setData);
+      .then(res=>{if(!res.ok)throw Error();return res.json();})
+      .then(setData).catch(()=>setNotice("Could not load referral records."));
   }
   useEffect(load, []);
 
@@ -59,6 +76,14 @@ export function ReferralsConsole() {
     <>
       <PageHeader title="Referrals" description="Who's bringing people onto raviion, and what it's costing." />
 
+      {notice&&<p role="status" className="mb-4 text-sm">{notice}</p>}
+      {review&&<Card className="mb-5 break-words" title="Referral refund preview">
+        <p className="text-sm">Test adjustment · ₦{(Number(review.amount)/100).toLocaleString("en-NG")} · No wallet changes</p>
+        <p className="my-3 text-sm">Refunded sale {review.sale}</p>
+        {review.adjustment?<p className="font-semibold">Recorded on both test histories · {review.adjustment}</p>:
+          <button disabled={busy} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" onClick={()=>simulate(review.id,review)}>Simulate reversal</button>}
+        <button className="p-3 text-sm" onClick={()=>setReview(null)}>Close</button>
+      </Card>}
       {!data ? (
         <EmptyState message="Loading…" />
       ) : (
@@ -127,6 +152,7 @@ export function ReferralsConsole() {
                         </Td>
                         <Td className="text-text-secondary">{new Date(r.created_at).toLocaleDateString()}</Td>
                         <Td>
+                          {data.rehearsal&&r.status==="paid"&&<button disabled={busy} className="p-2 text-xs font-semibold text-indigo" onClick={()=>simulate(r.id)}>Preview refund</button>}
                           {r.status !== "paid" && r.status !== "rejected" && (
                             <button
                               onClick={() => reject(r.id)}

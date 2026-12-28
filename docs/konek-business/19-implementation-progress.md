@@ -288,3 +288,25 @@ Local tests and screenshots passed after correcting a repeated setup step in the
 Content revisions are append-only, staff access is checked on read and write, and stale saves are rejected. The test restored v13 as v15 and preserved v14. The current Admin editor manages About only. NG tier 2 identity review cases retained their v4 checklist after the v5 change. Earlier unrecorded versions were never fabricated. The rule snapshot applies to newly opened identity cases, with no change to the Personal interface.
 
 TypeScript, lint, 340 unit tests, 218 database tests in 38 files, a populated 0090–0116 upgrade, 319-page build, 51 disabled financial route denials and disabled Books, registration and invoice review checks passed. All 1,083 source and migration files match the lab. Chrome verified the three additional Admin views at 320, 390, 820 and 1440 after wrapping the roster controls. The gallery now has 106 screenshots. Case 19 passed, 11 and 24 remain partial for the differences recorded in the register. Current total is 26 verified, 21 partial, three pending and two excluded. No shared environment was touched.
+
+### 28 December 2026 · Test campaign and pending membership controls
+
+Added a test email schedule outside the real dispatcher. A reviewer can compare returning customers, consent exclusions, per-address cost and a budget in NGN. The server rechecks the reviewed audience at scheduling and simulated dispatch. Cancellation and simulation compete for one state transition. Added an in-app address request for pending verified applicants and a link to a subsequent address verification from the same user and generation. Both activation paths consult current proof. Migration 0117 and tests pending.
+
+Admin refund simulation · Audited the existing referrals path. Current cumulative-spend awards have no individual qualifying sale in their history. The test preview refuses ambiguous credits. Only linked synthetic evidence and a confirmed full refund can produce one shared audit reference on both histories. This rehearsal does not debit an existing customer wallet or change real credit balances. Added concurrent and changed-amount tests.
+
+### 28 December 2026 · Admin controls under final verification
+
+The first 0117 run passed 220 database tests, 340 unit tests and the populated upgrade. It caught a TypeScript mismatch in the database wrapper used for consent counts. Corrected the query without changing the filters. Added a duplicate schedule check and a separate referral rehearsal with explicit sale evidence. Fresh TypeScript and lint passed. Final tests, build, production denials and screenshots are being checked separately. See report 29.
+
+Follow-up database verification · The current 0117 run passed all 221 tests in 39 files. Both approval endpoints rejected a missing proof. The campaign checks now include duplicate scheduling and re-evaluation of a later opt-out. Concurrent requests for the same simulated ₦500 referral adjustment shared one reference across both test histories. Existing rewards stayed unchanged.
+
+### 28 December 2026 · Verified local checkpoint through migration 0117
+
+See `docs/konek-business/29-admin-review-and-follow-up.md`, the updated feature matrix and both 26 registers. TypeScript, lint, 340 unit tests, 221 database tests in 39 files, populated 0090–0117 migration, repeat migration, 320-page build and compiled denials passed. The additional four test-only Admin methods returned 503 before database access. The network-denied browser companion passed all six Admin views at four widths. The combined local gallery has 112 PNGs across 66 sections, including the earlier Business and Admin captures.
+
+28 isolated cases verified, 22 partial and two outside scope. Review report 29 before continuing. Remaining sign-in, accessibility, provider, feature and individual visual checks are open. All 1,089 app and migration files matched the lab copy. Real providers and outbound deliveries remained off. No shared database, Personal UI, GitHub or Vercel change.
+
+Mobile inspection · The page width check passed but the selected KYC tier label was visibly cut short at 390 pixels. Stacked country and tier on phones, added a minimum control height and added a targeted width assertion for the selected tier at all four sizes. Rebuilding and recapturing the small correction.
+
+Final mobile follow-up · Corrected the tier selector and verified the full selection in the 390-pixel screenshot. The targeted width assertion and six Admin review views passed at all four widths. TypeScript, lint, all 340 unit tests, 320 generated pages and compiled denial checks passed again. No server or database changes since the 221-test database pass. The refreshed combined gallery has 114 captures in 67 sections, including desktop and mobile views of the corrected selector. Its ZIP integrity check passed. Report 29 contains the final source manifest and open scope.

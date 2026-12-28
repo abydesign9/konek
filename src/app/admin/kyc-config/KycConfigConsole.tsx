@@ -163,9 +163,9 @@ export function KycConfigConsole() {
         <div className="col-span-1 lg:col-span-5">
           <Card title="Add / edit a requirement">
             <div className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                <label className="flex-1 text-xs text-text-secondary">
-                  Country (ISO2, blank = global)
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="min-w-0 text-xs text-text-secondary">
+                  Country code (blank for global)
                   <input
                     value={country}
                     onChange={(e) => setCountry(e.target.value.toUpperCase())}
@@ -173,9 +173,9 @@ export function KycConfigConsole() {
                     className="mt-1 w-full rounded-lg border border-border-soft px-3 py-2 text-sm"
                   />
                 </label>
-                <label className="w-24 text-xs text-text-secondary">
+                <label className="min-w-0 text-xs text-text-secondary">
                   Tier
-                  <select value={tier} onChange={(e) => setTier(e.target.value)} className="mt-1 w-full rounded-lg border border-border-soft px-2 py-2 text-sm">
+                  <select value={tier} onChange={(e) => setTier(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-border-soft px-2 py-2 text-sm">
                     <option value="1">1 · Transact</option>
                     <option value="2">2 · Finance</option>
                   </select>

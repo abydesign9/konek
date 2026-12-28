@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
+import {roleHasPermission} from "@/lib/admin/permissions";
+import {newOrdersAllowed} from "@/lib/security/programmes";
 import { query } from "@/lib/db";
 
 export async function GET() {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const staff=await getAdminSession();
+  if(!staff)return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  if(!await roleHasPermission(staff.role,"referrals.manage"))return NextResponse.json({error:"Access denied."},{status:403});
 
   const { rows: totals } = await query<{
     total_referred: string;
@@ -43,11 +48,12 @@ export async function GET() {
   const qualified = Number(totals[0]?.qualified ?? 0);
 
   return NextResponse.json({
+    rehearsal:newOrdersAllowed(),
     totalReferred,
     qualified,
     pending: totalReferred - qualified,
     coinsPaidOut: Number(totals[0]?.coins_paid ?? 0),
     topReferrers,
     recent,
-  });
+  },{headers:{"Cache-Control":"private, no-store"}});
 }

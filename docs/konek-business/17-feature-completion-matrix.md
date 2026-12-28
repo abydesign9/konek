@@ -110,3 +110,7 @@ The V10.3 update applies to Business and Admin. [The per-screen register](26-han
 ## 28 December 2026 · Business and Admin through 0115
 
 [Report 28](28-business-admin-acceptance.md) updates B14–B23. Payroll imports, test releases, approval conditions and membership restrictions now have additional evidence. Branch-specific exports, remaining stock cancellation, invoice follow-up, registration and staff access are covered in the report. Keep the external dependencies and the open scenarios in [the review register](26-review-cases.csv) visible. No issuer programme, settlement or live notifications were enabled.
+
+## 28 December 2026 · Admin review through 0117
+
+[Report 29](29-admin-review-and-follow-up.md) updates the evidence for B15 and B20–B23 with agent commission review, identity and content snapshots, test campaign scheduling, pending address proof and a simulated referral adjustment. The remaining work is listed by master section.

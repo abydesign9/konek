@@ -53,8 +53,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   if (sets.length === 0) return NextResponse.json({ error: "nothing to update" }, { status: 400 });
 
-  const { rowCount } = await query(`UPDATE agents SET ${sets.join(", ")} WHERE id = $1`, vals);
-  if (!rowCount) return NextResponse.json({ error: "agent not found" }, { status: 404 });
+  try {
+    const { rowCount } = await query(`UPDATE agents SET ${sets.join(", ")} WHERE id = $1`, vals);
+    if (!rowCount) return NextResponse.json({ error: "agent not found" }, { status: 404 });
+  } catch(err) {
+    if((err as {code?:string}).code==="P1017")return NextResponse.json({error:"Attach the requested address verification first."},{status:409});
+    throw err;
+  }
 
   await logAudit(admin.adminUserId, "agent_updated", "agent", params.id, b);
   return NextResponse.json({ ok: true });

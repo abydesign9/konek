@@ -11,6 +11,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     await approveAgent(params.id, admin.email);
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if((err as {code?:string}).code==="P1017")return NextResponse.json({error:"Attach the requested address verification first."},{status:409});
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
     throw err;
   }
