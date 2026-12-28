@@ -1,3 +1,4 @@
+import {AdminTab} from "@/components/AdminAccess";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -105,6 +106,7 @@ export function TableCard({
 
 export const DASHBOARDS = [
   { key: "executive", label: "Sales overview", href: "/admin/dashboard" },
+  { key: "transactions", label: "Transactions", href: "/admin/dashboard/transactions" },
   { key: "fees", label: "Fee revenue", href: "/admin/dashboard/revenue" },
   { key: "products", label: "Product sales", href: "/admin/dashboard/gmv" },
   { key: "ops", label: "Risk & operations", href: "/admin/dashboard/ops" },
@@ -117,12 +119,12 @@ export const DASHBOARDS = [
 
 export function DashboardTabs({ active }: { active: (typeof DASHBOARDS)[number]["key"] }) {
   return (
-    <nav aria-label="Reports" className="mb-6 flex overflow-x-auto gap-1 rounded-2xl bg-white p-1 raviion-card-shadow">
-      {DASHBOARDS.map(d => (
-        <Link key={d.key} href={d.href} aria-current={d.key === active ? "page" : undefined}
+    <nav aria-label="Reports" className="rv-report-tabs">
+      {DASHBOARDS.filter(d=>d.key===active||["executive","transactions","fees","products","finance"].includes(d.key)).map(d => (
+        <AdminTab key={d.key} href={d.href}><Link href={d.href} aria-current={d.key === active ? "page" : undefined}
           className={`grid min-h-11 min-w-fit whitespace-nowrap flex-1 place-items-center rounded-xl px-3 text-center text-xs font-semibold sm:text-sm ${
             d.key === active ? "bg-indigo text-white" : "text-indigo/70 hover:bg-indigo/5"
-          }`}>{d.label}</Link>
+          }`}>{d.label}</Link></AdminTab>
       ))}
     </nav>
   );

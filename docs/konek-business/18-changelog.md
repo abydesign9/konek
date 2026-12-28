@@ -213,3 +213,7 @@ Extended the sales-order pass to include employee attribution and approved direc
 ## 28 December 2026 · Operations and payroll through 0108
 
 Added stock counts and warehouse transfers, approved procurement stages and return credits, expense receipts and reviews, settled card imports, budgets and project contribution. Extended the employee directory with private employment history, pay terms, payroll calculations, approved reimbursements and individually tracked simulated attempts. Kept the existing provider gates.
+
+## 28 December 2026 · Portal design checkpoint
+
+Integrated the portal navigation, Business account and performance views, private invoice layouts and staff reporting. Kept customer routes and provider controls unchanged. See [report 26](26-raviion-portals.md).

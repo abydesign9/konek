@@ -1,3 +1,4 @@
+export const invoiceLayouts=["Corporate Classic","Executive","Minimal","Bold Header","Creative Studio","Consulting","Professional Services","Wholesale","Hospitality Supply","Construction","Logistics","International","Subscription","Deposit and Balance","Formal Letter"];
 import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
 export type Item={locations?:Record<string,number>;stock_version?:number;backorders?:boolean;archived?:boolean;details?:{alternatives?:string[];category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
@@ -8,7 +9,7 @@ export type Body={
   customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
   managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;
   issuer:string;company:string;brand:string;registration:string;contact:string;address:string;email:string;
-  lines:Line[];template:string;accent:string;terms:string;notes:string;reference:string;
+  layout?:string;lines:Line[];template:string;accent:string;terms:string;notes:string;reference:string;
   subtotal:number;net:number;tax:number;discount:number;delivery:number;extra:number;deposit:number;
   taxRate:number;commission:number;agent:string;category?:string;employee?:string;period?:string;
   base?:number;allowances?:number;bonus?:number;deductions?:number;gross?:number;incentive?:number;

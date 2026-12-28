@@ -5,11 +5,13 @@ import {businessPath} from "@/lib/business/workspaceClient";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import {PortalStory} from "@/components/PortalStory";
 import { AuthStory } from "@/components/AuthStory";
 
 function Login() {
   const router = useRouter();
   const params = useSearchParams();
+  const portal = Boolean(businessPath(params.get("next")));
   const referralCode = params.get("ref");
 
   const [challenge,setChallenge] = useState(false);
@@ -41,21 +43,21 @@ function Login() {
   }
 
   return (
-    <main className="min-h-screen bg-background md:grid md:grid-cols-[1.1fr_1fr]">
+    <main className={portal?"rv-access rv-business-entry":"min-h-screen bg-background md:grid md:grid-cols-[1.1fr_1fr]"}>
       {/* Brand panel */}
-      <AuthStory />
+      {portal?<PortalStory/>:<AuthStory />}
 
       {/* Form panel */}
       <section className="flex min-h-screen flex-col items-center justify-start px-6 py-9 md:justify-center md:min-h-0">
         <div className="w-full max-w-sm">
-          <Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
+          {portal?<p className="rv-access-label">Business sign in</p>:<><Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
           <Link href="/" className="mb-10 flex items-center gap-2 md:hidden">
             <Image src="/brand/raviion-v7.svg" alt="raviion logo" width={30} height={37} className="mix-blend-multiply" />
             <span className="font-heading text-xl font-bold text-indigo">raviion</span>
-          </Link>
+          </Link></>}
 
           <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">Welcome back</h2>
-          <p className="mb-8 text-sm text-indigo/60">Log in with your email and password.</p>
+          <p className="mb-8 text-sm text-indigo/60">{portal?"Sign in to your Ravion Business workspace.":"Log in with your email and password."}</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">
@@ -65,7 +67,7 @@ function Login() {
 
           <form onSubmit={login} className="flex flex-col gap-3">
             <label className="text-sm font-semibold text-indigo/70" htmlFor="email">
-              Email
+              {portal?"Work email":"Email"}
             </label>
             <input
               id="email"
@@ -125,7 +127,7 @@ function Login() {
 
           <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
             <Link href="/recover">Forgot password?</Link>
-            <Link href={businessPath(params.get("next"))?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>Create account</Link>
+            <Link href={businessPath(params.get("next"))?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>{portal?"Create a business profile":"Create account"}</Link>
           </div>
         </div>
       </section>

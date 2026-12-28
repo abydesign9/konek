@@ -1,3 +1,4 @@
+import {invoiceLayouts} from "./model";
 import {type Data,uuid,text,choose,date,data} from "./inputs";
 import {operations,readOperations,unresolved} from "./operations";
 import {mainStock,categories} from "./workflows";
@@ -257,7 +258,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       }
       const buyer=op==="purchase"?{location:text(b.location,200),paymentTerms:text(b.paymentTerms,300),matched:b.matched===true||!!b.orderId}:{logo:settings.logo,ink:settings.ink,signer:settings.signer,customerOrder:text(b.customerOrder,80),deliveryTerms:text(b.deliveryTerms,300),
         paymentTerms:text(b.paymentTerms,300),footer:text(settings.footer,180)};
-      const body={...identity,...buyer,contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent),...salesperson};
+      const body={...identity,...buyer,...(b.layout&&["invoice","saveDraft","replaceInvoice"].includes(op)?{layout:choose(b.layout,invoiceLayouts)}:{}),contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent),...salesperson};
       const due=date(b.due);check(due>=today(),"The due date cannot precede issue.");
       if(op==="saveDraft"){
         if(!b.id)return create("invoice",body,sums.total,due,currency,b.contact,null,text(b.project),text(b.branch));

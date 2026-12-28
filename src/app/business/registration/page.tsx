@@ -6,5 +6,5 @@ import "./centre.css";
 
 export default function Page(){
  if(process.env.BUSINESS_BOOKS!=="true"||process.env.ASSISTED_REGISTRATION!=="true")notFound();
- return <BusinessShell businessName="Konek Business"><Centre staff={false}/></BusinessShell>;
+ return <BusinessShell><Centre staff={false}/></BusinessShell>;
 }

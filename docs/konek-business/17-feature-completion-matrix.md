@@ -100,3 +100,7 @@ B09, B12 and B13 update. Orders include assigned salesperson, linked direct expe
 Report 25 supersedes the earlier B09–B17 rows for this checkpoint. It records prior scope, changes, local evidence and remaining dependencies by feature. External payroll, supplier payouts and identity upgrades have no live sign-off.
 
 [Open the current feature checklist](25-operations-and-payroll.md#feature-checklist).
+
+## 28 December 2026 · Portal design checkpoint
+
+The V10.3 update applies to Business and Admin. [The per-screen register](26-handoff-coverage.csv) and [the 52-case register](26-review-cases.csv) separate shared design work, captured views, outstanding checks and excluded customer screens.

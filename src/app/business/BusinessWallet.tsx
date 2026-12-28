@@ -1,6 +1,7 @@
 "use client";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
+import Link from "next/link";
 import { BalanceEye } from "@/components/BalanceHero";
 import { useEffect, useState } from "react";
 
@@ -19,9 +20,53 @@ function fmt(minor: number, currency: string) {
 // The business's own wallet — a separate ledger from the owner's personal
 // wallet. The owner can top it up from their personal wallet (an in-app
 // transfer). Dedicated inflow account numbers arrive with the payment provider.
-export function BusinessWallet({children}: {children?: React.ReactNode}) {
+type CardSummary={available?:string;label:string|null;brand:string;last4:string;currency:string;status:string};
+export function BusinessWallet({children,name,performance}: {children?: React.ReactNode;name?:string;performance?:React.ReactNode}) {
+  const [card,setCard]=useState<CardSummary|null>();
+  const [cardError,failCard]=useState(false);
+  const [loadError,failLoad]=useState(false);
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    async function currentCard(){
+      async function cards(url:string){
+        const r=await businessFetch(url,{signal:ctrl.signal,cache:"no-store"});
+        if(!r.ok)throw Error();
+        const d=await r.json();
+        if(!Array.isArray(d.cards))throw Error();
+        return d.cards;
+      }
+      const [current]=await cards("/api/business/cards/service");
+      if(current)return {available:current.available,label:current.label||current.full_name,brand:current.form,last4:current.ending,
+        currency:current.currency,status:current.lost?"Lost":current.blocked?"Blocked":current.state};
+      return (await cards("/api/business/cards"))[0]??null;
+    }
+    currentCard().then(card=>{if(!ctrl.signal.aborted)setCard(card);})
+      .catch(()=>{if(!ctrl.signal.aborted)failCard(true);});
+    return ()=>ctrl.abort();
+  },[]);
   const [balances, setBalances] = useState<Balance[] | null>(null);
   const [hidden, setHidden] = useState(false);
+  useEffect(()=>{
+    if(hidden)return;
+    let timer:number;
+    const conceal=()=>setHidden(true);
+    const reset=()=>{window.clearTimeout(timer);timer=window.setTimeout(conceal,30000);};
+    const visibility=()=>{if(document.hidden)conceal();};
+    reset();
+    window.addEventListener("blur",conceal);
+    window.addEventListener("pagehide",conceal);
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("pointerdown",reset);
+    window.addEventListener("keydown",reset);
+    return ()=>{
+      window.clearTimeout(timer);
+      window.removeEventListener("blur",conceal);
+      window.removeEventListener("pagehide",conceal);
+      document.removeEventListener("visibilitychange",visibility);
+      window.removeEventListener("pointerdown",reset);
+      window.removeEventListener("keydown",reset);
+    };
+  },[hidden]);
   const [isOwner, setIsOwner] = useState(false);
   const [funding, setFunding] = useState(false);
   const [currency, setCurrency] = useState<Balance["currency"]>("NGN");
@@ -31,13 +76,14 @@ export function BusinessWallet({children}: {children?: React.ReactNode}) {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    businessFetch("/api/business/accounts")
-      .then((r) => r.json())
+    failLoad(false);
+    businessFetch("/api/business/accounts",{cache:"no-store"})
+      .then((r) => {if(!r.ok)throw Error();return r.json();})
       .then((d) => {
         setBalances(d.balances ?? []);
         setIsOwner(!!d.isOwner);
       })
-      .catch(() => setBalances([]));
+      .catch(() => {failLoad(true);setBalances(null);setIsOwner(false);});
   }
   useEffect(load, []);
 
@@ -67,33 +113,43 @@ export function BusinessWallet({children}: {children?: React.ReactNode}) {
     load();
   }
 
+  const balance=balances?.find(b=>b.currency===currency);
   return (
-    <section className="mt-4">
-      <div className="raviion-hero rounded-2xl px-4 pb-4 pt-2 text-white sm:px-6 sm:pb-6">
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1">
-          <button type="button" aria-label={hidden ? "Show business balances" : "Hide business balances"}
-            onClick={() => setHidden(value => !value)} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            Business accounts <BalanceEye hidden={hidden} />
-          </button>
-          {isOwner && !funding && (
-            <button onClick={() => { setFunding(true); setMsg(null); setError(null); }}
-              className="my-1 min-h-11 rounded-xl bg-white px-3 text-xs font-bold text-indigo">
-              + Add funds
-            </button>
-          )}
-        </div>
-        <div className="relative z-10 mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
-          {(balances ?? []).map(b => (
-            <div key={b.currency} className="min-w-0 rounded-xl bg-white/10 p-3">
-              <p className="text-xs font-medium text-white/85"><span aria-hidden>{FLAG[b.currency]}</span> {b.currency}</p>
-              <p className="mt-2 break-all text-base font-bold tracking-tight sm:text-xl">{hidden ? "••••••" : fmt(b.minor,b.currency)}</p>
-            </div>
-          ))}
-          {balances === null && <p role="status" className="col-span-full py-4 text-sm">Loading balances…</p>}
-          {balances?.length === 0 && <p role="status" className="col-span-full py-4 text-sm">No balances to display.</p>}
-        </div>
+    <section className="mt-4" id="accounts">
+     <div className="rv-account-grid">
+      <div className="rv-surface rv-business-balance">
+       <div className="rv-spread"><b>Available balance</b>
+        <div className="rv-currencies" role="group" aria-label="Account currency">
+        {(["NGN","USD","EUR","GBP"] as const).map(code=><button type="button" key={code} aria-pressed={currency===code}
+          disabled={busy} onClick={()=>{setCurrency(code);setAmount("");setError(null);setFunding(false);}}>{code}</button>)}
+        </div></div>
+       <div className="rv-amount">
+        {loadError?<button className="rv-ctl" onClick={load}>Balances unavailable · Retry</button>:!balances?<small>Loading balance…</small>:
+         !balance?<small>No {currency} balance available</small>:<strong>{hidden?"••••••":currency+" "+(balance.minor/100).toLocaleString("en-NG",{maximumFractionDigits:2})}</strong>}
+        {(balance||card?.available!=null)&&<button className="rv-eye" aria-label={hidden?"Show business balances":"Hide business balances"} onClick={()=>setHidden(v=>!v)}><BalanceEye hidden={hidden}/></button>}
+       </div>
+       <p>{name} · {currency} wallet</p>
+       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span></div>
+       <div className="rv-actions">
+         <a className="rv-ctl primary" href="#receive">Receive</a>
+         <Link className="rv-ctl" href="/business/vendors">{currency==="NGN"?"Send":"NGN vendors"}</Link>
+         {isOwner&&!funding&&<button type="button" className="rv-ctl" onClick={()=>{setFunding(true);setMsg(null);setError(null);}}>Add funds</button>}
+         <Link className="rv-ctl" href="/business/reports">Reports</Link>
+       </div>
       </div>
-
+      <div className="rv-surface rv-card-summary">
+       <div className="rv-spread"><h2>Business card</h2>{card&&<span className="rv-state">{card.status}</span>}</div>
+       {card?<div className="rv-plastic">
+        <div className="rv-spread"><strong>Ravion <small>BUSINESS</small></strong><em>{card.brand}</em></div>
+        <span className="rv-chip" aria-hidden="true"/>
+        <div className="rv-pan">••••　••••　••••　{/^\d{4}$/.test(card.last4)?card.last4:"••••"}</div>
+        <div className="rv-spread"><span>{card.label||name}</span><span>{card.currency}</span></div>
+       </div>:<div className="rv-plastic rv-empty-card"><strong>Ravion <small>BUSINESS</small></strong>
+         <p>{cardError?"Card details unavailable":card===null?"No business card on file":"Loading cards…"}</p></div>}
+       <div className="rv-spread"><span>{card?.available!=null&&/^\d+$/.test(card.available)&&Number.isSafeInteger(Number(card.available))?
+         <>Available · <b>{hidden?"••••••":card.currency+" "+(Number(card.available)/100).toLocaleString("en-NG",{maximumFractionDigits:2})}</b></>:card?"Only the last four digits are shown.":"Business cards"}</span><Link href="/business/cards">Manage</Link></div>
+      </div>
+     </div>
       {msg && <p className="mt-3 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm font-semibold text-raviion-green">{msg}</p>}
 
       {funding && (
@@ -132,6 +188,7 @@ export function BusinessWallet({children}: {children?: React.ReactNode}) {
         </div>
       )}
 
+      {performance}
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}
         <BusinessReceivingAccounts isOwner={isOwner} />
@@ -197,7 +254,7 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
   const have = new Set((accounts ?? []).map((a) => a.currency));
 
   return (
-    <div className="mt-4 min-w-0 xl:mt-0 xl:rounded-2xl xl:bg-white xl:p-5 xl:shadow-sm">
+    <div id="receive" className="rv-surface mt-4 min-w-0 xl:mt-0 xl:rounded-2xl xl:bg-white xl:p-5 xl:shadow-sm">
       <h2 className="mb-2 text-base font-bold text-indigo">Receiving accounts</h2>
       <p className="mb-3 text-xs text-indigo/70">
         Dedicated account numbers so clients and partners can pay the business directly.

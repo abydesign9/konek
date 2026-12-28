@@ -96,11 +96,11 @@ export default function Centre({staff}:{staff:boolean}){
      }else save(blob,"document-"+f.version+(f.mime==="application/pdf"?".pdf":f.mime==="image/png"?".png":".jpg"));
    }catch{warn("Document unavailable. Refresh and check your permissions.");}
  }
- return <main className="books registration">
+ return <section className="books registration" aria-label="CAC registration">
    <div className="intro">
-     <div className="row"><span className="eyebrow">{staff?"Registration operations":"Konek Business"}</span><span className="pill">Assisted registration</span></div>
+     <div className="row"><span className="eyebrow">{staff?"Registration operations":"Ravion Business"}</span><span className="pill">Assisted registration</span></div>
      <h1>CAC Registration Centre</h1>
-     <p>{staff?"Review applications, check evidence and answer customer questions.":"Apply through Konek, follow each review and collect your approved documents here."}</p>
+     <p>{staff?"Review applications, check evidence and answer customer questions.":"Apply here, track each review and collect your approved documents."}</p>
    </div>
    {error&&<div className="alert" role="alert">{error} <button onClick={()=>void run({id:d?.id})}>Reload</button></div>}
    {!data&&!error&&<p role="status">Loading registration records…</p>}
@@ -131,5 +131,5 @@ export default function Centre({staff}:{staff:boolean}){
       </>}
     </>}
    </fieldset>}
- </main>;
+ </section>;
 }

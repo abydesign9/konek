@@ -1,8 +1,23 @@
 import Link from "next/link";
+import {DashboardTabs} from "./ui";
 import {txnTypeLabel} from "@/lib/format";
 import type {Range} from "@/lib/admin/metrics";
 import {ranges, breakdown, total, type Slice} from "@/lib/admin/performance";
 export {ranges, report, period} from "@/lib/admin/performance";
+export function ExecutiveOverview({rows,range}:{rows:Slice[];range:Range}){
+ return <>
+  <div className="rv-head">
+   <div><h1>Sales overview</h1>
+   <p>NGN · {ranges[range]} · {new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC</p>
+   <p>Internal records only. External settlement and cost feeds unavailable.</p></div>
+   <RangePicker url="/admin/dashboard" range={range}/>
+  </div>
+  <DashboardTabs active="executive"/>
+  <Metrics mode="overview" rows={rows} range={range}/>
+  <SalesComposition rows={rows} range={range}/>
+  <Trend rows={rows} range={range}/>
+ </>;
+}
 export function RangePicker({url,range}:{url:string;range:Range}){
  return <nav aria-label="Report period" className="rv-links">{Object.entries(ranges).map(([key,label])=><Link key={key} aria-current={range===key?"page":undefined} href={url+"?range="+key}>{label}</Link>)}</nav>
 }
@@ -21,6 +36,28 @@ export function Metrics({rows,range,mode}:{rows:Slice[];range:Range;mode:"overvi
  ["Success rate",percent(t.ok,t.orders),t.ok+" of "+t.orders+" attempts",orders]
  ];
  return <div className="rv-metrics">{cards.map(([title,value,description,url])=><Link key={title} href={url}>{title}<strong>{value}</strong><small>{description}</small></Link>)}</div>
+}
+export function SalesComposition({rows,range}:{rows:Slice[];range:Range}){
+ const t=total(rows);
+ const products=breakdown(rows,"product","sales").filter(p=>p.ok>0);
+ const base="/admin/dashboard/transactions?range="+range+"&status=delivered";
+ return <div className="rv-account-grid mb-5">
+  <section className="rv-surface">
+   <div className="rv-spread"><h2>Sales by product</h2><Link href={"/admin/dashboard/gmv?range="+range}>All products →</Link></div>
+   {products.length===0&&<p className="rv-basis">No deliveries in this period.</p>}
+   {products.slice(0,5).map((p,i)=><div className="rv-bar" key={p.name}>
+    <Link className="rv-spread" href={base+"&product="+encodeURIComponent(p.name)}>
+     <span>{txnTypeLabel(p.name)}</span><b>{cash(p.sales)}</b></Link>
+    <div><i data-tone={i%4} style={{width:(t.sales?Math.max(0,Math.min(100,p.sales*100/t.sales)):0)+"%"}}/></div>
+   </div>)}
+  </section>
+  <section className="rv-surface">
+   <div className="rv-spread"><h2>Fee breakdown</h2><Link href={"/admin/dashboard/revenue?range="+range}>Details →</Link></div>
+   {[["Gross fees",cash(t.fees)],["Fee per delivery",average(t.fees,t.ok)],["Effective fee rate",percent(t.fees,t.sales)],["Average sale",average(t.sales,t.ok)]].map(([label,value])=>
+    <div key={label} className="rv-spread rv-fact"><span>{label}</span><b>{value}</b></div>)}
+   <p className="rv-basis">Delivered NGN orders only. Fees exclude provider costs.</p>
+  </section>
+ </div>
 }
 export function Trend({rows,fees=false,range}:{rows:Slice[];fees?:boolean;range:Range}){
  const points=Array.from(new Set(rows.map(x=>x.day)),day=>({day,...total(rows.filter(r=>r.day===day))}));

@@ -1,4 +1,6 @@
 "use client";
+import {Layouts} from "./Layouts";
+import {useRouter,useSearchParams} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
 import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
@@ -27,6 +29,18 @@ function download(rows:(string|number)[][]){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv(rows)],{type:"text/csv;charset=utf-8"}));a.download="konek-business.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 export default function Books(){
+ const route=useSearchParams().toString(),router=useRouter();
+ const applied=useRef<string>();
+ function updateRoute(view:string,kind="",layouts=false){
+   const params=new URLSearchParams({view});
+   if(kind)params.set("kind",kind);
+   if(layouts)params.set("layouts","1");
+   if(view==="Sales"||view==="Reports")params.set("currency",currency);
+   router.replace("/business/books?"+params,{scroll:false});
+ }
+ const [docStatus,matchStatus]=useState("");
+ const toPayment=useRef(false);
+ const [category,restrict]=useState(""),[gallery,display]=useState(false),[layout,selectLayout]=useState("");
  const [data,set]=useState<Desk>(),[error,warn]=useState(""),[busy,lock]=useState(false),[refresh,reload]=useState(0);
  const [tab,switchTab]=useState("Summary"),[form,compose]=useState(""),[id,open]=useState(""),[query,search]=useState(""),[limit,more]=useState(20);
  const [currency,choose]=useState("NGN"),[project,job]=useState(""),[branch,site]=useState("");
@@ -34,6 +48,30 @@ export default function Books(){
  const [filter,filterBy]=useState("All");
  const retry=useRef({body:"",key:""}),pending=useRef(false);
  useEffect(()=>{let alive=true;warn("");request().then(x=>{if(alive)set(x);}).catch(e=>{if(alive)warn(e.status?e.message:"Could not load your records.");});return ()=>{alive=false;};},[refresh]);
+ useEffect(()=>{
+   if(toPayment.current&&id&&data){
+     toPayment.current=false;
+     document.getElementById("external-payment")?.focus();
+   }
+ },[id,data]);
+ const role=data?.role,plan=data?.plan;
+ useEffect(()=>{
+   if(!role)return;
+   const signature=JSON.stringify([route,role,plan]);
+   // A refresh after a write must retain the newly opened document or private link.
+   if(applied.current===signature)return;
+   applied.current=signature;
+   matchStatus("");
+   const params=new URLSearchParams(route),view=params.get("view")||"Summary",kind=params.get("kind")||"",create=params.get("new")||"";
+   const allowed=Object.hasOwn(tabs,view)&&(view!=="Payroll"||reviewer(role))&&(view!=="Preferences"||role==="owner");
+   const next=allowed?view:"Summary";
+   switchTab(next);share("");open("");search("");site("");job("");more(20);selectLayout("");
+   restrict(next==="Sales"&&kinds.Sales.includes(kind)?kind:"");
+   filterBy(next==="Contacts"&&kind==="supplier"?"supplier":"All");
+   display(next==="Sales"&&params.get("layouts")==="1");
+   compose(plan==="standard"&&editor(role)&&tabs[next].includes(create)&&(create!=="payroll"||cashier(role))?create:"");
+   const code=params.get("currency")||"NGN";choose(currencies.includes(code)?code:"NGN");
+ },[route,role,plan]);
  const run:Run=async input=>{
   if(pending.current)return;
   pending.current=true;lock(true);warn("");
@@ -42,7 +80,7 @@ export default function Books(){
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
-   compose("");open(input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
+   compose("");selectLayout("");open(input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    set(await request());window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
@@ -55,27 +93,36 @@ export default function Books(){
  };
  function navigate(t:string){
    if(form&&!confirm("Discard this form?"))return;
-   share("");switchTab(t);compose("");open("");search("");filterBy("All");more(20);warn("");site("");job("");
+   updateRoute(t);display(false);restrict("");selectLayout("");share("");switchTab(t);compose("");open("");search("");filterBy("All");more(20);warn("");site("");job("");
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
   const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
   const aliases=new Set(c?a.contacts.filter(x=>x.merged_into===c.id).map(x=>x.id):[]);
-  const docs=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
+  const candidates=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!category||x.kind===category)&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
+  const docs=c||item||tab!=="Sales"||!docStatus?candidates:candidates.filter(x=>status(x)===docStatus);
+  const invoices=tab==="Sales"&&category==="invoice";
+  const payable=a.documents.filter(x=>x.kind==="invoice"&&x.state==="issued"&&!x.disputed&&outstanding(x)>0);
   const contacts=a.contacts.filter(x=>(filter==="All"||(filter==="Archived"?x.archived:!x.archived&&(filter==="Active"||x.kind===filter)))&&match([x.name,x.kind,...Object.values(x.details)].join(" ")));
   const items=a.items.filter(x=>match(x.sku+" "+x.name));
   const count=c||item?docs.length:tab==="Contacts"?contacts.length:tab==="Inventory"?items.length:docs.length;
   const statement=docs.filter(x=>x.currency===currency&&x.state==="issued");
   const numbers=report(a,currency,project,branch);
   const list=<><div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
+    {!details&&tab==="Sales"&&<select className="rv-status" aria-label="Document status" value={docStatus} onChange={e=>{matchStatus(e.target.value);more(20);}}>
+     <option value="">All statuses</option>
+     {Array.from(new Set(a.documents.filter(x=>category?x.kind===category:kinds.Sales.includes(x.kind)).map(status))).sort().map(s=><option key={s}>{s}</option>)}
+    </select>}
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
-    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill">{status(x)}</span></div>)}</>;
+    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
   return <>
-  <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
-  <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
+  <div className="rv-head"><div><h1>{form==="invoice"?"Invoice studio":gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?"Customers and suppliers":tab}</h1><p>{a.brand} · {a.role} · External records only</p></div>
+   <details className="rv-sections no-print"><summary>Sections</summary>
+  <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");navigate(t);}}>{t}</button>)}</nav></details></div>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {form?<Compose selected={c} original={form==="replaceInvoice"||form==="editDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+  {gallery&&!form&&!details?<><div className="rv-head mt-4"><p>Choose the printed design for a new business invoice.</p><button onClick={()=>{display(false);updateRoute("Sales","invoice");}}>Invoice register</button></div>
+    {edit?<Layouts brand={a.brand} currency={currency} ink={a.preferences.ink} onChoose={label=>{display(false);selectLayout(label);compose("invoice");}}/>:<p>Editing access is required.</p>}</>:form?<Compose initialLayout={layout} selected={c} original={form==="replaceInvoice"||form==="editDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>{selectLayout("");compose("");}}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
   {link.split("#")[1]?.includes(".")&&<p className="alert">Guest simulation enabled. This link lets its holders run test payments and see each other’s test history. Keep it within the lab.</p>}
@@ -104,7 +151,7 @@ export default function Books(){
   {c.kind==="customer"&&<CustomerActivity data={a} id={c.id} currency={currency} open={open}/>}
   {statement.length>0&&<article className="printable sheet Classic"><h2>{a.brand} · Account statement</h2><p>{c.name} · {currency} · Through {new Date().toISOString().slice(0,10)}</p>
   <table><thead><tr><th>Number</th><th>Total</th><th>Net paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}{!!x.credited&&<small className="block">Credit {money(x.credited,currency)}</small>}</td><td>{money(x.paid,currency)}{!!x.refunded&&<small className="block">Refunded {money(x.refunded,currency)}</small>}</td><td>{money(outstanding(x),currency)}</td></tr>)}</tbody></table>
-  <strong>Balance · {money(statement.reduce((s,x)=>s+outstanding(x),0),currency)}</strong><p>Prepared with Konek Business</p></article>}
+  <strong>Balance · {money(statement.reduce((s,x)=>s+outstanding(x),0),currency)}</strong><p>Prepared with Ravion Business</p></article>}
   {edit&&!c.merged_into&&<button onClick={()=>void run({action:c.archived?"restore":"archive",id})}>{c.archived?"Restore":"Archive"}</button>}</div>}
   {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2><Inventory key={id} data={a} run={run} item={item}/>
    {item.details&&<><p>{item.details.category} · {item.details.description}</p>
@@ -114,7 +161,22 @@ export default function Books(){
    {edit&&cashier(a.role)&&!item.quantity&&!item.reserved&&<button onClick={()=>void run({action:item.archived?"restoreItem":"archiveItem",id:item.id})}>{item.archived?"Restore item":"Archive item"}</button>}{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>
   {a.movements.filter(m=>m.item===id).map((m,i)=><div key={i} className="entry">{m.created_at.slice(0,10)} · {m.kind} · {m.quantity} {item.unit} · {money(m.cost,item.currency)}</div>)}</>}</div>}
   {list}{!count&&<p>No linked documents.</p>}</>}</>:<>
-  <div className="bar my-4">{tabs[tab].filter(k=>edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}</div>
+  <div className="rv-actions my-4">{tabs[tab].filter(k=>(tab!=="Sales"||!category||category===k)&&edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}
+    {tab==="Sales"&&edit&&(!category||invoices)&&<button onClick={()=>{display(true);updateRoute("Sales","invoice",true);}}>15 layouts</button>}
+    {invoices&&a.plan==="standard"&&cashier(a.role)&&<details className="rv-sections">
+     <summary>Record payment</summary>
+     <div className="rv-choose-payment">
+      <h3>Choose an open invoice</h3><p className="muted">Record only payments already received elsewhere.</p>
+      {!payable.length&&<p>No open invoices.</p>}
+      {payable.map(x=><button key={x.id} onClick={()=>{toPayment.current=true;open(x.id);}}>{x.number} · {x.body.contact} · {money(outstanding(x),x.currency)}</button>)}
+     </div></details>}
+    {tab==="Sales"&&<select className="rv-currency" aria-label="Sales summary currency" value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(code=><option key={code}>{code}</option>)}</select>}
+   </div>
+  {tab==="Sales"&&<>
+    <div className="rv-metrics">{([["Recognised sales",numbers.netSales,"Delivered before tax"],["Collected",numbers.received,"Recorded payments"],["Open",numbers.receivable,"Unpaid invoices"],["Overdue",numbers.overdue,"Past due"]] as const).map(([title,n,info])=>
+      <div key={title}>{title}<strong>{money(n,currency).replace(/\.00$/,"")}</strong><small>{info}</small></div>)}</div>
+    <p className="muted mb-4">All sales · {currency}. Document search covers all currencies.</p>
+  </>}
   {tab==="Payroll"&&<Workforce data={a} run={run} open={open}/>}
   {tab==="Expenses"&&<Budgets data={a} run={run}/>}
   {reports&&<Projects data={a} run={run} open={open}/>}
@@ -128,9 +190,11 @@ export default function Books(){
   {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
-    <ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></>}
-  <label>Search records<input type="search" value={query} onChange={e=>{search(e.target.value);more(20);}}/></label>
-  <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><p className="entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button> {x.kind} · {x.archived?"Archived":x.details.email||x.details.phone}</p>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.archived?"Archived · ":""}{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
+    <details className="rv-file-tools"><summary>Import or export contacts</summary><ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></details></>}
+  <label className="rv-doc-search">Search records<input type="search" value={query} onChange={e=>{matchStatus("");search(e.target.value);more(20);}}/></label>
+  <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><button type="button" className="rv-contact-row" key={x.id} onClick={()=>open(x.id)}>
+    <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small></span>
+    <span>{x.kind} ›</span></button>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.archived?"Archived · ":""}{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
   {!count&&<p className="muted my-3">{query?"No matching records.":"No records yet. Start with a contact and an inventory item to prepare a sale."}</p>}</div></>}</>}
   {!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}
   </>;

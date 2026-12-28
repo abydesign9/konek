@@ -1,4 +1,5 @@
 "use client";
+import {PortalStory} from "@/components/PortalStory";
 
 import Image from "next/image";
 import {useEffect, useState} from "react";
@@ -78,14 +79,15 @@ export default function AdminLoginPage() {
     } finally {setLoading(false);}
   }
 
-  return <main className="min-h-screen flex items-center justify-center px-5 py-8 bg-background">
+  return <main className="rv-access rv-staff-entry">
+    <PortalStory staff/>
     <section className="w-full max-w-md rounded-2xl bg-white p-6 raviion-card-shadow sm:p-8">
       <div className="mb-6 flex items-center gap-2">
         <Image src="/brand/raviion-v7.svg" width={32} height={32} alt=""/>
-        <strong>Raviion Admin</strong>
+        <strong className="rv-access-label">Raviion Admin</strong>
         {!credentials && <span className="ml-auto text-xs text-indigo/60">Step {step==="scan"?3:2} of 3</span>}
       </div>
-      <h1 className="mb-2 text-2xl font-bold text-indigo">{step==="login"?"Sign in":step==="start"?"Set up authenticator":step==="operator"?"Approve in Supabase":step==="email"?"Check your email":"Scan your QR code"}</h1>
+      <h1 className="mb-2 text-2xl font-bold text-indigo">{step==="login"?"Staff sign in":step==="start"?"Set up authenticator":step==="operator"?"Approve in Supabase":step==="email"?"Check your email":"Scan your QR code"}</h1>
       <div aria-live="polite" className="mb-5 break-words text-sm leading-6 text-indigo/70">
         {step==="login" && <p>Use your staff email, Raviion password and authenticator code.</p>}
         {step==="start" && <p>Step 1 of 3 · Verify your existing staff account. {operator?"You’ll confirm this request in your Supabase dashboard.":"We’ll email you a six-digit code."}</p>}
@@ -110,8 +112,8 @@ export default function AdminLoginPage() {
       </div>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {credentials && <>
-          <input className={input} type="email" autoComplete="username" aria-label="Staff email" placeholder="Staff email" value={email} disabled={loading} onChange={e=>setEmail(e.target.value)} required/>
-          <input className={input} type="password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} disabled={loading} onChange={e=>setPassword(e.target.value)} required/>
+          <label>Staff email<input className={input} type="email" autoComplete="username" aria-label="Staff email" placeholder="Staff email" value={email} disabled={loading} onChange={e=>setEmail(e.target.value)} required/></label>
+          <label>Password<input className={input} type="password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} disabled={loading} onChange={e=>setPassword(e.target.value)} required/></label>
         </>}
         {step==="start" && <fieldset className="space-y-2 text-sm">
           <legend className="mb-2 font-semibold">Verification method</legend>

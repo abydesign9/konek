@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import BusinessStart from "./BusinessStart";
 import VerificationStatus from "./VerificationStatus";
+import {BusinessPerformance} from "./BusinessPerformance";
+import {useActiveWorkspace} from "@/components/WorkspaceSwitcher";
 import { BusinessWallet } from "./BusinessWallet";
 import { BusinessShell, BizIcons } from "@/components/BusinessShell";
 
@@ -50,6 +52,7 @@ function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (
 }
 
 export function OverviewClient({commerce=false}:{commerce?:boolean}) {
+  const {show}=useActiveWorkspace();
   const books=useBooks(),assisted=useAssisted();
   const [business, setBusiness] = useState<Business | null | undefined>(undefined);
   const [reviews,setReviews]=useState<{product:string;status:string}[]>([]);
@@ -125,17 +128,15 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   return (
     <BusinessShell businessName={business.legal_name}>
       <div className="mx-auto max-w-6xl">
-        <p className="text-sm text-text-secondary">Business overview</p>
-        <h1 className="break-words font-heading text-2xl font-bold text-indigo sm:text-3xl">{business.brand_name||business.legal_name}</h1>
-        {business.brand_name&&<p className="mt-1 break-words text-sm">Registered as {business.legal_name}</p>}
-        {books&&<Link href="/business/books" className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[#211c52] p-5 text-white">
-          <div><strong>Business books</strong><p className="mt-1 text-sm text-white/80">Customers, quotes, invoices, inventory and expenses</p></div><span>Open →</span></Link>}
-        <nav aria-label="Manage business" className="mt-5 grid gap-3 sm:grid-cols-3">
-          {[["Invoices & payroll","Review payments and pay runs","commerce"],["Vendors","Keep supplier details together","vendors"],["Reports","Review team spending and delivery","reports"]].map(([title,info,path])=>
-            <Link key={path} href={"/business/"+path} className="rounded-2xl border border-indigo/10 bg-white p-4 text-sm"><strong>{title} →</strong><span className="mt-2 block text-text-secondary">{info}</span></Link>)}
-        </nav>
-
-
+        <div className="rv-head"><div><h1>Dashboard</h1><p>{business.brand_name||business.legal_name} · {role}</p>
+          {business.brand_name&&<p>Registered as {business.legal_name}</p>}</div>
+          <div className="rv-actions">{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
+            {books&&["admin","owner","finance","preparer"].includes(role||"")&&<>
+             <Link className="rv-ctl" href="/business/books?view=Sales&new=invoice">New invoice</Link>
+             <Link className="rv-ctl primary" href="/business/books?view=Sales&new=order">Record sale</Link>
+            </>}
+          </div>
+        </div>
         {reviews.length>0 && <section className="mt-5 rounded-2xl bg-white p-5 text-indigo">
           <h2 className="font-heading font-semibold">Product reviews</h2>
           {reviews.map(r=><div className="mt-3 flex flex-wrap justify-between gap-2 text-sm capitalize" key={r.product}>
@@ -143,7 +144,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           </div>)}
           <p className="mt-3 text-xs text-indigo/70">Service availability and limits still apply after approval.</p>
         </section>}
-        <BusinessWallet>
+        <BusinessWallet name={business.brand_name||business.legal_name} performance={books?<BusinessPerformance/>:null}>
         <section className="mt-5 min-w-0 rounded-2xl bg-white p-4 raviion-card-shadow xl:mt-0 xl:p-5">
           <h2 className="mb-4 text-base font-bold text-indigo">Quick actions</h2>
           <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6 xl:grid-cols-3 xl:gap-3">

@@ -182,3 +182,35 @@ The final run supersedes the intermediate counts above. 314 unit cases plus 200 
 Open [report 25](25-operations-and-payroll.md) in docs/konek-business and the updated 12, 16 and 17 before continuing. The 44-view preview beside this checkout is `outputs/Konek-Business-Preview-0108/index.html`. All 232 images and six shortcuts loaded offline. The ZIP is in the same outputs directory. The preview uses synthetic component data and separate database tests. This is not a hosted login.
 
 The local branch is `codex/business-milestones`. Pre-change revision `312c99f`. Checkpoint subject `[preview-only] Extend business operations and isolated payroll controls`. Priority 2 has local coverage across all nine areas. Outstanding items include hosted and independent acceptance, supplier tax and paid-return differences, file scanning and retention, employee self-service and external verification. Priority 3 has begun. Next implement section 19 commission policies and allocation, then approval limits, non-payroll batches and card controls. Keep outstanding CAC acceptance and personal and admin regressions visible. No new provider, real settlement, remote migration, GitHub push or deployment. Keep the release and incident gates closed.
+
+## 28 December 2026 · Raviion V10.3 design integration
+
+Starting from clean local revision `597e758` on `codex/business-milestones`. The owner requested implementation across the existing application. The supplied screen map includes 310 review destinations and 52 scenarios. The prototype is design evidence only. Preserve the signed-in flows, release controls, real APIs, earlier Books changes and original application logo. No runtime use of the handoff JavaScript, sample balances, demo credentials or role selector. The previous baseline is 514 local tests, 319 generated pages and 51 compiled denials. Local main is 4aab394. Authenticated production and current deployment are not asserted.
+
+Inspection found that fees and products use the same grouped NGN order source but different fields. The order list is restricted to the configured spend types. Finance separately reads balance and operational reports. Repeated values alone do not prove duplicated posting. Keep labels specific to their source. Do not present gross recorded product fees as net revenue or unresolved orders as a complete settlement ledger.
+
+Scope confirmed by the owner during implementation. Apply V10.3 only to Business and Admin. Exclude Personal, marketing and customer review pages. Portal styles are imported only in portal layouts and guarded by portal-specific selectors. Only the Business mode of shared entry points may adopt the design.
+
+Business navigation and performance now use the existing active workspace, portal flags, business accounts, masked card records and the Books report. Pending and reserved amounts are unavailable in the account API. No spending limit, extra currency account, card number, role or provider result is inferred. Staff search and dashboard navigation share actual role grants for the guarded routes.
+
+TypeScript found two missing async declarations in the newly asynchronous Admin layout. Marked the layout async. Added Books links to specific views, invoice subfilters and a scoped 15-layout picker for business print copies. Public buyer review pages and the existing Personal layout stay unchanged.
+
+The shared login and signup pages select the new panel only for the existing Business destination allowlist. Admin retains staff credentials, the authenticator challenge and enrolment steps. Personal login keeps the original AuthStory and links.
+
+Added a linked sales breakdown and fee summary to Admin using the existing delivered NGN report. Invoice previews and business print views share design selectors. Added grant and layout regression tests including persistence and rejection of unknown layouts.
+
+The first verification run caught malformed SVG interpolation and a unit test importing JSX with the repository’s preserve-JSX configuration. Corrected the path syntax and separated the staff navigation policy into a pure TypeScript module. A clean rerun is required.
+
+The first offline Chrome pass covered 17 views at 320, 390, 820 and 1440 pixels. Visual inspection found inherited personal balance styles on Business action links and excessive navigation above mobile invoices. Isolated the Business balance selector, condensed Books navigation, added a status filter and linked the payment chooser to the existing external-payment form. No payment command runs on selection.
+
+TypeScript, lint and all 316 unit checks passed on the corrected code. The expanded browser pass covered Business signup, setup, employee and vendor lists and cards. The new setup colour had been absent from the earlier CSS bundle. Added an explicit scoped banner background. Dashboard previews now include the actual Demo entry and the same executive report component used in the page.
+
+Displayed the card service’s available balance when supplied. The Business eye now masks both dashboard amounts and resets on blur, page exit, backgrounding or 30 seconds without interaction. A non-NGN wallet links explicitly to NGN vendors. The card service continues to return masked details only. No issuer reveal or static challenge has been added.
+
+The 24-view browser pass covered the populated payroll fixture, the registration queue and the active Business application centre. The available amount and main balance were masked together, vendor currency labels changed correctly, and choosing an open invoice focused its existing external-payment form without a request. Corrected dark registration header contrast and legacy branding in private business documents. Cleared the selected print design after closing or saving an invoice.
+
+Indexed all 310 design destinations and all 52 supplied audit examples in the two 26-series registers. The Admin menu has 36 distinct static targets with corresponding page files. The report separates implemented shared UI, browser evidence, protected routes, out-of-scope surfaces and individual reviews still outstanding.
+
+Final verification for this checkpoint passed. 316 unit and 201 synthetic database tests, clean TypeScript and lint, 319 generated pages, 51 compiled financial POST denials plus disabled product checks. The 34 changed source and test files in the VS Code checkout matched the lab copy. Offline Chrome passed 24 views at four widths, role-filtered navigation, Personal sign-in isolation, search, drawer dismissal, the invoice chooser and a 30-second amount privacy check. The 57-image gallery is in the adjacent outputs/Raviion-V10.3-Portals folder.
+
+Continue from [report 26](26-raviion-portals.md), the [310-entry register](26-handoff-coverage.csv) and [52-case register](26-review-cases.csv) under docs/konek-business. The shared design is implemented. Full visual and scenario acceptance remains open. No push, deployment, production access, live payment or real filing. Checkpoint subject `[preview-only] Apply Raviion V10.3 to Business and Admin portals` on `codex/business-milestones`.

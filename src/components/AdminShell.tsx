@@ -1,5 +1,7 @@
 "use client";
 
+import {PortalDrawer} from "./PortalDrawer";
+import {useAdminAccess,visibleAdminPage} from "./AdminAccess";
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -98,16 +100,21 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function useMenus(){
+  const access=useAdminAccess();
+  return NAV_GROUPS.map(g=>({...g,items:g.items.filter(i=>visibleAdminPage(i.href,access))})).filter(g=>g.items.length);
+}
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const groups=useMenus();
   return (
     <nav aria-label="Administration" className="flex h-full flex-col px-3 py-6">
       <div className="mb-5 flex items-center gap-2 px-3">
         <Image src="/brand/raviion-v7.svg" width={32} height={32} alt="" className="rounded-lg bg-white p-1"/>
-        <span className="font-heading text-base font-bold text-white">raviion</span>
+        <span className="font-heading text-base font-bold text-white">raviion<small className="rv-subbrand">Admin</small></span>
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
-        {NAV_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.label}>
             <p className="mb-2 px-3 text-xs font-bold tracking-wide text-white/70">
               {group.label}
@@ -160,7 +167,9 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const matches = query.trim() ? NAV_GROUPS.flatMap(group => group.items)
+  const [collapsed,collapse]=useState(false);
+  const access=useAdminAccess(),groups=useMenus();
+  const matches = query.trim() ? groups.flatMap(group => group.items)
     .filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase())) : [];
   const [profileOpen, setProfileOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -189,41 +198,26 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
   }
 
   return (
-    <div className="rv-admin min-h-screen bg-ivory">
+    <div className="rv-admin rv-portal" data-collapsed={collapsed}>
       {/* Desktop fixed sidebar — 272px, full height */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] bg-indigo lg:block">
+      <aside className="rv-rail rv-fixed-rail">
         <SidebarContent pathname={pathname} />
       </aside>
 
-      {/* Mobile drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[272px] bg-indigo shadow-xl">
-            <SidebarContent pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
-          </aside>
-        </div>
-      )}
-
-      <div className="lg:pl-[272px]">
-        {/* Sticky top nav */}
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-border-soft bg-white px-4 sm:px-6">
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="grid h-11 w-11 place-items-center rounded-xl text-indigo hover:bg-hover-tint lg:hidden"
-            aria-label="Open menu"
-          >
-            <MenuIcon className="h-5 w-5" />
-          </button>
-
-          <span className="min-w-0 flex-1 truncate font-bold text-indigo sm:hidden">raviion</span>
-          <div className="relative mr-auto hidden max-w-md flex-1 sm:block"
+      {drawerOpen&&<PortalDrawer label="Administration" close={()=>setDrawerOpen(false)}>
+        <SidebarContent pathname={pathname} onNavigate={()=>setDrawerOpen(false)}/>
+      </PortalDrawer>}
+      <div className="rv-stage">
+        <header className="rv-top">
+          <button type="button" className="rv-square" onClick={()=>matchMedia("(min-width:1024px)").matches?collapse(!collapsed):setDrawerOpen(true)}
+            aria-label="Toggle navigation"><MenuIcon className="h-5 w-5"/></button>
+          <div className="rv-find"
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setQuery(""); }}
             onKeyDown={event => { if (event.key === "Escape") setQuery(""); }}>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
             <input type="search" value={query} autoComplete="off" aria-label="Find an admin page"
               onChange={event => setQuery(event.target.value)}
-              placeholder="Find an admin page"
+              placeholder="Find tools"
               className="min-h-11 w-full rounded-xl border border-border-soft bg-ivory py-2 pl-9 pr-3 text-sm text-indigo placeholder:text-text-secondary focus:ring-2 focus:ring-indigo" />
             {query.trim() && <div className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-border-soft bg-white p-1 shadow-lg">
               {matches.length === 0 && <p role="status" className="px-3 py-4 text-sm text-text-secondary">No matching pages</p>}
@@ -232,6 +226,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
             </div>}
           </div>
 
+          <span className="rv-staff-role">{access.role.replaceAll("_"," ")}</span>
           <div className="flex shrink-0 items-center justify-end gap-2">
             <div className="relative">
               <button
@@ -314,7 +309,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail?: string; chil
           {pathname==="/admin" && <details className="rv-panel mb-5">
             <summary className="cursor-pointer font-heading text-base font-bold">All admin modules</summary>
             <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {NAV_GROUPS.map(group=><section key={group.label}>
+              {groups.map(group=><section key={group.label}>
                 <h2 className="mb-2">{group.label}</h2>
                 {group.items.map(item=><Link className="flex min-h-11 items-center gap-3 rounded-xl px-2 font-medium hover:bg-hover-tint" href={item.href} key={item.href}><item.icon className="h-4 w-4"/>{item.label}</Link>)}
               </section>)}

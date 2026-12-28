@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useState,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
 
 import {businessLogin,loadWorkspaces,selection,stillAuthorised,WorkspaceFailure,type Options,type Choice} from "@/lib/business/workspaceClient";
 type Props={choices:Choice[];active:string|null;select:(id:string)=>void;accept:(choice:Choice)=>void;decline?:(choice:Choice)=>void;busy:boolean};
@@ -33,6 +33,9 @@ export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props)
     {!companies.some(c=>c.role==="owner") && <button disabled={busy} type="button" className="mt-4 text-sm font-semibold underline" onClick={()=>select("apply")}>Register a business</button>}
   </section>;
 }
+
+const ActiveWorkspace=createContext<{company?:Choice;count:number;show?:()=>void}>({count:0});
+export const useActiveWorkspace=()=>useContext(ActiveWorkspace);
 
 export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
   const business=children!==undefined;
@@ -150,8 +153,10 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
   }
   const company=options?.choices.find(c=>c.id===active && !c.invitation);
   const count=options?.choices.filter(c=>c.invitation).length??0;
+  const portal=business&&!!company;
   return <>
-    <div className={business && company?"lg:pl-[264px]":""}>
+    <div className={portal?"rv-workspace-picker":""} hidden={portal&&!open&&!error&&!!options}>
+
       <div className="mx-auto max-w-lg px-5 py-2 text-indigo">
         {options && !unavailable && <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}
           className="flex w-full items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3 text-left text-sm font-semibold">
@@ -164,6 +169,6 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
           <button className="underline" onClick={()=>options?location.reload():tryAgain()}>Retry</button>}</p>}
       </div>
     </div>
-    {business && options && active && <div hidden={unavailable} data-business-scope={active} data-registration={options.registration?"enabled":"paused"} data-workspace-user={options.user} key={options.user+":"+active}>{children}</div>}
+    {business && options && active && <div hidden={unavailable} data-business-scope={active} data-registration={options.registration?"enabled":"paused"} data-workspace-user={options.user} key={options.user+":"+active}><ActiveWorkspace.Provider value={{company,count,show:()=>{setOpen(true);window.scrollTo(0,0);}}}>{children}</ActiveWorkspace.Provider></div>}
   </>;
 }

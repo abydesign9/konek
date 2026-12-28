@@ -1,0 +1,53 @@
+Case,Handoff example,Related prototype IDs,Evidence for this revision,Full scenario
+1,Sales overview,admin,Sales overview and the product chart rendered. Settlement and exception replay remain separate checks.,Pending
+2,Dispute timeline,desk1 deskTrace,No case-specific evidence collected in this pass,Pending
+3,Fee breakdown,desk2,Sourced gross fees were displayed. A net fee waterfall was not verified.,Pending
+4,Product mix,desk3,Delivered sales by product rendered with amounts and links.,Pending
+5,Operations queue,desk4,No case-specific evidence collected in this pass,Pending
+6,Finance evidence,desk5,No case-specific evidence collected in this pass,Pending
+7,Review payroll,desk6 deskOverride routing,No case-specific evidence collected in this pass,Pending
+8,Account closure,desk7 desk12 deskDetail,No case-specific evidence collected in this pass,Pending
+9,Application queue,desk8 queue,The staff application queue and filters rendered using fixture permissions.,Pending
+10,Review identification,desk9,No case-specific evidence collected in this pass,Pending
+11,Agent commission,desk10 desk11 desk17,No case-specific evidence collected in this pass,Pending
+12,Investigate transaction,desk13 desk14,No case-specific evidence collected in this pass,Pending
+13,Support inbox,desk15 desk18,No case-specific evidence collected in this pass,Pending
+14,Acquisition cohort,desk16,No case-specific evidence collected in this pass,Pending
+15,Revoke access,desk19 deskRoles,No case-specific evidence collected in this pass,Pending
+16,Audit event,desk20 log9 audit,No case-specific evidence collected in this pass,Pending
+17,Publish a fee,desk21 desk33,No case-specific evidence collected in this pass,Pending
+18,Match a deposit,desk22,No case-specific evidence collected in this pass,Pending
+19,Identity requirements,desk23,No case-specific evidence collected in this pass,Pending
+20,Referral reward,desk24,No case-specific evidence collected in this pass,Pending
+21,Provider status,desk25,No case-specific evidence collected in this pass,Pending
+22,Catalogue import,desk26,No case-specific evidence collected in this pass,Pending
+23,Schedule campaign,desk27 desk28,No case-specific evidence collected in this pass,Pending
+24,Publish content,desk29 desk30,No case-specific evidence collected in this pass,Pending
+25,Agent application,desk31,No case-specific evidence collected in this pass,Pending
+26,Payroll availability,desk32,No case-specific evidence collected in this pass,Pending
+27,Issue expense card,desk34,A simulated card and available controls rendered. Issuance was not exercised.,Pending
+28,Security recovery,desk35 deskConfig ops101 deskRun,No case-specific evidence collected in this pass,Pending
+29,Workspace search,deskIndex search readonly,Portal search was exercised. Branch-aware search remains unverified.,Pending
+30,Currency account,home accounts money102,Changing currency updated the Business dashboard and the NGN vendor label.,Pending
+31,Card history,cards carddetail card101 cardops102 newcard,Masked card details and the separate protected-details message were exercised.,Pending
+32,Reserve an order,sale sales invoice101 journal101,No case-specific evidence collected in this pass,Pending
+33,Profit comparison,reports reports10 report102 cash products analysis9,The dashboard shows contribution before payroll and the missing-cost warning.,Pending
+34,Stock movement,inventory movements deliver adjust sku orders returns,No case-specific evidence collected in this pass,Pending
+35,Issue invoice,newinv invoices issued invoice invactions overdue buyerinv,The layout was selected and an allowed value persisted. The scenario totals were not replayed.,Pending
+36,Allocate payment,pay payreview receipt receipt10 partreceipt finalreceipt,The invoice chooser opened and focused the payment form without posting.,Pending
+37,Customer follow-up,customers customer statement newcust,Business contact rows and import controls rendered.,Pending
+38,Public invoice,gallery branding library9,Outside the requested UI scope,Excluded
+39,Start a new month,payroll hr payrun payentry payslip salaryReview,A mixed synthetic payroll was rendered. Month rollover was not exercised.,Pending
+40,Add employee,staff102 employee employees profile101 people newemployee,The employee directory and import controls rendered.,Pending
+41,Import exceptions,roster102 roster rostercheck importer,No case-specific evidence collected in this pass,Pending
+42,Business approval,approvals approval work102 vendorReview sendreview transfer,No case-specific evidence collected in this pass,Pending
+43,Export report,export export102,Reports rendered. Filtered export reconciliation remains open.,Pending
+44,Filing consent,hub case102 case tracking officer deskApplication staffcase creview,An existing Business registration application rendered. No filing or consent action was sent.,Pending
+45,Edit registration service,deskSchema services form9 builder,No case-specific evidence collected in this pass,Pending
+46,Release documents,files upload filecheck filesDone release certificate upgrade,No case-specific evidence collected in this pass,Pending
+47,Authenticator recovery,staffauth stafflogin,The staff sign-in and enrolment entry rendered. Recovery was not submitted.,Pending
+48,Personal services,personal entry10,Outside the requested UI scope,Excluded
+49,Split expense,expenses newexp claim expense,No case-specific evidence collected in this pass,Pending
+50,Switch business,switch confirmSwitch other,The workspace picker was opened. Switching between live memberships was not tested.,Pending
+51,Branch preferences,settings,No case-specific evidence collected in this pass,Pending
+52,Production navigation,matrix map9 about10,36 static admin destinations resolve to page files. No deployed comparison was performed.,Pending

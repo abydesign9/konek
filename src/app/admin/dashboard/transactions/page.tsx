@@ -1,3 +1,4 @@
+import {DashboardTabs} from "../ui";
 import {redirect} from "next/navigation";
 import Link from "next/link";
 import {getAdminSession} from "@/lib/admin/session";
@@ -26,7 +27,7 @@ export default async function Transactions({searchParams:s}:{searchParams:Record
  AND ($5='' OR to_char(created_at,'YYYY-MM-DD')=$5) ORDER BY created_at DESC,id DESC LIMIT 26 OFFSET $6`,[SPEND_TYPES,product,status,q,day,(page-1)*25]);
  const url=(n:number)=>"?"+new URLSearchParams({range,product,status,q,day,page:String(n)});
  return <AdminShell adminEmail={session.email}><h1>Transactions</h1><p className="mb-5">NGN product orders · Latest first · UTC</p>
- <form className="rv-panel mb-5 flex flex-wrap gap-3 text-sm">
+ <DashboardTabs active="transactions"/><form className="rv-panel mb-5 flex flex-wrap gap-3 text-sm">
  <select aria-label="Period" name="range" defaultValue={range}>{Object.entries(ranges).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
  <select aria-label="Product" name="product" defaultValue={product}><option value="">All products</option>{SPEND_TYPES.map(x=><option key={x} value={x}>{txnTypeLabel(x)}</option>)}</select>
  <select aria-label="Status" name="status" defaultValue={status}><option value="">All statuses</option>{["initiated","pending_vendor","failed","delivered","refunded"].map(x=><option key={x}>{x}</option>)}</select>

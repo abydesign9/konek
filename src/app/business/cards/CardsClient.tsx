@@ -35,14 +35,14 @@ export function CardsClient() {
   return (
     <BusinessShell businessName={businessName}>
       <h1 className="mb-4 font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Expense cards</h1>
-      <CardDesk company/>
+      <div className="rv-business-cards"><CardDesk company/></div>
       {!!cards?.length&&<h2 className="mb-3 font-semibold">Previous cards</h2>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(cards ?? []).map((c) => (
-          <div key={c.id} className="raviion-card-shadow rounded-2xl bg-indigo p-5 text-white">
+          <div key={c.id} className="rv-plastic rv-previous-card">
             <p className="text-xs text-white/60">{c.label ?? "Business card"}</p>
             <p className="mt-2 font-heading text-lg font-bold tracking-wider">
-              •••• •••• •••• {c.last4}
+              •••• •••• •••• {/^\d{4}$/.test(c.last4)?c.last4:"••••"}
             </p>
             <div className="mt-3 flex items-center justify-between text-xs text-white/70">
               <span className="uppercase">{c.brand} · {c.currency}</span>

@@ -1,0 +1,33 @@
+.rv-access{font:14px/1.5 var(--font-inter),Inter,system-ui,sans-serif;color:#191b32;display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:100dvh;background:#fff;border:12px solid #e9edf6;padding:14px;border-radius:28px;box-shadow:0 0 0 20px #e9edf6;overflow-wrap:anywhere}
+.rv-access .rv-story{isolation:isolate;position:relative;align-self:stretch;color:white;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:36px;background:linear-gradient(115deg,#5576ef,#132ca0);border-radius:16px;padding:clamp(28px,4vw,64px)}
+.rv-story>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.rv-story .rv-story-brand{font-size:18px;letter-spacing:-.05em;font-weight:700;display:flex;align-items:center;gap:8px;width:fit-content;color:white;line-height:1.1}
+.rv-story-brand img{padding:4px;background:white;border-radius:10px}
+.rv-story small{display:block;font-size:11px;font-weight:400;letter-spacing:0;color:#e4eaff;margin-top:3px}
+.rv-story h2{font:660 clamp(40px,4.7vw,76px)/1 var(--font-inter),Inter,system-ui,sans-serif;letter-spacing:-.065em}
+.rv-story p{font-size:17px;margin-top:20px;color:#e1e7ff;max-width:350px}
+.rv-access>section{width:100%;min-width:0;min-height:auto;max-width:420px;border-radius:0;box-shadow:none;margin:auto;padding:36px}
+.rv-access section :is(h1,h2){font:700 clamp(25px,2.5vw,38px)/1.14 var(--font-inter),Inter,system-ui,sans-serif;letter-spacing:-.055em;color:#191b32}
+.rv-access .rv-access-label{color:#61677b;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:15px}
+.rv-access .rv-access-label+span{margin-bottom:15px}
+.rv-staff-entry>section>div:first-child{margin-bottom:0}
+.rv-staff-entry>section>div:first-child img{display:none}
+.rv-access section h2+p,.rv-access section h1+div{font-size:13px;color:#61677b;margin-bottom:18px}
+.rv-access form label{font-size:12px;color:#61677b;font-weight:470}
+.rv-access form label+input,.rv-access form label+.relative{margin-top:-5px}
+.rv-access form :is(input:not([type=checkbox],[type=radio]),select){width:100%;border:1px solid #e4e6ed;background:white;min-height:46px;padding-block:10px;font-size:14px;color:#191b32;border-radius:9px;min-width:0}
+.rv-access form label>input:not([type=radio]){display:block;margin-top:7px}
+.rv-access form :is(input,select):focus-visible,.rv-access :focus-visible{outline:2px solid #5144dc;outline-offset:2px}
+.rv-access form :is([type=submit],button.bg-indigo){background:#5144dc;color:#fff;font-size:13px;min-height:48px;border-radius:9px;font-weight:650}
+.rv-access form button:disabled{opacity:.57}
+.rv-access section a{color:#5144dc;font-size:12px;font-weight:640}
+.rv-business-entry section form~div.justify-between{flex-direction:column;gap:24px}
+@media(max-width:760px){
+ .rv-access{grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;padding:0;border-width:5px;border-radius:20px}
+ .rv-access .rv-story{padding:14px 22px 16px;border-radius:14px 14px 0 0;gap:0}
+ .rv-story>div{display:none}
+ .rv-story>svg{height:425%;top:auto;bottom:-8%}
+ .rv-access>section{padding:30px 20px}
+ .rv-access .rv-access-label{margin-bottom:4px}
+ .rv-access form :is(input:not([type=checkbox],[type=radio]),select){font-size:16px}
+}

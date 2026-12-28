@@ -1,3 +1,4 @@
+import "../portal.css";
 import {BooksFlag} from "@/components/BooksFlag";
 import {headers} from "next/headers";
 import {businessLogin} from "@/lib/business/workspaceClient";
@@ -10,7 +11,7 @@ import type { ReactNode } from "react";
 // can stamp a per-request nonce for the strict CSP (see src/middleware.ts). These
 // routes are never statically cached. (Route Segment Config only takes effect in
 // a server component like this layout — not in a "use client" page.)
-export const metadata={title:{absolute:"Konek Business"}};
+export const metadata={title:{absolute:"Ravion Business"}};
 export const dynamic = "force-dynamic";
 
 export default async function Layout({ children }: { children: ReactNode }) {

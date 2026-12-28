@@ -134,3 +134,7 @@ The final database and non-database suites pass 514 automated tests, comprising 
 See [report 25](25-operations-and-payroll.md) for the build, browser verification and limitations.
 
 The populated upgrade drill carried a contact, invoice, monthly cycle and receipt from 0090 through 0108 and passed replay. The final application build generated all 319 pages. All 51 compiled financial POST denials passed alongside the disabled Books, registration and guest invoice checks. The final extra hospitality test changed only the integration test file. It was included in the 200-test database run. No live integration was used.
+
+## 28 December 2026 · Portal design checkpoint
+
+The isolated run passed 316 unit and 201 PostgreSQL tests, TypeScript, lint, a 319-page build and 51 compiled financial denials. The offline browser covered 24 views at four widths. See [verification and limitations](26-raviion-portals.md#verification-on-28-december-2026).

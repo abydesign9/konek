@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import {PortalStory} from "@/components/PortalStory";
 import { AuthStory } from "@/components/AuthStory";
 
 import { Availability, SaveKey } from "./PersonalAccess";
@@ -14,6 +15,7 @@ const MIN_PASSWORD_LENGTH = 8;
 function Signup() {
   const router = useRouter();
   const params = useSearchParams();
+  const portal = params.get("next")==="/business";
   const referralCode = params.get("ref");
 
   const [residence,setResidence] = useState("");
@@ -86,18 +88,18 @@ function Signup() {
   }
 
   return (
-    <main className="min-h-screen bg-background md:grid md:grid-cols-[1.1fr_1fr]">
+    <main className={portal?"rv-access rv-business-entry":"min-h-screen bg-background md:grid md:grid-cols-[1.1fr_1fr]"}>
       {/* Brand panel */}
-      <AuthStory />
+      {portal?<PortalStory/>:<AuthStory />}
 
       {/* Form panel */}
       <section className="flex min-h-screen flex-col items-center justify-start px-6 py-9 md:justify-center md:min-h-0">
         <div className="w-full max-w-sm">
-          <Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
+          {portal?<p className="rv-access-label">Business registration</p>:<><Link className="mb-4 block text-center text-sm font-semibold text-indigo md:hidden" href="/">← Back</Link>
           <Link href="/" className="mb-10 flex items-center gap-2 md:hidden">
             <Image src="/brand/raviion-v7.svg" alt="Raviion logo" width={30} height={37} className="mix-blend-multiply" />
             <span className="font-heading text-xl font-bold text-indigo">Raviion</span>
-          </Link>
+          </Link></>}
 
           {key ? <SaveKey value={key} done={()=>{router.replace(params.get("next")==="/business"?"/settings/pin?next=/business":"/settings/pin?next=/home");router.refresh();}}/> :
           !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>

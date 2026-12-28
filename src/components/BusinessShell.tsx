@@ -2,10 +2,13 @@
 
 import { Demo } from "./Demo";
 import {useAssisted,useBooks} from "@/components/BooksFlag";
-import { useState, type ReactNode } from "react";
+import {PortalDrawer} from "./PortalDrawer";
+import {useActiveWorkspace} from "./WorkspaceSwitcher";
+import {useSearchParams} from "next/navigation";
+import { useEffect,useRef,useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 // Business console shell — deliberately its own visual language, distinct
 // from both the customer app's mobile-first bottom-nav chrome and the
@@ -45,119 +48,115 @@ export const BizIcons = {
   Back: (p: IconProps) => <NavIcon {...p} path="M19 12H5M12 19l-7-7 7-7" />,
 };
 
-const NAV = [
-  { label: "Overview", href: "/business", Icon: BizIcons.Overview },
-  { label: "CAC Registration Centre", href: "/business/registration", Icon: BizIcons.Invoice },
-  { label: "Business books", href: "/business/books", Icon: BizIcons.Invoice },
-  { label: "Invoices & payroll", href: "/business/commerce", Icon: BizIcons.Invoice },
-  { label: "Cards", href: "/business/cards", Icon: BizIcons.Cards },
-  { label: "Vendors", href: "/business/vendors", Icon: BizIcons.Vendors },
-  { label: "Employees", href: "/business/employees", Icon: BizIcons.Employees },
-  { label: "Distributions", href: "/business/distributions", Icon: BizIcons.Distributions },
-  { label: "Recurring Benefits", href: "/business/recurring", Icon: BizIcons.Recurring },
-  { label: "Campaigns", href: "/business/campaigns", Icon: BizIcons.Campaigns },
-  { label: "Reports", href: "/business/reports", Icon: BizIcons.Reports },
-  { label: "Billing", href: "/business/billing", Icon: BizIcons.Invoice },
-  { label: "Security", href: "/business/security", Icon: BizIcons.Settings },
-  { label: "API", href: "/business/api", Icon: BizIcons.Api },
-  { label: "Settings", href: "/business/settings", Icon: BizIcons.Settings },
-];
-
-function isActive(pathname: string, href: string) {
-  if (href === "/business") return pathname === "/business";
-  return pathname === href || pathname.startsWith(`${href}/`);
+type Destination={label:string;href:string;Icon:typeof BizIcons.Invoice;group:string;sub?:[string,string][]};
+function useBusinessNav(){
+ const books=useBooks(),cac=useAssisted();
+ const {company}=useActiveWorkspace();
+ const role=company?.role??"",review=["owner","finance","approver"].includes(role);
+ const edit=["owner","finance","admin","preparer"].includes(role);
+ const entries:Destination[]=[];
+ const add=(label:string,path:string,Icon:Destination["Icon"],group="",sub?:[string,string][])=>{
+   entries.push({label,href:"/business"+path,Icon,group,sub});
+ };
+ add("Dashboard","",BizIcons.Overview);
+ add("Accounts","#accounts",BizIcons.Vendors,"",[["Balances","/business#accounts"],["Receiving accounts","/business#receive"]]);
+ add("Cards","/cards",BizIcons.Cards);
+ if(books){
+  add("Sales","/books?view=Sales",BizIcons.Reports,"Business",[
+    ["Sales overview","/business/books?view=Sales"],["Quotations","/business/books?view=Sales&kind=quote"],["Orders","/business/books?view=Sales&kind=order"]]);
+  add("Invoices","/books?view=Sales&kind=invoice",BizIcons.Invoice,"Business",[
+    ...(edit?[["New invoice","/business/books?view=Sales&new=invoice"] as [string,string]]:[]),
+    ["Invoice register","/business/books?view=Sales&kind=invoice"],
+    ["Layouts","/business/books?view=Sales&kind=invoice&layouts=1"]]);
+  add("Customers","/books?view=Contacts",BizIcons.Employees,"Business",[
+   ["All contacts","/business/books?view=Contacts"],["Suppliers","/business/books?view=Contacts&kind=supplier"]]);
+  add("Expenses","/books?view=Expenses",BizIcons.Invoice,"Business");
+  add("Inventory","/books?view=Inventory",BizIcons.Vendors,"Business",[
+   ["Items and services","/business/books?view=Inventory"],["Purchase orders","/business/books?view=Purchases"]]);
+ }
+ add("People","/employees",BizIcons.Employees,"Operations",[
+   ["Employees","/business/employees"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string]]:[]),
+   ["Distributions","/business/distributions"],["Recurring benefits","/business/recurring"]]);
+ add("Reports",books?"/books?view=Reports":"/reports",BizIcons.Reports,"Operations",[
+   ...(books?[["Projects and financial reports","/business/books?view=Reports"] as [string,string]]:[]),
+   ["Team reports","/business/reports"]]);
+ if(cac)add("CAC registration","/registration",BizIcons.Invoice,"Operations");
+ add("Invoices & payroll","/commerce",BizIcons.Distributions,"Operations");
+ add("Vendors","/vendors",BizIcons.Vendors,"Operations");
+ add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
+ if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Activity","/business/books?view=Activity"]]);
+ add("Settings","/settings",BizIcons.Settings,"Workspace",[
+   ["Team and settings","/business/settings"],["Security","/business/security"],["Billing","/business/billing"],["Developer API","/business/api"],
+   ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
+ return entries;
 }
-
-function SidebarContent({ pathname, businessName, onNavigate }: { pathname: string; businessName?: string; onNavigate?: () => void }) {
-  const books=useBooks(),assisted=useAssisted();
-  return (
-    <nav aria-label="Business navigation" className="flex h-full flex-col px-3 py-6">
-      <Link href="/business" className="mb-1 flex items-center gap-2 px-3">
-        <Image src="/brand/raviion-v7.svg" width={32} height={32} alt="" className="rounded-lg bg-white p-1"/>
-        <span className="min-w-0 truncate font-heading text-sm font-bold text-indigo">{businessName ?? "Business"}</span>
-      </Link>
-      <p className="mb-6 px-3 text-[11px] text-indigo/40">Konek Business</p>
-
-      <div className="flex-1 space-y-0.5 overflow-y-auto">
-        {NAV.filter(i=>(books||i.href!=="/business/books")&&(assisted||i.href!=="/business/registration")).map((item) => {
-          const active = isActive(pathname, item.href);
-          const Icon = item.Icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
-                active ? "bg-indigo/10 text-indigo" : "text-text-secondary hover:bg-hover-tint hover:text-indigo"
-              }`}
-            >
-              <Icon className="h-[18px] w-[18px] shrink-0" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </div>
-
-      <Link
-        href="/home"
-        onClick={onNavigate}
-        className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-indigo/45 hover:bg-hover-tint hover:text-indigo"
-      >
-        <BizIcons.Back className="h-[18px] w-[18px] shrink-0" />
-        Back to personal
-      </Link>
-    </nav>
-  );
+function BusinessNav({name,entries,close}:{name:string;entries:Destination[];close?:()=>void}){
+ const pathname=usePathname(),params=useSearchParams();
+ const {company,count,show}=useActiveWorkspace();
+ const [expanded,expand]=useState<string|null>(null);
+ const [error,setError]=useState(false);
+ const view=params.get("view"),kind=params.get("kind"),draft=params.get("new");
+ const current=pathname==="/business/books"?(view==="Sales"?(kind==="invoice"||draft==="invoice"?"Invoices":"Sales"):
+   view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"?"People":view==="Preferences"?"Settings":
+   view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
+   entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
+ async function logout(){
+   try{const res=await fetch("/api/auth/logout",{method:"POST"});if(!res.ok)throw Error();
+     window.location.replace("/login?next=/business");}catch{setError(true);}
+ }
+ return <nav className="rv-business-nav" aria-label="Business navigation">
+   <Link href="/business" onClick={close} className="rv-brand"><Image src="/brand/raviion-v7.svg" alt="" width={37} height={37}/><span>Ravion<small className="rv-subbrand">Business</small></span></Link>
+   {show&&<button type="button" className="rv-org" onClick={()=>{close?.();show();}}><span>{name}<small>{company?.role}{count>0?" · "+count+" invited":""}</small></span><span aria-hidden>⌄</span></button>}
+   <div className="rv-links-scroll">
+    {entries.map(({label,Icon,href,sub,group},i)=>{
+      const on=label===current,opened=expanded===null?on:expanded===label;
+      return <div key={label}>
+       {group&&group!==entries[i-1]?.group&&<p>{group}</p>}
+       <div className="rv-nav-line" data-current={on}><Link href={href} onClick={close} aria-current={on?"page":undefined}><Icon className="h-[17px] w-[17px]"/>{label}</Link>
+        {sub&&<button type="button" aria-label={label+" menu"} aria-expanded={opened} onClick={()=>expand(opened?"":label)}>⌄</button>}</div>
+       {sub&&opened&&<div className="rv-sub">{sub.map(([title,url])=><Link key={url} href={url} onClick={close}
+         aria-current={url===pathname+(params.toString()?"?"+params.toString():"")?"page":undefined}>{title}</Link>)}</div>}
+      </div>;
+    })}
+   </div>
+   <footer><Link href="/home"><span aria-hidden>↗</span>Personal account</Link>
+    <button type="button" onClick={logout}><BizIcons.Logout className="h-4 w-4"/>Sign out</button>
+    {error&&<p role="alert">Couldn’t sign out. Retry.</p>}</footer>
+ </nav>;
 }
-
-export function BusinessShell({ businessName, children }: { businessName?: string; children: ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  return (
-    <div className="min-h-screen bg-ivory">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-border-soft bg-white lg:block">
-        <SidebarContent pathname={pathname} businessName={businessName} />
-      </aside>
-
-      {drawerOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[264px] bg-white shadow-xl">
-            <SidebarContent pathname={pathname} businessName={businessName} onNavigate={() => setDrawerOpen(false)} />
-          </aside>
-        </div>
-      )}
-
-      <div className="lg:pl-[264px]">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-border-soft bg-white px-3 lg:hidden">
-          {pathname === "/business" ? (
-            <button
-              onClick={() => router.push("/home")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint"
-              aria-label="Back to personal"
-            >
-              <BizIcons.Back className="h-5 w-5 shrink-0" />
-            </button>
-          ) : (
-            <button
-              onClick={() => router.push("/business")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint"
-              aria-label="Back to business overview"
-            >
-              <BizIcons.Back className="h-5 w-5 shrink-0" />
-            </button>
-          )}
-          <span className="min-w-0 flex-1 truncate text-center font-heading text-sm font-bold text-indigo">{NAV.find(item => item.href === pathname)?.label ?? businessName ?? "Business"}</span>
-          <button onClick={() => setDrawerOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-indigo hover:bg-hover-tint" aria-label="Open menu">
-            <BizIcons.Menu className="h-5 w-5" />
-          </button>
-        </header>
-
-        <main className="konek-workspace min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-8"><Demo path={pathname}/>{children}</main>
-      </div>
-    </div>
-  );
+export function BusinessShell({businessName,children}:{businessName?:string;children:ReactNode}){
+ const {company,show,count}=useActiveWorkspace(),entries=useBusinessNav();
+ const name=businessName||company?.name||"Business",path=usePathname();
+ const [drawer,setDrawer]=useState(false),[collapsed,collapse]=useState(false);
+ const [query,search]=useState(""),[find,setFind]=useState(false);
+ const input=useRef<HTMLInputElement>(null);
+ useEffect(()=>{
+   const listener=(e:KeyboardEvent)=>{
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setFind(true);input.current?.focus();}
+    if(e.key==="Escape"){setFind(false);search("");input.current?.blur();}
+   };
+   window.addEventListener("keydown",listener);return ()=>window.removeEventListener("keydown",listener);
+ },[]);
+ const matches=entries.flatMap(x=>[[x.label,x.href],...(x.sub??[])]).filter(([label])=>label.toLowerCase().includes(query.trim().toLowerCase()));
+ return <div className="rv-business rv-portal" data-collapsed={collapsed}>
+   <aside className="rv-rail rv-fixed-rail"><BusinessNav name={name} entries={entries}/></aside>
+   {drawer&&<PortalDrawer label="Business menu" close={()=>setDrawer(false)}><BusinessNav name={name} entries={entries} close={()=>setDrawer(false)}/></PortalDrawer>}
+   <div className="rv-stage">
+    <header className="rv-top">
+     <button className="rv-square" aria-label="Toggle navigation" onClick={()=>matchMedia("(min-width:1024px)").matches?collapse(!collapsed):setDrawer(true)}><BizIcons.Menu className="h-5 w-5"/></button>
+     <button type="button" className="rv-mobile-name" onClick={show}>{name}</button>
+     <div className="rv-find" data-searching={find} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){setFind(false);search("");}}}>
+      <button className="rv-square" aria-label="Search business" onClick={()=>{setFind(true);input.current?.focus();}}>
+       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <input type="search" aria-label="Find business tools" placeholder="Search" ref={input} value={query} onFocus={()=>setFind(true)} onChange={e=>search(e.target.value)}/>
+      {!find&&<kbd>⌘ K</kbd>}
+      {find&&<div className="rv-results">{!matches.length&&<p>No matching tools</p>}{matches.map(([label,url])=><Link key={label+url} href={url} onClick={()=>{setFind(false);search("");}}>{label}</Link>)}</div>}
+     </div>
+     <div className="rv-business-demo"><Demo path={path}/></div>
+     {show&&<button type="button" className="rv-switch-org" onClick={show}>{count?count+" invitations":name} ▾</button>}
+     <Link className="rv-initial" aria-label="Workspace settings" href="/business/settings">{name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</Link>
+    </header>
+    <main className="konek-workspace">{children}</main>
+   </div>
+ </div>;
 }

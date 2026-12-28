@@ -1,4 +1,5 @@
 "use client";
+import {Layouts} from "./Layouts";
 import {categories} from "@/lib/books/workflows";
 import {Branding} from "./Branding";
 import {useEffect,useState} from "react";
@@ -15,7 +16,7 @@ export function Select({label,name,values,value}:{label:string;name:string;value
 }
 type Row={description:string;item:string;quantity:string;price:string;discount:string};
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
-export function Compose({kind,data,run,cancel,busy,selected,original,revise,replace}:{replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
+export function Compose({initialLayout,kind,data,run,cancel,busy,selected,original,revise,replace}:{initialLayout?:string;replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
   const draft=kind==="invoice"&&original?.kind==="invoice"&&original.state==="draft";
   const format=(value:number)=>(value/100).toFixed(2);
@@ -27,6 +28,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     salespersonId:prior.salespersonId??"",discount:format(prior.discount),taxRate:format(prior.taxRate),commission:format(prior.commission),
     delivery:format(prior.delivery),extra:format(prior.extra),depositFixed:format(prior.deposit)
   }:{});
+  const [layout,selectLayout]=useState(prior?.layout||initialLayout||"");
   const [dirty,mark]=useState(false);
   const [error,warn]=useState("");
   const [review,preview]=useState(false);
@@ -43,11 +45,13 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
   const lines=rows.map(r=>({...r,name:"",unit:"",quantity:Number(r.quantity),price:minor(r.price),discount:minor(r.discount)}));
   const charges={discount:value("discount"),delivery:value("delivery"),extra:value("extra"),taxRate:value("taxRate"),depositRate:value("depositRate"),depositFixed:value("depositFixed"),commission:value("commission")};
   const pay={base:value("base"),bonus:value("bonus"),incentive:value("incentive"),allowances:value("allowances"),deductions:value("deductions")};
+  let previewTotal:number|undefined;
   function calculation(){
     try{
       if(kind==="payroll")return "Net pay · "+money(salary(pay.base,pay.allowances,pay.bonus,pay.incentive,pay.deductions).net,currency);
       if(document){
         const t=totals(lines,charges.discount,charges.taxRate,charges.delivery,charges.extra,charges.depositRate,charges.depositFixed);
+        previewTotal=t.total;
         return "Total "+money(t.total,currency)+" · Tax "+money(t.tax,currency)+" · Deposit "+money(t.deposit,currency);
       }
       return "";
@@ -64,6 +68,14 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
+    {kind==="invoice"&&<details className="entry">
+      <summary>Invoice layout · {layout||prefs.template||"Classic"}</summary>
+      <p className="muted">Choose a print layout for this business copy. The amount and payment terms stay the same.</p>
+      {layout&&<input type="hidden" name="layout" value={layout}/>}
+      <Layouts brand={data.brand} currency={currency} selected={layout} ink={prefs.ink} customer={data.contacts.find(x=>x.id===(fields.contact||selected?.id||original?.contact))?.name}
+        lines={lines.map(l=>({...l,name:data.items.find(i=>i.id===l.item)?.name||""}))} total={previewTotal}
+        onChoose={label=>{selectLayout(label);mark(true);preview(false);}}/>
+    </details>}
     {replace&&original&&<div className="panel">
       <h3>Replace {original.number}</h3><p>The original stays in the history. Saving ends its payment link and reminders. Check all corrected amounts before issuing a new number.</p>
       <Field label="Reason for replacement · internal" name="reason" max={300} required/>

@@ -71,7 +71,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
        if(reason?.trim())void run({action:"cancelInvoice",id:d.id,expectedState:d.state,revision:d.draft_revision,reason});
      }}>Cancel invoice</button>}
  </section>}
- <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
+ <article data-layout={sale&&!p?b.layout:undefined} className={"panel sheet printable "+(sale&&!p&&b.layout?"Classic":b.template)} style={{"--ink":color} as CSSProperties}>
  <div className="mast row"><div>
  {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&d.payroll_cycle?"Test payslip":pay&&issued?"Payslip":names[d.kind]}</b>
@@ -99,7 +99,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {b.location&&<p>Delivery location · {b.location}</p>}
  {b.paymentTerms&&<p className="entry whitespace-pre-wrap"><b>Payment terms</b><br/>{b.paymentTerms}</p>}
  {b.notes&&<p className="entry whitespace-pre-wrap">{b.notes}</p>}{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
- <div className="document-footer">{b.signer&&<p><b>Authorised by {b.signer}</b></p>}{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
+ <div className="document-footer">{b.signer&&<p><b>Authorised by {b.signer}</b></p>}{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Ravion Business</p></div>
  </article>
  {!p&&po&&<Procurement data={data} run={run} d={d}/>}
  {!p&&d.kind==="expense"&&<Expense data={data} run={run} d={d}/>}
@@ -216,7 +216,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
    <div key={x.id} className="row entry"><button onClick={()=>open(x.id)}>{x.number}</button>
      <span>Cycle {x.cycle} · Issued {x.issued}</span><span>{status(x)}</span></div>)}</>}
  </div>}</>}
- {cash&&issued&&!d.disputed&&balance>0&&<form className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
+ {cash&&issued&&!d.disputed&&balance>0&&<form id="external-payment" tabIndex={-1} className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
  <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
  {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}

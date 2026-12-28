@@ -1219,6 +1219,12 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     expect(supplierSummary(desk,vendor,currency)).toMatchObject({open:120000000,paid:0});
    }finally{if(prior===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=prior;}
  });
+ it("persists only supported invoice layouts",async()=>{
+   const buyer=await contact("Layout buyer"),sku=await item("Layout design");
+   const id=await issue("invoice",buyer,sku,10000,{layout:"Executive"});
+   expect((await read(scope)).documents.find(d=>d.id===id)?.body.layout).toBe("Executive");
+   await expect(issue("invoice",buyer,sku,10000,{layout:"unknown"})).rejects.toThrow();
+ });
  it("keeps employment separate from access and reconciles mixed payroll without resending a success",async()=>{
    const saved=process.env.BUSINESS_BOOKS,prior=process.env.PII_MASTER_KEY;
    process.env.BUSINESS_BOOKS="true";process.env.PII_MASTER_KEY=Buffer.alloc(32,45).toString("base64");

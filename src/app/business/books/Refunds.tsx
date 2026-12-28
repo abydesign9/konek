@@ -13,7 +13,7 @@ export function Refunds({d,payments,refunds,cash,run}:{d:Doc;payments:Payment[];
  return <section className="panel">
    <h3>External refunds</h3>
    {cash&&chosen&&<details><summary>Document a completed refund</summary>
-     <p>Only record money already returned outside Konek. This reduces net receipts and creates a matching credit. The amount still due stays the same.</p>
+     <p>Only record money you’ve already returned outside this workspace. This reduces net receipts and creates a matching credit. The amount still due stays the same.</p>
      <form onSubmit={e=>{
        e.preventDefault();
        const form=new FormData(e.currentTarget),amount=minor(String(form.get("amount")));
