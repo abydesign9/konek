@@ -5,7 +5,7 @@ import {minor,money} from "@/lib/books/math";
 type Invoice=Awaited<ReturnType<typeof reviewInvoice>>;
 async function post(action:string,testCommand?:object):Promise<Invoice>{
  const token=location.hash.slice(1);
- if(!/^[a-f0-9]{64}$/.test(token))throw Error();
+ if(!/^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(token))throw Error();
  const res=await fetch("/api/review-invoice",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,action,testCommand})});
  if(!res.ok||location.hash.slice(1)!==token)throw Error();
  return res.json();
@@ -49,13 +49,14 @@ export default function ResponseForm(){
  const fmt=(n:number)=>money(n,q.currency);
  const returned=(q.refunds??[]).reduce((sum,r)=>sum+r.amount,0);
  return <main className="buyer-invoice mx-auto max-w-2xl break-words p-5 text-indigo">
-   <p className="my-6 font-bold">Konek Business · Private invoice</p>
+   <p className="my-6 font-bold">Konek Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
    <article className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
-     {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}
-     <p>{q.company!==q.brand&&q.company+" · "}{q.number}</p><p><span className="inline-block">Issued {q.issued}</span> · <span className="inline-block">Due {q.due}</span></p>
+     {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}{!q.managementOnly&&q.company!==q.brand&&<p>Legal name · {q.company}</p>}
+     <p>{q.number}</p><p><span className="inline-block">Issued {q.issued}</span> · <span className="inline-block">Due {q.due}</span></p>
      {q.milestone&&<p className="my-3 rounded-lg bg-indigo/5 p-3">Milestone {q.milestone.position} of {q.milestone.count} · {q.milestone.label} · {q.milestone.quotation}</p>}
+     {q.salesOrder&&<p>Sales order · {q.salesOrder}</p>}
      {q.customerOrder&&<p>Customer order · {q.customerOrder}</p>}
      {q.lines.map((l,i)=><div className="my-4 flex flex-wrap justify-between gap-3 border-b pb-3" key={i}>
        <span className="min-w-0">{l.name}{l.description&&<span className="block text-sm">{l.description}</span>}<br/>{l.quantity} {l.unit} × {fmt(l.price)} {l.discount>0&&" less "+fmt(l.discount)}</span>
@@ -66,11 +67,13 @@ export default function ResponseForm(){
      {q.deposit>0&&<p>Deposit still due {fmt(q.deposit)}</p>}
      {q.deliveryTerms&&<p className="my-3 whitespace-pre-wrap"><b>Delivery terms</b><br/>{q.deliveryTerms}</p>}
      {q.paymentTerms&&<p className="my-3 whitespace-pre-wrap"><b>Payment terms</b><br/>{q.paymentTerms}</p>}
+     {q.corrections?.map(x=><p key={x.revision} className="my-3 border-t pt-3"><b>Correction {x.revision} · {x.field==="customerOrder"?"Customer order":"Delivery terms"}</b><br/>{x.value}<br/>{new Date(x.created_at).toLocaleDateString("en-GB")}</p>)}
      {q.signer&&<p>Authorised by {q.signer}</p>}
      {q.footer&&<p className="my-4 border-t pt-3 text-sm">{q.footer}</p>}
      {q.simulation&&<section className="test-checkout print:hidden my-5 rounded-2xl bg-indigo/5 p-5">
        <h2 className="font-bold">Test checkout · {q.number}</h2>
-       <p className="mb-3 text-sm">Only you can see these examples. Your invoice and wallets stay unchanged.</p>
+       <p className="mb-3 text-sm">{q.simulation.guest?"Guest test link. Anyone with this test link can see its test history.":"Only you can see these examples."} Your invoice and wallets stay unchanged.</p>
+       <p className="my-2 text-sm">Test payee · {q.company||"Unavailable"} · {q.number}<br/>Select a sample method. Never send funds or use bank details.</p>
        <p className="text-xl font-bold">Test balance {fmt(q.simulation.balance)}</p>
        {q.simulation.excess>0&&<p>The invoice changed. Reverse test receipts to remove the excess of {fmt(q.simulation.excess)}.</p>}
        {q.simulation.pending?<div className="my-4 rounded-xl border bg-white p-4">
@@ -101,6 +104,12 @@ export default function ResponseForm(){
        {q.simulation.events.slice().reverse().map(e=><div key={e.reference} className="mt-3 border-t py-3">
          <b>{e.reverses?"Test reversal":e.outcome==="pending"?"Transfer initiated":e.outcome==="failed"?"Test declined":"Test receipt"} · {fmt(e.amount)}</b>
          <p className="text-sm">{e.adapter==="transfer"?"Bank transfer":e.adapter==="card"?"Card":"Wallet"} · {new Date(e.created_at).toLocaleString("en-GB")} · {e.reference.slice(0,8).toUpperCase()}</p>
+         {e.outcome==="confirmed"&&!e.reverses&&<details className="my-2 text-sm"><summary className="cursor-pointer font-bold">Check test receipt</summary>
+           <p>Simulation only · {q.number} · {q.company||"Unavailable"}</p>
+           <p>{q.simulation!.events.some(x=>x.reverses===e.reference)?"Reversed":"Confirmed"} · {fmt(e.amount)}</p>
+           <p className="break-all">{e.reference}</p>
+           <button className="underline" onClick={()=>void update("view")} disabled={busy}>Verify against test history</button>
+         </details>}
          {e.resolves&&<p>For transfer {e.resolves.slice(0,8).toUpperCase()}</p>}
          {e.reverses?<p>Reverses {e.reverses.slice(0,8).toUpperCase()}</p>:e.outcome==="confirmed"&&!q.simulation?.events.some(x=>x.reverses===e.reference)&&
            <button disabled={busy||!!q.simulation?.pending} className="mt-2 underline print:hidden" onClick={()=>void simulate(e.amount,e.adapter,undefined,e.reference)}>Reverse test payment</button>}

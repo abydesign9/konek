@@ -44,3 +44,11 @@ A correction starts from the issued invoice. The business supplies a reason, rev
 A completed outside refund starts from the original receipt. Confirm the return, enter the external reference and reason, then print the refund. The immutable matching credit prevents an artificial new debt. An ordinary credit reduces unpaid debt and does not imply a cash return.
 
 Draft quotation files are fixed when sent. Revisions require a fresh selection. A buyer sees only deliberately shared text on the private link. Recovered reminders use the latest eligible date only. The development payment journeys and acceptance limits are in report 23.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+Review duplicate profiles, including existing links and outstanding amounts by currency. Finish open orders, invoice drafts and recurring commitments before permanently linking the duplicate. Save or edit a draft invoice, confirm the current revision and issue it. Record sent separately from buyer views. Cancel only eligible records. Use appended corrections for references and delivery terms. Use recorded credits and refunds for monetary changes.
+
+Convert an accepted quotation to one order, issue one linked invoice, record a deposit, source goods, approve purchases, receive batches, match a supplier bill, reserve and dispatch stock, then settle and close. Physical returns and financial corrections are separate actions. The order never becomes a second receivable. A direct quotation invoice and staged billing remain alternative paths.
+
+For an attributable sale choose an active salesperson when composing the quotation. Conversion carries the recorded assignment forward. Link direct or delivery costs to the order, then have an authorised reviewer decide the expense. The order shows the linked record and recognises approved direct expense in its gross margin after delivery. The project report independently uses the assigned project and branch.

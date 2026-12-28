@@ -18,3 +18,31 @@ it("validates active and conditional fields, share totals and declarations",()=>
  expect(()=>validate(c.fields,{shareholders:"One|30\nTwo|20"},true)).toThrow();
  expect(()=>validate(c.fields,{declaration:"false"},true)).toThrow();
 });
+
+it("keeps structured person details versioned and enforces shareholder totals in hundredths",()=>{
+ const field={type:"shareholders",key:"owners",label:"Shareholders",section:"Shares",personDetails:true,required:true};
+ const submit=(rows:unknown,final=true)=>validate([field],{owners:JSON.stringify(rows)},final);
+ const first={name:"First example",email:"owner@example.invalid",share:"33.33"};
+ expect(JSON.parse(submit([first,{name:"Second example",share:"66.67"}]).owners)[0]).toMatchObject(first);
+ expect(()=>submit([first])).toThrow("100");
+ expect(submit([first],false).owners).toContain("33.33");
+ expect(()=>submit([{...first,share:"100",email:"broken"}])).toThrow();
+ expect(()=>submit([{...first,share:"100",password:"never"}],false)).toThrow();
+ expect(()=>submit([{...first,share:"100.001"}])).toThrow();
+ expect(()=>submit(Array(31).fill(first),false)).toThrow();
+ expect(()=>submit([])).toThrow();
+ expect(()=>submit({})).toThrow();
+ const c=initial("Test","BN");
+ c.fields[0].personDetails=true;
+ expect(()=>config(c,false)).toThrow();
+});
+it("accepts director and proprietor drafts without changing the original plain format",()=>{
+ for(const type of ["directors","proprietors"]){
+   const f={type,key:"people",label:"People",section:"Names"};
+   expect(validate([f],{people:"One\nTwo"},true).people).toBe("One\nTwo");
+   const rich={...f,personDetails:true};
+   const data={people:JSON.stringify([{name:"First person",phone:"000 000 000",address:"Test address"}])};
+   expect(JSON.parse(validate([rich],data,true).people)[0].address).toBe("Test address");
+   expect(()=>validate([rich],{people:JSON.stringify([{share:"100"}])},false)).toThrow();
+ }
+});

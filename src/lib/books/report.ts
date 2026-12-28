@@ -15,7 +15,7 @@ export function report(data:Desk,currency:string,project="",branch=""){
     const i=data.items.find(p=>p.id===l.item);
     return s+(i?.kind!=="stock"?l.quantity*l.price-l.discount:0);
   },0));
-  const stockCost=data.movements.filter(m=>m.kind==="deliver"&&delivered.some(d=>d.id===m.document)).reduce((s,m)=>s-m.cost,0);
+  const stockCost=data.movements.filter(m=>["deliver","dispatch","customer_return"].includes(m.kind)&&delivered.some(d=>d.id===m.document)).reduce((s,m)=>s-m.cost,0);
   const netSales=sum(delivered,d=>adjusted(d).beforeTax);
   const direct=sum(costs.filter(d=>["Delivery","Direct cost"].includes(d.body.category||"")),d=>d.total);
   const gross=netSales-stockCost-billCost-direct;
@@ -43,4 +43,23 @@ export function aging(docs:Doc[],currency:string,asOf=today()){
    buckets[index]=integer(buckets[index]+outstanding(d),Number.MAX_SAFE_INTEGER);
  }
  return buckets;
+}
+
+// Attribute only the costs linked to this sale. Purchase totals are commitments,
+// while issued bills for non-stock lines and dispatch costs enter the margin.
+export function orderResult(data:Desk,order:Doc){
+ const invoice=data.documents.find(d=>d.kind==="invoice"&&d.source===order.id&&d.state==="issued");
+ const purchases=new Set(data.documents.filter(d=>d.order_id===order.id&&d.kind==="purchase"&&d.state==="approved").map(d=>d.id));
+ const bills=data.documents.filter(d=>d.kind==="bill"&&d.state==="issued"&&purchases.has(d.source));
+ const expenses=data.documents.filter(d=>d.kind==="expense"&&d.order_id===order.id&&d.state!=="rejected");
+ const direct=expenses.filter(d=>d.state==="issued"&&["Delivery","Direct cost"].includes(d.body.category??""))
+   .reduce((n,d)=>integer(n+d.total,Number.MAX_SAFE_INTEGER),0);
+ const delivered=invoice?.delivery==="delivered";
+ const stock=data.movements.filter(m=>m.document===invoice?.id&&["dispatch","customer_return"].includes(m.kind)).reduce((n,m)=>n-m.cost,0);
+ const services=bills.reduce((n,bill)=>n+bill.body.lines.reduce((sum,l)=>sum+
+   (data.items.find(i=>i.id===l.item)?.kind==="stock"?0:l.price*l.quantity-l.discount),0),0);
+ const sale=delivered?adjusted(invoice):null;
+ const revenue=sale?.beforeTax??0,earned=sale?.incentive.earned??0;
+ const gross=revenue-stock-services-direct;
+ return {expenses,direct,delivered,stock,services,revenue,earned,gross,contribution:gross-earned};
 }

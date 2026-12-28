@@ -38,3 +38,9 @@ Owners, finance, admins and preparers with current Books write access can conver
 The owner manages future document branding. Owner and finance can replace eligible invoices and document completed refunds. Owner, finance, admin and preparer can manage draft quotation files and retrieve retained attachments with the active Books write permission. Other Books roles receive no file list or content through the staff file interface. Existing role, plan, business, identity and operations restrictions remain in effect.
 
 A private link grants a redacted view. Invoice test checkout also requires an authorised test session for the issuing owner or the active customer whose email matches both dated invoice and customer record. A signed-in tester sees only their own test events. CAC transfer settlement remains a separate finance decision.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+Owners, finance, administrators and preparers can edit eligible drafts and record ordinary fulfilment. Owners and finance control customer linking, issued cancellations, corrections, payment links, returns, order completion and item archiving. Owners, finance and approvers review purchases and bills subject to existing independence rules. A schedule runs under its saved issuer, whose authority is checked again. Finance-only access to personal files and tax details is unchanged. A guest link grants access only to a redacted invoice and its shared test history. It carries no workspace or wallet authority.
+
+Only active employees from the same business may be chosen as the salesperson. This records attribution and gives no payment or payroll permission. The customer projection excludes the internal employee ID and salesperson name. Existing review rules apply to order expenses.

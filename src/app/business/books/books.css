@@ -110,3 +110,13 @@
 .books input[type=file]{overflow:hidden;text-overflow:ellipsis}
 .books .panel summary{cursor:pointer;font-weight:600;color:#4134b7;margin-block:10px}
 .books .panel input[type=color]{padding:4px;max-width:180px}
+
+.books .order-panel{border-top:4px solid #5545d8}
+.books .order-panel h2{margin:0 0 6px}
+.books .order-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,166px),1fr));gap:10px;margin:14px 0}
+.books .order-facts div{padding:14px;border-radius:12px;background:#f2f1fc}
+.books .order-facts small,.books .order-facts strong{display:block}
+.books .order-facts strong{font-size:18px;letter-spacing:-.025em;overflow-wrap:anywhere}
+.books .order-progress{display:block;width:100%;height:8px;margin:10px 0 15px;accent-color:#5344dd}
+.books .bar label{min-width:0;max-width:100%}
+.books .order-panel .pill{text-transform:capitalize}

@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {money} from "@/lib/books/math";
-import {initial,descriptions,fees,price,types,type Config,type Service,type Field} from "@/lib/registration/model";
+import {peopleTypes,initial,descriptions,fees,price,types,type Config,type Service,type Field} from "@/lib/registration/model";
 import {today} from "@/lib/books/model";
 
 export type Run=(body:Record<string,unknown>)=>Promise<void>;
@@ -31,8 +31,10 @@ export function Builder({service,run}:{service?:Service;run:Run}){
        <summary>{i+1}. {f.section} · {f.label}{f.archived?" · Archived":f.disabled?" · Disabled":f.required?" · Required":""}</summary>
        <div className="fields">
          {(["key","label","section","when","equals"] as const).map(k=><label key={k}>{k==="when"?"Show when earlier field key":label(k)}<input value={f[k]??""} onChange={e=>edit(i,{[k]:e.target.value})}/></label>)}
-         <label>Input type<select value={f.type} onChange={e=>edit(i,{type:e.target.value})}>{types.map(t=><option key={t}>{t}</option>)}</select></label>
-         <label>Character limit<input type="number" min="1" max="2000" value={f.limit??""} onChange={e=>edit(i,{limit:Number(e.target.value)||undefined})}/></label>
+         <label>Input type<select value={f.type} onChange={e=>edit(i,{type:e.target.value,personDetails:undefined})}>{types.map(t=><option key={t}>{t}</option>)}</select></label>
+         {peopleTypes.includes(f.type)&&<label><input type="checkbox" checked={!!f.personDetails}
+           onChange={e=>edit(i,{personDetails:e.target.checked,limit:undefined})}/>Collect separate contact details for each person</label>}
+         {!f.personDetails&&<label>Character limit<input type="number" min="1" max="2000" value={f.limit??""} onChange={e=>edit(i,{limit:Number(e.target.value)||undefined})}/></label>}
          {["select","radio"].includes(f.type)&&<label>Options, one per line<textarea value={f.choices?.join("\n")??""} onChange={e=>edit(i,{choices:e.target.value.split("\n")})}/></label>}
        </div>
        <div className="bar">{(["required","disabled","archived"] as const).map(k=><label key={k}><input type="checkbox" checked={!!f[k]} onChange={e=>edit(i,{[k]:e.target.checked})}/>{label(k)}</label>)}

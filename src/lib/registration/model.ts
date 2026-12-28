@@ -3,7 +3,7 @@ export const proofCode="VERIFICATION";
 export const types=["text","textarea","email","tel","date","number","currency","select","radio","checkbox","address","file","proprietors","directors","shareholders","percentage","declaration"];
 export const fees=["government","reservation","statutory","partner","processing","paymentExpense","fixed","rateBps","tax","discount"] as const;
 export type Costs=Record<typeof fees[number],number>&{passCosts:boolean};
-export type Field={key:string;label:string;section:string;type:string;required?:boolean;choices?:string[];when?:string;equals?:string;disabled?:boolean;archived?:boolean;limit?:number};
+export type Field={key:string;label:string;section:string;type:string;required?:boolean;choices?:string[];when?:string;equals?:string;disabled?:boolean;archived?:boolean;personDetails?:boolean;limit?:number};
 export const complaintTypes=["Payment issues","Registration delays","Document rejection","Incorrect business information","Name reservation","Missing documents","Refunds","Registration errors","Poor service","Other"];
 export const ticketStates=["Open","Assigned","In progress","Awaiting customer","Escalated","Resolved","Closed","Reopened"];
 export const transitions:Record<string,string[]>={
@@ -66,6 +66,7 @@ export function config(c:Config,enabled:boolean){
    check(/^[a-z][A-Za-z0-9_]{0,39}$/.test(f.key)&&!keys.has(f.key)&&!Object.hasOwn(Object.prototype,f.key)&&types.includes(f.type),"Use unique field keys beginning with a lowercase letter.");
    check(!/password|one.time code|authenticator|\botp\b/i.test(f.label),"Do not request credentials.");
    if(f.when)check(keys.has(f.when)&&!!text(f.equals,300),"Conditions must reference a previous field.");
+   if(f.personDetails!==undefined)check(typeof f.personDetails==="boolean"&&(!f.personDetails||peopleTypes.includes(f.type)),"Choose a person field for contact details.");
    if(f.limit)integer(f.limit,2000,1);
    if(["select","radio"].includes(f.type)){
      check(Array.isArray(f.choices)&&f.choices.length>0&&f.choices.length<=40,"Add the available choices.");
@@ -77,6 +78,49 @@ export function config(c:Config,enabled:boolean){
  return price(c.costs);
 }
 export type Answers=Record<string,string>;
+export const peopleTypes=["proprietors","directors","shareholders"];
+export type Person={name:string;email?:string;phone?:string;address?:string;share?:string};
+export function peopleFrom(value:string):Person[]{
+ if(!value)return [];
+ try{const entries=JSON.parse(value);if(Array.isArray(entries))return entries;}catch{/* reject below */}
+ throw new Error("Check the person details.");
+}
+export function displayAnswer(f:Field|undefined,value:string){
+ if(!f?.personDetails||!value)return value||"—";
+ return peopleFrom(value).map(p=>[p.name,p.email,p.phone,p.address,p.share&&p.share+"%"].filter(Boolean).join(" · ")).join("\n");
+}
+function validatePeople(f:Field,value:unknown,submit:boolean){
+ const error="Check "+f.label;
+ check(typeof value==="string"&&value.length<=48000,error);
+ let people:Person[]=[];
+ try{people=peopleFrom(value);}catch{check(false,error);}
+ check(people.length<=30,error);
+ const shares=f.type==="shareholders";
+ let total=0;
+ const result:Person[]=[];
+ for(const p of people){
+   check(p&&typeof p==="object"&&!Array.isArray(p)&&Object.keys(p).every(k=>
+     ["name","email","phone","address"].includes(k)||shares&&k==="share"),error);
+   const name=text(p.name??"",180,false),email=text(p.email??"",254,false),phone=text(p.phone??"",24,false),
+     address=text(p.address??"",500,false),share=text(p.share??"",6,false);
+   if(!(name||email||phone||address||share))continue;
+   if(submit){
+     check(name.length>=2,error);
+     if(email)check(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email),error);
+     if(phone)check(/^\+?[0-9 ()-]{7,24}$/.test(phone)&&phone.replace(/\D/g,"").length>=7,error);
+     if(shares){
+       check(/^\d{1,3}(?:\.\d{1,2})?$/.test(share),error);
+       const [whole,fraction=""]=share.split(".");
+       const points=Number(whole)*100+Number(fraction.padEnd(2,"0"));
+       check(points>0&&points<=10000,error);total+=points;
+     }
+   }
+   result.push({name,email,phone,address,...(shares?{share}:{})});
+ }
+ check(!submit||!f.required||result.length>0,"Complete "+f.label);
+ if(submit&&shares&&result.length)check(total===10000,"Shareholder percentages must total 100.");
+ return result.length?JSON.stringify(result):"";
+}
 export function visible(f:Field,a:Answers){
  return !f.archived&&!f.disabled&&(!f.when||a[f.when]===f.equals);
 }
@@ -85,6 +129,11 @@ export function validate(fields:Field[],input:Answers,submit:boolean){
  const out:Answers={};
  for(const f of fields){
    if(!visible(f,out)||f.type==="file")continue;
+   if(f.personDetails){
+     const people=validatePeople(f,input[f.key]??"",submit);
+     if(people)out[f.key]=people;
+     continue;
+   }
    const value=text(input[f.key]??"",f.limit||2000,false);
    if(!value){check(!submit||!f.required,"Complete "+f.label);continue;}
    const error="Check "+f.label;

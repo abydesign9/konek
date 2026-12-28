@@ -1,3 +1,4 @@
+import {OrderPanel,FulfilmentPanel} from "./Orders";
 import {QuoteFiles} from "./QuoteFiles";
 import {useState} from "react";
 import type {CSSProperties} from "react";
@@ -11,6 +12,7 @@ import {minor,money} from "@/lib/books/math";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
+ const [channel,setChannel]=useState("email");
  const [billing,selectBilling]=useState("Single invoice");
  const [frequency,choose]=useState("monthly");
  const failures=(data.generationFailures??[]).filter(x=>x.series===d.id);
@@ -19,6 +21,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const b=d.body, sale=d.kind==="invoice",po=d.kind==="purchase",pay=d.kind==="payroll",issued=d.state==="issued";
  const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
+ const changes=(data.corrections??[]).filter(x=>x.document===d.id);
  const refunds=(data.refunds??[]).filter(x=>x.document===d.id);
  const replaced=data.documents.find(x=>x.replaces===d.id);
  const payments=data.payments.filter(x=>x.document===d.id);
@@ -39,14 +42,44 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {source&&<button onClick={()=>open(source.id)}>From {source.number}</button>}
  {children.filter(child=>!child.body.milestone).map(child=><button key={child.id} onClick={()=>open(child.id)}>View {child.body.stage} {child.number}</button>)}</div>
  {milestones.length>0&&<MilestoneHistory invoices={milestones} open={open}/>}
+ {d.kind==="order"&&<OrderPanel data={data} d={d} run={run} open={open}/>}
+ {sale&&!p&&<section className="panel no-print">
+   <div className="row"><h3>{d.state==="draft"?"Invoice draft":"Invoice history"}</h3>
+    <span className="pill">{status(d)}</span></div>
+   {d.state==="draft"&&<><p>Revision {d.draft_revision} · This draft does not affect sales or the amount owed.</p>
+     {edit&&activeBuyer&&<button className="primary" onClick={()=>{if(confirm("Issue "+d.number+" for "+fmt(d.total)+"?"))void run({action:"issueDraft",id:d.id,revision:d.draft_revision});}}>Issue invoice</button>}</>}
+   {d.sent_at&&<p>Marked as sent · {new Date(d.sent_at).toLocaleString()}</p>}
+   {d.viewed_at&&<p>Opened via private link · {new Date(d.viewed_at).toLocaleString()}</p>}
+   {d.cancelled_reason&&<p>Cancelled · {d.cancelled_reason}</p>}
+   {issued&&cash&&!d.disputed&&<details className="entry"><summary>Add a correction</summary>
+    <p>Correct the order reference or delivery terms. This keeps the original intact. Use credit notes and refunds for changes to amounts.</p>
+    <form onSubmit={e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      if(confirm("Add this permanent correction to the customer copy?"))void run({action:"correctDetails",id:d.id,revision:changes.length+1,field:f.get("field"),value:f.get("value"),reason:f.get("reason")});
+    }}>
+     <label>Detail<select name="field"><option value="customerOrder">Customer order number</option><option value="deliveryTerms">Delivery terms</option></select></label>
+     <Field label="Corrected value shown to customer" name="value" max={300} required/>
+     <Field label="Internal reason" name="reason" max={300} required/>
+     <button>Record correction</button>
+    </form>
+   </details>}
+   {issued&&edit&&!d.sent_at&&!d.disputed&&action("markSent","Mark as sent")}
+   {!d.disputed&&((issued&&cash)||(d.state==="draft"&&edit))&&!d.source&&!d.series&&!d.repeat_state&&!d.paid&&!d.credited&&d.delivery==="open"&&
+     !payments.length&&!(data.credits??[]).some(c=>c.document===d.id)&&<button onClick={()=>{
+       const reason=prompt("Reason for cancellation. This will end links and reminders.");
+       if(reason?.trim())void run({action:"cancelInvoice",id:d.id,expectedState:d.state,revision:d.draft_revision,reason});
+     }}>Cancel invoice</button>}
+ </section>}
  <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
  <div className="mast row"><div>
  {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&issued?"Payslip":names[d.kind]}</b>
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
- <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>Issued {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
+ <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>{sale&&d.state==="draft"?"Draft created":"Issued"} {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
  {b.replacementOf&&<p className="entry">Replaces {b.replacementOf}</p>}
+ {d.supplier_reference&&<p>Supplier invoice · {d.supplier_reference}</p>}
+ {b.salesOrder&&<p>Sales order · {b.salesOrder}</p>}
  {b.customerOrder&&<p>Customer order · {b.customerOrder}</p>}
  {b.quotation&&!b.stage&&<p>Quotation · {b.quotation}</p>}
  {b.stage&&<p className="entry">{b.milestone?"Milestone "+b.milestone.position+" of "+b.milestone.count+" · "+b.milestone.label:b.stage==="deposit"?"Stage 1 of 2 · Deposit":"Stage 2 of 2 · Balance"} for {b.quotation}. Service amounts include the agreed line discounts.</p>}
@@ -58,11 +91,23 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {b.deposit>0&&row("Requested deposit",b.deposit)}
  {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row(d.refunded?"Paid after refunds":"Paid",d.paid)}{!!d.refunded&&<p>Refunds included in credits · {fmt(d.refunded)}</p>}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
  </div>
+ {changes.map(x=><div key={x.revision} className="entry"><b>Correction {x.revision} · {x.field==="customerOrder"?"Customer order":"Delivery terms"}</b><p>{x.value}</p><small>{new Date(x.created_at).toLocaleDateString("en-GB")}</small></div>)}
  {b.deliveryTerms&&<p className="entry whitespace-pre-wrap"><b>Delivery terms</b><br/>{b.deliveryTerms}</p>}
  {b.paymentTerms&&<p className="entry whitespace-pre-wrap"><b>Payment terms</b><br/>{b.paymentTerms}</p>}
  {b.notes&&<p className="entry whitespace-pre-wrap">{b.notes}</p>}{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
  <div className="document-footer">{b.signer&&<p><b>Authorised by {b.signer}</b></p>}{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
  </article>
+ {d.kind==="expense"&&d.order_id&&<p className="panel no-print">Sales order · {b.salesOrder} · {d.project||"No project"}</p>}
+ {data.lab&&edit&&d.shared&&activeBuyer&&!d.disputed&&(sale&&issued&&d.request_expires_at&&Date.parse(d.request_expires_at)>Date.now()||d.kind==="quote"&&d.state==="sent"&&d.due>=today())&&
+   (!p||cash&&!p.reversed_at)&&<section className="panel no-print">
+   <h3>Test delivery</h3>
+   <p className="muted">Preview a message for the current customer. Nothing leaves this workspace.</p>
+   <label>Delivery channel<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
+   <blockquote className="entry">{b.brand} · {p?"Receipt R-"+p.receipt_no+" for ":""}{d.number} · {fmt(p?.amount??d.total)}<br/>
+    {p?"View your receipt":sale?"Check your balance":"Review this quotation"} using your private link.</blockquote>
+   <button onClick={()=>void run({action:"testDispatch",id:d.id,channel,payment:p?.id})}>Simulate delivery</button>
+   {data.dispatches?.filter(x=>x.document===d.id&&(x.payment??null)===(p?.id??null)).map((x,i)=><p key={i} className="entry">{x.channel==="email"?"Email":"WhatsApp"} · Simulated · {new Date(x.created_at).toLocaleString()}</p>)}
+ </section>}
  {p&&refunds.some(r=>r.payment===p.id)&&<p className="alert">This receipt has a later refund. Open the invoice for the refund record.</p>}
  {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!refunds.some(r=>r.payment===p.id)&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
  {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
@@ -77,14 +122,21 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {d.state==="draft"&&d.due>=today()&&action("send","Mark as sent")}
  {status(d)==="sent"&&<>{action("share",d.shared?"Replace private link":"Create private link")}{d.shared&&action("revoke","Revoke link")}{action("accept","Record acceptance")}{action("decline","Record decline")}</>}
  {["draft","sent","accepted"].includes(d.state)&&action("cancel","Cancel quotation")}</>}
- {edit&&po&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
+ {edit&&po&&!d.order_id&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
  {(sale||po)&&<span className="pill">{d.delivery}</span>}
  {sale&&issued&&<>
  {cash&&action(d.disputed?"resolve":"dispute",d.disputed?"Resolve dispute":"Flag dispute")}
- {cash&&!d.disputed&&!d.paid&&!d.credited&&d.delivery==="open"&&action("void","Void invoice")}
- {edit&&!d.disputed&&d.delivery!=="delivered"&&<>
- {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{action("deliver","Confirm delivery")}</>}</>}</>}
+ {cash&&source?.kind!=="order"&&!d.disputed&&!d.paid&&!d.credited&&d.delivery==="open"&&action("void","Void invoice")}
+ {edit&&!d.disputed&&["open","reserved"].includes(d.delivery)&&<>
+ {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{source?.kind!=="order"&&action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
+ {((sale&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
+ {accepted&&activeBuyer&&<form className="panel no-print" onSubmit={e=>{
+    e.preventDefault();if(confirm("Convert this quotation to one internal sales order? No amount will be invoiced yet."))void run({action:"createOrder",id:d.id,due:new FormData(e.currentTarget).get("due")});
+  }}>
+   <h3>Create a sales order</h3><p className="muted">Plan procurement and delivery before billing. The order preserves the accepted price.</p>
+   <div className="bar mt-3"><Field label="Expected delivery" name="due" type="date" value={today()} required/><button className="primary">Convert to order</button></div>
+ </form>}
  {accepted&&!activeBuyer&&<p className="alert">This customer has been archived. Review the customer record before billing.</p>}
  {canStage&&<section className="billing-choice no-print">
    <h3>How would you like to invoice?</h3>
@@ -93,7 +145,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
        <button key={method} aria-pressed={billing===method} onClick={()=>selectBilling(method)}>{method}</button>)}
    </div>
  </section>}
- {edit&&!children.length&&(accepted&&activeBuyer&&billing==="Single invoice"||po&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();if(!po&&!confirm("Issue one invoice for "+fmt(d.total)+"? This converts the quotation once."))return;void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
+ {edit&&!children.length&&(accepted&&activeBuyer&&billing==="Single invoice"||po&&!d.order_id&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();if(!po&&!confirm("Issue one invoice for "+fmt(d.total)+"? This converts the quotation once."))return;void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
  {canStage&&billing==="Deposit & balance"&&<form className="panel" onSubmit={e=>{
      e.preventDefault();const form=new FormData(e.currentTarget);
      if(confirm("Issue both invoices now? This converts the quotation once. No funds will move."))
@@ -107,7 +159,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  </form>}
  {canStage&&<div hidden={billing!=="Milestones"}><Milestones quote={d} run={run}/></div>}
  {sale&&issued&&edit&&<>
- {!d.series&&!b.stage&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
+ {source?.kind!=="order"&&!d.series&&!b.stage&&b.lines.every(l=>data.items.some(i=>i.id===l.item&&i.kind==="service"))&&<div className="panel">
  <h3>Recurring service invoices</h3>
  {failures.length>0&&<details className="entry" open={retry}>
    <summary>Billing issues · {failures.length}</summary>
@@ -121,11 +173,11 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
      </div>;
    })}
  </details>}
- <p>Generate each invoice here when due. Check the original terms and contact details. No automatic debit or email.</p>
+ <p>{d.auto_due_days!=null?"Automatic test issuance · Due "+d.auto_due_days+" days after generation.":data.lab&&cash&&!d.repeat_state?"Choose manual or automatic issuance in this test workspace.":"Generate each invoice here when due."} No automatic debit or email.</p>
  {!d.repeat_state&&!d.disputed&&<form onSubmit={e=>{
    e.preventDefault();
    const form=new FormData(e.currentTarget);
-   void run({action:"schedule",id:d.id,first:form.get("first"),end:form.get("end"),frequency,
+   void run({action:"schedule",id:d.id,first:form.get("first"),end:form.get("end"),frequency,automatic:form.has("automatic"),dueDays:Number(form.get("dueDays")),
      ...(frequency==="custom"?{days:Number(form.get("days"))}:{})});
  }}>
    <div className="fields">
@@ -138,6 +190,8 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
      <Field label="First repeat" name="first" type="date" required/>
      <Field label="End date (optional)" name="end" type="date"/>
    </div>
+   {data.lab&&cash&&<div className="entry"><label><input name="automatic" type="checkbox"/>Automatically issue on the next test run</label>
+    <label>Days until payment is due<input type="number" min="0" max="365" name="dueDays" defaultValue="14"/></label></div>}
    <button>Save schedule</button>
  </form>}
  {d.repeat_state&&<div className="bar">

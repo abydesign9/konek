@@ -1,4 +1,6 @@
 import {useState} from "react";
+import {money,currencies} from "@/lib/books/math";
+import {customerSummary} from "@/lib/books/contacts";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {cashier,type Contact,type Desk} from "@/lib/books/model";
 import type {Run} from "./Compose";
@@ -7,6 +9,11 @@ export function CustomerRecords({data,c,open,run,refresh}:{data:Desk;c:Contact;o
  const [busy,lock]=useState(false),[error,warn]=useState("");
  const links=data.contacts.filter(x=>x.merged_into===c.id);
  const targets=data.contacts.filter(x=>x.id!==c.id&&!x.archived&&x.kind==="customer");
+ const [selected,select]=useState("");
+ const primary=targets.find(x=>x.id===selected);
+ const sourceDocs=data.documents.filter(d=>d.contact===c.id);
+ const blocked=sourceDocs.some(d=>d.kind==="order"&&!["returned","completed","cancelled"].includes(d.state)||
+   d.kind==="invoice"&&d.state==="draft"||d.repeat_state==="active"||d.repeat_state==="paused");
  const finance=cashier(data.role)&&data.plan==="standard";
  const files=data.attachments?.filter(x=>x.contact===c.id)??[];
  async function privateRecord(action:string,input?:string|File){
@@ -66,15 +73,30 @@ export function CustomerRecords({data,c,open,run,refresh}:{data:Desk;c:Contact;o
    {finance&&!c.archived&&!links.length&&targets.length>0&&<details className="entry">
      <summary>Link a duplicate customer</summary>
      <p>Archive this profile and include its history on the primary customer’s statement. Existing documents stay unchanged. Private links and reminders for this profile will stop.</p>
-     <form className="bar" onSubmit={e=>{
+     <form className="duplicate-review" onSubmit={e=>{
        e.preventDefault();
-       const id=new FormData(e.currentTarget).get("primary"),target=targets.find(x=>x.id===id);
-       if(target&&confirm("Archive "+c.name+" and permanently link its records to "+target.name+"?"))
-         void run({action:"mergeCustomer",id:c.id,revision:c.revision,target:id,targetRevision:target.revision});
+       const target=primary;
+       if(!blocked&&target&&confirm("Archive "+c.name+" and permanently link its records to "+target.name+"?"))
+         void run({action:"mergeCustomer",id:c.id,revision:c.revision,target:target.id,targetRevision:target.revision});
      }}>
-       <label>Primary customer<select name="primary" required defaultValue=""><option value="">Choose customer</option>
+       <label>Primary customer<select name="primary" required value={selected} onChange={e=>select(e.target.value)}><option value="">Choose customer</option>
          {targets.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
-       <button>Link records</button>
+       {primary&&<div key={primary.id+"-"+primary.revision+"-"+c.revision}>
+         <div className="fields">{[c,primary].map(p=>{
+           const aliases=data.contacts.filter(x=>x.merged_into===p.id).map(x=>x.id);
+           const docs=data.documents.filter(d=>d.contact===p.id||aliases.includes(d.contact));
+           const shared=docs.filter(d=>d.shared).length;
+           return <div className="entry" key={p.id}><small>{p===c?"Archive":"Keep active"}</small><h3>{p.name}</h3>
+             <p>{p.details.email||"No email"}<br/>{p.details.phone||"No phone"}</p>
+             <p>{docs.length} document{docs.length===1?"":"s"} · {shared} shared link{shared===1?"":"s"}</p>
+             {currencies.filter(code=>docs.some(d=>d.currency===code&&d.kind==="invoice"&&d.state==="issued")).map(code=>
+               <p key={code}>Outstanding · {money(customerSummary(data.documents,data.payments,p.id,code,aliases).outstanding,code)}</p>)}
+           </div>;
+         })}</div>
+         {blocked?<p role="alert">Finish open sales orders and invoice drafts, and stop active or paused schedules on the duplicate first.</p>:
+           <><label><input type="checkbox" required/> I checked both profiles and their financial history.</label>
+           <button>Link records</button></>}
+       </div>}
      </form>
    </details>}
  </section>;

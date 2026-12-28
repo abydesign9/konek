@@ -48,3 +48,13 @@ If a repeat is blocked, open Review blocked cycle on Summary. Check the cause, c
 4. For money already returned outside the app, open **External refunds → Document a completed refund**. Select the receipt and enter the amount, reference and reason. Confirm only after checking the outside transaction. The record is permanent. Print the refund and reconcile it against the external statement.
 5. Configure in-app reminders and have the matching customer opt in on the private link. Added dates require new consent. The test dispatcher can recover the latest eligible slot up to three UTC days late. Check history for the actual delay.
 6. In an authorised test environment, open the private invoice as an eligible signed-in tester. Choose an approved or declined sample card, a test wallet or bank transfer. Choose **Confirm receipt** or **Reject transfer** for a pending invoice transfer. Use **Reverse test payment** to undo a test receipt. Never enter a real card or make an actual transfer.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+In Contacts, import up to 250 customer rows at a time. Compare profiles and balances before linking a duplicate. The archived profile keeps its original records. Stop schedules and complete outstanding work first.
+
+In Sales, save an invoice draft or issue directly. Use the current revision for changes, mark sent when appropriate and share a private link. In the isolated lab select guest access explicitly to test a card or bank response. Only a real recorded receipt appears on a settled receipt link. To correct a reference or delivery instruction use a correction notice. Reversing a receipt invalidates its receipt-only link. Create a fresh one after settlement.
+
+Convert an accepted quotation to an order or start a draft order. Confirm it, issue its invoice and select the order on the purchase. Record each batch with a fresh reference. After all goods arrive, enter the supplier reference and exact total for review. Mark ready, reserve any required stock, record deliveries, then settle and complete. Review each return separately for a credit, refund or supplier adjustment.
+
+Choose a salesperson on a new quotation or sale, or enter an external salesperson name. In Expenses choose Delivery or Direct cost and select the related order. Its branch and project will apply. After approval and delivery, the order shows direct costs, gross profit, commission and the amount left after commission. Use the linked expense number to inspect each charge.

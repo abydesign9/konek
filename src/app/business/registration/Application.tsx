@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {money} from "@/lib/books/math";
-import {corrections,visible,ticketStates,transitions,type Detail,type State,type Field,type Answers} from "@/lib/registration/model";
+import {displayAnswer,peopleFrom,type Person,corrections,visible,ticketStates,transitions,type Detail,type State,type Field,type Answers} from "@/lib/registration/model";
 import type {Run} from "./Builder";
 
 function Inputs({f,value,change}:{f:Field;value:string;change:(s:string)=>void}){
@@ -8,6 +8,28 @@ function Inputs({f,value,change}:{f:Field;value:string;change:(s:string)=>void})
  const label=f.label+(f.required?" *":"");
  if(["declaration","checkbox"].includes(f.type))return <label><input type="checkbox" checked={value==="yes"} onChange={e=>change(e.target.checked?"yes":"")}/>{label}</label>;
  if(f.type==="radio")return <fieldset><legend>{label}</legend>{f.choices?.map(x=><label key={x}><input type="radio" name={f.key} checked={value===x} onChange={()=>change(x)}/>{x}</label>)}</fieldset>;
+ if(f.personDetails){
+   const people=value?peopleFrom(value):[{name:""}] as Person[];
+   const save=(rows:Person[])=>change(rows.length?JSON.stringify(rows):"");
+   const title=f.type==="shareholders"?"Shareholder":f.type==="directors"?"Director":"Proprietor";
+   return <fieldset className="person-list"><legend>{label}</legend>
+     {people.map((p,i)=>{
+       function input(key:keyof Person,caption:string,limit:number,type="text"){
+         return <label>{caption}<input name={f.key+"-"+i+"-"+key} type={type} maxLength={limit}
+           inputMode={key==="share"?"decimal":undefined} value={p[key]??""} onChange={e=>save(people.map((x,j)=>i===j?{...x,[key]:e.target.value}:x))}/></label>;
+       }
+       return <section key={i}><b>{title} {i+1}</b>
+         <div className="fields">{input("name","Full name",180)}
+           {f.type==="shareholders"&&input("share","Ownership (%)",6)}
+           {input("email","Email (optional)",254,"email")}{input("phone","Phone (optional)",24,"tel")}
+           {input("address","Address (optional)",500)}</div>
+         <button type="button" onClick={()=>save(people.filter((_,j)=>i!==j))}>{people.length===1?"Clear details":"Remove "+title.toLowerCase()+" "+(i+1)}</button>
+       </section>;
+     })}
+     {f.type==="shareholders"&&<p>Enter each holding to two decimal places or fewer. All shares must add up to 100%.</p>}
+     <button type="button" disabled={people.length>=30} onClick={()=>save([...people,{name:""}])}>Add person</button>
+   </fieldset>;
+ }
  if(["directors","proprietors","shareholders"].includes(f.type)){
    const people=value.split("\n");
    return <fieldset><legend>{label}</legend>{people.map((p,i)=><label key={i}>{i+1}. {f.type==="shareholders"?"Name | percentage":"Full name"}
@@ -65,9 +87,9 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {editable&&<p className="notice">Save your draft before uploading documents. Never share passwords or authentication codes.</p>}
  {d.answers&&fields.filter(f=>f.type!=="file").map((f,i,list)=><div key={f.key}>
    {list[i-1]?.section!==f.section&&<h3 className="entry">{f.section}</h3>}
-   {editable&&!review?<Inputs f={f} value={answers[f.key]??""} change={v=>change({...answers,[f.key]:v})}/>:<p className="detail"><b>{f.label}</b> · {answers[f.key]||"—"}</p>}
+   {editable&&!review?<Inputs f={f} value={answers[f.key]??""} change={v=>change({...answers,[f.key]:v})}/>:<p className="detail"><b>{f.label}</b> · {displayAnswer(f,answers[f.key])}</p>}
  </div>)}
- {d.submitted&&<details><summary>Original submission</summary>{Object.entries(d.submitted).map(([key,v])=><p key={key}>{key} · {v}</p>)}</details>}
+ {d.submitted&&<details><summary>Original submission</summary>{Object.entries(d.submitted).map(([key,v])=><p className="detail" key={key}>{key} · {displayAnswer(d.config.fields.find(x=>x.key===key),v)}</p>)}</details>}
  {editable&&<><p>{d.config.terms}</p><div className="bar">
    <button onClick={()=>void run({action:"save",answers})}>Save draft</button>
    <button onClick={()=>show(!review)}>{review?"Edit answers":"Review application"}</button>

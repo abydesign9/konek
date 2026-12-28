@@ -14,12 +14,12 @@ export function ContactFiles({contacts,edit,run,download}:{contacts:Contact[];ed
   async function read(file:File){
     lock(true);set([]);warn("");
     try{
-      if(!/\.csv$/i.test(file.name)||file.size>64000)throw Error("Choose a CSV up to 64 KB.");
+      if(!/\.csv$/i.test(file.name)||file.size>524288)throw Error("Choose a CSV up to 512 KB.");
       const {parse}=await import("papaparse");
       const parsed=parse(await file.text(),{skipEmptyLines:"greedy",delimiter:","});
       if(parsed.errors.length)throw Error("Check the CSV formatting.");
       const rows=customerRows(parsed.data);
-      if(JSON.stringify({action:"importCustomers",rows}).length>64000)throw Error("Split the file into smaller imports.");
+      if(JSON.stringify({action:"importCustomers",rows}).length>786432)throw Error("Split the file into smaller imports.");
       set(rows);
     }catch(e){warn(e instanceof Error?e.message:"Check the file and try again.");}
     finally{lock(false);if(field.current)field.current.value="";}
@@ -29,7 +29,7 @@ export function ContactFiles({contacts,edit,run,download}:{contacts:Contact[];ed
       {!!customers.length&&<button onClick={()=>download([[...customerColumns,"status"],...customers.map(c=>
         [...customerColumns.map(k=>k==="name"?c.name:c.details[k]||""),c.archived?"Archived":"Active"])])}>Export matching customers ({customers.length})</button>}
       {edit&&<><button onClick={()=>download([customerColumns])}>Customer CSV template</button>
-        <label>Import customers<input type="file" ref={field} disabled={reading} accept=".csv" onChange={e=>{const file=e.target.files?.[0];if(file)void read(file);}}/></label></>}
+        <label>Import customers · up to 250 rows<input type="file" ref={field} disabled={reading} accept=".csv" onChange={e=>{const file=e.target.files?.[0];if(file)void read(file);}}/></label></>}
     </div>
     {reading&&<p role="status">Checking file…</p>}
     {error&&<p role="alert" className="alert">{error}</p>}

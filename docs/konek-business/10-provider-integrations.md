@@ -18,3 +18,7 @@ No live financial provider or external CAC API was invoked. There is no approved
 ## 27 December 2026 · Billing and development checkout through 0104
 
 The shared development adapter module supports card approval or decline, a pending bank transfer, and immediate test wallet confirmation. Invoice transfers use an explicit receive or reject decision. CAC transfers use the existing finance review. Earlier mock clients remain supported. There is no payment SDK, gateway address, new API key, bank account or card input. These checks establish internal behaviour only. Future providers need separately authorised test credentials, authenticated callbacks, amount and currency checks, reconciliation, idempotency, failure handling and release review.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+Guest card, transfer and wallet examples, channel previews and automatic invoice issuance require the isolated synthetic socket and local simulation policy. No new credential, live integration, bank instruction, outbound queue, automatic collection or official filing was added. Checkout shows the document’s legal name as the test payee. A real receiving account still requires a provider-authorised identity and verified instructions. Signed test access retains its existing restrictions.

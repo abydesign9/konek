@@ -29,3 +29,9 @@ Open B05–B08 work includes detailed invoice replacement and refund handling, q
 ## 27 December 2026 · Billing and development checkout through 0104
 
 Report 23 supersedes the earlier gaps for replacement of eligible standalone invoices, external refund records, draft quotation files, owner-managed logos, printed names, late test reminders and built-in checkout. Still open are approval of business identity and payment instructions, digital signing if required, controlled corrections of linked documents, an approved scanning and retention service, external delivery and settlement, scheduled dispatch outside the lab, order conversion, restricted-role verification and hosted acceptance. No release checks were waived.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+[Report 24](24-orders-and-invoice-lifecycle.md) supersedes earlier gaps for invoice drafts, corrections, receipt-only access, staged orders, duplicate comparison, guest test payments and structured applicant records. Still open are approved scanning, retention and external sharing, approved payee and signature methods, real payment confirmation, settlement, fee and refund reconciliation, consented delivery with operational retries, and an approved production scheduler. Hosted signed-in acceptance, least-privilege migration rehearsal and all release checks remain outstanding.
+
+Continue B09–B13 with commission plan management, warehouse counts and transfers, supplier credits and payment scheduling, staff expenses and contract budgets. Official CAC submission and provider-approved identity changes require evidence and authority. Preserve the built-in test adapters and the live programme blocks.

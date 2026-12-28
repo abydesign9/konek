@@ -100,3 +100,45 @@ Working branch `codex/business-milestones`, based on `50810dd`. Sections 9–11 
 493 automated tests passed. Standalone TypeScript, lint, all 319 build pages, migration replay through 0104, a populated upgrade, all 51 compiled financial denials and the disabled Books, invoice and registration route checks passed. The browser used synthetic responses in the offline companion. The local gallery beside the checkout includes 110 captures across 24 views and three branded A4 samples in `outputs/Konek-Business-Preview-0104`. No shared database, live integration, GitHub push or Vercel deployment was involved.
 
 Resume from this branch. Keep Priority 1 open for internal order conversion where applicable, remaining document lifecycle states, approved payment instructions and sharing, hosted signed-in acceptance, restricted-role migration rehearsal and externally authorised settlement and delivery. Review 16, 17, 21 and 23 before changing other sections. Keep provider blocks and the release review requirements intact. Migrations 0102–0104 are local only.
+
+## 27 December 2026 · Priority 1 completion pass and Priority 2 entry
+
+Resuming local `codex/business-milestones` at `39af97e`. Checked the master brief, reports 16–23 and actual service commands. First address drafts, cancellation, customer imports, protected test sharing and checkout, and opt-in recurring issuance. Then implement the quotation-to-order handoff and operational workflow in the same Books architecture. Use built-in test adapters only. No live provider, production or shared database changes.
+
+Priority 1, migration 0105. Added versioned invoice drafts, cancellation with reasons, sent and viewed history, a 250-row import boundary, lab-only guest capabilities, simulated channel history, and opt-in automatic issuance. First run passed 50 of 56 focused checks and standalone TypeScript and lint. Six schedule cases exposed a skipped PostgreSQL parameter in the new schedule update. Corrected the parameter numbering and queued a rerun. No production scheduler was enabled.
+
+After the scheduling fix, all 56 focused cases, populated migration upgrade and replay through 0105, TypeScript, lint and browser packaging passed. The new synthetic guest test used a ₦700,000 card payment plus a ₦300,000 transfer with no official receipt, transaction or wallet credit. Adding immutable, non-financial correction notices and read-only links for settled invoices before the order handoff.
+
+## 28 December 2026 · Priority 1 verification and entry into Priority 2
+
+57 focused checks passed with migration 0105, including settled receipt-only links, linked document corrections with internal reasons withheld, correction version checks and denial after reversal. Populated upgrade and replay, TypeScript, lint, and offline Chrome checks passed. Chrome exercised draft revision and issuance, delayed invoices, guest controls, corrections and channel simulation at four widths. Email and WhatsApp are local previews with simulated delivery records. External messaging, real settlement, approved payee verification, official CAC processing, production scheduling and malware scanning remain gated. Continuing sections 9 and 12–14 with linked orders, staged fulfilment, procurement and stock records.
+
+Priority 2 · migration 0106 adds orders, procurement links, inventory metadata and per-line movement history. First 60-case run surfaced two issues. A same-day payment appeared as minus one day across local midnight because the database issue date used local time and payments used UTC. New issue dates now use UTC explicitly, with a regression check for older rows. An earlier membership-removal test had also invalidated the reviewer in a later procurement fixture. The removal check now runs last. No permission check was weakened.
+
+60 focused tests passed, including the new order and stock paths. The hospitality example received three units in two batches, checked a one-kobo discount across batches, refused a mismatched supplier bill, blocked a simultaneous dispatch, settled the balance and returned the stock without a duplicate receipt. Reviewing four-width browser evidence and broader cost attribution.
+
+Receipt reversal now retires the receipt link even if a new payment settles the same invoice later. Added an order quantity cap across active purchases, a payment block after supplier returns and a signed-out guest test using the actual route handlers. Rechecking these cases alongside the registration form changes.
+
+CAC 5. Registration forms can opt into separate contact records per proprietor, director or shareholder. Older versions keep their text format. New shareholder fields use whole hundredths for the ownership check. Owners can save incomplete drafts, add or remove individuals and review the readable submission. Corrected the simulated checkout to use the legal name captured on the document instead of the trading brand. No live receiving instructions were enabled.
+
+Verification checkpoint. 314 unit and 191 database tests passed, including a signed-out handler test with an invalid link, a repeated test card deposit and a pending transfer. Added a final duplicate review to compare the two customer records and prevent permanent links that strand open orders or drafts. Removed a repeated legal-name line on private invoices. These last edits require a fresh build and regression run.
+
+The duplicate-review refactor exposed a stale target variable in TypeScript. Fixed the command to pass the selected primary customer ID. The first build before this refinement had passed all 319 pages and the compiled restrictions. Rechecking the exact final sources.
+
+The final database run passed 191 integration tests in 36 suites and the unit sweep passed 314 tests in 63 suites. Compared all changed repository source and migration files to the lab copy after the customer review fix. The current application build is running with live programmes and provider access disabled.
+
+Priority 2 order costing. A linked expense can now inherit the sale’s branch and project. Only delivery and direct costs enter order gross profit after approval. The order shows earned commission separately. Sales documents support a workspace employee or the existing free-text salesperson, and the private buyer projection remains restricted. Comparing the order calculation with project reporting and exercising the confirmed duplicate link path.
+
+Order-cost verification passed in the disposable database. The new test checks a 100,000-kobo sale and 15,000-kobo delivery cost with a 5% commission. Both order and project show 85,000 kobo gross profit and 80,000 kobo after commission. Pending costs are excluded. The customer view withheld private sales attribution. Updated reports 05–09, 15–16, 18 and 24.
+
+After adding the order-profit test, the latest run passed 192 integration tests and 314 unit tests, 506 total. This supersedes the earlier 505-test result. TypeScript and lint passed. Checking the final production build and re-rendering the gallery with the linked expense and completed order.
+
+The final seven-step lab run completed with exit codes [0, 0, 0, 0, 0, 0, 0]. TypeScript, lint, both test sweeps, fresh and populated migration checks, 319 build pages, 51 compiled denials, disabled feature checks and browser packaging all passed. No remote writes or real transfers.
+
+## 28 December 2026 · Verified local checkpoint through 0106
+
+Updated the existing VS Code checkout on `codex/business-milestones`. Start with [report 24](24-orders-and-invoice-lifecycle.md) in docs/konek-business, then read 16 and 17. The working baseline was `39af97e`. The local checkpoint subject is `[preview-only] Extend invoice controls, guest checkout and order fulfilment`.
+
+The final run passed 506 automated cases, TypeScript, lint, migration replay with populated records, the 319-page build and all 51 compiled financial denials. The offline companion checked desktop and mobile components with controlled data. It tested confirmed and blocked duplicate links, selected employee, order profitability, invoice corrections, registration forms and guest checkout. The tested gallery at `outputs/Konek-Business-Preview-0106/index.html` beside the checkout contains 178 images across 35 views and has a ZIP copy. Browser checks and database routes were tested separately.
+
+Priority 1 is still open for approved account and signature details, scanning and retention, real provider settlement and delivery, automated production operations and hosted acceptance. Priority 2 is in progress. Continue with supplier credits and replacements, inventory counts and transfers, expense evidence and claims, then project contracts and budgets. Do not skip remaining CAC, personal or admin checks. Use only built-in test payment adapters. No live credentials, shared migrations, push or deployment. Independent release review, incident clearance, key compatibility and a verified restore remain separate gates.

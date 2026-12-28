@@ -88,3 +88,9 @@ Report 22 contains the source manifest, evidence and acceptance boundaries.
 | CAC 7 · payment instruments | 1 | Outcome selector | PARTIALLY COMPLETE | Shared adapters, Application and signed registration tests. Pending bank transfer still requires finance. No official fee collection. |
 
 Report 23 links the changed paths, API contracts, security checks, remaining dependencies and test evidence. All other feature rows retain their previous status.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+The table in [24](24-orders-and-invoice-lifecycle.md) supersedes older open-item lists for B04–B11 and CAC 5. B07 manual receipt controls retain their verified status. Guest simulation and provider settlement are separate scopes. The new work leaves B12–B13 at their prior partial status.
+
+B09, B12 and B13 update. Orders include assigned salesperson, linked direct expenses, gross profit, earned commission and contribution after delivery. A database test compared project and order results, withheld staff fields from the customer and rejected mismatched expenses. Employee claims, recurring costs, evidence uploads, full budgets and contract allocation remain open.

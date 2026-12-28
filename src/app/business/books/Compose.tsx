@@ -5,7 +5,7 @@ import {currencies,minor,money,totals,salary} from "@/lib/books/math";
 import {today,type Contact,type Doc,type Desk} from "@/lib/books/model";
 
 export type Run=(body:Record<string,unknown>)=>Promise<void>;
-export const names:Record<string,string>={customer:"Customer",supplier:"Supplier",item:"Product or service",quote:"Quotation",invoice:"Invoice",purchase:"Purchase order",expense:"Expense",payroll:"Payroll entry",settings:"Document settings",bill:"Supplier bill"};
+export const names:Record<string,string>={customer:"Customer",supplier:"Supplier",item:"Product or service",quote:"Quotation",invoice:"Invoice",order:"Sales order",purchase:"Purchase order",expense:"Expense",payroll:"Payroll entry",settings:"Document settings",bill:"Supplier bill"};
 export function Field({label,name,value="",type="text",required=false,max=120}:{label:string;name:string;value?:string;type?:string;required?:boolean;max?:number}){
   return <label>{label}<input name={name} type={type==="money"?"text":type} inputMode={type==="money"?"decimal":undefined} defaultValue={value} maxLength={max} required={required} placeholder={type==="money"?"0.00":undefined}/></label>;
 }
@@ -16,13 +16,14 @@ type Row={description:string;item:string;quantity:string;price:string;discount:s
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
 export function Compose({kind,data,run,cancel,busy,selected,original,revise,replace}:{replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
   const prior=original?.body;
+  const draft=kind==="invoice"&&original?.kind==="invoice"&&original.state==="draft";
   const format=(value:number)=>(value/100).toFixed(2);
   const [rows,change]=useState<Row[]>(()=>prior?prior.lines.map(l=>({description:l.description??"",item:l.item,quantity:String(l.quantity),price:format(l.price),discount:format(l.discount)})):[blank]);
   const editing=selected&&kind===selected.kind?selected:undefined;
   const profile=editing?.details??{};
   const [currency,choose]=useState(original?.currency||selected?.details.preferredCurrency||"NGN");
   const [fields,set]=useState<Record<string,string>>(():Record<string,string>=>prior?{
-    discount:format(prior.discount),taxRate:format(prior.taxRate),commission:format(prior.commission),
+    salespersonId:prior.salespersonId??"",discount:format(prior.discount),taxRate:format(prior.taxRate),commission:format(prior.commission),
     delivery:format(prior.delivery),extra:format(prior.extra),depositFixed:format(prior.deposit)
   }:{});
   const [dirty,mark]=useState(false);
@@ -33,7 +34,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     function stop(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true;}
     window.addEventListener("beforeunload",stop);return ()=>window.removeEventListener("beforeunload",stop);
   },[dirty]);
-  const contact=["customer","supplier"].includes(kind),document=["quote","invoice","purchase"].includes(kind);
+  const contact=["customer","supplier"].includes(kind),document=["quote","invoice","order","purchase"].includes(kind);
   const financial=document||kind==="expense"||kind==="payroll";
   const prefs=data.preferences;
   const update=(i:number,p:Partial<Row>)=>change(rows.map((r,j)=>i===j?{...r,...p}:r));
@@ -57,8 +58,9 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     const b=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
     if(b.preparingLogo)return warn("Wait for the logo to finish loading.");
     if(calc.startsWith("Check"))return warn(calc);
-    if(financial&&!review){preview(true);return;}
-    void run({...b,...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),action:replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
+    const saveDraft=draft||(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveDraft";
+    if(financial&&!saveDraft&&!review){preview(true);return;}
+    void run({...b,...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {replace&&original&&<div className="panel">
@@ -89,6 +91,11 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
         <Field label="Item name" name="name" required/><Field label="SKU or code" name="sku" required max={48}/>
         <Select label="Type" name="type" values={["service","order","stock"]}/>
         <Field label="Unit" name="unit" value="each" max={24} required/><Field label="Unit price" type="money" name="price" required/>
+        <Field label="Category" name="category"/><Field label="Barcode (optional)" name="barcode" max={64}/>
+        <Field label="Description" name="description" max={300}/><Field label="Tax category" name="taxCategory"/>
+        <Field label="Estimated unit cost" name="cost" type="money"/>
+        <label>Preferred supplier<select name="supplier"><option value="">None</option>
+          {data.contacts.filter(c=>c.kind==="supplier"&&!c.archived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <Field label="Low stock level" name="minimum" type="number"/>
       </>}
       {kind==="settings"&&<>
@@ -102,15 +109,25 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       {(financial||kind==="item")&&<label>Currency<select disabled={revise||replace} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
       {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required disabled={revise||replace} defaultValue={original?.contact||selected?.id||""}><option value="">Choose a contact</option>
         {data.contacts.filter(c=>!c.archived&&c.kind===(kind==="purchase"?"supplier":"customer")).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+      {kind==="purchase"&&<label>Customer order (optional)<select name="orderId" key={currency}>
+        <option value="">Independent purchase</option>
+        {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing"].includes(x.state)).map(x=>
+          <option key={x.id} value={x.id}>{x.number} · {x.body.contact}</option>)}
+      </select></label>}
       {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
-        <Select label="Expense category" name="category" values={["Operating","Delivery","Direct cost","Reimbursement","Capital","Other"]}/></>}
+        <Select label="Expense category" name="category" values={["Operating","Delivery","Direct cost","Reimbursement","Capital","Other"]}/>
+        {["Delivery","Direct cost"].includes(fields.category)&&<label>Charge to order (optional)<select name="orderId" key={currency}>
+          <option value="">No order</option>
+          {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing","ready","completed"].includes(x.state)).map(x=>
+            <option key={x.id} value={x.id}>{x.number} · {x.body.contact}</option>)}
+        </select><small>Linked expenses use the order’s branch and project.</small></label>}</>}
       {kind==="payroll"&&<>
         <label>Employee<select name="employee" required><option value="">Choose an employee</option>{data.employees.map(e=><option key={e.id} value={e.id}>{e.full_name}</option>)}</select></label>
         <Field label="Pay period" name="period" type="month" required/>
         {Object.keys(pay).map(k=><Field key={k} name={k} type="money" label={k==="incentive"?"Commission":k[0].toUpperCase()+k.slice(1)}/>)}
       </>}
       {financial&&<>
-        <Field label={kind==="quote"?"Expiry date":"Due date"} name="due" type="date" value={original&&original.due>today()?original.due:today()} required/>
+        <Field label={kind==="quote"?"Expiry date":kind==="order"?"Expected delivery":"Due date"} name="due" type="date" value={original&&original.due>today()?original.due:today()} required/>
         <Field label="Branch" name="branch" value={original?.branch}/><Field label="Project" name="project" value={original?.project}/>
         <Field label="Reference" name="reference" value={prior?.reference} required={kind==="expense"}/>
       </>}
@@ -121,7 +138,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       {kind!=="purchase"&&<p className="muted">Descriptions, customer order number and delivery and payment terms appear on private links.</p>}
       {rows.map((r,i)=><div key={i} className="compose-line"><div className="line">
         <label>Item<select required value={r.item} onChange={e=>{const item=data.items.find(x=>x.id===e.target.value);update(i,{item:e.target.value,description:"",price:item?(item.price/100).toFixed(2):""});}}>
-          <option value="">Choose an item</option>{data.items.filter(x=>x.currency===currency).map(x=><option key={x.id} value={x.id}>{x.name} · {x.sku}</option>)}
+          <option value="">Choose an item</option>{data.items.filter(x=>x.currency===currency&&!x.archived).map(x=><option key={x.id} value={x.id}>{x.name} · {x.sku}</option>)}
         </select></label>
         <label>Quantity<input required type="number" min="1" value={r.quantity} onChange={e=>update(i,{quantity:e.target.value})}/></label>
         <label>Unit price<input required inputMode="decimal" value={r.price} onChange={e=>update(i,{price:e.target.value})}/></label>
@@ -135,7 +152,12 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       <div className="fields">
         {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}
         {kind!=="purchase"&&<>
-          <Field label="Salesperson" name="agent" value={prior?.agent}/>
+          <label>Salesperson<select name="salespersonId" defaultValue={prior?.salespersonId||""}>
+            <option value="">No employee assigned</option>
+            {data.assignees?.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}
+            {prior?.salespersonId&&!data.assignees?.some(x=>x.id===prior.salespersonId)&&<option value={prior.salespersonId}>Inactive · reassign</option>}
+          </select></label>
+          {!fields.salespersonId&&<Field label="Other salesperson (optional)" name="agent" value={prior?.salespersonId?"":prior?.agent}/>}
           <Field label="Customer order number" name="customerOrder" value={prior?.customerOrder} max={80}/>
         </>}
       </div>
@@ -150,7 +172,8 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     {calc&&<p className="my-3 font-semibold" aria-live="polite">{calc}</p>}
     {error&&<p role="alert" className="alert">{error}</p>}
     {review&&<p className="mb-3">Check the details above. Saved financial records cannot be overwritten.</p>}
-    <button className="primary">{busy?"Saving…":review?"Confirm and save":financial?"Review details":"Save"}</button>
+    {kind==="invoice"&&!replace&&!draft&&<button className="mr-3" type="submit" value="saveDraft">Save as draft</button>}
+    <button className="primary">{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):financial?"Review details":"Save"}</button>
     </fieldset>
   </form>;
 }

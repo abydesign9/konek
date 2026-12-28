@@ -12,8 +12,8 @@ import {ContactFiles,CustomerActivity} from "./Contacts";
 import {outstanding} from "@/lib/books/balances";
 import Document from "./Document";
 
-const tabs:Record<string,string[]>={Summary:["invoice","expense"],Sales:["quote","invoice"],Contacts:["customer","supplier"],Inventory:["item"],Purchases:["purchase"],Expenses:["expense"],Payroll:["payroll"],Reports:[],Activity:[],Preferences:["settings"]};
-const kinds:Record<string,string[]>={Sales:["quote","invoice"],Purchases:["purchase","bill"],Expenses:["expense"],Payroll:["payroll"]};
+const tabs:Record<string,string[]>={Summary:["invoice","expense"],Sales:["quote","order","invoice"],Contacts:["customer","supplier"],Inventory:["item"],Purchases:["purchase"],Expenses:["expense"],Payroll:["payroll"],Reports:[],Activity:[],Preferences:["settings"]};
+const kinds:Record<string,string[]>={Sales:["quote","order","invoice"],Purchases:["purchase","bill"],Expenses:["expense"],Payroll:["payroll"]};
 const metrics={invoiced:"Invoiced",received:"Payments received",receivable:"Outstanding",overdue:"Overdue",credits:"Net credit notes",payable:"To pay",paidOut:"Payments made",cash:"Net recorded cash flow",netSales:"Delivered sales before tax",stockCost:"Stock cost",billCost:"Non-stock bills",direct:"Delivery and direct expenses",gross:"Gross profit",expenses:"Expenses incl. direct costs",commission:"Earned commission on deliveries",contribution:"Contribution before payroll"};
 async function request(init:RequestInit={}){
  const res=await businessFetch("/api/business/books",{...init,signal:AbortSignal.timeout(18000)});
@@ -73,12 +73,14 @@ export default function Books(){
   <div className="row"><div><p className="eyebrow">{a.brand} · {a.role}</p><h1>Business books</h1></div><span className="pill">External records only</span></div>
   <nav className="bar">{Object.keys(tabs).filter(t=>t==="Preferences"?a.role==="owner":t!=="Payroll"||reviewer(a.role)).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
-  {form?<Compose selected={c} original={form==="replaceInvoice"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
+  {form?<Compose selected={c} original={form==="replaceInvoice"||form==="editDraft"||d?.kind==="quote"?d:undefined} replace={form==="replaceInvoice"} revise={form==="reviseQuote"} key={form} kind={form==="reviseQuote"?"quote":form==="replaceInvoice"||form==="editDraft"?"invoice":form} data={a} run={run} busy={busy} cancel={()=>compose("")}/>:details?<><button className="my-4" onClick={()=>{share("");open("");}}>← Back to {tab}</button>
   {link&&d?.shared&&!p&&<div className="panel no-print">
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
+  {link.split("#")[1]?.includes(".")&&<p className="alert">Guest simulation enabled. This link lets its holders run test payments and see each other’s test history. Keep it within the lab.</p>}
   <p>{d.kind==="invoice"?"Anyone with this link can see invoice items, the current balance and confirmed receipts.":"Anyone with this link can read the quotation terms and respond once."} The link includes customer order details, descriptions and the document footer. Share privately. A new link cancels the old one.</p>
   <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
   </div>}
+  {d?.kind==="invoice"&&d.state==="draft"&&!p&&edit&&<button onClick={()=>compose("editDraft")}>Edit draft</button>}
   {d?.kind==="invoice"&&!p&&edit&&cashier(a.role)&&d.state==="issued"&&!d.disputed&&d.delivery==="open"&&!d.source&&!d.series&&
    !d.repeat_state&&!d.body.stage&&!d.paid&&!d.credited&&!a.payments.some(x=>x.document===d.id)&&!a.credits.some(x=>x.document===d.id)&&
    a.contacts.some(x=>x.id===d.contact&&!x.archived)&&<button className="no-print" onClick={()=>compose("replaceInvoice")}>Replace invoice</button>}
@@ -101,7 +103,12 @@ export default function Books(){
   <table><thead><tr><th>Number</th><th>Total</th><th>Net paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}{!!x.credited&&<small className="block">Credit {money(x.credited,currency)}</small>}</td><td>{money(x.paid,currency)}{!!x.refunded&&<small className="block">Refunded {money(x.refunded,currency)}</small>}</td><td>{money(outstanding(x),currency)}</td></tr>)}</tbody></table>
   <strong>Balance · {money(statement.reduce((s,x)=>s+outstanding(x),0),currency)}</strong><p>Prepared with Konek Business</p></article>}
   {edit&&!c.merged_into&&<button onClick={()=>void run({action:c.archived?"restore":"archive",id})}>{c.archived?"Restore":"Archive"}</button>}</div>}
-  {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2>{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>
+  {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2>
+   {item.details&&<><p>{item.details.category} · {item.details.description}</p>
+     <p>Estimated unit cost · {money(item.details.cost??0,item.currency)} · {item.details.taxCategory}</p>
+     {item.details.supplier&&<p>Preferred supplier · {a.contacts.find(c=>c.id===item.details?.supplier)?.name}</p>}
+     {item.details.barcode&&<p>Barcode · {item.details.barcode}</p>}</>}
+   {edit&&cashier(a.role)&&!item.quantity&&!item.reserved&&<button onClick={()=>void run({action:item.archived?"restoreItem":"archiveItem",id:item.id})}>{item.archived?"Restore item":"Archive item"}</button>}{item.kind==="stock"&&<><p>{item.quantity} on hand · {item.reserved} held · {money(item.valuation,item.currency)} stock value</p>
   {a.movements.filter(m=>m.item===id).map((m,i)=><div key={i} className="entry">{m.created_at.slice(0,10)} · {m.kind} · {m.quantity} {item.unit} · {money(m.cost,item.currency)}</div>)}</>}</div>}
   {list}{!count&&<p>No linked documents.</p>}</>}</>:<>
   <div className="bar my-4">{tabs[tab].filter(k=>edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}</div>
@@ -117,7 +124,7 @@ export default function Books(){
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
     <ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></>}
   <label>Search records<input type="search" value={query} onChange={e=>{search(e.target.value);more(20);}}/></label>
-  <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><p className="entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button> {x.kind} · {x.archived?"Archived":x.details.email||x.details.phone}</p>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
+  <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><p className="entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button> {x.kind} · {x.archived?"Archived":x.details.email||x.details.phone}</p>):tab==="Inventory"?items.slice(0,limit).map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.name}</button>{x.archived?"Archived · ":""}{x.sku} · {money(x.price,x.currency)} / {x.unit} {x.kind==="stock"?x.quantity-x.reserved+" available "+(x.quantity-x.reserved<=x.minimum?"· Low stock":""):x.kind}</div>):list}
   {!count&&<p className="muted my-3">{query?"No matching records.":"No records yet. Start with a contact and an inventory item to prepare a sale."}</p>}</div></>}</>}
   {!d&&!form&&count>limit&&<button onClick={()=>more(limit+20)}>Show more</button>}
   </>;

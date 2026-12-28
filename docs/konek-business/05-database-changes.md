@@ -41,3 +41,11 @@ Apply in order after 0101. These migrations keep earlier invoices and test refer
 - `0104_test_checkout_and_reminders.sql` adds method, outcome and resolution links to isolated test events. Earlier rows default to confirmed wallet entries. A transfer can have only one decision per tester and invoice. The migration also adds reminder consent time and delivery delay in UTC days. Earlier consent has no invented timestamp and cannot trigger delayed recovery.
 
 No shared schema was modified. See report 23 for verification and permissions.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+0105 extends business_books.documents with draft revision, sent date, cancellation reason, automatic issuer and due days, guest digest and slot, and receipt-only mode. Adds business_books.invoice_corrections, raviion_demo.guest_invoice_events and raviion_demo.document_dispatch. These histories have restricted access and mutation guards. Existing recurring series remain manual.
+
+0106 extends the document kind constraint with order, adds order_id and supplier_reference, limits duplicate order conversions and supplier references, and adds details and archived to items. business_books.fulfilments stores referenced, attributed quantity and cost events. Existing invoices remain invoices. No historical movement, payment or identity is rewritten. Structured people use encrypted registration answers under versioned forms, with no change to legacy form rows. See [24](24-orders-and-invoice-lifecycle.md) for migration and compatibility checks.
+
+Salesperson ID and the verified workspace employee name are snapshotted in the existing private document body. Linked direct expenses use the 0106 order_id field. No separate migration is needed for these changes.

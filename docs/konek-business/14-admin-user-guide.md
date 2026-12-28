@@ -20,3 +20,7 @@ In the protected review environment, select CAC Registration in the admin portal
 ## 27 December 2026 · Billing and development checkout through 0104
 
 In an approved synthetic registration case, choose bank transfer at test checkout. Finance must review the pending case before it can advance. Confirm or reject the test entry against the case total, then verify payment history and the next stage. No external settlement takes place. A printed signatory, logo or registration payment never upgrades business verification or enables banking.
+
+## 28 December 2026 · Billing and sales orders through 0106
+
+To configure a registration form, choose a proprietor, director or shareholder field. Enable separate contact details and publish a new version after checking requirements and fees. Existing applications retain their original format. Verify ownership percentages on submission. Details remain available through the existing authorised review and original-submission views. A local payment simulation confers no filing authority. Keep unapproved services and providers disabled.

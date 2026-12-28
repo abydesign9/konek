@@ -1,3 +1,4 @@
+import {runAutomaticInvoices} from "@/lib/books/automatic";
 import {invoiceReminders} from "@/lib/books/collection";
 import {notices,settleFixturePayroll} from "@/lib/commerce/service";
 import {remindSponsors} from "@/lib/education/evidence";
@@ -43,6 +44,7 @@ async function runTick() {
   await runCloses();
   await recoverCards();
   await remindSponsors();
+  const automaticInvoices=await runAutomaticInvoices().catch(()=>{console.error("Automatic invoice run failed");return null;});
   await invoiceReminders().catch(()=>console.error("Books reminder run failed"));
   await notices();await settleFixturePayroll();
   const payoutsChecked = await recoverPayouts();
@@ -64,6 +66,7 @@ async function runTick() {
     supplierOrdersChecked,
     webhookReplay,
     catalogSync: { ran: catalogSync.ran, results: catalogSync.results },
+    automaticInvoices,
     campaignsDispatched,
     recurringTopupsDispatched,
     recurringDistributionsDispatched,

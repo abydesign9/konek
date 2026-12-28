@@ -1,3 +1,4 @@
+import {syntheticBooks} from "./synthetic";
 import {customerLogo} from "./branding";
 import {checkout} from "./testCheckout";
 import {createHash} from "node:crypto";
@@ -10,11 +11,12 @@ import {outstanding} from "./balances";
 // Link possession allows a limited view only. Never accept a client settlement,
 // a destination account, a recipient ID or a payment reference here.
 export async function reviewInvoice(token:unknown,action:unknown,user:string|null,testCommand?:unknown){
-  check(typeof token==="string"&&/^[a-f0-9]{64}$/.test(token));
+  check(typeof token==="string"&&/^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(token));
   check(action==="view"||action==="subscribe"||action==="unsubscribe");
-  const digest=createHash("sha256").update(token).digest("hex");
+  const [base,guest]=token.split(".");
+  const digest=createHash("sha256").update(base).digest("hex");
   return withTransaction(async db=>{
-    const {rows:[d]}=await db.query(`SELECT b.owner_user_id AS owner_id,d.company,d.id,d.number,d.due::text,d.issued::text,d.currency,
+    const {rows:[d]}=await db.query(`SELECT d.receipt_only,d.guest_digest,d.guest_slot,b.owner_user_id AS owner_id,d.company,d.id,d.number,d.due::text,d.issued::text,d.currency,
       d.total::float8,d.paid::float8,d.credited::float8,d.body,d.reminder_days,d.reminder_user,d.viewed_at,
       EXISTS(SELECT 1 FROM users r JOIN personal_access a ON a.user_id=r.id
        WHERE r.id=$2 AND r.status='active' AND lower(r.email)=lower(d.body->>'email') AND
@@ -31,9 +33,14 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     const {company,id,number,issued,due,currency,total,paid,credited}=d;
     const b:Body=d.body,balance=outstanding(d);
     check(!testCommand||action==="view");
-    const simulation=await checkout(db,d,user,balance,testCommand);
-    const canFollow=simulationAllowed()&&d.eligible&&balance>0&&d.reminder_days.length>0;
-    let following=!!user&&user===d.reminder_user;
+    if(guest)check(action==="view"&&d.guest_slot&&d.guest_digest===createHash("sha256").update(guest).digest("hex")&&
+      await syntheticBooks(db),"Test link unavailable.",404);
+    if(d.receipt_only)check(!guest&&balance===0&&testCommand===undefined&&action==="view","Receipt unavailable.",404);
+    const corrections=(await db.query<{field:string;value:string;revision:number;created_at:string}>(
+      "SELECT field,value,revision,created_at FROM business_books.invoice_corrections WHERE company=$1 AND document=$2 ORDER BY revision",[company,id])).rows;
+    const simulation=d.receipt_only?undefined:await checkout(db,d,guest?d.guest_slot:user,balance,testCommand,!!guest);
+    const canFollow=!guest&&simulationAllowed()&&d.eligible&&balance>0&&d.reminder_days.length>0;
+    let following=!guest&&!!user&&user===d.reminder_user;
     if(action!=="view"){
       check(user&&(action==="subscribe"?canFollow:following),"Unavailable.",403);
       following=action==="subscribe";
@@ -52,7 +59,7 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
       FROM business_books.refunds r JOIN business_books.payments p ON p.company=r.company AND p.id=r.payment AND p.document=r.document
       WHERE r.company=$1 AND r.document=$2 ORDER BY r.created_at DESC`,[company,id])).rows as
       {number:string;receipt_no:string;amount:number;created_at:string}[];
-    return {logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
+    return {corrections,receiptOnly:!!d.receipt_only,logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
       milestone:b.milestone?{position:b.milestone.position,count:b.milestone.count,label:b.milestone.label,quotation:b.quotation}:undefined,
       managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
       tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
@@ -76,7 +83,7 @@ export async function invoiceReminders(){
         SELECT max(offset_day) AS offset_days FROM unnest(d.reminder_days) AS offset_day
         WHERE offset_day <= $1::date-d.due
       ) slot
-      WHERE d.kind='invoice' AND d.state='issued' AND d.total>d.paid+d.credited
+      WHERE d.kind='invoice' AND d.state='issued' AND NOT d.receipt_only AND d.total>d.paid+d.credited
         AND d.due BETWEEN $1::date-33 AND $1::date+7 AND cardinality(d.reminder_days)>0
         AND (slot.offset_days=$1::date-d.due OR (
           d.reminder_user IS NOT NULL AND d.reminder_consent_at IS NOT NULL
@@ -107,7 +114,7 @@ export async function invoiceReminders(){
         FROM business_books.documents d JOIN business_books.config c ON c.company=d.company
         JOIN business_accounts b ON b.id=d.company JOIN users u ON u.id=b.owner_user_id
         JOIN business_books.contacts p ON p.company=d.company AND p.id=d.contact
-        WHERE d.company=$1 AND d.id=$2 AND d.state='issued' AND d.total>d.paid+d.credited
+        WHERE d.company=$1 AND d.id=$2 AND d.state='issued' AND NOT d.receipt_only AND d.total>d.paid+d.credited
          AND $3=ANY(d.reminder_days)`,args);
       if(!target)continue;
       const result=await db.query(`INSERT INTO business_books.reminder_events(company,document,day_offset,outcome,late_days)

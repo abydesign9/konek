@@ -25,7 +25,7 @@ export function customerRows(table:string[][]){
   const keys=header?.map(s=>s.trim());
   check(keys?.includes("name")&&keys.every(k=>customerColumns.includes(k))&&new Set(keys).size===keys.length,
     "Use the template headings, including name, without duplicates.");
-  check(rows.length>0&&rows.length<=50,"Choose 1 to 50 customers per import.");
+  check(rows.length>0&&rows.length<=250,"Choose 1 to 250 customers per import.");
   const names=new Set<string>();
   return rows.map((row,index)=>{
     check(row.length===keys.length,"Check the columns in row "+(index+2)+".");
@@ -46,7 +46,7 @@ export function customerSummary(docs:Doc[],payments:Payment[],id:string,currency
   const dates=new Map<string,string>();
   for(const p of history)if(!p.reversed_at&&!dates.has(p.document))dates.set(p.document,p.created_at);
   const durations=invoices.filter(d=>d.total===d.paid&&dates.has(d.id)).map(d=>
-    (Date.parse(new Date(dates.get(d.id)!).toISOString().slice(0,10))-Date.parse(d.issued))/86400000);
+    Math.max(0,(Date.parse(new Date(dates.get(d.id)!).toISOString().slice(0,10))-Date.parse(d.issued))/86400000));
   const sum=(f:(d:Doc)=>number)=>invoices.reduce((s,d)=>integer(s+f(d),Number.MAX_SAFE_INTEGER),0);
   return {history,lastPayment:history.find(p=>!p.reversed_at)?.created_at,
     projects:Array.from(new Set(docs.filter(d=>parties.has(d.contact)&&d.currency===currency&&d.project).map(d=>d.project))),

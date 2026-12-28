@@ -7,20 +7,22 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
  const events=(data.reminders??[]).filter(x=>x.document===d.id);
  const active=outstanding(d)>0&&!d.disputed&&!data.contacts.find(c=>c.id===d.contact)?.archived;
  const days=d.reminder_days??[];
- if(!d.shared&&!days.length&&!events.length&&(!cash||!active))return null;
+ const receipts=outstanding(d)===0&&!d.disputed&&data.payments.some(p=>p.document===d.id&&!p.reversed_at)&&!data.contacts.find(c=>c.id===d.contact)?.archived;
+ if(!d.shared&&!days.length&&!events.length&&(!cash||(!active&&!receipts)))return null;
  return <section className="panel no-print">
-   <h3>Request payment</h3>
+   <h3>{receipts?"Share confirmed receipts":"Request payment"}</h3>
    {d.shared&&d.request_expires_at&&<p>Private link · {Date.parse(d.request_expires_at)<=Date.now()?"Expired":"Expires"} {new Date(d.request_expires_at).toLocaleString()}</p>}
    <p>Customers can review this invoice and print confirmed receipts. Authorised testers can try checkout without moving money. Live payments are off.</p>
    <div className="bar">
-     {cash&&active&&<form className="bar" onSubmit={e=>{
+     {cash&&(active||receipts)&&<form className="bar" onSubmit={e=>{
        e.preventDefault();
        const validDays=Number(new FormData(e.currentTarget).get("validDays"));
        if(confirm("Create a private link valid for "+validDays+" days? This cancels any previous link and reminder consent."))
-         void run({action:"requestInvoice",id:d.id,validDays});
+         void run({action:"requestInvoice",id:d.id,validDays,receiptOnly:receipts,guest:new FormData(e.currentTarget).has("guest")});
      }}>
        <label>Valid for (days)<input type="number" min="1" max="90" defaultValue="30" name="validDays" required/></label>
-       <button className="primary">{d.shared?"Replace invoice link":"Create invoice link"}</button>
+       {data.lab&&active&&<label><input type="checkbox" name="guest"/>Allow guest test payments on this new link</label>}
+       <button className="primary">{receipts?"Create receipt-only link":d.shared?"Replace invoice link":"Create invoice link"}</button>
      </form>}
      {cash&&d.shared&&<button onClick={()=>{if(confirm("Disable the link and stop reminders?"))void run({action:"revokeInvoice",id:d.id});}}>Revoke invoice link</button>}
    </div>

@@ -1,5 +1,6 @@
 import type {Pool} from "pg";
 import {check,integer} from "./math";
+import {syntheticBooks} from "./synthetic";
 import {testAccess} from "@/lib/registration/testing";
 
 import {developmentAdapter,type TestMethod,type TestResult} from "@/lib/payments/development";
@@ -9,12 +10,13 @@ const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{
 
 // The caller holds the original, unexpired invoice row lock. Each tester
 // has a separate projection. No financial record is updated on this path.
-export async function checkout(db:Pick<Pool,"query">,invoice:{company:string;id:string;owner_id:string;eligible:boolean},tester:string|null,balance:number,command?:unknown){
- const eligible=tester && (invoice.eligible||invoice.owner_id===tester) &&
+export async function checkout(db:Pick<Pool,"query">,invoice:{company:string;id:string;owner_id:string;eligible:boolean},tester:string|null,balance:number,command?:unknown,guest=false){
+ const eligible=guest?tester&&await syntheticBooks(db):tester && (invoice.eligible||invoice.owner_id===tester) &&
    await testAccess(async(sql,...params)=>(await db.query(sql,params)).rows[0],tester);
  if(!eligible){check(command===undefined,"Test checkout unavailable.",403);return;}
  const params=[invoice.company,invoice.id,tester];
- const read=async()=>(await db.query<Entry>(`SELECT adapter,outcome,resolves,reference,amount::float8,reverses,created_at FROM raviion_demo.invoice_events
+ const table=guest?"raviion_demo.guest_invoice_events":"raviion_demo.invoice_events";
+ const read=async()=>(await db.query<Entry>(`SELECT adapter,outcome,resolves,reference,amount::float8,reverses,created_at FROM `+table+`
    WHERE company=$1 AND document=$2 AND tester=$3 ORDER BY sequence_no`,params)).rows;
  const remaining=(history:Entry[])=>balance-history.reduce((n,e)=>e.outcome!=="confirmed"?n:n+(e.reverses?-e.amount:e.amount),0);
  const pending=(history:Entry[])=>history.find(e=>e.outcome==="pending"&&!history.some(x=>x.resolves===e.reference));
@@ -47,11 +49,11 @@ export async function checkout(db:Pick<Pool,"query">,invoice:{company:string;id:
          original.outcome==="confirmed"&&!events.some(e=>e.reverses===reverses),"Select a current receipt.",409);
        else check(n<=remaining(events),"Test payment exceeds the outstanding amount.",409);
      }
-     await db.query(`INSERT INTO raviion_demo.invoice_events(company,document,tester,reference,amount,reverses,adapter,outcome,resolves)
+     await db.query(`INSERT INTO `+table+`(company,document,tester,reference,amount,reverses,adapter,outcome,resolves)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[...params,reference,n,reverses,adapter.method,outcome,resolves]);
      events=await read();
    }
  }
  const difference=remaining(events);
- return {balance:Math.max(0,difference),excess:Math.max(0,-difference),events,pending:pending(events)};
+ return {guest,balance:Math.max(0,difference),excess:Math.max(0,-difference),events,pending:pending(events)};
 }

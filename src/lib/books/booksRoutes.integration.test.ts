@@ -68,6 +68,34 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     expect(desk.documents).toEqual([]);
   });
 
+  it("handles a signed-out test card deposit and pending transfer without posting a real receipt",async()=>{
+    const {id:contact}=await books({action:"contact",kind:"customer",name:"Synthetic guest"});
+    const {id:item}=await books({action:"item",kind:"service",name:"Printing",sku:"PRINT",unit:"project",price:100000000,currency:"NGN"});
+    const {id}=await books({action:"invoice",contact,due:"2099-01-01",currency:"NGN",lines:[{item,quantity:1,price:100000000}]});
+    const {token}=await books({action:"requestInvoice",id,validDays:7,guest:true});
+    expect(token).toHaveLength(129);
+    await buyer("invoice",token.slice(0,65)+"0".repeat(64),"view",404);
+    browser.jar=new Map();
+    try{
+      const simulate=async(testCommand:object)=>{
+        const response=await invoiceReview(new Request("https://fixture.invalid/api/review-invoice",{
+          method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,action:"view",testCommand})
+        }));
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Cache-Control")).toContain("no-store");
+        return response.json();
+      };
+      const card={adapter:"card",scenario:"approve",reference:randomUUID(),amount:70000000,expected:100000000,reverses:null};
+      expect((await simulate(card)).simulation.balance).toBe(30000000);
+      expect((await simulate(card)).simulation.events).toHaveLength(1);
+      const pending={adapter:"transfer",amount:30000000,expected:30000000,reverses:null,reference:randomUUID()};
+      expect((await simulate(pending)).simulation.pending.amount).toBe(30000000);
+      const result=await simulate({...pending,scenario:"receive",reference:randomUUID(),resolves:pending.reference});
+      expect(result).toMatchObject({simulation:{guest:true,balance:0},paid:0,receipts:[]});
+    }finally{browser.jar=owner;}
+    expect((await books()).documents.find((d:{id:string})=>d.id===id).paid).toBe(0);
+  });
+
   it("follows an offer through buyer acceptance, milestone collection, reversal and private link revocation",async()=>{
     const {id:contact}=await books({action:"contact",kind:"customer",name:"Synthetic client"});
     const {id:item}=await books({action:"item",kind:"service",name:"Design",sku:"DESIGN",unit:"project",price:100000000,currency:"NGN"});
