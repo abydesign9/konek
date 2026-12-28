@@ -8,9 +8,9 @@ import type {Fees} from "@/lib/cards/programme";
 import {CardFace,FeesView,LoadView,ServiceNote,cash,type Face} from "./CardViews";
 
 type Product={id:string;name:string;form:string;currency:string;fees:Fees;price:string;linked:boolean};
-type Card=Face&{id:string;mine:boolean;enabled:boolean;fees:Fees;shipping:string;categories:string[];per_purchase:string;monthly:string;
+type Card=Face&{id:string;generation?:number;mine:boolean;enabled:boolean;fees:Fees;shipping:string;categories:string[];per_purchase:string;monthly:string;
  pending:{id:string;action:string;state:string}[];history:{created_at:string;action:string;amount:number}[];
- purchases:{id:string;category:string;captured:number;refunded:number;due:number;disputed:boolean;claim?:string}[]};
+ purchases:{id:string;category:string;captured:number;refunded:number;due:number;disputed:boolean;generation?:number;claim?:string}[]};
 type Data={products:Product[];manager:boolean;people:{id:string;full_name:string}[];cards:Card[]};
 const field="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-indigo/15 bg-white px-3 py-3 text-indigo";
 const button="min-h-12 w-full rounded-xl bg-indigo px-4 py-3 font-semibold text-white disabled:opacity-50";
@@ -127,7 +127,7 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
     {mode&&mode!=="dispute"&&<>
       {mode==="load"&&<><label>Load amount · Minimum {cash(card.currency,card.fees.minimum)}<input className={field} inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)}/></label><LoadView code={card.currency} n={amount} fee={fee}/></>}
       {mode==="controls"&&controls}
-      {mode==="replace"&&<><p>Replacement fee · {cash(card.currency,card.fees.replacement)}. Your existing card will be blocked.</p>{card.form==="physical"&&addressField}</>}
+      {mode==="replace"&&<><p>Replacement fee · {cash(card.currency,card.fees.replacement)}. Your existing card will be blocked.</p>{company&&<p>Settled purchases and disputes stay in card history. Clear outstanding authorisations and refunds before replacing the card.</p>}{card.form==="physical"&&addressField}</>}
       {mode==="close"&&<p>After issuer confirmation, any remaining card funds return to the original wallet. Pending purchases, refunds and disputes must be resolved first.</p>}
       {mode==="review"&&<p>Only masked details are available in this simulation. Full reveal requires an issuer-hosted component.</p>}
       {pinField}
@@ -142,6 +142,7 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
      <details><summary className="cursor-pointer rounded-xl bg-white p-4 font-semibold">Fee schedule</summary><FeesView code={card.currency} f={card.fees} linked={card.wallet_linked}/></details>
      <h3 className="mt-2 text-base font-bold">Purchases and refunds</h3>
      {card.purchases.map(p=><div className="rounded-xl bg-white p-3" key={p.id}>{p.category} · Settled {cash(card.currency,p.captured)} · Refunded {cash(card.currency,p.refunded)} · Pending refund {cash(card.currency,p.due)}
+       {company&&p.generation!==undefined&&card.generation!==undefined&&p.generation<card.generation&&<p>Previous card · Issue {p.generation}</p>}
        {p.claim?<p>Dispute · {p.claim.replace(/_/g," ")}</p>:p.captured>p.refunded&&<button className={field} onClick={()=>{setPurchase(p.id);show("dispute");}}>Dispute purchase</button>}</div>)}
      <h3 className="mt-2 text-base font-bold">Activity</h3>
      {card.history.map((x,i)=><div key={i} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white p-3"><span>{x.action.replace(/_/g," ")}<br/><small>{new Date(x.created_at).toLocaleString()}</small></span>{Number(x.amount)>0&&<strong>{cash(card.currency,x.amount)}</strong>}</div>)}

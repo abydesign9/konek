@@ -15,8 +15,10 @@ function limits(b:Body){
 async function pending(c:Client,p:Profile){
  return !!(await c.query(`SELECT 1 FROM card_instructions WHERE profile=$1 AND ${open}`,[p.id])).rowCount;
 }
-async function unsettled(c:Client,p:Profile){
- return !!(await c.query("SELECT 1 FROM card_purchases WHERE profile=$1 AND (amount>captured+released OR refund_due>0 OR disputed)",[p.id])).rowCount;
+async function unsettled(c:Client,p:Profile,action:string){
+ const keepBusinessDisputes=action==="replace"&&!!p.company_id;
+ return !!(await c.query(`SELECT 1 FROM card_purchases
+   WHERE profile=$1 AND (amount>captured+released OR refund_due>0 OR (disputed AND NOT $2))`,[p.id,keepBusinessDisputes])).rowCount;
 }
 async function order(c:Client,p:Profile,action:string,n=0,fee=0){
  const id=randomUUID();
@@ -92,7 +94,8 @@ async function change(c:Client,s:Scope,b:Body){
  }
  if(!manager)throw new CardError("Owner approval required",403);
  if(action==="close"||action==="replace"){
-  if(await unsettled(c,p))throw new CardError("Resolve pending purchases, refunds and disputes first");
+  if(await unsettled(c,p,action))throw new CardError(action==="replace"&&p.company_id
+   ?"Resolve pending purchase authorisations and refunds first":"Resolve pending purchases, refunds and disputes first");
   if(action==="replace"&&p.form==="physical"&&b.address!=="lab-address-1")throw new CardError("Reconfirm delivery address");
   await c.query("UPDATE card_profiles SET blocked=true WHERE id=$1",[p.id]);
   return order(c,p,action,0,action==="replace"?p.fees.replacement:0);
@@ -149,7 +152,7 @@ export async function reconcileCard(id:string){
    op.outcome="unknown";
   }
   if(!op.outcome||op.outcome==="unknown"||op.generation!==p.generation||
-    (!reject&&["close","replace"].includes(a)&&await unsettled(c,p))){
+    (!reject&&["close","replace"].includes(a)&&await unsettled(c,p,a))){
    await c.query("UPDATE card_instructions SET state='unknown',checked_at=now() WHERE id=$1",[id]);
    await c.query("INSERT INTO financial_reviews(provider,reference,reason) VALUES('konek_card_lab',$1,'card_outcome_unknown') ON CONFLICT DO NOTHING",[id]);
    return;

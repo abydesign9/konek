@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin/session";
-import { deleteFaq, NotFoundError, updateFaq } from "@/lib/support/faqService";
+import { deleteFaq, FaqReviewError, NotFoundError, updateFaq } from "@/lib/support/faqService";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -16,10 +16,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   try {
     await assertPermission(admin.role, "support.reply");
+    if(updates.published===true)await assertPermission(admin.role,"marketing.manage");
     await updateFaq(params.id, updates, admin.adminUserId);
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
+    if (err instanceof FaqReviewError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof NotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
     throw err;
   }
@@ -35,6 +37,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
+    if (err instanceof FaqReviewError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof NotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
     throw err;
   }

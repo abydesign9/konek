@@ -109,6 +109,7 @@ export function SupportConsole() {
   const [faqCategory, setFaqCategory] = useState("general");
   const [faqQuestion, setFaqQuestion] = useState("");
   const [faqAnswer, setFaqAnswer] = useState("");
+  const [faqNotice, setFaqNotice] = useState("");
 
   function loadStats() {
     fetch("/api/admin/support/stats").then((r) => r.json()).then(setStats);
@@ -208,12 +209,21 @@ export function SupportConsole() {
     loadFaqs();
   }
   async function togglePublish(faq: Faq) {
-    await fetch(`/api/admin/faqs/${faq.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ published: !faq.published }),
-    });
-    loadFaqs();
+    setFaqNotice("");
+    try {
+      const response=await fetch("/api/admin/faqs/"+faq.id,{
+        method:"PATCH",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({published:!faq.published})
+      });
+      if(!response.ok){
+        const body=await response.json();
+        setFaqNotice(response.status===403?"Publishing requires content review access.":body.error||"Could not update this article.");
+        return;
+      }
+      loadFaqs();
+    }catch{
+      setFaqNotice("Could not update this article. Try again.");
+    }
   }
   async function removeFaq(id: string) {
     await fetch(`/api/admin/faqs/${id}`, { method: "DELETE" });
@@ -424,6 +434,7 @@ export function SupportConsole() {
           </div>
         )}
 
+        {faqNotice&&<p role="status" className="my-3 text-sm text-indigo">{faqNotice}</p>}
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           {faqs.map((f) => (
             <div key={f.id} className="rounded-xl border border-border-soft px-4 py-3">

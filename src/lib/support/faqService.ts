@@ -1,4 +1,4 @@
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 
 export interface FaqRow {
@@ -33,12 +33,14 @@ export async function createFaq(
   answer: string,
   actorId: string
 ): Promise<{ id: string }> {
-  const { rows } = await query<{ id: string }>(
-    `INSERT INTO faq_articles (category, question, answer) VALUES ($1, $2, $3) RETURNING id`,
-    [category, question, answer]
-  );
-  await logAudit(actorId, "faq_created", "faq_article", rows[0].id, { question });
-  return { id: rows[0].id };
+  return withTransaction(async db=>{
+    const {rows:[article]}=await db.query<{id:string}>(
+      "INSERT INTO faq_articles(category,question,answer,published) VALUES ($1,$2,$3,false) RETURNING id",
+      [category,question,answer]
+    );
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES ($1,'faq_created','faq_article',$2)",[actorId,article.id]);
+    return article;
+  });
 }
 
 export class NotFoundError extends Error {
@@ -47,6 +49,8 @@ export class NotFoundError extends Error {
     this.name = "NotFoundError";
   }
 }
+
+export class FaqReviewError extends Error {}
 
 export async function updateFaq(
   id: string,
@@ -63,9 +67,23 @@ export async function updateFaq(
   if (sets.length === 0) return;
   sets.push(`updated_at = now()`);
 
-  const { rowCount } = await query(`UPDATE faq_articles SET ${sets.join(", ")} WHERE id = $1`, vals);
-  if (!rowCount) throw new NotFoundError();
-  await logAudit(actorId, "faq_updated", "faq_article", id, updates);
+  await withTransaction(async db=>{
+    const {rows:[article]}=await db.query("SELECT published FROM faq_articles WHERE id=$1 FOR UPDATE",[id]);
+    if(!article)throw new NotFoundError();
+    const contentEdit=["category","question","answer"].some(key=>Object.hasOwn(updates,key));
+    if(contentEdit&&(article.published||updates.published===true))
+      throw new FaqReviewError("Unpublish the article before editing it. Publish in a separate review.");
+    if(updates.published===true&&!article.published){
+      const {rows:[editor]}=await db.query(`SELECT actor FROM audit_log WHERE entity='faq_article' AND entity_id=$1
+        AND (action IN ('faq_created','faq_content_edited') OR
+          action='faq_updated' AND detail::jsonb ?| ARRAY['question','category','answer'])
+        ORDER BY created_at DESC,id DESC LIMIT 1`,[id]);
+      if(editor?.actor===actorId)throw new FaqReviewError("Another authorised staff member must review and publish this draft.");
+    }
+    await db.query("UPDATE faq_articles SET "+sets.join(", ")+" WHERE id = $1",vals);
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES ($1,$2,'faq_article',$3)",
+      [actorId,contentEdit?"faq_content_edited":updates.published?"faq_published":"faq_unpublished",id]);
+  });
 }
 
 export async function deleteFaq(id: string, actorId: string): Promise<void> {

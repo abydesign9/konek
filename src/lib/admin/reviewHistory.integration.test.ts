@@ -2,6 +2,10 @@ import {beforeAll,it,expect,vi} from "vitest";
 import {randomUUID} from "node:crypto";
 import {NextRequest} from "next/server";
 import {query} from "@/lib/db";
+import {POST as createFaq} from "@/app/api/admin/faqs/route";
+import {PATCH as reviewFaq} from "@/app/api/admin/faqs/[id]/route";
+import {addAdminReply,getSupportStats} from "@/lib/support/supportService";
+import {listPublishedFaqs} from "@/lib/support/faqService";
 import {GET as read,PUT as update} from "@/app/api/admin/content-pages/[slug]/route";
 import {GET as matrix,POST as change} from "@/app/api/admin/kyc/config/route";
 import {GET as review,POST as release} from "@/app/api/admin/agents/[id]/pay-commissions/route";
@@ -118,4 +122,33 @@ test("keeps accrued commissions separate from float and rejects a stale settleme
   expect((await pay(fresh.review)).status).toBe(200);
   expect((await pay(fresh.review)).status).toBe(409);
   expect(await getBalance(account)).toBe(6042000);
+});
+
+test("moves a support reply to waiting and reviews FAQ publication separately",async()=>{
+  const originalId=staff.adminUserId,originalRole=staff.role;
+  const customer=await owner(),author=randomUUID(),reviewer=randomUUID();
+  for(const id of [author,reviewer]){
+    await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,id+"@example.invalid"]);
+  }
+  try{
+    staff.adminUserId=author;staff.role="super_admin";
+    const baseline=await getSupportStats();
+    const {rows:tickets}=await query("INSERT INTO support_messages(user_id,subject,body) VALUES($1,'S-151','Test'),($1,'S-152','Test') RETURNING id",[customer]);
+    expect(await getSupportStats()).toMatchObject({open:baseline.open+2,waitingOnCustomer:baseline.waitingOnCustomer});
+    await addAdminReply(tickets[0].id,author,"Please send a reference",false);
+    expect(await getSupportStats()).toMatchObject({open:baseline.open+1,waitingOnCustomer:baseline.waitingOnCustomer+1});
+    const draft=await createFaq(req("api/admin/faqs",{category:"general",question:"Find a transfer reference",answer:"Open the test receipt."}));
+    expect(draft.status).toBe(200);
+    const params=await draft.json() as {id:string};
+    const publish=()=>reviewFaq(req("api/admin/faqs/"+params.id,{published:true},"PATCH"),{params});
+    expect((await publish()).status).toBe(409);
+    expect((await listPublishedFaqs()).some(row=>row.id===params.id)).toBe(false);
+    staff.adminUserId=reviewer;staff.role="support";
+    expect((await publish()).status).toBe(403);
+    staff.role="super_admin";
+    expect((await publish()).status).toBe(200);
+    expect((await listPublishedFaqs()).some(row=>row.id===params.id)).toBe(true);
+  }finally{
+    staff.adminUserId=originalId;staff.role=originalRole;
+  }
 });

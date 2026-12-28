@@ -13,7 +13,7 @@ export type Cycle={id:string;starts:string;ends:string;period:string;due:string;
 export type Operations={
  oversight?:import("./intelligence").Oversight;
  people?:import("./incentive").People;
- rosters?:{id:string;source:string}[];workers:Worker[];compensation:Compensation[];cycles:Cycle[];
+ rosters?:{id:string;source:string;original?:string}[];workers:Worker[];compensation:Compensation[];cycles:Cycle[];
  history:{employee:string;version:number;state:string;created_at:string}[];
  attempts:{document:string;plan:string;outcome:string;created_at:string}[];
  cardExpenses:{id:string;reference:string;amount:number;currency:string;merchant:string;day:string}[];

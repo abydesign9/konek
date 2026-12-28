@@ -173,6 +173,26 @@ describe.skipIf(!process.env.DATABASE_URL)("managed cards",()=>{
   await settle({action:"unfreeze",id});
   expect(await read(id)).toMatchObject({held:"0",state:"active",blocked:false});
  });
+ it("replaces a company card while keeping its settled purchase dispute with the old issue",async()=>{
+  const id=await settle(await issue(co),co);
+  await settle({id,action:"load",amount:5000,total:5100},co);
+  const first={...payment(id),owner:business};
+  await applyCardEvidence(first);
+  await expect(run({id,action:"replace"},co)).rejects.toThrow("authorisations");
+  await applyCardEvidence({...first,eventId:randomUUID(),action:"capture"});
+  const purchase=(await read(id,co)).purchases[0];
+  await run({id,action:"dispute",purchase:purchase.id,reason:"duplicate"},employee);
+  await expect(run({id,action:"close"},co)).rejects.toThrow("disputes");
+  const replacement=await run({id,action:"replace"},co);
+  expect(await read(id,co)).toMatchObject({blocked:true,generation:1});
+  await expect(applyCardEvidence({...payment(id),owner:business})).rejects.toThrow("blocked");
+  await reconcileCard(replacement.instruction);
+  expect(await read(id,co)).toMatchObject({blocked:false,generation:2,purchases:[{id:purchase.id,generation:1,claim:"open"}]});
+  await expect(applyCardEvidence({...payment(id),owner:business})).rejects.toThrow("blocked");
+  const outcome={...first,eventId:randomUUID(),action:"dispute_won" as const};
+  await Promise.all([applyCardEvidence(outcome),applyCardEvidence(outcome)]);
+  expect(await read(id,co)).toMatchObject({purchases:[{id:purchase.id,generation:1,claim:"dispute_won",refunded:1000}]});
+ });
  it("isolates company funding, shipping, holder activation and removed staff",async()=>{
   const body=await issue(co,"physical"),before=await getBalance(wallet),org=await getBalance(company);
   await expect(run(body,employee)).rejects.toThrow("Owner");

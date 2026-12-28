@@ -330,3 +330,13 @@ Business Books now saves partially allocated expenses under a draft number. The 
 Added database coverage for the V10.3 CAC ownership change. An application keeps its original optional field and price. A new application uses the revised price and rejects submission until the required ownership field is supplied. The isolated TypeScript and database checks passed, including all 222 integration tests. This update applies to Business and Admin only. No provider connection or deployment was made.
 
 The 320-page build, lint and TypeScript passed. Browser checks with synthetic responses passed at widths 320, 390, 820 and 1440. Cases 45 and 49 passed in isolation, bringing the register to 34 passes and 18 partial cases. Preview images are under `outputs/Raviion-expense-draft`. Draft commands are documented in `06-api-documentation.md`. Priorities 3–5 and the remaining V10.3 acceptance work are still open.
+
+### 28 December 2026 · Payroll, Business cards and support review
+
+Payroll now retains the original CSV alongside the corrected submission after a cycle is calculated. Both are encrypted and visible in the isolated workspace to finance roles. Eligibility, pay and test release are based on the corrected roster and existing approval controls.
+
+Business card replacements retain settled purchases and open disputes under the original issue. The old issue stops accepting purchases. Pending authorisations and refunds still block a replacement. Card closure retains its stricter dispute check. Offline browser previews cover the roster comparison, previous issue history and replacement review.
+
+Support FAQ creation now explicitly saves an unpublished draft. Publication requires content review access and a reviewer other than the last editor. The support scenario also exercises the New to Waiting transition and matching report counts. No production data was used.
+
+Payroll, cards and support passed TypeScript, lint and 224 integration tests in 39 files. The final support rerun confirmed the older FAQ table default is overridden by explicit draft creation. Browser checks with synthetic responses passed at 320, 390, 820 and 1440 pixels for Payroll and Business cards. Cases 13, 31 and 40 passed in isolation. The total is 37 of 52 scenarios with 15 still partial. The previews are under `outputs/Raviion-payroll-and-cards`. Priority 3 still needs the payroll review and card issuance exceptions, among other open journeys. Priority 4 still needs reconciliation, recovery and other Admin acceptance. Priority 5 advanced API documentation. Subscriptions, entitlements and provider onboarding remain open.

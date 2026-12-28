@@ -17,9 +17,10 @@ export async function readWorkforce(db:Context["db"],company:string,role:string,
    WHERE e.business_account_id=$1 ORDER BY e.full_name`):[];
  const workers:Worker[]=profiles.map(row=>({...row,profile:row.profile?decryptJson<Profile>(row.profile,aad(company,row.id,row.version)):undefined}));
  return {workers,
-  rosters:lab&&cashier(role)?(await rows("SELECT id,roster FROM business_books.pay_cycles WHERE company=$1 AND roster IS NOT NULL")).map(r=>({
-    id:r.id,source:decryptJson<{original:string}>(r.roster,["roster",company,r.id].join(":")).original
-  })):[],
+  rosters:lab&&cashier(role)?(await rows("SELECT id,roster FROM business_books.pay_cycles WHERE company=$1 AND roster IS NOT NULL")).map(r=>{
+    const version=decryptJson<{original:string;submitted?:string}>(r.roster,["roster",company,r.id].join(":"));
+    return {id:r.id,source:version.submitted??version.original,original:version.submitted?version.original:undefined};
+  }):[],
   history:cashier(role)?await rows("SELECT employee,version,state,created_at FROM business_books.employment_history WHERE company=$1 ORDER BY created_at DESC"):[],
   compensation:cashier(role)?await rows("SELECT id,employee,effective::text,currency,salary::float8,allowances::float8,rate FROM business_books.compensation WHERE company=$1 ORDER BY effective DESC"):[],
   cycles:lab&&reviewer(role)?await rows("SELECT id,period,frequency,actor,starts::text,ends::text,due::text,currency,available::float8,state,reason FROM business_books.pay_cycles WHERE company=$1 ORDER BY starts DESC"):[],
@@ -84,6 +85,11 @@ export async function workforce(ctx:Context){
    const cycle=await one(`INSERT INTO business_books.pay_cycles(company,actor,period,frequency,due,starts,ends,currency,available,state)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING id`,actor,period,frequency,due,starts,ends,currency,available);
    const candidates:Candidate[]=[],source=text(b.roster,30000);
+   const original=text(b.originalRoster,30000);
+   if(original){
+     check(!!source&&!/\u0000/.test(original),"Attach the corrected roster with the original upload.");
+     inspectRoster(original,[]);
+   }
    let total=0;
    for(const raw of b.rows){
      const line=data(raw);
@@ -138,7 +144,7 @@ export async function workforce(ctx:Context){
    if(source){
      const matched=inspectRoster(source,candidates);
      check(matched.length===candidates.length&&matched.every(x=>!x.issue),"Resolve roster exceptions and include each employee exactly once.",409);
-     await one("UPDATE business_books.pay_cycles SET roster=$3 WHERE company=$1 AND id=$2",cycle!.id,encryptJson({original:source},["roster",company,cycle!.id].join(":")));
+     await one("UPDATE business_books.pay_cycles SET roster=$3 WHERE company=$1 AND id=$2",cycle!.id,encryptJson(original&&original!==source?{original,submitted:source}:{original:source},["roster",company,cycle!.id].join(":")));
    }
    check(total<=available,"Insufficient test funds.",409);
    return cycle!.id as string;

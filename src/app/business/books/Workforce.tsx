@@ -87,6 +87,7 @@ function Profile({data,person:e,run,open}:Props&{person:Worker}){
 function NewCycle({data,run}:Omit<Props,"open">){
  const monthEnd=new Date(Date.parse(today().slice(0,8)+"01") + 32*86400000);
  monthEnd.setUTCDate(0);
+ const [originalRoster,rememberUpload]=useState("");
  const [source,edit]=useState(""),[fileError,warn]=useState(""),[start,setStart]=useState(today().slice(0,8)+"01"),
    [due,setDue]=useState(monthEnd.toISOString().slice(0,10)),[frequency,setFrequency]=useState("Monthly");
  const [end,chooseEnd]=useState(monthEnd.toISOString().slice(0,10)),[currency,select]=useState("NGN");
@@ -110,8 +111,8 @@ function NewCycle({data,run}:Omit<Props,"open">){
    <label>Roster CSV<input type="file" accept=".csv,text/csv" onChange={async ev=>{
     const f=ev.target.files?.[0];if(!f)return;edit("");warn("Reading file…");
     try{if(!/\.csv$/i.test(f.name)||f.size>30000||!f.size)throw Error();
-      const content=await f.text();if(!content.trim()||/[\0\ufffd]/.test(content))throw Error();edit(content);warn("");
-    }catch{warn("Select a readable CSV file up to 30 KB.");}ev.target.value="";
+      const content=await f.text();if(!content.trim()||/[\0\ufffd]/.test(content))throw Error();inspectRoster(content,[]);rememberUpload(content);edit(content);warn("");
+    }catch{warn("Select a readable CSV up to 30 KB with the template header and 1–100 rows.");}ev.target.value="";
    }}/></label>
    <label>Review roster<textarea rows={5} maxLength={30000} placeholder={rosterHeader} value={source} onChange={ev=>{warn("");edit(ev.target.value);}}/></label>
    <small>{rosterHeader}</small>
@@ -129,7 +130,7 @@ function NewCycle({data,run}:Omit<Props,"open">){
      return {awards:(ops.people?.awards||[]).filter(a=>f["award"+a.id+e.id]).map(a=>a.id),employee:e.id,compensation:c!.id,claims:selected,reimbursement:selected.reduce((n,x)=>n+x.amount,0),incentive:get("incentive"),bonus:get("bonus"),overtime:get("overtime"),deductions:get("deductions"),
        statutory:get("statutory"),employer:get("employer"),method:f["method"+e.id]};
    });
-   void run({action:"payCycle",roster:source,currency,starts:f.starts,ends:end,due:f.due,available:minor(f.available),frequency:f.frequency,rows});
+   void run({action:"payCycle",roster:source,originalRoster,currency,starts:f.starts,ends:end,due:f.due,available:minor(f.available),frequency:f.frequency,rows});
   }}>
    <div className="fields">
     <label>Frequency<select name="frequency" value={frequency} onChange={e=>setFrequency(e.target.value)}>{["Monthly","Weekly","Biweekly","Custom"].map(k=><option key={k}>{k}</option>)}</select></label>
@@ -181,7 +182,7 @@ function PayRun({data,cycle:c,run,open}:Props&{cycle:Cycle}){
    <p className="muted">{c.frequency} · Pay date {c.due} · {s.entries.length} employees · Test funds {fmt(c.available)}</p>
    <Facts rows={[["Net pay",fmt(s.total)],["Test confirmed",fmt(s.settled)],["Awaiting transfer",s.pending.length],["Failed",s.failed.length]]}/>
    {["review","draft","approved"].includes(c.state)&&<p>Required reviewers · {policy.count} {policy.roles.join(" + ")}</p>}
-   {roster&&can&&<details><summary>Submitted roster</summary><textarea readOnly value={roster.source} rows={5}/></details>}
+   {roster&&can&&<details><summary>Submitted roster</summary><label>Submitted rows<textarea readOnly value={roster.source} rows={5}/></label>{roster.original&&<label>Original upload<textarea readOnly value={roster.original} rows={5}/></label>}</details>}
    {can&&<button onClick={download}>Download test payroll report</button>}
    {c.reason&&<p>{c.reason}</p>}
    {data.plan==="standard"&&<div className="bar">

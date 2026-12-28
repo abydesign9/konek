@@ -15,14 +15,14 @@ export async function overview(s:Scope){
   }
   const people=manager&&s.business?(await c.query(`SELECT id,full_name FROM users u WHERE identity_tier(u)>=2 AND (id=$1 OR EXISTS
     (SELECT 1 FROM business_team_members m WHERE m.user_id=u.id AND m.business_account_id=$2 AND m.status='active'))`,[s.actor,s.business])).rows:[];
-  const rows=(await c.query(`SELECT p.id,EXISTS(SELECT 1 FROM card_products WHERE id=p.product AND active) AS product_active,p.holder=$2 AS mine,p.wallet_linked,p.form,p.currency,p.fees,p.blocked,p.lost,p.shipping,p.per_purchase,p.monthly,p.categories,
+  const rows=(await c.query(`SELECT p.id,p.generation,EXISTS(SELECT 1 FROM card_products WHERE id=p.product AND active) AS product_active,p.holder=$2 AS mine,p.wallet_linked,p.form,p.currency,p.fees,p.blocked,p.lost,p.shipping,p.per_purchase,p.monthly,p.categories,
     CASE WHEN p.expires_at<=now() AND p.state IN ('active','frozen') THEN 'expired' ELSE p.state END AS state,
     coalesce(a.last4,b.last4) AS ending,b.label,u.full_name,coalesce(v.balance_minor,0)::text AS available,
     coalesce((SELECT sum(amount-captured-released) FROM card_purchases WHERE profile=p.id),0)::text AS held,
     coalesce((SELECT json_agg(json_build_object('action',action,'state',state,'id',id)) FROM card_instructions
       WHERE profile=p.id AND state IN ('pending','unknown')),'[]') AS pending,
     coalesce((SELECT json_agg(t) FROM (SELECT action,amount,created_at FROM card_records WHERE profile=p.id ORDER BY created_at DESC LIMIT 30)t),'[]') AS history,
-    coalesce((SELECT json_agg(json_build_object('id',id,'category',category,'captured',captured,'refunded',refunded,'due',refund_due,'disputed',disputed,'claim',(SELECT state FROM card_claims WHERE purchase=card_purchases.id)))
+    coalesce((SELECT json_agg(json_build_object('id',id,'category',category,'captured',captured,'refunded',refunded,'due',refund_due,'disputed',disputed,'generation',generation,'claim',(SELECT state FROM card_claims WHERE purchase=card_purchases.id)))
       FROM card_purchases WHERE profile=p.id AND captured>0),'[]') AS purchases
     FROM card_profiles p LEFT JOIN cards a ON a.id=p.personal_id LEFT JOIN business_cards b ON b.id=p.company_id
     JOIN users u ON u.id=p.holder LEFT JOIN account_balances v ON v.account_id=CASE WHEN p.wallet_linked THEN p.wallet ELSE p.purse END

@@ -1439,7 +1439,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     await send("proposePayee",{id:employee,kind:"employee",label:"TEST-STARTER"});
     const current=async()=>(await read(scope)).operations!,ops=await current();
     const roster="staffId,workEmail,beneficiary\nE121,"+email+",TEST-STARTER";
-    const input={currency,frequency:"Monthly",starts,ends,due:ends,available:15000000,roster,rows:[{employee,compensation:ops.compensation.find(c=>c.employee===employee)!.id,method:"wallet"}]};
+    const input={currency,frequency:"Monthly",starts,ends,due:ends,available:15000000,roster,originalRoster:roster+"-OTHER",rows:[{employee,compensation:ops.compensation.find(c=>c.employee===employee)!.id,method:"wallet"}]};
     await expect(send("payCycle",input)).rejects.toThrow("beneficiaries");
     await send("reviewPayee",{id:ops.payees.find(p=>p.subject===employee)!.id,approve:true},member);
     await expect(send("payCycle",{...input,roster:roster+"-OTHER"})).rejects.toThrow("roster");
@@ -1476,7 +1476,8 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     expect((await summary(id)).status).toBe("completed");
     expect((await summary(next)).status).toBe("draft");
     expect((await summary(next)).entries[0].p!.id).not.toBe(dec.p!.id);
-    expect((await current()).rosters!.find(x=>x.id===id)!.source).toBe(roster);
+    expect((await current()).rosters!.find(x=>x.id===id)).toMatchObject({source:roster,original:roster+"-OTHER"});
+    expect(dec.d.body.base).toBe(14500000);
     expect((await query("SELECT roster::text FROM business_books.pay_cycles WHERE id=$1",[id])).rows[0].roster).not.toContain(email);
     await send("limitRule",{...policy,version:policy.version+2,rules:[],threshold:900000000000});
    }finally{if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;
