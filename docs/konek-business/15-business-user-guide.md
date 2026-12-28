@@ -58,3 +58,7 @@ In Sales, save an invoice draft or issue directly. Use the current revision for 
 Convert an accepted quotation to an order or start a draft order. Confirm it, issue its invoice and select the order on the purchase. Record each batch with a fresh reference. After all goods arrive, enter the supplier reference and exact total for review. Mark ready, reserve any required stock, record deliveries, then settle and complete. Review each return separately for a credit, refund or supplier adjustment.
 
 Choose a salesperson on a new quotation or sale, or enter an external salesperson name. In Expenses choose Delivery or Direct cost and select the related order. Its branch and project will apply. After approval and delivery, the order shows direct costs, gross profit, commission and the amount left after commission. Use the linked expense number to inspect each charge.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Within Business → Books, use Inventory for stock changes, Contacts for supplier history and test beneficiaries, and Purchases to receive and reconcile goods. Use Expenses to add a receipt, review a claim or set a monthly budget. Open Reports for projects and enter the same project name and currency on related documents. Use Payroll for employee terms and simulated pay runs. Print payslips or download the test CSV. After a mixed result, confirm the pending transfer separately and retry only the failed row.

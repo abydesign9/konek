@@ -52,3 +52,7 @@ Review duplicate profiles, including existing links and outstanding amounts by c
 Convert an accepted quotation to one order, issue one linked invoice, record a deposit, source goods, approve purchases, receive batches, match a supplier bill, reserve and dispatch stock, then settle and close. Physical returns and financial corrections are separate actions. The order never becomes a second receivable. A direct quotation invoice and staged billing remain alternative paths.
 
 For an attributable sale choose an active salesperson when composing the quotation. Conversion carries the recorded assignment forward. Link direct or delivery costs to the order, then have an authorised reviewer decide the expense. The order shows the linked record and recognises approved direct expense in its gross margin after delivery. The project report independently uses the assigned project and branch.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Use an order and invoice for one sale. Confirm each receipt, resolve physical returns, match the original supplier total, apply credit once and independently approve the payable. A closed purchase reopens if its payment is reversed. Review an expense, record the receipt and independently approve claims. Close a project only after resolving work and balances. Payroll is separate from an invitation, a card expense, a customer receipt and bulk airtime.

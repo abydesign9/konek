@@ -121,3 +121,16 @@ Business coverage includes Books commands, signed session routes, workspace memb
 The final isolated run passed TypeScript, lint with zero warnings, all 319 production build pages and all 51 compiled financial denials. The compiled registration, invoice review and Books endpoints stayed closed with their features off. All seven lab steps exited successfully after the final edits. The populated migration rehearsal and repeat run passed through 0106. No production endpoint was exercised.
 
 Offline Chrome exercised the Books, registration and buyer views with synthetic responses. Both blocked and permitted duplicate review, selected salesperson, expense association and completed-order profitability passed. The final gallery has 35 views and 178 captures. All files decoded in a second offline browser run. See [24](24-orders-and-invoice-lifecycle.md) for test boundaries and remaining dependencies.
+
+## 28 December 2026 · Local regression through 0108
+
+The final database and non-database suites pass 514 automated tests, comprising 314 in 63 unit files and 200 in 36 database files. This includes all 53 Books service tests. Do not add focused repeats or browser checks to that count. TypeScript and the separate lint pass are clean. The lab used an isolated socket, a synthetic database and a disposable identity. Its network, outside-file and protected configuration probes denied access. Database checks reported zero currency mismatches, unbalanced groups, negative wallets, cache discrepancies and duplicate settlements. These counts describe fixtures only.
+
+- **Personal.** Automated coverage includes sessions, profiles, wallet funding, identity, purchases, cards, eSIM and education. No hosted account or customer record was used.
+- **Business.** Covered workspace membership and revocation, historical documents, order quantities, stock reservations and transfers, budgets, supplier returns before and after billing, independently reviewed reimbursements, encrypted evidence, settled card verification, mixed payroll outcomes and offboarding. The private read for a preparer returned no salary documents, profiles, compensation or cycles.
+- **Admin.** Operations, governance, enrolment, registration routing and provider review suites passed. Hosted sign-in and full operator acceptance remain separate.
+- **Failure history.** The first focused 0107 run hit a role variable error that cascaded through fixtures. Fixed the workspace read and repeated the tests from fresh records. No failing automated cases remained in the final run.
+
+See [report 25](25-operations-and-payroll.md) for the build, browser verification and limitations.
+
+The populated upgrade drill carried a contact, invoice, monthly cycle and receipt from 0090 through 0108 and passed replay. The final application build generated all 319 pages. All 51 compiled financial POST denials passed alongside the disabled Books, registration and guest invoice checks. The final extra hospitality test changed only the integration test file. It was included in the 200-test database run. No live integration was used.

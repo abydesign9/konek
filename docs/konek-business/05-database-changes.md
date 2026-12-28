@@ -49,3 +49,7 @@ No shared schema was modified. See report 23 for verification and permissions.
 0106 extends the document kind constraint with order, adds order_id and supplier_reference, limits duplicate order conversions and supplier references, and adds details and archived to items. business_books.fulfilments stores referenced, attributed quantity and cost events. Existing invoices remain invoices. No historical movement, payment or identity is rewritten. Structured people use encrypted registration answers under versioned forms, with no change to legacy form rows. See [24](24-orders-and-invoice-lifecycle.md) for migration and compatibility checks.
 
 Salesperson ID and the verified workspace employee name are snapshotted in the existing private document body. Linked direct expenses use the 0106 order_id field. No separate migration is needed for these changes.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+0107_business_operations.sql extends the current documents and item records. It adds stock checks, location balances, supplier decisions, expense metadata, projects, budgets, encrypted evidence, test payees and plans, employment, pay terms and cycles. The conversion index keeps one invoice and one non-rejected supplier bill per source. 0108_workforce_cycles.sql adds employment states, append-only encrypted revisions and payment attempts, with at most one confirmation per test payslip. Review RLS, existing roles, grants and triggers before shared use.

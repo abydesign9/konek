@@ -1,7 +1,9 @@
 import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};
-export type Item={archived?:boolean;details?:{category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
+export type Item={locations?:Record<string,number>;stock_version?:number;backorders?:boolean;archived?:boolean;details?:{alternatives?:string[];category:string;description:string;barcode:string;cost:number;taxCategory:string;supplier:string};id:string;name:string;kind:"stock"|"service"|"order";sku:string;unit:string;currency:string;price:number;minimum:number;quantity:number;reserved:number;valuation:number};
 export type Body={
+  payee?:string;compensation?:string;location?:string;matched?:boolean;department?:string;taxTreatment?:string;vendor?:string;method?:string;
+  cardTransaction?:string;expenseDate?:string;claim?:boolean;statutory?:number;overtime?:number;reimbursement?:number;claimId?:string;employer?:number;
   salespersonId?:string;salesOrder?:string;replacementOf?:string;logo?:string;ink?:string;signer?:string;
   customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
   managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;
@@ -13,6 +15,8 @@ export type Body={
 };
 export type CreditNote={id:string;document:string;number:string;amount:number;reason:string;reverses:string|null;created_at:string;balance_after:number};
 export type Doc={
+  closed_at?:string|null;decision_reason?:string;cost_month?:string;parent_expense?:string;next_expense?:string;
+  origin_ref?:string;claim_reviewer?:string;payroll_cycle?:string;
   order_id?:string|null;supplier_reference?:string|null;receipt_only?:boolean;draft_revision?:number;sent_at?:string|null;auto_due_days?:number|null;cancelled_reason?:string|null;
   replaces?:string|null;refunded?:number;credited?:number;request_expires_at?:string|null;reminder_days?:number[];subscribed?:boolean;
   repeat_frequency:import("./recurrence").Frequency|null;repeat_start:string|null;repeat_days:number|null;repeat_end:string|null;
@@ -29,8 +33,9 @@ export const generationReasons={
 export type GenerationReason=keyof typeof generationReasons;
 export type Refund={document:string;payment:string;credit:string;number:string;amount:number;reference:string;reason:string;created_at:string};
 export type QuoteFile={document:string;id:string;label:string;mime:string;size_bytes:number;shared:boolean};
-export type Fulfilment={document:string;item:string;kind:"receipt"|"dispatch"|"customer_return"|"supplier_return";quantity:number;cost:number;reference:string;created_at:string};
+export type Fulfilment={request?:string;document:string;item:string;kind:"receipt"|"dispatch"|"customer_return"|"supplier_return";quantity:number;cost:number;reference:string;created_at:string};
 export type Desk={
+  operations?:import('./workflows').Operations;
   fulfilments?:Fulfilment[];
   corrections?:{document:string;revision:number;field:string;value:string;created_at:string}[];
   lab?:boolean;dispatches?:{document:string;payment:string|null;channel:string;created_at:string}[];

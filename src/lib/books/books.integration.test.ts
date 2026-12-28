@@ -9,6 +9,8 @@ import {query} from "@/lib/db";
 import {command,read} from "./service";
 import {respond} from "./quote";
 import {manageBooks} from "./admin";
+import {evidence} from "./evidence";
+import {cycleSummary,budgetSummary,projectSummary,mainStock,supplierSummary} from "./workflows";
 import {orderResult,report,aging} from "./report";
 
 const actor=randomUUID(),company=randomUUID(),other=randomUUID(),member=randomUUID();
@@ -69,7 +71,13 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
      const exp=await send("expense",{amount,name:"Example",due,category,reference:randomUUID(),project:"Hotel",currency});
      await send("approve",{id:exp},member);
    }
+   const manager=randomUUID();
+   await query("INSERT INTO business_employees(id,business_account_id,full_name,phone,network,created_by) VALUES($1,$2,'Manager','08050011110','mtn',$3)",[manager,company,actor]);
+   const project=await send("project",{name:"Hotel",contract:200000000,budget:160000000,customer:client,manager,currency,starts:"2026-01-01",ends:due});
    const desk=await read(scope);
+   expect(projectSummary(desk,desk.operations!.projects.find(p=>p.id===project)!)).toMatchObject({gross:70000000,contribution:55000000,remaining:15000000,estimated:true});
+   await expect(send("projectStage",{id:project,close:true})).rejects.toThrow();
+   await expect(issue("invoice",await contact("Incorrect project"),stock,1000,{project:"Hotel"})).rejects.toThrow();
    expect(desk.items.find(i=>i.id===stock)?.quantity).toBe(0);
    expect(report(desk,currency,"Hotel")).toMatchObject({commission:10000000,contribution:55000000,stockCost:120000000});
    expect(report(desk,"USD").invoiced).toBe(0);
@@ -1010,6 +1018,281 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await expect(send("archiveItem",{id})).rejects.toThrow();
  });
 
+ it("conserves warehouse quantities, reservations and cost through counts, transfers and damage",async()=>{
+   const id=await item("Branch linen","stock");
+   const stock=async()=> (await read(scope)).items.find(x=>x.id===id)!;
+   const change=async(kind:string,quantity:number,extra={})=>send("stockCheck",{id,kind,quantity,reference:randomUUID(),reason:"Physical check",version:(await stock()).stock_version,unitCost:2500,...extra});
+   await change("opening",10);
+   await expect(change("opening",2)).rejects.toThrow();
+   await change("transfer",6,{destination:"Lekki"});
+   expect(mainStock(await stock())).toBe(4);
+   expect(await stock()).toMatchObject({quantity:10,valuation:25000,locations:{LEKKI:6}});
+   const sale=await issue("invoice",await contact("Location client"),id,4000,{lines:[{item:id,quantity:5,price:4000}]});
+   await expect(send("reserve",{id:sale})).rejects.toThrow();
+   await change("transfer",2,{origin:"Lekki",destination:"main"});
+   await send("reserve",{id:sale});
+   await expect(change("damage",2)).rejects.toThrow();
+   await expect(change("count",4)).rejects.toThrow();
+   await change("damage",1);
+   await change("count",3,{origin:"Lekki"});
+   await expect(change("count",2,{version:0})).rejects.toThrow();
+   await send("deliver",{id:sale});
+   expect(await stock()).toMatchObject({quantity:3,valuation:7500,reserved:0});
+   await expect(change("shortage",5)).rejects.toThrow();
+   await change("policy",0,{enabled:true});await change("shortage",5);
+   expect((await stock()).quantity).toBe(3);
+ });
+ it("resolves receipts against supplier credits or replacements and isolates independently approved test payouts",async()=>{
+   const old=process.env.BUSINESS_BOOKS;process.env.BUSINESS_BOOKS="true";
+   try{
+    const vendor=await contact("Sample supplier","supplier"),sku=await item("Purchase pack","stock");
+    const id=await issue("purchase",vendor,sku,5000,{saveOnly:true,matched:true,lines:[{item:sku,price:5000,quantity:4}]});
+    await expect(send("approve",{id},member)).rejects.toThrow();
+    await send("purchaseStage",{id,next:"submit",expectedState:"draft"});
+    await send("approve",{id},member);
+    await send("purchaseStage",{id,next:"sent",expectedState:"approved"});
+    const move=(kind:string,quantity:number,expected:number)=>send("fulfil",{id,kind,quantity,expected,reference:randomUUID(),item:sku});
+    await move("receipt",4,0);
+    const bill=await send("bill",{id,due,supplierReference:"REF1",supplierTotal:20000});
+    await send("approve",{id:bill},member);
+    await move("supplier_return",1,0);
+    const last=async()=> (await read(scope)).fulfilments!.find(m=>m.document===id&&m.kind==="supplier_return")!.request;
+    const first=await last();
+    await send("resolveReturn",{id,movement:first,resolution:"replacement",reference:"FIX1"});
+    await expect(send("resolveReturn",{id,movement:first,resolution:"replacement",reference:"FIX2"})).rejects.toThrow();
+    await move("supplier_return",1,1);
+    const credit={id,movement:await last(),resolution:"credit",reference:"RET-02",amount:5000};
+    await expect(send("resolveReturn",{...credit,amount:6000})).rejects.toThrow();
+    await send("resolveReturn",credit);
+    expect(supplierSummary(await read(scope),vendor,currency)).toMatchObject({open:15000,paid:0});
+    await send("proposePayee",{id:vendor,kind:"supplier",label:"TEST-DEPOT"});
+    const payee=(await read(scope)).operations!.payees.find(x=>x.subject===vendor)!.id;
+    await expect(send("reviewPayee",{id:payee,approve:true})).rejects.toThrow();
+    await send("reviewPayee",{id:payee,approve:true},member);
+    const planInput={id:bill,due:today(),payee,amount:15000,method:"transfer"};
+    await send("planPayment",planInput);
+    await expect(send("planPayment",planInput)).rejects.toThrow();
+    const plan=(await read(scope)).operations!.plans.find(x=>x.document===bill)!.id;
+    const decide=(expectedState:string,step:string,user=actor)=>send("paymentDecision",{id:bill,plan,expectedState,step},user);
+    await expect(decide("review","approved")).rejects.toThrow();
+    await decide("review","approved",member);
+    await decide("approved","pending");
+    await expect(decide("approved","pending")).rejects.toThrow();
+    await decide("pending","receive");
+    await expect(decide("pending","receive")).rejects.toThrow();
+    expect(supplierSummary(await read(scope),vendor,currency).open).toBe(15000);
+    await pay(bill,15000);
+    await send("purchaseStage",{id,next:"close",expectedState:"approved"});
+    expect(supplierSummary(await read(scope),vendor,currency)).toMatchObject({active:0,open:0,paid:15000});
+   }finally{if(old===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=old;}
+ });
+ it("carries a pre-bill return through rejection, rematching and reversal exactly once",async()=>{
+   const vendor=await contact("Early return","supplier"),sku=await item("Before billing","stock");
+   const id=await issue("purchase",vendor,sku,2000,{matched:true,lines:[{item:sku,price:2000,quantity:3}]});
+   await send("approve",{id},member);
+   await expect(send("receive",{id})).rejects.toThrow("line quantities");
+   const move=(kind:string,quantity:number)=>send("fulfil",{id,item:sku,kind,quantity,expected:0,reference:randomUUID()});
+   await move("receipt",3);
+   await move("supplier_return",1);
+   const movement=(await read(scope)).fulfilments!.find(x=>x.document===id&&x.kind==="supplier_return")!.request;
+   const match=()=>send("bill",{id,due,supplierTotal:6000,supplierReference:"SUP-3"});
+   await expect(match()).rejects.toThrow("review returns");
+   await send("resolveReturn",{id,movement,resolution:"credit",amount:2000,reference:randomUUID()});
+   const rejected=await match();
+   await send("reject",{id:rejected},member);
+   const bill=await match();
+   await expect(match()).rejects.toThrow();
+   await send("approve",{id:bill},member);
+   await expect(pay(bill,6000)).rejects.toThrow();
+   const receipt=await pay(bill,4000);
+   await send("purchaseStage",{id,next:"close",expectedState:"approved"});
+   await send("reverse",{id:receipt,reason:"Check supplier statement"});
+   const desk=await read(scope);
+   expect(desk.documents.find(x=>x.id===rejected)?.state).toBe("rejected");
+   expect(supplierSummary(desk,vendor,currency)).toMatchObject({active:1,open:4000,paid:0});
+ });
+ it("reviews encrypted receipts, requires independent reimbursement review and protects claim history",async()=>{
+   const old=process.env.PII_MASTER_KEY;process.env.PII_MASTER_KEY=Buffer.alloc(32,23).toString("base64");
+   try{
+    const employee=randomUUID(),requester=randomUUID();
+    await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Preparer',2,'verified',$3)",[requester,requester+"@example.invalid",requester.slice(0,8)]);
+    await query("INSERT INTO business_team_members(business_account_id,user_id,role,invited_by) VALUES($1,$2,'preparer',$3)",[company,requester,actor]);
+    await query("INSERT INTO business_employees(id,business_account_id,full_name,phone,network,created_by) VALUES($1,$2,'Test staff','08050011111','mtn',$3)",[employee,company,actor]);
+    const data={category:"Reimbursement",employee,amount:3000,currency,due,name:"Conference taxi",reference:randomUUID()};
+    const id=await send("expense",data,requester);
+    await expect(send("reviewClaim",{id},member)).rejects.toThrow("receipt");
+    await expect(send("approve",{id})).rejects.toThrow();
+    const value=Buffer.from("%PDF-1.4\nSynthetic receipt\n%%EOF").toString("base64");
+    const input={action:"addEvidence",kind:"expense",id,expected:0,value};
+    await expect(evidence(scope,{...input,value:"abc"})).rejects.toThrow();
+    const f=await evidence({company,actor:requester},input);
+    await expect(evidence(scope,input)).rejects.toThrow();
+    const file={id,action:"readEvidence",kind:"expense",file:f.file};
+    await expect(evidence({...scope,company:other},file)).rejects.toThrow();
+    expect((await evidence(scope,file)).content).toBe(value);
+    expect(JSON.stringify(await read(scope))).not.toContain(value);
+    await send("reviewClaim",{id},member);
+    await expect(evidence(scope,{...input,expected:1})).rejects.toThrow();
+    await expect(send("approve",{id},member)).rejects.toThrow();
+    await send("approve",{id});await pay(id,3000);
+    expect((await read(scope)).documents.find(d=>d.id===id)).toMatchObject({state:"issued",paid:3000,claim_reviewer:member});
+   }finally{if(old===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=old;}
+ });
+ it("budgets by currency and month, rejects duplicate references and generates a reviewed monthly expense once",async()=>{
+   const category="Workshop hire",month="2025-01-01";
+   await send("budget",{category,month,currency,amount:4000});
+   const reference=randomUUID(),originRef=randomUUID();
+   const data={name:"Test venue",category,amount:5000,monthly:true,expenseDate:"2025-01-31",reference,originRef,currency,due};
+   const id=await send("expense",data);
+   await expect(send("expense",{...data,reference:originRef,originRef:""})).rejects.toThrow();
+   await expect(send("expense",{...data,reference:randomUUID(),originRef:reference})).rejects.toThrow();
+   expect(budgetSummary(await read(scope),"2025-01",currency).find(x=>x.category===category)).toMatchObject({approved:0,pending:5000});
+   await send("approve",{id},member);
+   const cycle="2025-02-28";
+   const results=await Promise.allSettled([send("expenseCycle",{id,cycle}),send("expenseCycle",{id,cycle})]);
+   expect(results.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+   const desk=await read(scope);
+   expect(budgetSummary(desk,"2025-01",currency).find(x=>x.category===category)).toMatchObject({approved:5000,remaining:-1000});
+   expect(budgetSummary(desk,"2025-01","USD")).toEqual([]);
+   const next=desk.documents.find(d=>d.parent_expense===id)!;
+   expect(next.state).toBe("pending");
+   await expect(send("reject",{id:next.id},member)).rejects.toThrow();
+   await send("reject",{id:next.id,reason:"Contract ended"},member);
+   await send("expenseCycle",{id,cycle:"2025-03-31",stop:true});
+   await expect(send("expenseCycle",{id,cycle:"2025-03-31"})).rejects.toThrow();
+ });
+ it("rechecks imported card settlements on approval and prevents another payment or reversal",async()=>{
+   const card=randomUUID(),tx=randomUUID(),originRef=randomUUID();
+   await query(`INSERT INTO business_cards(id,business_account_id,created_by,provider,provider_card_id,brand,last4,currency)
+     VALUES($1,$2,$3,'synthetic',($1::uuid)::text,'test','0000','NGN')`,[card,company,actor]);
+   await query(`INSERT INTO business_card_transactions(id,business_card_id,provider_ref,amount_minor,currency,status)
+     VALUES($1,$2,$3,1500,'NGN','settled')`,[tx,card,originRef]);
+   const data={category:"Delivery",name:"Card trip",reference:originRef,originRef,cardTransaction:tx,amount:1500,currency,due};
+   await expect(send("expense",{...data,amount:2000})).rejects.toThrow();
+   const id=await send("expense",data);
+   await query("UPDATE business_card_transactions SET status='declined' WHERE id=$1",[tx]);
+   await expect(send("approve",{id},member)).rejects.toThrow("settled");
+   await query("UPDATE business_card_transactions SET status='settled' WHERE id=$1",[tx]);
+   await send("approve",{id},member);
+   const desk=await read(scope),records=desk.payments.filter(x=>x.document===id);
+   expect(desk.documents.find(x=>x.id===id)).toMatchObject({state:"issued",paid:1500});
+   expect(records).toHaveLength(1);
+   expect(records[0]).toMatchObject({method:"Card",amount:1500,balance_after:0});
+   await expect(pay(id,1)).rejects.toThrow();
+   await expect(send("reverse",{id:records[0].id,reason:"No second debit"})).rejects.toThrow("original card");
+   await expect(send("expense",{...data,reference:randomUUID()})).rejects.toThrow();
+ });
+ it("runs the non-stock hospitality workflow from a 70 percent deposit to the final receipt",async()=>{
+   const prior=process.env.BUSINESS_BOOKS;process.env.BUSINESS_BOOKS="true";
+   try{
+    const project="Hotel non-stock supply",customer=await contact("Example hotel");
+    const linen=await item("Made-to-order linen","order");
+    const quote=await issue("quote",customer,linen,200000000,{project,depositRate:7000,commission:500});
+    await send("send",{id:quote});await send("accept",{id:quote});
+    const invoice=await send("convert",{id:quote,due});
+    await pay(invoice,140000000);
+    const vendor=await contact("Example mill","supplier");
+    // Use the original standalone purchasing workflow for a pre-receipt proposal.
+    // A line-matched order still requires all goods before bill approval.
+    const purchase=await issue("purchase",vendor,linen,120000000,{project});
+    await send("approve",{id:purchase},member);
+    const bill=await send("bill",{id:purchase,due});
+    await send("approve",{id:bill},member);
+    await send("proposePayee",{id:vendor,kind:"supplier",label:"TEST-MILL"});
+    const payee=(await read(scope)).operations!.payees.find(x=>x.subject===vendor)!.id;
+    await send("reviewPayee",{id:payee,approve:true},member);
+    await send("planPayment",{id:bill,payee,amount:120000000,due:today(),method:"wallet"});
+    const plan=(await read(scope)).operations!.plans.find(x=>x.document===bill)!.id;
+    await send("paymentDecision",{id:bill,plan,expectedState:"review",step:"approved"},member);
+    await send("receive",{id:purchase});
+    await send("paymentDecision",{id:bill,plan,expectedState:"approved",step:"approve"});
+    const cost=await send("expense",{project,name:"Hotel delivery",amount:10000000,category:"Delivery",reference:randomUUID(),currency,due});
+    await send("approve",{id:cost},member);
+    await send("deliver",{id:invoice});
+    const receipt=await pay(invoice,60000000);
+    const desk=await read(scope);
+    expect(desk.payments.find(x=>x.id===receipt)).toMatchObject({document:invoice,balance_after:0,amount:60000000});
+    expect(desk.items.find(x=>x.id===linen)).toMatchObject({quantity:0,reserved:0,valuation:0});
+    expect(desk.movements.some(m=>m.item===linen)).toBe(false);
+    expect(report(desk,currency,project)).toMatchObject({invoiced:200000000,received:200000000,receivable:0,
+      stockCost:0,billCost:120000000,direct:10000000,gross:70000000,commission:10000000,contribution:60000000});
+    expect(supplierSummary(desk,vendor,currency)).toMatchObject({open:120000000,paid:0});
+   }finally{if(prior===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=prior;}
+ });
+ it("keeps employment separate from access and reconciles mixed payroll without resending a success",async()=>{
+   const saved=process.env.BUSINESS_BOOKS,prior=process.env.PII_MASTER_KEY;
+   process.env.BUSINESS_BOOKS="true";process.env.PII_MASTER_KEY=Buffer.alloc(32,45).toString("base64");
+   try{
+    const rows=[];
+    const starts="2025-04-01",ends="2025-04-30";
+    for(const [n,method] of ["card","wallet","transfer"].entries()){
+     const id=randomUUID();
+     await query("INSERT INTO business_employees(id,business_account_id,full_name,phone,network,created_by) VALUES($1,$2,'Synthetic staff',$3,'mtn',$4)",[id,company,"0805002222"+n,actor]);
+     const profile={id,version:0,started:"2025-01-01",email:"staff"+n+"@example.invalid",title:"Designer",employment:"Contract",branch:"Showroom"};
+     await expect(send("employment",profile,member)).rejects.toThrow();
+     await send("employment",profile);
+     await expect(send("employment",profile)).rejects.toThrow();
+     await send("compensation",{id,effective:starts,base:100000,allowances:10000,currency,rate:500});
+     await send("proposePayee",{id,kind:"employee",label:"TEST-WORKER-"+n});
+     const ops=(await read(scope)).operations!;
+     await send("reviewPayee",{id:ops.payees.find(x=>x.subject===id)!.id,approve:true},member);
+     rows.push({employee:id,method,compensation:ops.compensation.find(x=>x.employee===id)!.id,bonus:2000,overtime:3000,statutory:1000,deductions:4000});
+    }
+    const preparer=randomUUID();
+    await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Claimant',2,'verified',$3)",[preparer,preparer+"@example.invalid",preparer.slice(0,8)]);
+    await query("INSERT INTO business_team_members(business_account_id,user_id,role,invited_by) VALUES($1,$2,'preparer',$3)",[company,preparer,actor]);
+    const claimId=await send("expense",{category:"Reimbursement",employee:rows[0].employee,amount:2500,currency,due,name:"Site visit",reference:randomUUID()},preparer);
+    const value=Buffer.from("%PDF-1.4\nSynthetic trip receipt\n%%EOF").toString("base64");
+    await evidence({company,actor:preparer},{action:"addEvidence",kind:"expense",id:claimId,expected:0,value});
+    await send("reviewClaim",{id:claimId},member);
+    await send("approve",{id:claimId});
+    const input={starts,ends,due:ends,currency,frequency:"Monthly",available:332500,rows:rows.map((r,i)=>i?r:{...r,claimId,reimbursement:2500})};
+    await expect(send("payCycle",{...input,rows:[{...rows[1],claimId,reimbursement:2500}]})).rejects.toThrow("reimbursement");
+    await expect(send("payCycle",{...input,available:332499})).rejects.toThrow("Insufficient");
+    const id=await send("payCycle",input);
+    await expect(send("payCycle",input)).rejects.toThrow();
+    const summary=async()=>{const desk=await read(scope);return cycleSummary(desk,desk.operations!.cycles.find(x=>x.id===id)!);};
+    expect((await summary()).total).toBe(332500);
+    await expect(pay(claimId,2500)).rejects.toThrow("payroll test");
+    const limited=await read({company,actor:preparer});
+    expect(limited.operations?.workers).toEqual([]);
+    expect(limited.operations?.compensation).toEqual([]);
+    expect(limited.operations?.cycles).toEqual([]);
+    expect(limited.documents.some(d=>d.kind==="payroll")).toBe(false);
+    await expect(send("payCycle",{...input,starts:"2025-05-01",ends:"2025-05-31",due:"2025-05-31"})).rejects.toThrow("reimbursement");
+    const step=(expectedState:string,next:string,user=actor)=>send("cycleStep",{id,expectedState,next},user);
+    await step("draft","review");
+    await expect(step("review","approved")).rejects.toThrow();
+    await step("review","approved",member);
+    const entries=(await summary()).entries;
+    const make=(method:string,expected:string,scenario:string,attempts:number)=>({id:entries.find(x=>x.p?.method===method)!.d.id,expected,scenario,attempts});
+    const run=(...list:object[])=>send("cyclePay",{id,expectedState:"approved",rows:list});
+    const a=make("card","approved","decline",0),w=make("wallet","approved","approve",0),t=make("transfer","approved","pending",0);
+    await run(a,w,t);
+    expect((await summary()).status).toBe("processing");
+    await expect(run(w)).rejects.toThrow();
+    await expect(run(make("transfer","pending","pending",1))).rejects.toThrow();
+    await run(make("transfer","pending","receive",1));
+    expect((await summary()).status).toBe("partially successful");
+    const retry=make("card","failed","approve",1);
+    await expect(run(retry,w)).rejects.toThrow();
+    await run(retry);
+    await expect(run(retry)).rejects.toThrow();
+    expect(await summary()).toMatchObject({status:"completed",settled:332500});
+    expect((await summary()).entries.every(x=>x.d.paid===0)).toBe(true);
+    await expect(pay(w.id,1000)).rejects.toThrow();
+    expect((await read(scope)).documents.find(x=>x.id===claimId)?.paid).toBe(0);
+    await pay(claimId,2500);
+    expect((await query("SELECT 1 FROM business_team_members WHERE business_account_id=$1 AND user_id=$2",[company,rows[0].employee])).rowCount).toBe(0);
+    await send("employmentState",{id:rows[0].employee,version:1,state:"suspended"});
+    await expect(send("payCycle",{...input,starts:"2025-05-01",ends:"2025-05-31",due:"2025-05-31"})).rejects.toThrow();
+    await send("employmentState",{id:rows[0].employee,version:2,state:"offboarded"});
+    await expect(send("employmentState",{id:rows[0].employee,version:3,state:"active"})).rejects.toThrow();
+   }finally{
+    if(saved===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=saved;
+    if(prior===undefined)delete process.env.PII_MASTER_KEY;else process.env.PII_MASTER_KEY=prior;
+   }
+ });
  it("isolates businesses and revokes access",async()=>{
    expect((await read({actor,company:other})).contacts).toEqual([]);
    await expect(read({actor:member,company:other})).rejects.toThrow();

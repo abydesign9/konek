@@ -44,3 +44,7 @@ A private link grants a redacted view. Invoice test checkout also requires an au
 Owners, finance, administrators and preparers can edit eligible drafts and record ordinary fulfilment. Owners and finance control customer linking, issued cancellations, corrections, payment links, returns, order completion and item archiving. Owners, finance and approvers review purchases and bills subject to existing independence rules. A schedule runs under its saved issuer, whose authority is checked again. Finance-only access to personal files and tax details is unchanged. A guest link grants access only to a redacted invoice and its shared test history. It carries no workspace or wallet authority.
 
 Only active employees from the same business may be chosen as the salesperson. This records attribution and gives no payment or payroll permission. The customer projection excludes the internal employee ID and salesperson name. Existing review rules apply to order expenses.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+The owner edits or ends employment. Owner and finance users access profiles, pay terms and employee files. Reviewers can inspect pay batches, subject to workspace access. Preparers cannot read salary records. A claimant’s submitter cannot perform the manager or final review. A different finance user must complete final review. Reviewed payee changes and payroll approvals require a second actor. A synthetic payee approval does not verify a real account. Employee status does not revoke login permissions. Review both in Settings.

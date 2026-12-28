@@ -1,4 +1,5 @@
 "use client";
+import {categories} from "@/lib/books/workflows";
 import {Branding} from "./Branding";
 import {useEffect,useState} from "react";
 import {currencies,minor,money,totals,salary} from "@/lib/books/math";
@@ -60,7 +61,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
     if(calc.startsWith("Check"))return warn(calc);
     const saveDraft=draft||(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveDraft";
     if(financial&&!saveDraft&&!review){preview(true);return;}
-    void run({...b,...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
+    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:{}),action:saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount)}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {replace&&original&&<div className="panel">
@@ -96,6 +97,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
         <Field label="Estimated unit cost" name="cost" type="money"/>
         <label>Preferred supplier<select name="supplier"><option value="">None</option>
           {data.contacts.filter(c=>c.kind==="supplier"&&!c.archived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>Alternative suppliers<select name="alternatives" multiple>{data.contacts.filter(c=>c.kind==="supplier"&&!c.archived).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <Field label="Low stock level" name="minimum" type="number"/>
       </>}
       {kind==="settings"&&<>
@@ -109,13 +111,22 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       {(financial||kind==="item")&&<label>Currency<select disabled={revise||replace} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
       {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required disabled={revise||replace} defaultValue={original?.contact||selected?.id||""}><option value="">Choose a contact</option>
         {data.contacts.filter(c=>!c.archived&&c.kind===(kind==="purchase"?"supplier":"customer")).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+      {kind==="purchase"&&<><Field name="location" label="Delivery location" max={200}/><Field name="paymentTerms" label="Supplier payment terms" max={200}/>
+       <label><input type="checkbox" name="saveOnly"/>Save a draft before approval</label></>}
       {kind==="purchase"&&<label>Customer order (optional)<select name="orderId" key={currency}>
         <option value="">Independent purchase</option>
         {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing"].includes(x.state)).map(x=>
           <option key={x.id} value={x.id}>{x.number} · {x.body.contact}</option>)}
       </select></label>}
       {kind==="expense"&&<><Field label="Payee" name="name" required/><Field label="Amount" type="money" name="amount" required/>
-        <Select label="Expense category" name="category" values={["Operating","Delivery","Direct cost","Reimbursement","Capital","Other"]}/>
+        <Select label="Expense category" name="category" values={data.operations?.categories??categories} value="Operating"/>
+        <Field label="Expense date" name="expenseDate" type="date" value={today()} required/>
+        <Field label="Department" name="department" max={80}/><Field label="Tax treatment" name="taxTreatment" max={100}/>
+        <Select label="Payment method" name="method" values={["Other","Cash","Card","Wallet","Bank transfer"]}/>
+        <Field label="Related transaction reference" name="originRef"/>
+        <label>Supplier<select name="vendor"><option value="">No supplier</option>{data.contacts.filter(x=>x.kind==="supplier"&&!x.archived).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
+        <label>Employee<select name="employee" required={fields.category==="Reimbursement"}><option value="">Select employee</option>{data.assignees.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
+        {fields.category==="Reimbursement"?<p>Attach your receipt to the saved request for manager and finance review.</p>:!fields.orderId&&<label><input type="checkbox" name="monthly"/>Repeat monthly for approval</label>}
         {["Delivery","Direct cost"].includes(fields.category)&&<label>Charge to order (optional)<select name="orderId" key={currency}>
           <option value="">No order</option>
           {data.documents.filter(x=>x.kind==="order"&&x.currency===currency&&["confirmed","procurement","processing","ready","completed"].includes(x.state)).map(x=>
@@ -128,7 +139,8 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       </>}
       {financial&&<>
         <Field label={kind==="quote"?"Expiry date":kind==="order"?"Expected delivery":"Due date"} name="due" type="date" value={original&&original.due>today()?original.due:today()} required/>
-        <Field label="Branch" name="branch" value={original?.branch}/><Field label="Project" name="project" value={original?.project}/>
+        <Field label="Branch" name="branch" value={original?.branch}/><label>Project<input name="project" maxLength={100} defaultValue={original?.project} list="contract-options"/></label>
+        <datalist id="contract-options">{data.operations?.projects.filter(x=>x.currency===currency&&!x.closed_at).map(x=><option key={x.id} value={x.name}/>)}</datalist>
         <Field label="Reference" name="reference" value={prior?.reference} required={kind==="expense"}/>
       </>}
     </div>
@@ -150,7 +162,7 @@ export function Compose({kind,data,run,cancel,busy,selected,original,revise,repl
       </div>)}
       <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);preview(false);}}>Add line</button>
       <div className="fields">
-        {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}
+        {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate"||k==="delivery").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}
         {kind!=="purchase"&&<>
           <label>Salesperson<select name="salespersonId" defaultValue={prior?.salespersonId||""}>
             <option value="">No employee assigned</option>

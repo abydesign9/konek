@@ -24,3 +24,7 @@ In an approved synthetic registration case, choose bank transfer at test checkou
 ## 28 December 2026 · Billing and sales orders through 0106
 
 To configure a registration form, choose a proprietor, director or shareholder field. Enable separate contact details and publish a new version after checking requirements and fees. Existing applications retain their original format. Verify ownership percentages on submission. Details remain available through the existing authorised review and original-submission views. A local payment simulation confers no filing authority. Keep unapproved services and providers disabled.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Review membership and Books access before opening a workspace. Verify separation of duties, role-specific visibility and payroll attempt history. Remove login roles independently of employee offboarding. A pending transfer requires an explicit test result. Reconcile an existing external voucher through its source. Never enter actual bank details, production keys or identity documents into the lab.

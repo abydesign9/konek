@@ -11,7 +11,7 @@ export function OrderPanel({data,d,run,open}:Props){
  const format=(n:number)=>money(n,d.currency);
  const invoice=data.documents.find(x=>x.kind==="invoice"&&x.source===d.id);
  const purchases=data.documents.filter(x=>x.kind==="purchase"&&x.order_id===d.id);
- const active=purchases.filter(x=>x.state!=="rejected");
+ const active=purchases.filter(x=>!["rejected","cancelled"].includes(x.state));
  const ordered=active.reduce((n,x)=>n+x.total,0);
  const paid=invoice?.paid??0;
  const closed=["completed","cancelled","returned"].includes(d.state);
@@ -76,9 +76,9 @@ export function FulfilmentPanel({data,d,run,open}:Props){
  const isDone=d.delivery===(purchase?"received":"delivered");
  const needsStock=!purchase&&d.delivery==="open"&&d.body.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"));
  const canMove=purchase||!order||order.state==="ready";
- const invoice=data.documents.find(x=>x.kind==="bill"&&x.source===d.id);
+ const invoice=data.documents.find(x=>x.kind==="bill"&&x.state!=="rejected"&&x.source===d.id);
  if(!order&&!events.length&&isDone)return null;
- const hasReturn=events.some(e=>e.kind==="supplier_return"||e.kind==="customer_return");
+ const hasReturn=events.some(e=>e.kind==="customer_return"||e.kind==="supplier_return"&&!data.operations?.returns.some(r=>r.movement===e.request));
  return <section className="panel no-print">
    <div className="row"><h3>{purchase?"Goods received":"Delivery progress"}</h3>
    {order&&<button onClick={()=>open(order.id)}>{order.number} · {order.state}</button>}</div>
@@ -107,7 +107,7 @@ export function FulfilmentPanel({data,d,run,open}:Props){
      </div>;
    })}
    {hasReturn&&<p className="alert">Physical returns are recorded separately. Review credits, refunds and any supplier balance before settlement.</p>}
-   {purchase&&order&&isDone&&!invoice&&edit&&!hasReturn&&<form className="entry" onSubmit={e=>{
+   {purchase&&(order||d.body.matched)&&isDone&&!invoice&&edit&&!hasReturn&&<form className="entry" onSubmit={e=>{
      e.preventDefault();const f=new FormData(e.currentTarget);
      void run({action:"bill",id:d.id,due:f.get("due"),supplierTotal:minor(String(f.get("supplierTotal"))),supplierReference:f.get("supplierReference")});
    }}><h3>Match supplier invoice</h3><p>All quantities received · Expected {money(d.total,d.currency)}</p>

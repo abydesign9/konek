@@ -15,3 +15,7 @@ Direct shared imports detected across Business pages, components, services and h
 ## 27 December 2026 · Customer controls and assisted registration
 
 The assisted schema references business_accounts and existing users. The owner is implicit. Existing member grants do not expose a private registration case. Staff use admin sessions and server-side role grants. The employee directory has a dedicated management exception. Financial routes keep their existing gate. Registration actions use transactions, row locks and case revisions. Files reuse the private KYC storage adapter in an application-specific namespace.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Books still uses the existing workspace, session, transaction, command and audit boundaries. The service delegates stock, purchase returns, budgets and test payment plans to operations.ts and employment and pay batches to workforce.ts. The evidence handler keeps file content outside general commands. Workflows.ts computes projections used by the application and fixtures. There is no new app, public product catalogue or provider service.

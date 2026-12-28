@@ -4,6 +4,8 @@ import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {type Desk,editor,cashier,reviewer,status} from "@/lib/books/model";
 import {currencies,money} from "@/lib/books/math";
+import {Workforce} from "./Workforce";
+import {Inventory,Supplier,Budgets,Projects} from "./Operations";
 import {Review} from "./Review";
 import {report,csv} from "@/lib/books/report";
 import {Compose,names,type Run} from "./Compose";
@@ -40,7 +42,7 @@ export default function Books(){
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
-   compose("");open(result.id);set(undefined);retry.current.body="";
+   compose("");open(input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    set(await request());window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
@@ -97,13 +99,14 @@ export default function Books(){
   <div className="fields">{Object.entries(c.details).filter(([,v])=>v).map(([k,v])=><p key={k}><b className="capitalize">{k.replace(/([A-Z])/g," $1")}</b><br/>{v}</p>)}</div>
   {currencies.map(cur=>{const total=docs.filter(x=>x.currency===cur&&x.state==="issued").reduce((s,x)=>s+outstanding(x),0);return total?<p key={cur}>Outstanding · {money(total,cur)}</p>:null;})}
   <div className="bar"><label>Statement currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label><button disabled={!statement.length} onClick={()=>window.print()}>Print statement</button></div>
-  {c.kind==="customer"&&<CustomerRecords key={c.id} data={a} c={c} run={run} open={open} refresh={()=>{set(undefined);reload(v=>v+1);}}/>}
+  {c.kind==="supplier"&&<Supplier data={a} contact={c} currency={currency} open={open} run={run}/>}
+  <CustomerRecords key={c.id} data={a} c={c} run={run} open={open} refresh={()=>{set(undefined);reload(v=>v+1);}}/>
   {c.kind==="customer"&&<CustomerActivity data={a} id={c.id} currency={currency} open={open}/>}
   {statement.length>0&&<article className="printable sheet Classic"><h2>{a.brand} · Account statement</h2><p>{c.name} · {currency} · Through {new Date().toISOString().slice(0,10)}</p>
   <table><thead><tr><th>Number</th><th>Total</th><th>Net paid</th><th>Open</th></tr></thead><tbody>{statement.map(x=><tr key={x.id}><td>{x.number}<br/>{x.issued}</td><td>{money(x.total,currency)}{!!x.credited&&<small className="block">Credit {money(x.credited,currency)}</small>}</td><td>{money(x.paid,currency)}{!!x.refunded&&<small className="block">Refunded {money(x.refunded,currency)}</small>}</td><td>{money(outstanding(x),currency)}</td></tr>)}</tbody></table>
   <strong>Balance · {money(statement.reduce((s,x)=>s+outstanding(x),0),currency)}</strong><p>Prepared with Konek Business</p></article>}
   {edit&&!c.merged_into&&<button onClick={()=>void run({action:c.archived?"restore":"archive",id})}>{c.archived?"Restore":"Archive"}</button>}</div>}
-  {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2>
+  {item&&<div className="panel"><h2>{item.name} · {item.sku}</h2><Inventory key={id} data={a} run={run} item={item}/>
    {item.details&&<><p>{item.details.category} · {item.details.description}</p>
      <p>Estimated unit cost · {money(item.details.cost??0,item.currency)} · {item.details.taxCategory}</p>
      {item.details.supplier&&<p>Preferred supplier · {a.contacts.find(c=>c.id===item.details?.supplier)?.name}</p>}
@@ -112,6 +115,9 @@ export default function Books(){
   {a.movements.filter(m=>m.item===id).map((m,i)=><div key={i} className="entry">{m.created_at.slice(0,10)} · {m.kind} · {m.quantity} {item.unit} · {money(m.cost,item.currency)}</div>)}</>}</div>}
   {list}{!count&&<p>No linked documents.</p>}</>}</>:<>
   <div className="bar my-4">{tabs[tab].filter(k=>edit&&(k!=="payroll"||cashier(a.role))&&a.plan==="standard").map(k=><button key={k} className="primary" onClick={()=>compose(k)}>{k==="settings"?"Edit ":"New "}{names[k].toLowerCase()}</button>)}</div>
+  {tab==="Payroll"&&<Workforce data={a} run={run} open={open}/>}
+  {tab==="Expenses"&&<Budgets data={a} run={run}/>}
+  {reports&&<Projects data={a} run={run} open={open}/>}
   {(summary||reports)&&<><div className="bar"><label>Reporting currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label>
   {reports&&<><label>Project<input value={project} onChange={e=>job(e.target.value)}/></label><label>Branch<input value={branch} onChange={e=>site(e.target.value)}/></label></>}</div>
   <div className="tiles">{(Object.keys(metrics) as (keyof typeof metrics)[]).slice(0,summary?4:undefined).map(k=><div className="tile" key={k}>{metrics[k]}<strong>{money(numbers[k],currency)}</strong></div>)}</div>

@@ -16,3 +16,7 @@ Public product references checked again on 27 December 2026 include [Prospa](htt
 ## 27 December 2026 · Customer controls and assisted registration
 
 A verified individual can keep management records without a verified company. Business name approval, document inspection and provider verification remain separate. Confirmed payment and refund records for assisted registration exist only in the isolated fixture. No live service is represented as available.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+The earlier gap list is historical. See report 25 for current B09–B17 coverage and remaining work. Inventory checks, purchase credits, expense claims, project budgets and payroll batches now have persisted workflows. Their external dependencies remain open.

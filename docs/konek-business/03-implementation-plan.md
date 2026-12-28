@@ -17,3 +17,7 @@
 ## 27 December 2026 · Customer controls and assisted registration
 
 B04 and B06–B08 now include migrations 0094–0096 and 0098. CAC01–16 use 0097. Continue from the current working tree and the evidence in 12 and 20. Before release, complete signed-in browser journeys, operational role review, document handling review and approved provider reconciliation.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Completed the local sequence for purchase and inventory controls, expense review and project reporting. Began employee management and payroll. Continue with commission rules, maker and reviewer limits, multi-payee batches, business card controls and the remaining registration reviews. Test each independently with existing instruments.

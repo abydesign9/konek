@@ -16,8 +16,8 @@ export async function customerRecord(scope:Scope,input:Record<string,unknown>){
     const a=await access(db,scope,true);
     check(cashier(a.role),"Finance access required.",403);
     const {rows:[c]}=await db.query(`SELECT archived,revision FROM business_books.contacts
-      WHERE company=$1 AND id=$2 AND kind='customer' FOR UPDATE`,[company,id]);
-    check(c&&c.revision===integer(input.revision,2147483647,1),"Customer record changed. Refresh before continuing.",409);
+      WHERE company=$1 AND id=$2 AND kind IN ('customer','supplier') FOR UPDATE`,[company,id]);
+    check(c&&c.revision===integer(input.revision,2147483647,1),"Contact record changed. Refresh before continuing.",409);
     const context="books:"+company+":"+id;
     const log=async(fileId?:string)=>db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,$2,'business_books',$3,$4)",
       [actor,"book_"+action,id,{businessId:company,fileId}]);
@@ -29,7 +29,7 @@ export async function customerRecord(scope:Scope,input:Record<string,unknown>){
       await log(file);
       return f.mime==="text/plain"?{content}:{content,mime:f.mime};
     }
-    check(!c.archived,"This customer is archived.");
+    check(!c.archived,"This contact is archived.");
     let fileId:string|undefined;
     if(action==="addFile"){
       check(typeof value==="string"&&value.trim(),"Choose a file.");

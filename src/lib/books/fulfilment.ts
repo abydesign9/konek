@@ -1,3 +1,4 @@
+import {mainStock} from "./workflows";
 import type {Pool} from "pg";
 import type {Doc,Item,Fulfilment} from "./model";
 import {check,integer,portion} from "./math";
@@ -43,7 +44,7 @@ export async function fulfil(db:Pick<Pool,"query">,ctx:Context,d:Doc,input:Input
      cost=portion(spent,returned+n,done)-portion(spent,returned,done);
      delta=n;
    }else{
-     check(item.quantity-item.reserved>=n,"Available stock is insufficient for this return.",409);
+     check(mainStock(item)-item.reserved>=n,"Available stock is insufficient for this return.",409);
      delta=-n;cost=portion(item.valuation,n,item.quantity);
    }
    const change=delta>0?cost:-cost;

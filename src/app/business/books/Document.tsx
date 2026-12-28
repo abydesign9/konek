@@ -9,6 +9,7 @@ import {Collections} from "./Collections";
 import {Refunds} from "./Refunds";
 import {CreditNotes} from "./CreditNotes";
 import {minor,money} from "@/lib/books/math";
+import {Procurement,Expense,TestPlan} from "./Operations";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
@@ -73,7 +74,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <article className={"panel sheet printable "+b.template} style={{"--ink":color} as CSSProperties}>
  <div className="mast row"><div>
  {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
- <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&issued?"Payslip":names[d.kind]}</b>
+ <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&d.payroll_cycle?"Test payslip":pay&&issued?"Payslip":names[d.kind]}</b>
  <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>{sale&&d.state==="draft"?"Draft created":"Issued"} {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
@@ -86,17 +87,23 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {p?<><p>Ref. R-{p.receipt_no} · Recorded by {p.issuer_role}</p>{row(p.method,p.amount)}{row("Balance immediately after payment",p.balance_after)}{p.reversed_at&&<p>Reversed {new Date(p.reversed_at).toLocaleDateString("en-GB")}</p>}<p>Recorded by the business for an external payment.</p></>:<>
  {b.lines.length>0&&<><table className="invoice-lines"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{b.lines.map(l=><tr key={l.item}><td><b>{l.name}</b>{l.description&&<p className="line-description">{l.description}</p>}{l.discount>0&&<p>Less {fmt(l.discount)}</p>}</td><td data-label="Quantity">{l.quantity} {l.unit}</td><td data-label="Rate"><span>{fmt(l.price)}</span></td><td data-label="Amount"><span>{fmt(l.quantity*l.price-l.discount)}</span></td></tr>)}</tbody></table>
  <div className="totals-start">{row("Subtotal",b.subtotal)}{b.discount>0&&row("Discount",-b.discount)}{b.taxRate>0&&row("Tax · "+b.taxRate/100+"%",b.tax)}{b.delivery>0&&row("Delivery",b.delivery)}{b.extra>0&&row("Other charges",b.extra)}</div></>}
- {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}</>}
+ {pay&&d.payroll_cycle&&<div className="entry"><strong>Simulation · No funds transferred</strong><p>Payment status · {data.operations?.plans.find(x=>x.document===d.id)?.state||"No payment"}</p>
+   <p>Test reference · {data.operations?.plans.find(x=>x.document===d.id)?.id} · {b.period}</p></div>}
+ {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{!!b.overtime&&row("Overtime",b.overtime)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}{!!b.statutory&&row("Statutory amount",-b.statutory)}{!!b.reimbursement&&row("Approved reimbursement",b.reimbursement)}{!!b.employer&&row("Employer contribution (separate)",b.employer)}</>}
  <div className="invoice-total">{row(pay?"Net pay":"Total · "+d.currency,d.total)}
  {b.deposit>0&&row("Requested deposit",b.deposit)}
  {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row(d.refunded?"Paid after refunds":"Paid",d.paid)}{!!d.refunded&&<p>Refunds included in credits · {fmt(d.refunded)}</p>}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
  </div>
  {changes.map(x=><div key={x.revision} className="entry"><b>Correction {x.revision} · {x.field==="customerOrder"?"Customer order":"Delivery terms"}</b><p>{x.value}</p><small>{new Date(x.created_at).toLocaleDateString("en-GB")}</small></div>)}
  {b.deliveryTerms&&<p className="entry whitespace-pre-wrap"><b>Delivery terms</b><br/>{b.deliveryTerms}</p>}
+ {b.location&&<p>Delivery location · {b.location}</p>}
  {b.paymentTerms&&<p className="entry whitespace-pre-wrap"><b>Payment terms</b><br/>{b.paymentTerms}</p>}
  {b.notes&&<p className="entry whitespace-pre-wrap">{b.notes}</p>}{b.lines.length>0&&<p className="whitespace-pre-wrap">{b.terms}</p>}</>}
  <div className="document-footer">{b.signer&&<p><b>Authorised by {b.signer}</b></p>}{b.footer&&<p>{b.footer}</p>}<p className="muted">Prepared with Konek Business</p></div>
  </article>
+ {!p&&po&&<Procurement data={data} run={run} d={d}/>}
+ {!p&&d.kind==="expense"&&<Expense data={data} run={run} d={d}/>}
+ {!p&&(d.kind==="bill"||pay)&&<TestPlan data={data} run={run} d={d}/>}
  {d.kind==="expense"&&d.order_id&&<p className="panel no-print">Sales order · {b.salesOrder} · {d.project||"No project"}</p>}
  {data.lab&&edit&&d.shared&&activeBuyer&&!d.disputed&&(sale&&issued&&d.request_expires_at&&Date.parse(d.request_expires_at)>Date.now()||d.kind==="quote"&&d.state==="sent"&&d.due>=today())&&
    (!p||cash&&!p.reversed_at)&&<section className="panel no-print">
@@ -109,20 +116,20 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
    {data.dispatches?.filter(x=>x.document===d.id&&(x.payment??null)===(p?.id??null)).map((x,i)=><p key={i} className="entry">{x.channel==="email"?"Email":"WhatsApp"} · Simulated · {new Date(x.created_at).toLocaleString()}</p>)}
  </section>}
  {p&&refunds.some(r=>r.payment===p.id)&&<p className="alert">This receipt has a later refund. Open the invoice for the refund record.</p>}
- {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!refunds.some(r=>r.payment===p.id)&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
+ {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!d.body.cardTransaction&&!refunds.some(r=>r.payment===p.id)&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
  {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
  {sale&&issued&&<CreditNotes refunds={refunds} invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
  {sale&&issued&&<Refunds d={d} payments={payments} refunds={refunds} cash={cash&&!d.disputed} run={run}/>}
  {sale&&issued&&b.commission>0&&<p className="panel">Internal commission · {b.agent} · {fmt(earned.earned)} earned of {fmt(earned.potential)}</p>}
  <div className="bar">
- {review&&d.state==="pending"&&<>{action("approve","Approve")}{action("reject","Reject")}</>}
+ {review&&d.state==="pending"&&d.kind!=="expense"&&!d.payroll_cycle&&<>{action("approve","Approve")}{action("reject","Reject")}</>}
  {d.viewed_at&&<span className="pill">{d.answered_at?"Response via link":"Viewed via link"} · {new Date(d.answered_at||d.viewed_at).toLocaleString()}</span>}
  {edit&&d.kind==="quote"&&<>
  {d.state==="draft"&&d.due>=today()&&action("send","Mark as sent")}
  {status(d)==="sent"&&<>{action("share",d.shared?"Replace private link":"Create private link")}{d.shared&&action("revoke","Revoke link")}{action("accept","Record acceptance")}{action("decline","Record decline")}</>}
  {["draft","sent","accepted"].includes(d.state)&&action("cancel","Cancel quotation")}</>}
- {edit&&po&&!d.order_id&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
+ {edit&&po&&!d.order_id&&!b.matched&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
  {(sale||po)&&<span className="pill">{d.delivery}</span>}
  {sale&&issued&&<>
  {cash&&action(d.disputed?"resolve":"dispute",d.disputed?"Resolve dispute":"Flag dispute")}
@@ -130,7 +137,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {edit&&!d.disputed&&["open","reserved"].includes(d.delivery)&&<>
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{source?.kind!=="order"&&action("deliver","Confirm delivery")}</>}</>}</>}
  </div>
- {((sale&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
+ {((sale&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"&&!d.closed_at))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
  {accepted&&activeBuyer&&<form className="panel no-print" onSubmit={e=>{
     e.preventDefault();if(confirm("Convert this quotation to one internal sales order? No amount will be invoiced yet."))void run({action:"createOrder",id:d.id,due:new FormData(e.currentTarget).get("due")});
   }}>
@@ -145,7 +152,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
        <button key={method} aria-pressed={billing===method} onClick={()=>selectBilling(method)}>{method}</button>)}
    </div>
  </section>}
- {edit&&!children.length&&(accepted&&activeBuyer&&billing==="Single invoice"||po&&!d.order_id&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();if(!po&&!confirm("Issue one invoice for "+fmt(d.total)+"? This converts the quotation once."))return;void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
+ {edit&&!children.some(x=>x.kind!=="bill"||x.state!=="rejected")&&(accepted&&activeBuyer&&billing==="Single invoice"||po&&!d.order_id&&!b.matched&&d.state==="approved")&&<form className="bar panel" onSubmit={e=>{e.preventDefault();if(!po&&!confirm("Issue one invoice for "+fmt(d.total)+"? This converts the quotation once."))return;void run({action:po?"bill":"convert",id:d.id,due:new FormData(e.currentTarget).get("due")});}}><Field label="Due date" type="date" name="due" value={today()} required/><button className="primary">{po?"Create supplier bill":"Convert to invoice"}</button></form>}
  {canStage&&billing==="Deposit & balance"&&<form className="panel" onSubmit={e=>{
      e.preventDefault();const form=new FormData(e.currentTarget);
      if(confirm("Issue both invoices now? This converts the quotation once. No funds will move."))

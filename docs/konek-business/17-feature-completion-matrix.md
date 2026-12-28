@@ -94,3 +94,9 @@ Report 23 links the changed paths, API contracts, security checks, remaining dep
 The table in [24](24-orders-and-invoice-lifecycle.md) supersedes older open-item lists for B04–B11 and CAC 5. B07 manual receipt controls retain their verified status. Guest simulation and provider settlement are separate scopes. The new work leaves B12–B13 at their prior partial status.
 
 B09, B12 and B13 update. Orders include assigned salesperson, linked direct expenses, gross profit, earned commission and contribution after delivery. A database test compared project and order results, withheld staff fields from the customer and rejected mismatched expenses. Employee claims, recurring costs, evidence uploads, full budgets and contract allocation remain open.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Report 25 supersedes the earlier B09–B17 rows for this checkpoint. It records prior scope, changes, local evidence and remaining dependencies by feature. External payroll, supplier payouts and identity upgrades have no live sign-off.
+
+[Open the current feature checklist](25-operations-and-payroll.md#feature-checklist).

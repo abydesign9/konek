@@ -209,3 +209,7 @@ Added traceable standalone invoice replacement, external refund documentation wi
 Added the billing lifecycle and guest checkout in 0105, then sales orders, staged stock movements and supplier matching in 0106. Added duplicate comparison, versioned registration contact groups and updated operator guidance. Corrected calendar-day handling, invalidated settled links on reversal, prevented excess procurement and blocked bill payment after supplier returns. See [report 24](24-orders-and-invoice-lifecycle.md) for scope and evidence.
 
 Extended the sales-order pass to include employee attribution and approved direct cost links. Fixed the duplicate review’s singular and plural labels. Added a comparison of order and project profitability, with private employee fields withheld from the buyer.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Added stock counts and warehouse transfers, approved procurement stages and return credits, expense receipts and reviews, settled card imports, budgets and project contribution. Extended the employee directory with private employment history, pay terms, payroll calculations, approved reimbursements and individually tracked simulated attempts. Kept the existing provider gates.

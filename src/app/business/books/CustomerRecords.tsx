@@ -70,7 +70,7 @@ export function CustomerRecords({data,c,open,run,refresh}:{data:Desk;c:Contact;o
        {files.map(f=><p key={f.id}><button onClick={()=>void privateRecord("readFile",f.id)}>Download {f.mime} · {new Date(f.created_at).toLocaleString()} · {f.size_bytes} bytes</button></p>)}
      </fieldset>
    </details>}
-   {finance&&!c.archived&&!links.length&&targets.length>0&&<details className="entry">
+   {c.kind==="customer"&&finance&&!c.archived&&!links.length&&targets.length>0&&<details className="entry">
      <summary>Link a duplicate customer</summary>
      <p>Archive this profile and include its history on the primary customer’s statement. Existing documents stay unchanged. Private links and reminders for this profile will stop.</p>
      <form className="duplicate-review" onSubmit={e=>{

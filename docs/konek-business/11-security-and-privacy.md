@@ -35,3 +35,7 @@ Logo uploads are decoded locally. The server accepts only fixed RGBA pixels and 
 A guest token has a separate random capability and a new test-history slot per link. Only digests are stored for the capabilities. Treat the entire link as private. Rotation revokes the older link. A settled receipt token cannot accept test payments. Reversal permanently invalidates that receipt link, including after repayment. No guest payment is posted into the merchant’s ledger. The customer projection excludes the private correction reason. Never send sample links to actual customers.
 
 Administrator-configured person fields allow only name, email, phone, address and shareholder percentage. Input is bounded to 30 people per group. Incomplete drafts can be saved. Submitted shareholder totals must equal 10,000 hundredths. Existing encrypted application and submission snapshots remain authoritative. Keep unscanned binary files out of buyer downloads.
+
+## 28 December 2026 · Operations and payroll through 0108
+
+Use encrypted private records for personal profile snapshots and evidence. Bind each encrypted file to its business, entity and identifier. Limit uploads to 2 MiB of recognised PNG, JPEG or PDF, with images only for items. Files need production scanning and retention review. Recheck user, workspace, employee, approved beneficiary, period and compensation. Deny resending a confirmed row or starting an unresolved transfer again. Leave provider and release gates closed.
