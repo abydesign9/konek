@@ -152,3 +152,19 @@ test("moves a support reply to waiting and reviews FAQ publication separately",a
     staff.adminUserId=originalId;staff.role=originalRole;
   }
 });
+
+test("publishes the homepage and restores its earlier content as a new revision",async()=>{
+ const {GET}=await import("@/app/api/public/homepage/route");
+ const params={slug:"homepage"};
+ staff.role="super_admin";
+ const put=(body:object)=>update(req("pages",body,"PUT"),{params});
+ const initial={title:"Open an account",subtitle:null,published:true,sections:[]};
+ expect((await put({...initial,currentRevision:0})).status).toBe(200);
+ for(let n=1;n<13;n++)expect((await put({...initial,currentRevision:n})).status).toBe(200);
+ const sections=["Benefits","FAQs"].map(heading=>({heading,label:"",body:"Sample"}));
+ expect((await put({...initial,title:"Grow your business",sections,currentRevision:13})).status).toBe(200);
+ expect((await (await GET()).json()).page).toMatchObject({title:"Grow your business",sections});
+ expect((await put({currentRevision:13,restoreRevision:12})).status).toBe(409);
+ expect((await (await put({currentRevision:14,restoreRevision:13})).json()).page.revision).toBe(15);
+ expect((await (await GET()).json()).page.title).toBe(initial.title);
+});

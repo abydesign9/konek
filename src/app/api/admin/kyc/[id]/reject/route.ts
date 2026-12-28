@@ -41,6 +41,7 @@ export async function POST(
         .json()
         .catch(() => null);
 
+    const replace=body?.decision==="replace";
     const reason =
       typeof body?.reason === "string"
         ? body.reason.trim()
@@ -120,7 +121,11 @@ export async function POST(
             ]
           );
 
-          await client.query(
+          if(replace){
+            await client.query(`INSERT INTO notifications(user_id,channel,kind,title,body,sent_at)
+              VALUES($1,'in_app','kyc_replacement','Replace your identity document',$2,now())`,
+              [application.user_id,application.document_type.replaceAll("_"," ")+" · "+reason]);
+          }else await client.query(
             `UPDATE users SET kyc_status='rejected',kyc_tier=0,bvn_verified=false,
               nin_verified=false,liveness_verified=false,updated_at=now() WHERE id=$1`,
             [application.user_id]
@@ -136,7 +141,7 @@ export async function POST(
              )
              VALUES (
                $1,
-               'admin_kyc_rejected',
+               $4,
                'kyc_document',
                $2,
                $3
@@ -151,6 +156,7 @@ export async function POST(
                   application.document_type,
                 reason,
               }),
+              replace?"kyc_replacement_requested":"admin_kyc_rejected",
             ]
           );
 
@@ -163,7 +169,7 @@ export async function POST(
 
     return NextResponse.json({
       ok: true,
-      status: "rejected",
+      status: replace?"replacement_requested":"rejected",
       userId: result.userId,
     });
   } catch (error) {

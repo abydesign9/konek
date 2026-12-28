@@ -8,7 +8,7 @@ import {command,checkout,desk} from "@/lib/commerce/service";
 import {getBalance} from "@/lib/ledger/balance";
 import {setCustomerStatus} from "./customerAdmin";
 import {postJournal} from "@/lib/ledger/postJournal";
-import {getBusinessWalletAccount,getPlatformAccount} from "@/lib/ledger/accounts";
+import {getUserWalletAccount,getBusinessWalletAccount,getPlatformAccount} from "@/lib/ledger/accounts";
 const maker=randomUUID(),checker=randomUUID(),support=randomUUID(),company=randomUUID(),actor=randomUUID();
 const op=(admin:string,action:string,b:Record<string,unknown>={})=>operations(admin,{area:"finance",action,reason:"Duplicate",evidence:"Case-"+randomUUID(),...b});
 describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
@@ -210,4 +210,31 @@ describe.skipIf(!process.env.DATABASE_URL)("operations",()=>{
   await op(checker,"approve",{id:"id" in last?last.id:null});
   expect((await desk(s)).invoices.find(x=>x.id===id)!.state).toBe("refunded");
  });
+ it("posts DEP-42 from a confirmed receipt exactly once with its independent match",async()=>{
+  vi.stubEnv("BUSINESS_BOOKS","true");
+  try{
+   const owner=randomUUID();
+   await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Deposit',5,'verified',$3)",[owner,owner+"@example.invalid",owner.slice(0,8)]);
+   const wallet=await getUserWalletAccount(owner,"NGN"),gateway=await getPlatformAccount("NGN","gateway");
+   await postJournal({journalType:"funding",description:"Opening balance",entries:[
+    {accountId:wallet,currency:"NGN",amountMinor:8000000},{accountId:gateway,currency:"NGN",amountMinor:-8000000}]});
+   const {txnId:id}=await (await (await import("@/lib/wallet/ngn")).beginFunding(owner,1000000,randomUUID())).json();
+   expect(id).toBeTruthy();
+   const input={id,currency:"NGN",amount:1000000,row:1,evidence:"DEP-42"};
+   await expect(op(checker,"recordBankLine",input)).rejects.toThrow();
+   await query("UPDATE ngn_funding_intents SET state='confirmed' WHERE txn_id=$1",[id]);
+   await query(`UPDATE transactions SET vendor_response='{"mock_completed":true}' WHERE id=$1`,[id]);
+   const line=await op(checker,"recordBankLine",input),item=await op(maker,"open",{id,priority:"standard",partner:"payout",jurisdiction:"NG"});
+   if(!("id" in item&&"id" in line))throw Error("No finance records");
+   await op(maker,"assigned",{id:item.id,version:1});
+   const match={line:line.id,id:item.id,version:2};
+   await expect(op(maker,"matchSettlement",{...match,line:randomUUID()})).rejects.toThrow();
+   expect(await getBalance(wallet)).toBe(8000000);
+   await op(maker,"matchSettlement",match);
+   await expect(op(maker,"matchSettlement",match)).rejects.toThrow();
+   expect((await query("SELECT state FROM ops_cases WHERE id=$1",[item.id])).rows[0].state).toBe("resolved");
+   expect(await getBalance(wallet)).toBe(9000000);
+  }finally{vi.unstubAllEnvs();}
+ });
+
 });

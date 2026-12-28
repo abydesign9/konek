@@ -106,4 +106,36 @@ describe.skipIf(!process.env.DATABASE_URL)("staff first enrollment",()=>{
     expect(sessions).toEqual({revoked:3,current:1});
     expect(publish).toHaveBeenCalled();
   });
+
+it("recovers a verified staff account, revokes both sessions and requires fresh pairing",async()=>{
+ const {reviewFactor}=await import("./recoverFactor");
+ const {sealStaff}=await import("@/lib/crypto/pii");
+ const staff=randomUUID(),reviewer=randomUUID(),password=randomUUID(),email=staff+"@example.invalid";
+ const post=(body:object,cookie="")=>POST(new NextRequest("https://example.invalid/api/admin/enroll",{method:"POST",headers:{cookie,"x-real-ip":staff},body:JSON.stringify(body)}));
+ for(const id of [staff,reviewer]){
+  const address=id+"@example.invalid";
+  await query("INSERT INTO users(id,email,full_name,password_hash,referral_code) VALUES($1,$2,'Test recovery',$3,$4)",[id,address,await bcrypt.hash(password,4),id.slice(0,8)]);
+  await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,address]);
+  const envelope=sealStaff(Buffer.alloc(20).toString("base64"),"staff-factor:"+id);
+  await query("INSERT INTO admin_factors(admin_id,seed_envelope) VALUES($1,$2)",[id,envelope]);
+ }
+ await query("INSERT INTO admin_sessions(id,admin_id,user_id,factor_id,expires_at) SELECT gen_random_uuid(),$1,$1,f.id,now()+interval '1 hour' FROM admin_factors f,generate_series(1,2) WHERE f.admin_id=$1",[staff]);
+ const start=await post({action:"start",email,password,method:"recovery"});
+ const cookie=start.headers.get("set-cookie")!.split(";")[0];
+ const {statement:id}=await start.json();
+ expect((await post({action:"operator"},cookie)).status).toBe(403);
+ const code=fixtureCode("A".repeat(32));
+ expect(await reviewFactor(staff,id,email,"SR-16",code)).toBe(false);
+ expect(await reviewFactor(reviewer,id,email,"SR-16",code)).toBe(true);
+ expect(await reviewFactor(reviewer,id,email,"SR-16",code)).toBe(false);
+ expect((await query("SELECT 1 FROM admin_sessions WHERE admin_id=$1 AND revoked_at IS NOT NULL",[staff])).rowCount).toBe(2);
+ expect((await query("SELECT 1 FROM admin_factors WHERE admin_id=$1 AND disabled_at IS NOT NULL",[staff])).rowCount).toBe(1);
+ const qr=await post({action:"operator"},cookie);
+ const {secret}=await qr.json();
+ const scan=qr.headers.get("set-cookie")!.split(";")[0];
+ expect((await post({action:"scan",code:fixtureCode(secret)},scan)).status).toBe(200);
+ expect((await post({action:"scan",code:fixtureCode(secret)},scan)).status).toBe(409);
+ expect((await query("SELECT 1 FROM admin_sessions WHERE admin_id=$1 AND revoked_at IS NULL",[staff])).rowCount).toBe(1);
+ expect((await query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='staff_factor_recovery_verified'",[staff])).rowCount).toBe(1);
+});
 });

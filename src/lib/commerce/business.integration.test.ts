@@ -153,4 +153,50 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
   await expect(send({action:"approve",id:next.id,version:revised,reason:"Check"},r)).rejects.toThrow();
   expect(await getBalance(ngn)).toBe(before);
  });
+ it("selects one payroll row, charges once, invalidates changed vendor terms and separates provider status",async()=>{
+  await query("UPDATE business_team_members SET status='active' WHERE business_account_id=$1 AND user_id=$2",[company,reviewer]);
+  await query("UPDATE business_vendors SET name='Atlas',account_number_last4='1082' WHERE id=$1",[vendor]);
+  const admins=[randomUUID(),randomUUID()];
+  for(const id of admins)await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,id+"@example.invalid"]);
+  await query("INSERT INTO ops_policies(company,service,route,cohort,version,ceiling,fee,enabled,notice,maker,checker,state) VALUES($1,'payroll','NGN-fixture','internal',2,30000000,10000,true,'Lab',$2,$3,'approved')",[company,...admins]);
+  await postJournal({description:"Lab top up",journalType:"funding",entries:[{accountId:ngn,currency:"NGN",amountMinor:20000000},{accountId:await getPlatformAccount("NGN","gateway"),currency:"NGN",amountMinor:-20000000}]});
+  await send({action:"limit",amount:20000000});
+  for(const [kind,principal,ref] of [["contractors",4500000,"Atlas02"],["payroll",12200000,"PayE101"]] as const){
+   const before=Number(await getBalance(ngn));
+   if(kind==="payroll")await query("UPDATE business_vendors SET account_number_last4='6720' WHERE id=$1",[vendor]);
+   const roster=Array.from({length:20},(_,i)=>[i+1,vendor,"NGN",(principal/100).toFixed(2),ref+i].join(","));
+   const csv=[header,roster[0]].join("\n");
+   const {id}=await send({action:"batch",kind,csv,total:principal+10000,memo:"Supporting test document",evidence:ref});
+   const version=(await desk(s)).runs.find(x=>x.id===id)!.version;
+   const vote={action:"approve",id,version,reason:"Recipient and fee verified"};
+   await send({action:"readMemo",id,version},r);
+   await expect(send({...vote,version:"stale"},r)).rejects.toThrow();
+   await expect(send(vote,s)).rejects.toThrow();
+   expect(Number(await getBalance(ngn))).toBe(before);
+   const key=randomUUID();
+   if(kind==="payroll"){
+    vi.stubEnv("BUSINESS_BOOKS","true");
+    try{
+     const {operations}=await import("@/lib/admin/operations");
+     const admin=randomUUID();
+     await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[admin,reviewer+"@example.invalid"]);
+     const input={...vote,company,area:"finance",action:"approvePayroll",key,pin:"4219"};
+     const view=await operations(admin,{area:"finance",action:"view"});
+     expect(view).toMatchObject({payroll:[{id,total:"12210000",payments:[{last:"6720"}]}]});
+     await expect(operations(admin,{...input,reason:""})).rejects.toThrow();
+     expect(await operations(admin,{...input,action:"reviewPayroll",key:randomUUID()})).toMatchObject({memo:"Supporting test document"});
+     await operations(admin,input);
+     expect(await operations(admin,input)).toMatchObject({replay:true});
+    }finally{vi.unstubAllEnvs();}
+   }else{await send(vote,r,key);await send(vote,r,key);}
+   const {rows}=await query("SELECT a.id,a.state,r.amount,r.fee,r.reference FROM commerce_attempts a JOIN commerce_rows r USING(run,row_id) WHERE a.run=$1",[id]);
+   expect(rows).toHaveLength(1);
+   expect(Number(rows[0].fee)).toBe(10000);
+   expect(rows[0].state).not.toBe("paid");
+   expect(Number(await getBalance(ngn))).toBe(before-principal-10000);
+   await report(rows[0].id,company,rows[0].reference,principal+10000,"paid");
+   await report(rows[0].id,company,rows[0].reference,principal+10000,"paid");
+   expect(Number(await getBalance(ngn))).toBe(before-principal-10000);
+  }
+ });
 });

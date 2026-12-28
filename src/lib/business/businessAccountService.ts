@@ -25,7 +25,8 @@ export class AlreadyHasBusinessAccountError extends Error {
 
 export async function listBusinessVirtualAccounts(businessId: string): Promise<BusinessVirtualAccount[]> {
   const { rows } = await query<BusinessVirtualAccount>(
-    `SELECT id, currency, account_number, routing_number, bank_name, status
+    `SELECT id, currency, CASE WHEN status='active' THEN account_number ELSE '' END AS account_number,
+            CASE WHEN status='active' THEN routing_number END AS routing_number, bank_name, status
      FROM business_virtual_accounts WHERE business_account_id = $1 ORDER BY currency`,
     [businessId]
   );

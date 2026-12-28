@@ -1,3 +1,4 @@
+import {syntheticBooks} from "@/lib/books/synthetic";
 import {policy as terms} from "./policy";
 import {randomBytes,randomUUID} from "node:crypto";
 import {withTransaction,query} from "@/lib/db";
@@ -40,7 +41,7 @@ async function file(c:Client,company:string,csv:string,kind:string,evidence:stri
  });
  return {rows,total:parsed.total,version:digest(JSON.stringify([csv,kind,evidence,memo,rows]))};
 }
-export async function command(s:Scope,b:Input,key:string):Promise<{id:string;token?:string;replay?:boolean;memo?:string}>{
+export async function command(s:Scope,b:Input,key:string,staffId?:string):Promise<{id:string;token?:string;replay?:boolean;memo?:string}>{
  requireSimulation();
  const {actor,company}=s,action=String(b.action);
  ensure(/^[A-Za-z0-9_-]{8,120}$/.test(key),"Request key required");
@@ -48,11 +49,21 @@ export async function command(s:Scope,b:Input,key:string):Promise<{id:string;tok
  const request=[company,actor,key].join(":"),hash=digest(JSON.stringify({...b,pin:undefined}));
  return withTransaction(async c=>{
   const {role,name}=await access(c,s);
+  if(staffId){
+   ensure(await syntheticBooks(c)&&["readMemo","approve"].includes(action)&&role==="approver","Test payroll reviewers only");
+   ensure((await c.query(`SELECT 1 FROM admin_users a JOIN users u ON u.email=a.email
+     JOIN admin_role_permissions p ON p.role_name=a.role
+     WHERE a.id=$1 AND a.active AND a.role='super_admin' AND u.id=$2 AND p.permission_key='reconciliation.view'
+     FOR SHARE OF a,u,p`,[staffId,actor])).rowCount,"Staff access changed");
+   ensure((await c.query("SELECT 1 FROM commerce_runs WHERE company=$1 AND id::text=$2 AND kind='payroll' AND author<>$3",[company,b.id,actor])).rowCount);
+  }
   await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[request]);
   const prior=(await c.query("SELECT * FROM commerce_history WHERE request=$1",[request])).rows[0];
   if(prior){ensure(prior.digest===hash,"Conflicting request");return {id:prior.object_id,replay:true};}
   const done=async(id:string,token?:string)=>{
    await c.query("INSERT INTO commerce_history(actor,object_id,action,request,digest) VALUES($1,$2,$3,$4,$5)",[actor,id,action,request,hash]);
+   if(staffId)await c.query(`INSERT INTO ops_history(actor,area,subject,action,reason,after_value)
+     VALUES($1,'finance',$2,$3,$4,$5)`,[staffId,id,action==="approve"?"approvePayroll":"reviewPayroll",b.reason||"Review payroll",{version:b.version,reviewer:actor}]);
    return {id,token};
   };
   if(action==="readMemo"){

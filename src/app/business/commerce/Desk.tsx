@@ -24,6 +24,7 @@ async function download(company:string,name:string,rows:unknown[][]){
 }
 export default function Desk(){
  const [d,set]=useState<Data>(),[msg,say]=useState("Loading workspace…"),[url,link]=useState(""),[tab,choose]=useState("Invoices");
+ const [excluded,exclude]=useState<number[]>([]);
  const [csv,file]=useState(""),[pin,secret]=useState(""),[reason,why]=useState(""),[count,lines]=useState(1),[busy,lock]=useState(false);
  const [memo,showMemo]=useState<{id:string;body:string}>();
  const retry=useRef<{key:string;body:string}>();
@@ -47,8 +48,13 @@ export default function Desk(){
   }catch(e){say(e instanceof Error?e.message:"Refresh before retrying.");}finally{secret("");lock(false);}
  }
  const prep=d&&["owner","preparer"].includes(d.role),review=d&&["owner","approver"].includes(d.role);
- let parsed:ReturnType<typeof parsePayroll>|undefined,error="";
- if(csv&&d)try{parsed=parsePayroll(csv,d.accounts.map(a=>a.id),d.payroll.fee);}catch{error="Use the CSV template and 1–200 rows.";}
+ const selected=csv.trim().split(/\r?\n/).filter((_,i)=>!excluded.includes(i+1)).join("\n");
+ let parsed:ReturnType<typeof parsePayroll>|undefined,all:typeof parsed,error="";
+ if(csv&&d)try{
+  const accounts=d.accounts.map(a=>a.id);
+  all=parsePayroll(csv,accounts,d.payroll.fee);
+  if(excluded.length<all.rows.length)parsed=parsePayroll(selected,accounts,d.payroll.fee);
+ }catch{error="Use the CSV template and 1–200 rows.";}
  return <BusinessShell businessName={d?.name}><div className="mx-auto grid min-w-0 max-w-6xl grid-cols-1 gap-4 text-sm text-indigo">
  <h1 className="font-heading text-2xl font-bold sm:text-3xl">Business payments</h1>
  <p className="rounded-xl bg-amber-50 p-3">Simulation only · No real transfers. Use synthetic beneficiaries and invoices.</p>
@@ -86,12 +92,18 @@ export default function Desk(){
    <div><dt className="text-xs">Available</dt><dd className="mt-1 font-bold tabular-nums">{money(d.available,"NGN")}</dd></div>
    <div><dt className="text-xs">Batch limit</dt><dd className="mt-1 font-bold tabular-nums">{money(d.ceiling,"NGN")}</dd></div>
  </dl>
- {prep&&<form className="grid gap-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act("batch",{csv,kind:f.get("kind"),total:parsed?.total,memo:f.get("memo"),evidence:f.get("evidence")});}}>
+ {prep&&<form className="grid gap-3" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);act("batch",{csv:selected,kind:f.get("kind"),total:parsed?.total,memo:f.get("memo"),evidence:f.get("evidence")});}}>
  <label>Payment type<select name="kind" className={field}><option value="payroll">Payroll</option><option value="contractors">Contractors</option></select></label>
  <button type="button" className={soft} onClick={()=>download(d.company,"beneficiaries",[["Name","Last four","Beneficiary ID"],...d.accounts.map(a=>[a.name,a.last,a.id])])}>Export vendor IDs</button>
- <p className="break-all rounded-xl bg-indigo/5 p-3 text-xs">CSV columns<br/><code>{header}</code></p><label>CSV · Amounts in naira<input className={field} type="file" accept=".csv" onChange={async e=>{const f=e.target.files?.[0];file("");if(f&&f.size<=100000)file(await f.text());else say("Choose a CSV up to 100 KB");}}/></label>
- <p>{error}</p>{parsed&&<><p>{parsed.rows.length} rows · {money(d.payroll.fee,"NGN")} per payment · Total {money(parsed.total,"NGN")}</p>
- {parsed.rows.map(t=><p key={t.line}>Line {t.line} · {t.error||t.reference+" · "+money(t.minor,"NGN")}</p>)}</>}
+ <p className="break-all rounded-xl bg-indigo/5 p-3 text-xs">CSV columns<br/><code>{header}</code></p><label>CSV · Amounts in naira<input className={field} type="file" accept=".csv" onChange={async e=>{const f=e.target.files?.[0];file("");exclude([]);if(f&&f.size<=100000)file(await f.text());else say("Choose a CSV up to 100 KB");}}/></label>
+ <p>{error}</p>{all&&<fieldset className="grid gap-2"><legend>Choose payments</legend>
+ <button type="button" className={soft} onClick={()=>exclude(excluded.length?[]:all!.rows.map(t=>t.line))}>{excluded.length?"Select all":"Clear selection"}</button>
+ {all.rows.map(t=>{
+  const a=d.accounts.find(x=>x.id===t.recipient);
+  return <label className="break-words p-2" key={t.line}><input type="checkbox" checked={!excluded.includes(t.line)} onChange={e=>exclude(e.target.checked?excluded.filter(n=>n!==t.line):[...excluded,t.line])}/> Line {t.line} · {t.id} · {a?a.name+" ••"+a.last:"Unknown beneficiary"} · {t.reference} · {money(t.minor,"NGN")}</label>;
+ })}
+ <p role="status">{parsed?.rows.length||0} selected · {excluded.length} excluded · {money(d.payroll.fee,"NGN")} per payment · Total {money(parsed?.total||0,"NGN")}</p>
+ {parsed?.rows.filter(t=>t.error).map(t=><p key={t.line}>{t.id} · {t.error}</p>)}</fieldset>}
  <p>{d.payroll.notice} · Programme limit {money(d.payroll.ceiling,"NGN")}</p>
  <label>Supporting memo · Synthetic details only<textarea className={field} name="memo" minLength={12} maxLength={2000} required placeholder="Payroll period, purpose and approval basis"/></label>
  <label>Supporting document reference<input required className={field} name="evidence"/></label>

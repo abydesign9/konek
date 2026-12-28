@@ -1,3 +1,5 @@
+import {command} from "@/lib/commerce/service";
+import {testDeposit} from "@/lib/wallet/creditFromPayment";
 import {syntheticBooks} from "@/lib/books/synthetic";
 import {withTransaction} from "@/lib/db";
 import {ensure,label,positive} from "@/lib/commerce/rules";
@@ -13,6 +15,16 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
   ensure(["view","open","assigned","customer","partner","resolved","closed","escalate"].includes(action),"This action is unavailable.");
   if(action!=="view")ensure(typeof b.id==="string"&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.id),"Enter a valid record ID.");
  }else requireSimulation();
+ if(area==="finance"&&["reviewPayroll","approvePayroll"].includes(action)){
+  const actor=await withTransaction(async c=>{
+   const {user,grants}=await allowed(c,admin);
+   ensure(user&&grants.includes(permissions.finance)&&await syntheticBooks(c)&&
+     (await c.query("SELECT 1 FROM admin_users WHERE id=$1 AND role='super_admin'",[admin])).rowCount,"Super admin required");
+   return user;
+  });
+  return command({company:String(b.company),actor},{action:action==="reviewPayroll"?"readMemo":"approve",id:b.id,version:b.version,
+    reason:action==="approvePayroll"?b.reason:undefined,pin:b.pin},String(b.key),admin);
+ }
  return withTransaction(async c=>{
   const {user,grants}=await allowed(c,admin);
   const areas=Object.keys(permissions).filter(k=>grants.includes(permissions[k]));
@@ -54,8 +66,19 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
     AND ($5::text IS NULL OR CASE WHEN sequence=1 THEN 'first' ELSE 'repeat' END=$5) GROUP BY 1,2,3 ORDER BY 1,2,3 LIMIT 150`,
     [days,b.product||null,b.currency||null,b.route||null,b.cohort||null])).rows:[];
    const evidenceMode=area==="finance"&&await syntheticBooks(c);
+   const payroll=evidenceMode&&action==="view"?(await c.query(`SELECT r.id,r.company,r.version,r.evidence,r.total,b.legal_name,
+     (SELECT jsonb_agg(jsonb_build_object('name',e->>'name','last',e->>'last','amount',e->>'minor','fee',e->>'fee','ref',e->>'reference')) FROM jsonb_array_elements(r.content) e) payments
+     FROM commerce_runs r JOIN business_accounts b ON b.id=r.company
+     JOIN business_team_members m ON m.business_account_id=r.company AND m.status='active' AND m.role='approver'
+     JOIN users u ON u.id=m.user_id JOIN admin_users a ON a.email=u.email
+     WHERE a.id=$1 AND a.active AND a.role='super_admin' AND r.kind='payroll' AND r.state='draft' AND r.author<>u.id
+     ORDER BY r.created_at DESC LIMIT 50`,[admin])).rows:[];
    const bank=area==="finance"?(await c.query(`SELECT l.id,l.file_ref,l.row_no,l.txn,l.amount,l.currency,l.recorded_by<>$1 AS independent,
-     m.case_id,m.created_at AS matched_at FROM ops_bank_lines l LEFT JOIN ops_bank_matches m ON m.line=l.id
+     m.case_id,m.created_at AS matched_at,
+     CASE WHEN t.type='fund_wallet' AND t.status='pending_vendor' THEN coalesce(b.balance_minor,0) END AS opening
+     FROM ops_bank_lines l LEFT JOIN ops_bank_matches m ON m.line=l.id JOIN transactions t ON t.id=l.txn
+     LEFT JOIN ledger_accounts a ON a.owner_id=t.user_id AND a.owner_type='user' AND a.currency=t.currency AND a.kind='wallet'
+     LEFT JOIN account_balances b ON b.account_id=a.id
      ORDER BY (m.line IS NULL) DESC,l.created_at DESC LIMIT 150`,[admin])).rows:[];
    const exposure=area==="finance"?(await c.query(`SELECT t.currency,count(*) AS outstanding,
      count(*) FILTER(WHERE c.owner IS NULL) AS unassigned,count(*) FILTER(WHERE c.owner IS NOT NULL) AS assigned,
@@ -109,7 +132,7 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
     round(avg(extract(epoch FROM updated_at-created_at)) FILTER(WHERE status='delivered')) AS seconds FROM transactions
     WHERE created_at>=now()-interval '30 days' GROUP BY 1,2 ORDER BY 1,2`)).rows:[];
    await log(admin,null,{count:cases.length,days,scope:area},action==="export"?String(b.reason):"Queue review");
-   return {...await reports(c,area,admin),products,cohorts,funds,exposure,bank,evidenceMode,at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Simulation only. Live partner feeds unavailable. Missing or mismatched evidence leaves contribution unknown."};
+   return {...await reports(c,area,admin),products,cohorts,funds,exposure,payroll,bank,evidenceMode,at:new Date(),areas,cases,history,refunds,corrections,risks,expiries,unsettled,reviews,metrics,balances,routes,canRefund:grants.includes("refunds.issue"),missing:"Simulation only. Live partner feeds unavailable. Missing or mismatched evidence leaves contribution unknown."};
   }
   ensure(label(b.reason),"Enter a short reason without customer details");
   if(action==="receipt"){
@@ -185,7 +208,7 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
   if(action==="recordBankLine"||action==="reportCosts"){
    ensure(area==="finance"&&await syntheticBooks(c),"Isolated finance tests only");
    const txn=(await c.query("SELECT id,currency,amount_minor,coalesce(vendor,'internal') AS route,status FROM transactions WHERE id::text=$1 FOR SHARE",[b.id])).rows[0];
-   ensure(txn&&txn.status==="delivered","Choose a delivered test transaction");
+   ensure(txn&&(txn.status==="delivered"||action==="recordBankLine"&&await testDeposit(c,txn.id)),"Choose a delivered transaction or verified test deposit");
    if(action==="recordBankLine"){
     ensure(positive(b.row)&&positive(b.amount)&&b.currency===txn.currency&&String(b.amount)===txn.amount_minor,"Check row, amount and currency");
     const line=(await c.query(`INSERT INTO ops_bank_lines(file_ref,row_no,txn,amount,currency,recorded_by)
@@ -216,6 +239,7 @@ export async function operations(admin:string,b:Record<string,unknown>,caseRoute
   if(action==="matchSettlement"){
    ensure(area==="finance"&&await syntheticBooks(c)&&old?.owner===admin&&old.version===b.version&&old.partner==="payout"&&
      ["assigned","customer","partner"].includes(old.state),"Assign the current settlement case first");
+   await testDeposit(c,old.reference,true);
    const match=(await c.query(`INSERT INTO ops_bank_matches(line,case_id,txn,matched_by,reason)
     SELECT l.id,$2,t.id,$3,$4 FROM ops_bank_lines l JOIN transactions t ON t.id=l.txn
      WHERE l.id::text=$1 AND l.txn=$5 AND l.amount=t.amount_minor AND l.currency=t.currency AND l.recorded_by<>$3

@@ -88,7 +88,12 @@ test("rechecks consent and budget at schedule and simulation, cancels once and n
  expect((await query("SELECT 1 FROM notifications n JOIN users u ON u.id=n.user_id WHERE u.email LIKE $1",[prefix+"%"])).rowCount).toBe(0);
 });
 
-test("links one simulated refund adjustment to both histories only with an attributable sale and confirmed return",async()=>{
+for(const posted of [true,false])test("links one simulated refund adjustment to both histories only with an attributable sale and confirmed return · ledger "+posted,async()=>{
+ const {getUserWalletAccount,getPlatformAccount}=await import("@/lib/ledger/accounts");
+ const {getBalance}=await import("@/lib/ledger/balance");
+ const {postJournal}=await import("@/lib/ledger/postJournal");
+ vi.stubEnv("BUSINESS_BOOKS","true");
+ try{
  const id=randomUUID(),buyer=randomUUID(),inviter=randomUUID(),sale=randomUUID(),code=id.slice(0,8);
  for(const user of [buyer,inviter])await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Sample',$3)",[user,user+"@example.invalid",user.slice(0,8)]);
  await query("INSERT INTO referral_codes(code,user_id) VALUES($1,$2)",[code,inviter]);
@@ -96,6 +101,14 @@ test("links one simulated refund adjustment to both histories only with an attri
  await query(`INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor)
     VALUES($1,$2,'qualifying','data','refunded','NGN',300000),
     (uuid_generate_v4(),$3,$4,'reward_credit','delivered','NGN',50000)`,[sale,buyer,inviter,"referral_credit:"+buyer]);
+ const wallet=await getUserWalletAccount(inviter,"NGN");
+ if(posted){
+  const credit=(await query("SELECT id FROM transactions WHERE user_id=$1",[inviter])).rows[0].id;
+  const {journalId}=await postJournal({txnId:credit,journalType:"reward",description:"Referral credit",entries:[
+    {accountId:wallet,amountMinor:50000,currency:"NGN"},{accountId:await getPlatformAccount("NGN","expense"),amountMinor:-50000,currency:"NGN"}]});
+  await query("UPDATE transactions SET journal_id=$2 WHERE id=$1",[credit,journalId]);
+  expect(await getBalance(wallet)).toBe(50000);
+ }
  const meta={role:"referrer",referredUserId:buyer};
  const source=(await query("INSERT INTO reward_events(user_id,kind,coins,credit_minor,meta) VALUES($1,'referral',0,50000,$2) RETURNING id",[inviter,meta])).rows[0].id;
  const preview=()=>review(req({action:"preview"}),{params:{id}});
@@ -112,10 +125,11 @@ test("links one simulated refund adjustment to both histories only with an attri
  expect((await simulate("70000")).status).toBe(409);
  const responses=await Promise.all([simulate("50000"),simulate("50000")]);
  const [first,second]=await Promise.all(responses.map(r=>r.json()));
- expect(first.adjustment).toBeTruthy();expect(first.adjustment).toBe(second.adjustment);
+ expect(await getBalance(wallet)).toBe(0);expect(first.adjustment).toBeTruthy();expect(first.adjustment).toBe(second.adjustment);
  const audit=await query("SELECT entity_id FROM audit_log WHERE action='referral_reversal_preview' AND detail->>'adjustment'=$1",[first.adjustment]);
  expect(audit.rows.map(x=>x.entity_id).sort()).toEqual([buyer,inviter].sort());
  expect((await query("SELECT credit_minor FROM reward_events WHERE id=$1",[source])).rows[0].credit_minor).toBe("50000");
+ }finally{vi.unstubAllEnvs();}
 });
 
 test("locks exact naira order rates across revisions and keeps earnings during suspension",async()=>{

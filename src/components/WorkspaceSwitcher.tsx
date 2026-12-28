@@ -120,8 +120,8 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     setBusy(true);setError("");
     try{
       const latest=await loadWorkspaces(AbortSignal.timeout(15000));
-      if(!stillAuthorised(options,latest,next.id)){
-        setError("Workspace access changed. Reload before switching.");setTarget(null);return;
+      if(!stillAuthorised(options,latest,next.id)||!stillAuthorised(options,latest,active)){
+        block(true);setError("Workspace access changed. Reload before switching.");setTarget(null);return;
       }
       sessionStorage.setItem("konek.workspace."+latest.user,next.id);
       setLeaving(true);

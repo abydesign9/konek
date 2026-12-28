@@ -79,6 +79,30 @@ describe.skipIf(!process.env.DATABASE_URL)("identity decisions",()=>{
     expect(await startRenewal(userId,renewalConsent)).toBe(false);
   });
   const post=(body:object)=>new NextRequest("https://fixture.invalid/api/kyc",{method:"POST",body:JSON.stringify(body)});
+  it("requests only a new passport and retains prior evidence without granting a tier",async()=>{
+    sessionUser=await fixture();
+    await verifyMethod({userId:sessionUser,method:"bvn",value:"12345678901"});
+    const id=randomUUID(),old=randomUUID();
+    await query(`INSERT INTO kyc_documents(id,user_id,document_type,front_storage_key,front_original_name,front_mime_type,status)
+     VALUES($1,$3,'passport','v1','old.png','image/png','superseded'),($2,$3,'passport','v2','blurred.png','image/png','uploaded')`,[old,id,sessionUser]);
+    expect((await submit()).status).toBe(200);
+    const fix=()=>reject(post({reason:"Upload a clearer photo",decision:"replace"}),{params:{id}});
+    expect((await fix()).status).toBe(200);
+    expect((await fix()).status).toBe(409);
+    expect((await query("SELECT id FROM notifications WHERE user_id=$1 AND kind='kyc_replacement'",[sessionUser])).rowCount).toBe(1);
+    const docs=await import("@/app/api/kyc/documents/route");
+    expect((await (await docs.GET()).json()).replacement.document_type).toBe("passport");
+    const upload=(type:string)=>{
+      const form=new FormData();
+      form.append("documentType",type);form.append("front",new File(["%PDF-1.4\n%%EOF"],"sample.pdf",{type:"application/pdf"}));
+      return docs.POST(new Request("https://fixture.invalid",{method:"POST",body:form}));
+    };
+    expect((await upload("national_id")).status).toBe(409);
+    expect((await upload("passport")).status).toBe(201);
+    expect((await query("SELECT id FROM kyc_documents WHERE user_id=$1 AND status='superseded'",[sessionUser])).rowCount).toBe(2);
+    expect((await query("SELECT id FROM kyc_documents WHERE user_id=$1 AND status='pending'",[sessionUser])).rowCount).toBe(1);
+    expect(await getUserTier(sessionUser)).toBe(0);
+  });
   it("requires versioned consent and server confirmation for liveness",async()=>{
     sessionUser=await fixture();
     const consent={consent:true,version:"identity-check-v1"};

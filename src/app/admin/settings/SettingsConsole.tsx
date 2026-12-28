@@ -1,5 +1,6 @@
 "use client";
 
+import {Recovery} from "./Recovery";
 import { useState } from "react";
 import { Card, Grid, PageHeader } from "@/components/adminUi";
 
@@ -41,6 +42,7 @@ export function SettingsConsole() {
         description="Admins sign in with their own raviion account email and password. To change your admin login password, change your raviion account password in the app. To grant someone admin access, add their raviion email under Users & Roles. Customers authenticate with a transaction PIN, which you can reset below."
       />
 
+      <Recovery/>
       <Grid>
         <div className="col-span-1 lg:col-span-6">
           <Card

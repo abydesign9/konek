@@ -44,15 +44,24 @@ export async function govern(c:Client,admin:string,b:Body,log:Audit){
  }else if(action==="proposePolicy"){
   ensure((b.service==="payroll"||b.service==="invoices")&&b.cohort==="internal"&&label(b.notice)&&positive(b.ceiling)&&typeof b.enabled==="boolean");
   ensure(b.fee===0||b.service==="payroll"&&positive(b.fee)&&b.fee<=100000,"Check fee in minor units");
+  const minimum=b.minimum??0;
+  ensure((minimum===0||positive(minimum))&&Number(minimum)<=Number(b.fee),"Fee must cover the minimum");
+  const effective=b.effective?String(b.effective):null;
+  if(effective)ensure(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00.000Z$/.test(effective)&&Number.isFinite(Date.parse(effective))&&new Date(effective).toISOString()===effective&&Date.parse(effective)>Date.now(),"Choose a future effective time");
   const current=await policy(c,company,b.service);
+  const latest=(await c.query("SELECT max(version) v FROM ops_policies WHERE company=$1 AND service=$2 AND state='approved'",[company,b.service])).rows[0];
+  ensure(Number(latest.v??0)===current.version,"A future version is already approved");
   ensure(b.base===current.version,"Refresh the current programme version");
   const route=b.service==="payroll"?"NGN-fixture":"USD-fixture";
   row=(await c.query(`INSERT INTO ops_policies(company,service,route,cohort,version,ceiling,fee,enabled,notice,maker)
    SELECT $1,$2,$3,'internal',coalesce(max(version),0)+1,$4,$5,$6,$7,$8 FROM ops_policies WHERE company=$1 AND service=$2
    ON CONFLICT DO NOTHING RETURNING *`,[company,b.service,route,b.ceiling,b.fee,b.enabled,b.notice,admin])).rows[0];
+  if(row)row={...row,minimum,effective};
  }else{
   ensure(action==="approvePolicy"||action==="rejectPolicy");
   ensure(b.version===previous.version,"Stale policy version");
+  const proposal=(await c.query("SELECT after_value FROM ops_history WHERE subject=$1 AND action='proposePolicy'",[previous.id])).rows[0]?.after_value;
+  if(action==="approvePolicy"&&proposal?.effective)ensure(Date.parse(proposal.effective)>Date.now(),"Scheduled start passed. Reject and propose a new version.");
   row=(await c.query("UPDATE ops_policies SET checker=$2,state=$3 WHERE id=$1 RETURNING *",[previous.id,admin,action==="approvePolicy"?"approved":"rejected"])).rows[0];
  }
  ensure(row,"Duplicate or stale decision");
@@ -60,7 +69,7 @@ export async function govern(c:Client,admin:string,b:Body,log:Audit){
 }
 export async function reports(c:Client,area:string,admin:string){
  const holds=area==="risk"?(await c.query("SELECT *,maker<>$1 AS independent FROM ops_restrictions WHERE released_by IS NULL ORDER BY review_at LIMIT 100",[admin])).rows:[];
- const policies=area==="controls"?(await c.query("SELECT *,maker<>$1 AS independent FROM ops_policies ORDER BY created_at DESC LIMIT 100",[admin])).rows:[];
+ const policies=area==="controls"?(await c.query("SELECT p.*,maker<>$1 AS independent,h.after_value->>'effective' AS effective,h.after_value->>'minimum' AS minimum FROM ops_policies p LEFT JOIN ops_history h ON h.subject=p.id AND h.action='proposePolicy' ORDER BY p.created_at DESC LIMIT 100",[admin])).rows:[];
  const requests=["partners","controls"].includes(area)?(await c.query("SELECT id,route,kind,state,created_at FROM ops_route_requests WHERE state='open' ORDER BY created_at LIMIT 100")).rows:[];
  const feeds=["partners","finance"].includes(area)?(await c.query(`SELECT DISTINCT ON(route,currency) *,
   CASE WHEN contract_until<=now() THEN 'expired' WHEN reported_at<now()-interval '1 day' THEN 'stale' ELSE 'current' END AS report_state,

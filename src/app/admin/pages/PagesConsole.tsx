@@ -18,9 +18,17 @@ interface Page {
   currentRevision: number;
 }
 
-const SLUG = "about";
 
-export function PagesConsole() {
+
+export function PagesConsole(){
+  const [slug,select]=useState("about");
+  return <><nav className="rv-actions mb-5" aria-label="Content pages">{["about","homepage"].map(s=>
+    <button className="rv-ctl" key={s} aria-pressed={slug===s} onClick={()=>{if(slug!==s&&confirm("Leave this editor? Unsaved changes will be discarded."))select(s);}}>{s==="about"?"About":"Homepage"}</button>)}</nav>
+    <Editor key={slug} slug={slug}/></>;
+}
+function Editor({slug:SLUG}:{slug:string}){
+  const home=SLUG==="homepage";
+  const [mobile,setMobile]=useState(false);
   const [page, setPage] = useState<Page | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -33,7 +41,7 @@ export function PagesConsole() {
       .then(async r=>{if(!r.ok)throw Error();const d=await r.json();setPage(d.page);})
       .catch(()=>{if(!controller.signal.aborted)setMsg("Could not load the page. Check your access and reload.");});
     return ()=>controller.abort();
-  }, []);
+  }, [SLUG]);
 
   async function inspect(revision:number){
     setSaving(true);setMsg(null);
@@ -85,24 +93,25 @@ export function PagesConsole() {
   if(!page)return <p role="status">{msg||"Loading the page…"}</p>;
   return (
     <>
-      <PageHeader title="Public pages" description="Edit the About page. Preview the section order and visibility before saving."/>
+      <PageHeader title="Public pages" description={home?"Edit the first homepage headline, introduction and sections. Unpublishing restores the default campaign.":"Edit the About page. Preview the section order and visibility before saving."}/>
       {msg&&<p className="mb-3 text-sm" role="status">{msg}</p>}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <b>Current revision {page.currentRevision}</b>
         <button disabled={saving} onClick={()=>{setPreview(page);setDraftReview(true);setMsg(null);}}
           className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white">Preview changes</button>
         <label className="text-sm">Previous version{" "}
-          <select className="rounded-lg border p-2" disabled={saving||page.currentRevision===1} value={!draftReview&&preview?preview.revision:""}
+          <select className="rounded-lg border p-2" disabled={saving||page.currentRevision<=1} value={!draftReview&&preview?preview.revision:""}
            onChange={e=>{if(e.target.value)void inspect(Number(e.target.value));else setPreview(null);}}>
             <option value="">Select</option>
             {Array.from({length:page.currentRevision-1},(_,i)=>page.currentRevision-i-1).map(n=><option key={n} value={n}>Revision {n}</option>)}
           </select>
         </label>
-        <a href="/about" target="_blank" rel="noreferrer" className="text-sm font-semibold text-raviion-green">View public page ↗</a>
+        <a href={home?"/":"/about"} target="_blank" rel="noreferrer" className="text-sm font-semibold text-raviion-green">View public page ↗</a>
       </div>
       {preview?<Card title={draftReview?"Review changes":"Revision "+preview.revision} className="mb-5">
         <p className="text-sm font-semibold">{preview.published?"Public after saving":"Hidden after saving"}</p>
-        <div className="my-4 space-y-4 break-words rounded-xl border bg-white p-5">
+        <div className="rv-actions mt-3"><button className="rv-ctl" aria-pressed={!mobile} onClick={()=>setMobile(false)}>Desktop</button><button className="rv-ctl" aria-pressed={mobile} onClick={()=>setMobile(true)}>Mobile</button></div>
+        <div style={{maxWidth:mobile?390:1080}} className="my-4 space-y-4 break-words rounded-xl border bg-white p-5">
           <h2 className="text-xl font-bold">{preview.title}</h2><p>{preview.subtitle}</p>
           {preview.sections.map((s,i)=><section key={i}><small>{s.label}</small><h3 className="font-semibold">{s.heading}</h3>
             <p className="whitespace-pre-wrap">{s.body}</p></section>)}

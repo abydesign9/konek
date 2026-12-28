@@ -31,6 +31,12 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
   setData(d);
  },[send]);
  useEffect(()=>{refresh().catch(()=>say("Could not retrieve cards. Refresh or contact support."));},[refresh]);
+ useEffect(()=>{
+  if(!company)return;
+  const reset=()=>{setPin("");setMode("");confirm(false);setPurchase("");say("");};
+  window.addEventListener("konek:workspace-picker",reset);
+  return ()=>window.removeEventListener("konek:workspace-picker",reset);
+ },[company]);
  const card=data?.cards.find(c=>c.id===selected)??data?.cards[0];
  const item=data?.products.find(p=>p.id===product)??(!product?data?.products[0]:undefined);
  function show(action:string){

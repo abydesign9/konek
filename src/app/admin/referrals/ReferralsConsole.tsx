@@ -19,7 +19,7 @@ interface RecentReferral {
   created_at: string;
 }
 
-interface Review {id:string;sale:string;amount:string;credit:string;reward:string;adjustment?:string}
+interface Review {fixtureLedger:boolean;id:string;sale:string;amount:string;credit:string;reward:string;adjustment?:string}
 interface ReferralsData {
   rehearsal?:boolean;
   totalReferred: number;
@@ -78,7 +78,7 @@ export function ReferralsConsole() {
 
       {notice&&<p role="status" className="mb-4 text-sm">{notice}</p>}
       {review&&<Card className="mb-5 break-words" title="Referral refund preview">
-        <p className="text-sm">Test adjustment · ₦{(Number(review.amount)/100).toLocaleString("en-NG")} · No wallet changes</p>
+        <p className="text-sm">Test adjustment · ₦{(Number(review.amount)/100).toLocaleString("en-NG")} · {review.fixtureLedger?"Isolated test wallet":"No wallet changes"}</p>
         <p className="my-3 text-sm">Refunded sale {review.sale}</p>
         {review.adjustment?<p className="font-semibold">Recorded on both test histories · {review.adjustment}</p>:
           <button disabled={busy} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" onClick={()=>simulate(review.id,review)}>Simulate reversal</button>}

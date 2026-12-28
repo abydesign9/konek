@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect,useState } from "react";
 
 export type Identity = {
   status: string;
@@ -27,7 +27,16 @@ export function IdentityCard({data}:{data:Identity}) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const status = Object.hasOwn(states,data.status) ? data.status as keyof typeof states : "manual_review";
-  const [tag,title,description] = states[status];
+  const [fix,setFix]=useState<{document_type:string;rejection_reason:string;enabled:boolean}>();
+  useEffect(()=>{
+    const c=new AbortController();
+    setFix(undefined);
+    if(status==="pending")fetch("/api/kyc/documents",{cache:"no-store",signal:c.signal}).then(r=>r.json()).then(d=>{
+      if(d.replacement&&!c.signal.aborted)setFix({...d.replacement,enabled:d.uploadEnabled});
+    }).catch(()=>{});
+    return ()=>c.abort();
+  },[status]);
+  const [tag,title,description] = fix?["Action needed","Replace your "+fix.document_type.replaceAll("_"," "),fix.rejection_reason]:states[status];
   const date = data.validUntil && new Date(data.validUntil);
   const current = status==="verified" && data.tier>0;
   async function renew() {
@@ -47,6 +56,7 @@ export function IdentityCard({data}:{data:Identity}) {
     } finally { setBusy(false); }
   }
   return <section className="space-y-4 text-indigo">
+    {fix&&(fix.enabled?<a className={primary} href={"/kyc/government-upload?type="+encodeURIComponent(fix.document_type)}>Upload replacement</a>:<p>Document uploads are paused. Your previous files are retained.</p>)}
     <div className="rounded-3xl bg-indigo p-6 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold uppercase tracking-widest text-white/80">Identity</span>

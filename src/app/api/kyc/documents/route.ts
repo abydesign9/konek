@@ -31,6 +31,13 @@ interface DocumentRow {
   created_at: string;
 }
 
+// A correction applies only to the latest document in this verification cycle.
+const replacementSql=`SELECT d.id,d.document_type,d.rejection_reason FROM users u
+  JOIN LATERAL (SELECT * FROM kyc_documents WHERE user_id=u.id AND identity_generation=u.identity_generation
+    ORDER BY submitted_at DESC NULLS LAST,created_at DESC,id DESC LIMIT 1) d ON true
+  WHERE u.id=$1 AND u.status='active' AND identity_state(u)='pending' AND d.status='rejected'
+    AND EXISTS(SELECT 1 FROM audit_log WHERE entity='kyc_document' AND entity_id=d.id AND action='kyc_replacement_requested')`;
+
 export async function GET() {
   const userId = await getSessionUserId();
 
@@ -63,6 +70,8 @@ export async function GET() {
 
   return NextResponse.json({
     document: rows[0] ?? null,
+    replacement:(await query(replacementSql,[userId])).rows[0]??null,
+    uploadEnabled:newOrdersAllowed(),
   });
 }
 
@@ -84,7 +93,9 @@ export async function POST(request: Request) {
   try {
     const kyc = await getKycStatus(userId);
 
+    const correction=(await query(replacementSql,[userId])).rows[0];
     const identityVerified =
+      !!correction ||
       kyc.bvnVerified ||
       kyc.ninVerified ||
       kyc.tier >= KYC_TIER.TRANSACT;
@@ -151,6 +162,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if(correction&&documentType!==correction.document_type)return NextResponse.json({error:"Replace the requested document type."},{status:409});
     if (!(front instanceof File)) {
       return NextResponse.json(
         { error: "The front document is required." },
@@ -197,8 +209,13 @@ export async function POST(request: Request) {
     const documentId = crypto.randomUUID();
 
     await withTransaction(async client=>{
-      const owner = await client.query("SELECT identity_generation FROM users WHERE id=$1 AND identity_tier(users)>=1 FOR UPDATE",[userId]);
+      const owner = await client.query("SELECT identity_generation FROM users WHERE id=$1 AND (identity_tier(users)>=1 OR $2) FOR UPDATE",[userId,!!correction]);
       if (!owner.rowCount) throw new Error("Verification changed");
+      if(correction){
+        const latest=(await client.query(replacementSql,[userId])).rows[0];
+        if(!latest||latest.id!==correction.id)throw Error("Correction changed");
+        await client.query("UPDATE kyc_documents SET status='superseded',updated_at=now() WHERE id=$1",[latest.id]);
+      }
       await client.query(
       `WITH superseded AS (
          UPDATE kyc_documents
@@ -247,6 +264,7 @@ export async function POST(request: Request) {
       ]
     );
 
+      if(correction)await client.query("UPDATE kyc_documents SET status='pending',submitted_at=now() WHERE id=$1",[documentId]);
       await client.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ($1,'kyc_documents_uploaded','user',$1,$2)",
         [userId,{ documentId, documentType, hasBackDocument: storedBack !== null }]);
     });
@@ -257,7 +275,7 @@ export async function POST(request: Request) {
       {
         ok: true,
         documentId,
-        status: "uploaded",
+        status: correction?"pending":"uploaded",
       },
       { status: 201 }
     );

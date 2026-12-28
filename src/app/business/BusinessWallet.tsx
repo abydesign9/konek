@@ -68,6 +68,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
     };
   },[hidden]);
   const [isOwner, setIsOwner] = useState(false);
+  const [confirmed,confirmSource]=useState(false);
   const [funding, setFunding] = useState(false);
   const [currency, setCurrency] = useState<Balance["currency"]>("NGN");
   const [amount, setAmount] = useState("");
@@ -75,6 +76,11 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(()=>{
+    const clear=()=>{setHidden(true);setFunding(false);setAmount("");confirmSource(false);};
+    window.addEventListener("konek:workspace-picker",clear);
+    return ()=>window.removeEventListener("konek:workspace-picker",clear);
+  },[]);
   function load() {
     failLoad(false);
     businessFetch("/api/business/accounts",{cache:"no-store"})
@@ -133,7 +139,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
        <div className="rv-actions">
          <a className="rv-ctl primary" href="#receive">Receive</a>
          <Link className="rv-ctl" href="/business/vendors">{currency==="NGN"?"Send":"NGN vendors"}</Link>
-         {isOwner&&!funding&&<button type="button" className="rv-ctl" onClick={()=>{setFunding(true);setMsg(null);setError(null);}}>Add funds</button>}
+         {isOwner&&!funding&&<button type="button" className="rv-ctl" onClick={()=>{confirmSource(false);setFunding(true);setMsg(null);setError(null);}}>Add funds</button>}
          <Link className="rv-ctl" href="/business/reports">Reports</Link>
        </div>
       </div>
@@ -158,7 +164,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={currency}
-              onChange={(e) => setCurrency(e.target.value as Balance["currency"])}
+              onChange={(e) => {confirmSource(false);setCurrency(e.target.value as Balance["currency"]);}}
               aria-label="Currency" className="rounded-xl border border-indigo/15 px-3 py-2.5 text-sm"
             >
               {(["NGN", "USD", "GBP", "EUR"] as const).map((c) => (
@@ -168,13 +174,14 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
             <input
               value={amount}
               inputMode="decimal"
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+              onChange={(e) => {confirmSource(false);setAmount(e.target.value.replace(/[^\d.]/g, ""));}}
               aria-label="Amount" placeholder="Amount"
               className="min-w-0 flex-1 rounded-xl border border-indigo/15 px-4 py-2.5 text-sm"
             />
+            <label className="w-full text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>confirmSource(e.target.checked)}/> Use {currency} {amount||"—"} from my personal {currency} wallet. No currency conversion.</label>
             <button
               onClick={submitFund}
-              disabled={busy || !amount}
+              disabled={busy || !amount || !confirmed}
               className="rounded-xl bg-indigo px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy ? "Adding…" : "Add"}
@@ -271,12 +278,13 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
           <div key={a.id} className="raviion-card-shadow flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo/10 bg-white px-4 py-3.5">
             <div className="min-w-0 break-words">
               <p className="text-xs font-semibold text-text-secondary">{FLAG[a.currency]} {a.currency}{a.bank_name ? " · " + a.bank_name : ""}</p>
-              <p className="mt-0.5 font-heading text-base font-bold tabular-nums text-indigo">{a.account_number}</p>
+              <p className="mt-0.5 font-heading text-base font-bold tabular-nums text-indigo">{a.status==="active"&&a.account_number?a.account_number:a.status==="pending"?"Awaiting issuance · Receiving details unavailable":"Receiving unavailable"}</p>
             </div>
             <span className="rounded-full bg-raviion-green/10 px-2.5 py-1 text-[11px] font-semibold text-raviion-green">{a.status}</span>
           </div>
         ))}
 
+        {accounts?.some(a=>a.status==="pending")&&<button className="text-left text-sm font-semibold underline" type="button" onClick={load}>Refresh issuance status</button>}
         {isOwner && accounts !== null &&
           (["NGN", "USD"] as const)
             .filter((c) => !have.has(c))

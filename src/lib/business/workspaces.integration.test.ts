@@ -12,6 +12,19 @@ describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
       VALUES ($1,$2,$3,'Fixture','verified',1,$4)`,[id,id+"@example.invalid",id===staff?phone:null,id.slice(0,8)]);
     for(const [id,actor] of [[a,owner],[b,staff]]) await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,business_type,kyb_status) VALUES ($1,$2,'Fixture','sme','verified')",[id,actor]);
   });
+  it("withholds pending USD instructions until issuance and leaves balances untouched",async()=>{
+    const {listBusinessVirtualAccounts,createBusinessDollarAccount}=await import("./businessAccountService");
+    const {getBusinessWalletAccount}=await import("@/lib/ledger/accounts");
+    const {getBalance}=await import("@/lib/ledger/balance");
+    const wallet=await getBusinessWalletAccount(a,"USD"),before=await getBalance(wallet);
+    await query(`INSERT INTO business_virtual_accounts(business_account_id,provider,provider_ref,currency,account_number,routing_number,status)
+      VALUES($1,'fixture',$2,'USD','123456','987654','pending')`,[a,randomUUID()]);
+    expect(await listBusinessVirtualAccounts(a)).toMatchObject([{status:"pending",account_number:"",routing_number:null}]);
+    await expect(createBusinessDollarAccount(a,owner)).rejects.toThrow();
+    await query("UPDATE business_virtual_accounts SET status='active' WHERE business_account_id=$1",[a]);
+    expect(await listBusinessVirtualAccounts(a)).toMatchObject([{status:"active",account_number:"123456"}]);
+    expect(await getBalance(wallet)).toBe(before);
+  });
   it("requires explicit acceptance and never switches an invalid choice to the owned company",async()=>{
     const {memberId}=await inviteMember(a,owner,phone,"finance");
     const pending=(await listWorkspaces(staff)).find(c=>c.id===a)!;

@@ -127,7 +127,7 @@ export default function GovernmentUploadPage({searchParams}:{searchParams:{type?
         return;
       }
 
-      router.push("/kyc/identity-checks");
+      router.push(data.status==="pending"?"/kyc/status":"/kyc/identity-checks");
     } catch {
       setError(
         "Could not connect to the document service. Please try again."

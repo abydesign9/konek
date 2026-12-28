@@ -216,7 +216,7 @@ export function KycReviewConsole() {
     }
   }
 
-  async function reject() {
+  async function reject(replace=false) {
     if (!selected) return;
 
     const reason =
@@ -230,7 +230,7 @@ export function KycReviewConsole() {
     }
 
     const confirmed = window.confirm(
-      "Reject this KYC application?"
+      replace?"Request a new copy of this document and notify the applicant?":"Reject this KYC application?"
     );
 
     if (!confirmed) return;
@@ -249,7 +249,7 @@ export function KycReviewConsole() {
               "application/json",
           },
           body: JSON.stringify({
-            reason,
+            reason,decision:replace?"replace":"reject",
           }),
         }
       );
@@ -267,7 +267,7 @@ export function KycReviewConsole() {
       }
 
       setMessage(
-        "KYC rejected. The customer can correct and resubmit."
+        replace?"Replacement requested. The applicant has been notified.":"Verification declined."
       );
 
       setRejectionReason("");
@@ -545,9 +545,12 @@ export function KycReviewConsole() {
                     className="w-full rounded-lg border border-border-soft px-3 py-2 text-sm text-indigo"
                   />
 
+                  <button className="rv-ctl mt-3" disabled={processing||rejectionReason.trim().length<5} onClick={()=>reject(true)}>
+                    Request replacement · {selected.document_type.replaceAll("_"," ")}
+                  </button>
                   <button
                     type="button"
-                    onClick={reject}
+                    onClick={()=>reject()}
                     disabled={
                       processing ||
                       rejectionReason.trim()

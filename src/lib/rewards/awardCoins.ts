@@ -48,7 +48,7 @@ export async function awardPurchaseCoins(userId: string, txnId: string, amountMi
 //   1. Referee welcome — 50 coins, once, on their first delivered purchase.
 //   2. Referrer cash — $10 (as NGN wallet credit), once, when the referee's
 //      cumulative delivered spend reaches $100.
-export async function awardReferralBonusIfEligible(userId: string): Promise<void> {
+export async function awardReferralBonusIfEligible(userId: string, sale?:string): Promise<void> {
   const { rows: userRows } = await query<{ referred_by: string | null }>(
     `SELECT referred_by FROM users WHERE id = $1`,
     [userId]
@@ -71,10 +71,10 @@ export async function awardReferralBonusIfEligible(userId: string): Promise<void
   }
 
   // (2) Referrer cash — only once the friend has transacted $100+.
-  await payReferrerCashIfQualified(userId, referredBy);
+  await payReferrerCashIfQualified(userId, referredBy,sale);
 }
 
-async function payReferrerCashIfQualified(refereeId: string, referrerId: string): Promise<void> {
+async function payReferrerCashIfQualified(refereeId: string, referrerId: string, sale?:string): Promise<void> {
   // Already paid for this friend? The conversion row is the fast guard; the
   // transactions UNIQUE(user_id, idempotency_key) below is the hard one.
   const { rows: conv } = await query<{ status: string }>(
@@ -83,16 +83,17 @@ async function payReferrerCashIfQualified(refereeId: string, referrerId: string)
   );
   if (conv[0]?.status === "paid") return;
 
-  const { rows: spentRows } = await query<{ spent: string | null }>(
-    `SELECT SUM(amount_minor) AS spent FROM transactions
+  const { rows: spentRows } = await query<{ trigger_amount:string|null; spent: string | null }>(
+    `SELECT SUM(amount_minor) AS spent, MAX(amount_minor) FILTER (WHERE id::text=$3 AND currency='NGN') AS trigger_amount FROM transactions
      WHERE user_id = $1 AND status = 'delivered' AND type = ANY($2::text[])`,
-    [refereeId, SPEND_TXN_TYPES]
+    [refereeId, SPEND_TXN_TYPES,sale??null]
   );
   const spentNgnMinor = spentRows[0]?.spent ? Number(spentRows[0].spent) : 0;
 
   const qualifyNgnMinor = await usdMinorToNgnMinor(REFERRAL_QUALIFY_USD_MINOR);
   if (spentNgnMinor < qualifyNgnMinor) return;
 
+  const qualifyingTransactionId=spentNgnMinor-Number(spentRows[0].trigger_amount)<qualifyNgnMinor?sale:undefined;
   const rewardNgnMinor = await usdMinorToNgnMinor(REFERRAL_REWARD_USD_MINOR);
   const walletAccountId = await getUserWalletAccount(referrerId, "NGN");
   const expenseAccountId = await getOrCreateAccount("platform", null, "NGN", "expense");
@@ -131,7 +132,7 @@ async function payReferrerCashIfQualified(refereeId: string, referrerId: string)
       );
       await client.query(
         `INSERT INTO reward_events (user_id, kind, coins, credit_minor, meta) VALUES ($1, 'referral', 0, $2, $3)`,
-        [referrerId, rewardNgnMinor, JSON.stringify({ role: "referrer", referredUserId: refereeId, usdMinor: REFERRAL_REWARD_USD_MINOR })]
+        [referrerId, rewardNgnMinor, JSON.stringify({ role: "referrer", qualifyingTransactionId, referredUserId: refereeId, usdMinor: REFERRAL_REWARD_USD_MINOR })]
       );
       await client.query(
         `UPDATE referral_conversions SET status = 'paid', referrer_credit_minor = $2 WHERE referred_user_id = $1`,

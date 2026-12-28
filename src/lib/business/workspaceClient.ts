@@ -22,7 +22,7 @@ export function stillAuthorised(previous:Options,next:Options,id:string|null){
   if(!id)return true;
   if(id==="apply")return selection(next,id)==="apply";
   const before=previous.choices.find(c=>c.id===id&&!c.invitation);
-  return !!before&&next.choices.some(c=>!c.invitation&&c.id===id&&c.role===before.role&&c.status===before.status);
+  return !!before&&next.choices.some(c=>!c.invitation&&c.id===id&&c.name===before.name&&c.role===before.role&&c.status===before.status);
 }
 export class WorkspaceFailure extends Error{
   constructor(public status:number,message:string){super(message);}

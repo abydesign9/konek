@@ -41,6 +41,33 @@ describe.skipIf(!process.env.DATABASE_URL)("risk, policy and reporting",()=>{
   expect((await desk({company,actor})).billing.notice).toBe(input.notice);
   await expect(command({company,actor},{action:"draft",currency:"USD",due:new Date(Date.now()+86400000).toISOString(),reference:"Lab",lines:[{name:"Design",unit:10001,quantity:1}],discount:0,tax:0},randomUUID())).rejects.toThrow("limit");
  });
+ it("keeps the existing terms up to a scheduled boundary, rejects overlaps and restores by revision",async()=>{
+  const input={service:"payroll",cohort:"internal",fee:5000,minimum:5000,enabled:true,ceiling:25000000,notice:"Lab schedule",base:0};
+  const propose=(args:object)=>op(maker,"controls","proposePolicy",{...input,...args});
+  const publish=async(v:number,args:object)=>{
+   const p=await propose(args);
+   if(!("id" in p))throw Error();
+   await op(checker,"controls","approvePolicy",{id:p.id,version:v});
+  };
+  for(let i=1;i<=5;i++)await publish(i,{base:i-1});
+  await expect(propose({base:5,fee:4900})).rejects.toThrow("minimum");
+  const previous=(await desk({company,actor})).payroll;
+  const effective=new Date(Math.ceil((Date.now()+300000)/60000)*60000).toISOString();
+  await publish(6,{base:5,fee:10000,effective});
+  expect((await desk({company,actor})).payroll).toEqual(previous);
+  await expect(propose({base:5})).rejects.toThrow("future");
+  const {policy}=await import("@/lib/commerce/policy");
+  expect(await withTransaction(c=>policy(c,company,"payroll",effective))).toMatchObject({version:6,fee:10000});
+  expect(previous).toMatchObject({version:5,fee:5000});
+  // A second tenant exercises restoration after activation without altering the clock or rewriting history.
+  const other=randomUUID();
+  await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,business_type,kyb_status) VALUES($1,$2,'Second','sme','verified')",[other,support]);
+  for(let i=1;i<=6;i++)await publish(i,{company:other,base:i-1,fee:i===6?10000:5000});
+  expect(await withTransaction(c=>policy(c,other,"payroll"))).toMatchObject({version:6,fee:10000});
+  await publish(7,{company:other,base:6,fee:previous.fee});
+  expect(await withTransaction(c=>policy(c,other,"payroll"))).toMatchObject({version:7,fee:5000});
+  expect(Number((await query("SELECT fee FROM ops_policies WHERE company=$1 AND version=6",[other])).rows[0].fee)).toBe(10000);
+ });
  it("calculates net only from matching reports and records routing requests without switching",async()=>{
   const txn=randomUUID(),route="fixture-"+txn;
   await query("INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor,fee_minor,vendor) VALUES($1,$2,$3,'data','delivered','NGN',10000,800,$4)",[txn,actor,txn,route]);

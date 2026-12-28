@@ -220,7 +220,7 @@ export async function purchaseVtu(input: PurchaseInput) {
       try {
         await awardPurchaseCoins(input.userId, txnId, input.amountMinor);
         await recordPromoSpend(input.userId, input.amountMinor, CURRENCY, input.serviceType);
-        await awardReferralBonusIfEligible(input.userId);
+        await awardReferralBonusIfEligible(input.userId,txnId);
         await recordCommissionIfAgent(input.userId, txnId, input.amountMinor, CURRENCY);
         await recordAffiliateCommission(input.userId, txnId, input.amountMinor, CURRENCY);
         await updateStreak(input.userId);

@@ -5,8 +5,8 @@ import {Summary,money} from "@/components/CommerceViews";
 type Case={id:string;reference:string;priority:string;state:string;mine:boolean;version:number;next_update:string;due:string;evidence:string;reason:string;partner:string;jurisdiction:string};
 type Return={remaining:string;id:string;receipt:string;reason:string;amount:string;independent:boolean;evidence:string;state:string};
 type Row=Record<string,string>;
-type Data={cohorts?:Row[];funds?:Row[];evidenceMode?:boolean;products?:Row[];exposure?:Row[];bank?:{id:string;file_ref:string;row_no:number;txn:string;amount:string;currency:string;independent:boolean;case_id?:string}[];holds:{id:string;company:string;category:string;restriction:string;review_at:string;independent:boolean;evidence:string}[];
- policies:{id:string;company:string;service:string;version:number;ceiling:number;fee:number;enabled:boolean;notice:string;state:string;independent:boolean}[];
+type Data={payroll?:{id:string;company:string;version:string;evidence:string;legal_name:string;total:string;payments:Row[]}[];cohorts?:Row[];funds?:Row[];evidenceMode?:boolean;products?:Row[];exposure?:Row[];bank?:{opening?:string|null;id:string;file_ref:string;row_no:number;txn:string;amount:string;currency:string;independent:boolean;case_id?:string}[];holds:{id:string;company:string;category:string;restriction:string;review_at:string;independent:boolean;evidence:string}[];
+ policies:{effective?:string;minimum?:string;id:string;company:string;service:string;version:number;ceiling:number;fee:number;enabled:boolean;notice:string;state:string;independent:boolean}[];
  verified:number;feeds:Row[];requests:Row[];corrections:{id:string;independent:boolean;reason:string;evidence:string;fee:string;attempt:string}[];risks:Row[];expiries:Row[];at:string;cases:Case[];refunds:Return[];metrics:Row[];balances:Row[];routes:Row[];history:Row[];unsettled:Row[];reviews:Row[];missing:string;canRefund:boolean};
 const panel="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-white p-4 raviion-card-shadow";
 const field="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-indigo/30 p-3 text-base";
@@ -21,6 +21,7 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  const [area,choose]=useState(areas[0]),[d,set]=useState<Data>(),[msg,say]=useState("Loading…"),[busy,lock]=useState(false);
  const [found,show]=useState<Row[]>([]),[reason,why]=useState(""),[evidence,proof]=useState("");
  const [filters,filter]=useState<Record<string,string>>({});
+ const [memo,review]=useState<{id:string;body:string}>();
  const generation=useRef(0);
  async function run(action:string,more:Record<string,unknown>={}){
   const seq=++generation.current;
@@ -30,7 +31,8 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
    const data=await res.json();
    if(seq!==generation.current)return;
    if(!res.ok)throw Error(data.error);
-   if(action==="find")show(data.results);
+   if(action==="reviewPayroll")review({id:data.id,body:data.memo});
+   else if(action==="find")show(data.results);
    else if(action==="export"){
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="finance-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    }else if(action==="view")set(data);
@@ -87,17 +89,22 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  {d.holds.map(h=><section className={panel} key={h.id}><p className="break-all">Company {h.company} · {h.evidence}</p>
  <Restriction category={h.category} scope={h.restriction} due={h.review_at.slice(0,16).replace("T"," ")+" UTC"} onClick={h.independent?()=>run("releaseHold",{id:h.id}):undefined}/></section>)}</>}
  {area==="controls"&&<>
- <form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("proposePolicy",{...Object.fromEntries(f),enabled:f.has("enabled"),base:Number(f.get("base")),fee:Math.round(Number(f.get("fee"))*100),ceiling:Math.round(Number(f.get("ceiling"))*100),cohort:"internal"});}}>
+ <form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("proposePolicy",{...Object.fromEntries(f),enabled:f.has("enabled"),minimum:Math.round(Number(f.get("minimum"))*100),effective:f.get("effective")?new Date(String(f.get("effective"))).toISOString():null,base:Number(f.get("base")),fee:Math.round(Number(f.get("fee"))*100),ceiling:Math.round(Number(f.get("ceiling"))*100),cohort:"internal"});}}>
  <h2 className="text-base font-bold">Propose internal terms</h2>
  <label>Workspace ID<input name="company" className={field} required/></label>
  <label>Programme<select name="service" className={field}><option value="invoices">USD invoices</option><option value="payroll">NGN payroll</option></select></label>
  <label>Current approved version<input name="base" type="number" min="0" defaultValue={0} required className={field}/></label>
  <label>Order ceiling in programme currency<input name="ceiling" type="number" min=".01" step=".01" required className={field}/></label>
  <label>Fee per row · Zero for invoices<input name="fee" type="number" defaultValue="0" min="0" step=".01" required className={field}/></label>
+ <label>Minimum fee<input type="number" name="minimum" defaultValue="0" step=".01" min="0" className={field}/></label>
+ <label>Effective from · local time<input type="datetime-local" name="effective" className={field}/></label>
+ <p>Leave blank to start at approval. The previous version ends when the new version takes effect.</p>
  <label>Customer notice<input name="notice" maxLength={64} required className={field}/></label>
  <label className="py-3"><input type="checkbox" name="enabled"/> Allow new internal orders</label>
  <button className={btn}>Send for independent review</button></form>
  {d.policies.map(p=><section key={p.id} className={panel}><p className="break-all">Company {p.company} · {p.state}</p><Terms {...p}/>
+ <p>Minimum fee · {Number(p.minimum||0)/100} · {p.effective?new Date(p.effective).toLocaleString():"At approval"}</p>
+ {p.state==="approved"&&<button className={light} onClick={()=>run("proposePolicy",{company:p.company,service:p.service,cohort:"internal",base:Math.max(...d.policies.filter(x=>x.state==="approved"&&x.service===p.service&&x.company===p.company).map(x=>x.version)),fee:Number(p.fee),minimum:Number(p.minimum||0),notice:p.notice,ceiling:Number(p.ceiling),enabled:p.enabled})}>Propose these terms as a new version</button>}
  {p.independent&&p.state==="pending"&&<><button className={btn} onClick={()=>run("approvePolicy",{id:p.id,version:p.version})}>Approve test terms</button><button className={light} onClick={()=>run("rejectPolicy",{id:p.id,version:p.version})}>Reject version</button></>}</section>)}</>}
  {["controls","partners"].includes(area)&&<Rows title="Pending route requests" rows={d.requests}/>}
  {["finance","partners"].includes(area)&&<Rows title="Partner reports · Minor units" rows={d.feeds}/>}
@@ -122,7 +129,7 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  <p>Use the reason and evidence reference above. Record costs and refunds in minor units. No settlement or refund will be sent.</p>
  <label>Evidence type<select className={field} value={capture} onChange={e=>mode(e.target.value)}>
  <option value="recordBankLine">Bank statement row</option><option value="reportCosts">Fee and refund report</option></select></label>
- <label>Delivered transaction ID<input required className={field} name="id"/></label>
+ <label>Delivered transaction or confirmed test deposit ID<input required className={field} name="id"/></label>
  {capture==="recordBankLine"?<><label>Bank file row<input className={field} required type="number" min={1} name="row"/></label>
  <label>Currency<input className={field} required name="currency" maxLength={3}/></label><label>Statement amount<input className={field} required type="number" min={1} name="amount"/></label></>:
  <><label>Rate version<input className={field} required name="rate"/></label>
@@ -135,6 +142,17 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  <Rows title="Monthly cohorts" rows={d.cohorts}/></details>}
  {d.funds&&<Rows title="Wallet and payroll liabilities · minor units" rows={d.funds}/>}
  <Rows title="Wallet balances · All products" rows={d.balances}/><Rows title="Delivered transactions" rows={d.metrics}/>
+ {d.payroll?.map(p=><section key={p.id} className={panel}>
+ <strong>Test payroll · {p.legal_name} · {money(p.total,"NGN")}</strong>
+ <p className="break-all">{p.evidence} · Version {p.version}</p>
+ {p.payments.map(t=><p key={t.ref}>{t.name} · ••{t.last} · {t.ref} · {money(t.amount,"NGN")} + {money(t.fee,"NGN")}</p>)}
+ <button disabled={busy} className={light} onClick={()=>run("reviewPayroll",{company:p.company,id:p.id,version:p.version,key:crypto.randomUUID()})}>Review supporting memo</button>
+ {memo?.id===p.id&&<form className="grid gap-2" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);e.currentTarget.reset();review(undefined);void run("approvePayroll",{company:p.company,id:p.id,version:p.version,key:crypto.randomUUID(),reason:f.get("decision"),pin:f.get("pin")});}}>
+ <p className="break-words">{memo.body}</p>
+ <label>Direct approval reason<input className={field} name="decision" required maxLength={64}/></label>
+ <label>Transaction PIN<input className={field} name="pin" required type="password" autoComplete="off" pattern="[0-9]{4}"/></label>
+ <button disabled={busy} className={btn}>Approve and reserve {money(p.total,"NGN")}</button></form>}
+ </section>)}
  <Rows title="Unconfirmed payroll · NGN kobo" rows={d.unsettled}/><Rows title="Invoice exceptions · USD cents" rows={d.reviews}/>
  {d.canRefund&&<form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("propose",{id:f.get("id"),destination:"original",amount:Math.round(Number(f.get("amount"))*100)});}}>
  <h2 className="text-base font-bold">Return to original payer</h2><label>Settled receipt ID<input className={field} required name="id"/></label><label>USD amount<input className={field} name="amount" required min=".01" step=".01" type="number"/></label><button className={btn}>Propose refund</button></form>}
@@ -152,8 +170,9 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  {(c.mine||c.state==="open")&&next[c.state]?.filter(a=>area!=="finance"||c.partner!=="payout"||a!=="resolved"&&!(a==="assigned"&&d.bank?.some(l=>l.case_id===c.id))).map(a=><button key={a} className={light} onClick={()=>run(a,{id:c.id,version:c.version})}>{a==="assigned"?"Assign to me":a==="customer"||a==="partner"?"Wait for "+a:"Mark "+a}</button>)}
  {area==="finance"&&c.partner==="payout"&&d.bank?.filter(l=>l.txn===c.reference).map(l=><div key={l.id} className="rounded-xl border border-indigo/20 p-3">
   <b>{l.file_ref} · Row {l.row_no}</b><p>{money(l.amount,l.currency)} · {l.case_id?"Matched":l.independent?"Independent bank evidence":"Awaiting another officer"}</p>
+  {l.opening!=null&&<p>Verified test deposit · Estimated balance {money(l.opening,l.currency)} → {money(Number(l.opening)+Number(l.amount),l.currency)}</p>}
   {c.mine&&d.evidenceMode&&l.independent&&!l.case_id&&["assigned","partner","customer"].includes(c.state)&&
-   <button className={btn} onClick={()=>void run("matchSettlement",{id:c.id,version:c.version,line:l.id})}>Match settlement</button>}</div>)}</section>)}
+   <button className={btn} onClick={()=>void run("matchSettlement",{id:c.id,version:c.version,line:l.id})}>{l.opening!=null?"Match and post deposit":"Match settlement"}</button>}</div>)}</section>)}
  <Rows title="Recent access and decisions" rows={d.history}/>
  </fieldset></>}</div>;
 }

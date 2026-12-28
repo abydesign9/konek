@@ -37,6 +37,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
  const [notice,say]=useState(""),[busy,setBusy]=useState(false),[pin,setPin]=useState(""),[value,setValue]=useState("500");
  const [payer,setPayer]=useState("self"),[purpose,setPurpose]=useState(""),[hours,setHours]=useState("24");
  const [target,setTarget]=useState(""),[edit,setEdit]=useState(""),[bank,setBank]=useState(0),[save,setSave]=useState(false);
+ const [confirmedQuote,confirmQuote]=useState("");
  const [selection,select]=useState(""),[incoming,setIncoming]=useState<RequestInfo>(),[token,setToken]=useState("");
  const [now,setNow]=useState(Date.now());
  const lock=useRef(false);
@@ -133,11 +134,13 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
     {!q.recipient&&<p>{money("NGN",available("NGN"))} → {money("NGN",available("NGN")+Number(q.net))}</p>}
     {available(q.source)<Number(q.gross)&&<p>Insufficient available balance. Fund your wallet first.</p>}
     {Date.parse(q.expires_at)>now&&q.state==="quoted"?<>
-      <p>Valid for {Math.ceil((Date.parse(q.expires_at)-now)/1000)} seconds</p>{pinField}
-      <button className={button} disabled={pin.length!==4||available(q.source)<Number(q.gross)} onClick={()=>task(async()=>{
+      <p>Valid for {Math.ceil((Date.parse(q.expires_at)-now)/1000)} seconds</p>
+      <label><input type="checkbox" checked={confirmedQuote===q.id} onChange={e=>confirmQuote(e.target.checked?q.id:"")}/> Debit {money(q.source,q.gross)} from my {q.source} wallet</label>
+      {pinField}
+      <button className={button} disabled={confirmedQuote!==q.id||pin.length!==4||available(q.source)<Number(q.gross)} onClick={()=>task(async()=>{
        await call({action:"accept",quoteId:q.id,pin});navigate("Activity");
       })}>Confirm {q.recipient?"transfer":"conversion"}</button>
-    </>:<p>Quote expired or already used.</p>}
+    </>:<p>Quote expired or already used. Get a fresh quote before confirming.</p>}
     <button className={field} onClick={()=>{select("");setPin("");}}>Change details or refresh quote</button>
    </>)}
    {tab==="Request"&&(incoming?<>

@@ -65,6 +65,10 @@ describe.skipIf(!process.env.DATABASE_URL)("global money fixtures",()=>{
    expect((await accept(id)).status).toBe(409);
   }
   expect(await balance("GBP")).toBe(250000);
+  expect(await balance("USD")).toBe(49600);
+  const replacement=await quote(undefined,1000);
+  expect((await query("SELECT source,state FROM money_quotes WHERE id=$1",[replacement.id])).rows[0]).toMatchObject({source:"USD",state:"quoted"});
+  expect(await balance("USD")).toBe(49600);
  });
  it("requires fresh PIN, reserves once, preserves unknown, distinguishes sent and received, returns NGN once",async()=>{
   const id=(await quote((await bank()).id)).id,key=randomUUID();
