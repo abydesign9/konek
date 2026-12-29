@@ -1,4 +1,5 @@
 "use client";
+import {BenefitRows} from "../BenefitRows";
 import {minor,money} from "@/lib/books/math";
 import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
@@ -33,8 +34,8 @@ export function DistributionsClient() {
   const [role, setRole] = useState<string | null>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
 
-  const [campaignName, setCampaignName] = useState("Monthly Internet Allowance");
-  const [csv, setCsv] = useState("mtn,08000000001,1000\nglo,08000000002,500");
+  const [campaignName, setCampaignName] = useState("");
+  const [csv, setCsv] = useState("");
   const [campaignId, setCampaignId] = useState("");
   const [campaignOptions, setCampaignOptions] = useState<CampaignOption[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -86,6 +87,10 @@ export function DistributionsClient() {
   }
   async function send() {
     if(!review||uploading||uncertain||!mayDistribute||!kybVerified)return;
+    if(process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"){
+      setUploadResult("Simulation complete · "+items.length+" recipients · "+money(total,"NGN")+" · No funds or benefits sent.");
+      preview(false);return;
+    }
     setUploading(true);
     setUploadResult(null);
     try{
@@ -166,15 +171,7 @@ export function DistributionsClient() {
               </>
             )}
 
-            <label className="mb-2 block text-sm text-text-secondary">
-              Recipients — one per line: network,phone,amount₦ (or data,network,phone,amount₦)
-            </label>
-            <textarea
-              aria-label="Benefit recipients" value={csv}
-              onChange={(e) => setCsv(e.target.value)}
-              rows={5}
-              className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
-            />
+            <BenefitRows value={csv} set={setCsv} recurring={false}/>
             <p className="mb-4 text-xs text-text-secondary">
               Prefer picking from your directory instead of typing numbers?{" "}
               <Link href="/business/employees" className="font-semibold text-indigo hover:underline">

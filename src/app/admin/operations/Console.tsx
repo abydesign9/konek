@@ -144,6 +144,7 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  <Rows title="Wallet balances · All products" rows={d.balances}/><Rows title="Delivered transactions" rows={d.metrics}/>
  {d.payroll?.map(p=><section key={p.id} className={panel}>
  <strong>Test payroll · {p.legal_name} · {money(p.total,"NGN")}</strong>
+ <p>{p.payments.length} payment lines · Principal {money(String(p.payments.reduce((sum,t)=>sum+Number(t.amount),0)),"NGN")} · Fees {money(String(p.payments.reduce((sum,t)=>sum+Number(t.fee),0)),"NGN")}</p>
  <p className="break-all">{p.evidence} · Version {p.version}</p>
  {p.payments.map(t=><p key={t.ref}>{t.name} · ••{t.last} · {t.ref} · {money(t.amount,"NGN")} + {money(t.fee,"NGN")}</p>)}
  <button disabled={busy} className={light} onClick={()=>run("reviewPayroll",{company:p.company,id:p.id,version:p.version,key:crypto.randomUUID()})}>Review supporting memo</button>
@@ -153,6 +154,7 @@ export default function Console({areas,casesOnly=false}:{areas:string[];casesOnl
  <label>Transaction PIN<input className={field} name="pin" required type="password" autoComplete="off" pattern="[0-9]{4}"/></label>
  <button disabled={busy} className={btn}>Approve and reserve {money(p.total,"NGN")}</button></form>}
  </section>)}
+ <h2 className="font-bold">Reconciliation · {d.unsettled.length} unresolved payroll lines · {d.bank?.filter(x=>!x.case_id).length??0} unassigned bank lines</h2>
  <Rows title="Unconfirmed payroll · NGN kobo" rows={d.unsettled}/><Rows title="Invoice exceptions · USD cents" rows={d.reviews}/>
  {d.canRefund&&<form className={panel} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("propose",{id:f.get("id"),destination:"original",amount:Math.round(Number(f.get("amount"))*100)});}}>
  <h2 className="text-base font-bold">Return to original payer</h2><label>Settled receipt ID<input className={field} required name="id"/></label><label>USD amount<input className={field} name="amount" required min=".01" step=".01" type="number"/></label><button className={btn}>Propose refund</button></form>}

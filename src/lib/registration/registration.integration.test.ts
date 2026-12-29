@@ -32,6 +32,13 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    const link=await command(scope,{action:"requestInvoice",id:bill.id,validDays:10},randomUUID());
    expect(await reviewInvoice(link.token,"view",null)).toMatchObject({managementOnly:true,company:"Fixture Person",brand:"Test Trading",balance:500});
    const call=(actor:string,b:Record<string,unknown>={})=>registration({actor,company,staff:actor!==owner},b);
+   await expect(call(owner,{action:"start",code:"BN",version:1})).rejects.toThrow();
+   const draft=await call(owner,{action:"start",code:"BN",version:1,draftOnly:true}) as {id:string};
+   const readDraft=async()=>((await call(owner,{id:draft.id})) as unknown as State).detail!;
+   expect((await readDraft()).config.fields.length).toBeGreaterThan(0);
+   await call(owner,{action:"save",id:draft.id,revision:(await readDraft()).revision,answers:{}});
+   await expect(call(owner,{action:"submit",id:draft.id,revision:(await readDraft()).revision,answers:{},consent:true})).rejects.toThrow();
+   await call(owner,{action:"cancel",id:draft.id,revision:(await readDraft()).revision,message:"Replace draft after pricing review"});
    const cfg=initial("Fixture service","BN");
    Object.assign(cfg,{eligibility:"Synthetic",instructions:"Test only",terms:"Test terms",duration:"Test estimate",description:"Test",requirements:"Test proof"});
    cfg.fields.find(f=>f.key==="declaration")!.required=true;

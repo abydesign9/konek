@@ -61,7 +61,7 @@ function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=
   {cases.map(a=><div className="rv-case" key={a.id}><div>
     <h3>{data.services.find(s=>s.code===a.code)?.config.name||a.code}</h3>
     <p className="eyebrow">{a.code} · CAC-{a.number}</p><b>{a.stage}</b>
-    <p className="muted">{a.payment} · {money(a.total,"NGN")} · Updated {a.updated_at.slice(0,10)}</p></div>
+    <p className="muted">{a.payment} · {!a.total&&a.code!=="VERIFICATION"?"Price pending":money(a.total,"NGN")} · Updated {a.updated_at.slice(0,10)}</p></div>
     {a.unread>0&&<span className="pill">{a.unread} unread</span>}
     <p>Officer · {a.officer?"Assigned":"Unassigned"}</p>
     <button onClick={()=>open(a.id)}>View application →</button></div>)}</div>
@@ -164,8 +164,8 @@ export default function Centre({staff}:{staff:boolean}){
         {s.enabled?<><p>{s.config.description}</p><h3>{money(s.total,"NGN")} · {s.config.duration}</h3>
          <details><summary>Eligibility, requirements and terms</summary><p>{s.config.eligibility}</p><p>{s.config.requirements}</p>
           {s.config.fields.filter(f=>f.type==="file"&&!f.archived&&!f.disabled).map(f=><p key={f.key}>{f.label} · {f.required?"Required":"Optional"}</p>)}
-          <p>{s.config.terms}</p></details></>:<p className="muted">Pricing and requirements are unavailable while applications are paused.</p>}
-        {staff?<button onClick={()=>edit(s.code)}>Manage service</button>:s.enabled&&identity?.management_only&&!identity.registered_name&&<button className="primary" onClick={()=>void run({action:"start",code:s.code,version:s.version})}>Start application</button>}
+          <p>{s.config.terms}</p></details></>:<p className="muted">Prepare and save your details now. Filing and payment require published fees.</p>}
+        {staff?<button onClick={()=>edit(s.code)}>Manage service</button>:(s.enabled||["BN","LTD"].includes(s.code))&&identity?.management_only&&!identity.registered_name&&<button className="primary" onClick={()=>void run({action:"start",code:s.code,version:s.version,draftOnly:!s.enabled})}>{s.enabled?"Start application":"Prepare draft"}</button>}
        </section>)}</div>
        {staff&&builder&&<Builder key={builder} service={data.services.find(s=>s.code===builder)} run={run}/>}
       </>}

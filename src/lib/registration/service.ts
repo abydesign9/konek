@@ -85,12 +85,12 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
    }
    if(action==="start"){
      permit(!staff&&identity?.management_only);
-     const service=serviceRows.find(s=>s.code!==proofCode&&s.code===b.code&&s.version===b.version&&s.enabled);
+     const service=serviceRows.find(s=>s.code!==proofCode&&s.code===b.code&&s.version===b.version&&(s.enabled||(["BN","LTD"].includes(s.code)&&b.draftOnly===true)));
      check(service&&!identity?.registration_number,"Service unavailable or version changed.",409);
      check(!await one("SELECT 1 FROM assisted.cases WHERE company=$1 AND stage NOT IN ('Rejected','Cancelled','Refunded')",company),"Continue the existing application.",409);
      const id=randomUUID();
      await rows(`INSERT INTO assisted.cases(id,company,owner_id,code,version,price,answers)
-       VALUES($1,$2,$3,$4,$5,$6,$7)`,id,company,actor,service.code,service.version,price(service.config.costs),encryptJson({},"answers:"+id));
+       VALUES($1,$2,$3,$4,$5,$6,$7)`,id,company,actor,service.code,service.version,price(service.enabled?service.config.costs:initial(service.config.name,service.code).costs),encryptJson({},"answers:"+id));
      await event(id,"Draft","start","Application saved.");
      return {id};
    }
@@ -123,7 +123,7 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
    const conversation=!staff||processCase||can("support");
    const proof=a.code===proofCode;
    const c:Config=proof?{...initial("Business verification documents","BN"),fields:[],requirements:"Upload the evidence requested by the verification team.",
-     terms:"Only share documents you are authorised to submit.",duration:"Subject to verification",instructions:"This does not create a new business or submit a CAC filing."}:a.config;
+     terms:"Only share documents you are authorised to submit.",duration:"Subject to verification",instructions:"This does not create a new business or submit a CAC filing."}:a.config.fields?a.config:initial(a.config.name,a.code);
    const files=await rows(`SELECT id,category,slot,version,status,mime,size_bytes,created_at,author,storage_key,ticket::text
      FROM assisted.files WHERE application=$1 ORDER BY created_at DESC`,id);
    const current=files.filter((f,i)=>!files.slice(0,i).some(x=>x.slot===f.slot&&x.category===f.category));

@@ -39,6 +39,9 @@ export async function POST(req: NextRequest) {
   const serviceType = body?.serviceType;
   const amountMinorPerRecipient = Number(body?.amountMinorPerRecipient);
   const recipients = body?.recipients;
+  const firstRun=body?.firstRun;
+  if(firstRun!==undefined&&(typeof firstRun!=="string"||!firstRun.endsWith("Z")||!(Date.parse(firstRun)>Date.now())))
+    return NextResponse.json({error:"Choose a future date and time."},{status:400});
   const intervalDays = Number(body?.intervalDays);
 
   if (typeof purpose !== "string" || !purpose.trim()) {
@@ -68,7 +71,7 @@ export async function POST(req: NextRequest) {
     serviceType,
     amountMinorPerRecipient,
     recipients,
-    intervalDays,
+    intervalDays,firstRun,
   });
   return NextResponse.json(result);
   } catch (err) {

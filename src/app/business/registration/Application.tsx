@@ -48,6 +48,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  const [answers,change]=useState<Answers>(d.answers??{});
  const [review,show]=useState(false),[progress,set]=useState(""),[target,select]=useState("");
  const can=(...roles:string[])=>roles.some(r=>data.grants.includes(r));
+ const paused=!d.submitted&&d.code!=="VERIFICATION"&&!data.services.some(s=>s.code===d.code&&s.enabled&&s.version===d.version);
  const manager=can("manage","process"),support=manager||can("support"),editable=!staff&&["Draft","Awaiting documents",...corrections].includes(d.stage);
  const fields=d.config.fields.filter(f=>visible(f,answers));
  const stageChoices=[...(transitions[d.stage]??[]),...(["Under internal review","Ready for filing","Resubmitted","Under CAC review","Application received"].includes(d.stage)?["Additional information required","Document correction required","Rejected"]:[])].filter(s=>!d.config.disabledStages?.includes(s));
@@ -79,8 +80,9 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  }
  const officers=<><option value="">Choose officer</option>{data.officers.map(o=><option value={o.id} key={o.id}>{o.role} · {o.id.slice(0,8)}</option>)}</>;
  return <>
- <div className="tiles">{Object.entries({"Application":"CAC-"+d.number,"Current stage":d.stage,"Quoted total":money(d.total,"NGN"),"Payment":d.payment}).map(([k,v])=><div className="tile" key={k}>{k}<strong>{v}</strong></div>)}</div>
- {!staff&&d.charges&&<details className="panel" id="charges">
+ <div className="tiles">{Object.entries({"Application":"CAC-"+d.number,"Current stage":d.stage,"Quoted total":paused?"Price pending":money(d.total,"NGN"),"Payment":d.payment}).map(([k,v])=><div className="tile" key={k}>{k}<strong>{v}</strong></div>)}</div>
+ {paused&&<p role="status">Draft only. Submission and payment are closed until pricing is published. Nothing has been filed with CAC.</p>}
+ {!paused&&!staff&&d.charges&&<details className="panel" id="charges">
   <summary className="cursor-pointer font-semibold">Fee breakdown</summary>
   <p>Quoted for CAC-{d.number} · Service version {d.version}</p>
   {Object.entries({"Government and statutory fees":d.charges.government,"Additional costs":d.charges.passed,"Service after discounts":d.charges.service,"Tax":d.charges.tax,"Total":d.total}).map(([label,value])=>
@@ -113,7 +115,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {editable&&<><p>{d.config.terms}</p><div className="bar">
    <button onClick={()=>void run({action:"save",answers})}>Save draft</button>
    <button onClick={()=>show(!review)}>{review?"Edit answers":"Review application"}</button>
-   {review&&<button className="primary" onClick={()=>{if(confirm("Accept the terms and quoted price of "+money(d.total,"NGN")+" and submit to Konek for review?"))void run({action:"submit",answers,consent:true});}}>Agree and submit</button>}
+   {review&&!paused&&<button className="primary" onClick={()=>{if(confirm("Accept the terms and quoted price of "+money(d.total,"NGN")+" and submit to Konek for review?"))void run({action:"submit",answers,consent:true});}}>Agree and submit</button>}
  </div></>}
  </section>
  <section id="evidence" className="panel scroll-mt-24"><h2>Document centre</h2>

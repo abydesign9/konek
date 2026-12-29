@@ -17,6 +17,7 @@ export function Select({label,name,values,value}:{label:string;name:string;value
 type Row={description:string;item:string;quantity:string;price:string;discount:string};
 const blank:Row={description:"",item:"",quantity:"1",price:"",discount:""};
 export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selected,original,revise,replace}:{refresh:()=>void;initialLayout?:string;replace?:boolean;original?:Doc;revise?:boolean;selected?:Contact;kind:string;data:Desk;run:Run;cancel:()=>void;busy:boolean}){
+  const [quick,fill]=useState({name:"",email:"",service:"",sku:"",rate:""});
   const prior=original?.body;
   const expenseDraft=kind==="expense"&&original?.kind==="expense"&&original.state==="draft"?original:undefined;
   const draft=kind==="invoice"&&original?.kind==="invoice"&&original.state==="draft";
@@ -86,6 +87,14 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
       {data.role==="owner"&&<a className="rv-ctl" href="/business/books?view=Preferences&new=settings" target="_blank" rel="noopener noreferrer">Logo &amp; colours ↗</a>}</div>}
     {showPreview&&<><h3>Customer &amp; dates</h3>
       {!revise&&!replace&&<div className="rv-actions mb-4">
+       <details className="w-full"><summary>Add customer or service here</summary>
+        <p>Save each new record, then select it below. Your invoice stays open.</p>
+        {(["name","email","service","sku","rate"] as const).map(k=><label key={k}>{{name:"Customer name",email:"Email (optional)",service:"Service name",sku:"Service code",rate:"Unit price · "+currency}[k]}
+         <input value={quick[k]} onChange={e=>fill({...quick,[k]:e.target.value})}/>
+         {k==="email"&&<button type="button" disabled={busy||!quick.name.trim()} onClick={()=>void run({inline:true,action:"contact",kind:"customer",name:quick.name,email:quick.email,preferredCurrency:currency})}>Save customer</button>}
+         {k==="rate"&&<button type="button" disabled={busy||!quick.service.trim()||!quick.sku.trim()||!/^\d+(\.\d{1,2})?$/.test(quick.rate)} onClick={()=>void run({inline:true,action:"item",kind:"service",name:quick.service,sku:quick.sku,price:minor(quick.rate),unit:"service",currency})}>Save service</button>}
+        </label>)}
+       </details>
        <a className="rv-ctl" href="/business/books?view=Contacts&new=customer" target="_blank" rel="noopener noreferrer">Add customer ↗</a>
        <button type="button" onClick={refresh}>Refresh contacts &amp; branding</button>
       </div>}</>}

@@ -87,6 +87,10 @@ export default function Books(){
   if(body!==retry.current.body)retry.current={body,key:crypto.randomUUID()};
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
+   if(input.inline===true){
+    const refreshed:Desk=await request();
+    set(refreshed);warn("Saved. Select the new record in your invoice.");return;
+   }
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
    compose("");selectLayout("");open(["testDelivery","testSubscription","sandboxPlan"].includes(String(input.action))?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    const refreshed:Desk=await request();

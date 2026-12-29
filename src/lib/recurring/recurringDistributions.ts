@@ -51,12 +51,13 @@ export async function createRecurringDistribution(
     amountMinorPerRecipient: number;
     recipients: Recipient[];
     intervalDays: number;
+    firstRun?:string;
   }
 ): Promise<{ id: string }> {
   requireProgramme();
   await financialAccess(businessAccountId,createdBy,"distribute");
   await checkDistribution(businessAccountId,createdBy,input.recipients.length*input.amountMinorPerRecipient);
-  const nextRunAt = new Date(Date.now() + input.intervalDays * 24 * 60 * 60 * 1000);
+  const nextRunAt = input.firstRun?new Date(input.firstRun):new Date(Date.now() + input.intervalDays * 24 * 60 * 60 * 1000);
   const { rows } = await query<{ id: string }>(
     `INSERT INTO recurring_distributions
        (business_account_id, created_by, purpose, service_type, amount_minor_per_recipient, recipients, interval_days, next_run_at)
@@ -106,7 +107,8 @@ export async function dispatchDueRecurringDistributions(): Promise<{ dispatched:
       if (e instanceof ServiceClosed) continue;
       throw e;
     }
-    const nextRunAt = new Date(Date.now() + schedule.interval_days * 24 * 60 * 60 * 1000);
+    const period=schedule.interval_days*86400000, due=new Date(schedule.next_run_at).getTime();
+    const nextRunAt=new Date(due+Math.max(1,Math.floor((Date.now()-due)/period)+1)*period);
 
     // Claim the schedule by advancing next_run_at BEFORE processing. Each
     // dispatch creates a fresh bulk batch (new idempotency keys), so an

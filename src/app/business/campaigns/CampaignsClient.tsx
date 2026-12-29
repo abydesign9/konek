@@ -135,6 +135,14 @@ export function CampaignsClient() {
         )}
 
         <div className="mt-6 flex flex-col gap-3">
+          <div className="rv-panel mb-3"><h2>Marketing overview</h2>
+            <p>{campaigns?.filter(c=>c.status==="active").length??0} active campaigns</p>
+            {Array.from(new Set(campaigns?.map(c=>c.currency))).map(code=>{
+             const list=(campaigns??[]).filter(c=>c.currency===code);
+             const spent=list.reduce((n,c)=>n+Number(c.spent_minor),0);
+             return <p key={code}>{code} {(spent/100).toLocaleString()} spent · {list.reduce((n,c)=>n+Number(c.batch_count),0)} batches</p>;
+            })}
+            <a href="/business/distributions" className="rv-ctl">Create a campaign distribution</a></div>
           <input className="rv-filter" type="search" aria-label="Search campaigns" placeholder="Search campaigns or status" value={filter} onChange={e=>search(e.target.value)}/>
           {unavailable&&<p role="alert">Campaigns unavailable. <button className="rv-ctl" onClick={load}>Retry</button></p>}
           {filter&&visible?.length===0&&<p>No matching campaigns.</p>}

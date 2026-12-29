@@ -37,7 +37,15 @@ export function Workforce({data,run,open,initial}:Props&{initial?:string}){
 
 function Profile({data,person:e,run,open}:Props&{person:Worker}){
  const ops=data.operations!,p=e.profile,owner=data.role==="owner";
- const terms=ops.compensation.filter(c=>c.employee===e.id);
+ const terms=ops.compensation.filter(c=>c.employee===e.id).sort((a,b)=>b.effective.localeCompare(a.effective));
+ const [period,filterMonth]=useState("");
+ const history=ops.history.filter(x=>x.employee===e.id).sort((a,b)=>b.version-a.version);
+ const invoices=ops.people?.awards.filter(a=>a.approved&&a.rule.team.some(x=>x.employee===e.id)&&data.documents.some(d=>d.id===a.invoice)).map(a=>statement(data,a,e.id))??[];
+ const slips=data.documents.filter(d=>d.kind==="payroll"&&d.body.employee===e.id&&(!period||d.body.period===period));
+ function exportRows(title:string,rows:(string|number)[][]){
+   const url=URL.createObjectURL(new Blob([csv(rows)],{type:"text/csv;charset=utf-8"}));
+   const a=document.createElement("a");a.href=url;a.download=title+"-"+e.id+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  const current=terms.find(x=>x.effective<=today());
  const state=e.state==="active"&&e.status!=="active"?"inactive":e.state;
  const active=state==="active";
@@ -70,10 +78,23 @@ function Profile({data,person:e,run,open}:Props&{person:Worker}){
    </>}
    <Files data={data} run={run} id={e.id} kind="employee" locked={!active}/>
    <details className="entry"><summary>Salary and employment history</summary>
+     {!terms.length&&<p>No salary terms recorded.</p>}
+     <button onClick={()=>exportRows("salary",[["Effective","Currency","Salary","Allowances","Commission %"],...terms.map(x=>[x.effective,x.currency,x.salary/100,x.allowances/100,x.rate/100])])}>Download salary history</button>
+     <button onClick={()=>exportRows("employment",[["Date","Revision","Status"],...history.map(x=>[x.created_at,x.version,x.state])])}>Download employment history</button>
      {terms.map(x=><p key={x.id}>{x.effective} · {money(x.salary,x.currency)} + {money(x.allowances,x.currency)} allowances · {x.rate/100}%</p>)}
-     {ops.history.filter(x=>x.employee===e.id).map(x=><p key={x.version}>{x.created_at.slice(0,10)} · Revision {x.version} · {x.state}</p>)}
+     {history.map(x=><p key={x.version}>{x.created_at.slice(0,10)} · Revision {x.version} · {x.state}</p>)}
+   </details>
+   <details className="entry"><summary>Employee statement</summary>
+     <label>Pay period<input type="month" value={period} onChange={ev=>filterMonth(ev.target.value)}/></label>
+     <button onClick={()=>filterMonth("")}>All periods</button>
+     {!slips.length?<p>No payroll entries for this period.</p>:<button onClick={()=>exportRows("payroll",[["Period","Reference","Currency","Net","Paid","State"],...slips.map(x=>[x.body.period||"",x.number,x.currency,x.total/100,x.paid/100,x.state])])}>Download statement</button>}
+     {slips.map(x=><div className="row entry" key={x.id}><button onClick={()=>open(x.id)}>{x.number}</button>{x.body.period} · {x.state} · Net {money(x.total,x.currency)} · Paid {money(x.paid,x.currency)}</div>)}
    </details>
    <details className="entry"><summary>Commission statement · {rows.length} invoices</summary>
+     <h4>Approved awards</h4>
+     {!invoices.length?<p>No approved awards.</p>:<button onClick={()=>exportRows("commission",[["Invoice","Currency","Earned","Reserved","Paid","Due"],...invoices.map(x=>[x.invoice.number,x.invoice.currency,x.earned/100,x.reserved/100,x.paid/100,x.due/100])])}>Download commission statement</button>}
+     {invoices.map((x,i)=><div className="entry" key={i}><button onClick={()=>open(x.invoice.id)}>{x.invoice.number}</button> · Earned {money(x.earned,x.invoice.currency)} · Reserved {money(x.reserved,x.invoice.currency)} · Paid {money(x.paid,x.invoice.currency)} · Due {money(x.due,x.invoice.currency)}</div>)}
+     <h4>Invoice estimates</h4>
      <p className="muted">Collection basis after discounts and credits. Delivery and tax are excluded. These amounts are estimates until reviewed.</p>
      {rows.map(d=>{const c=adjusted(d).incentive;return <div className="row entry" key={d.id}><button onClick={()=>open(d.id)}>{d.number}</button><span>{money(c.earned,d.currency)} earned · {money(c.remaining,d.currency)} remaining</span></div>;})}
    </details>

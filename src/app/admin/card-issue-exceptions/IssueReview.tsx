@@ -5,6 +5,7 @@ import {money} from "@/lib/books/math";
 export type RequestRow={id:string;legal_name:string;full_name:string;currency:string;monthly:string;request_reason:string;cost_centre_name?:string|null};
 
 export function IssueReview({initial}:{initial:RequestRow[]}){
+ const [search,filter]=useState("");
  const [requests,setRequests]=useState(initial),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  async function review(event:FormEvent<HTMLFormElement>,id:string){
    event.preventDefault();
@@ -25,7 +26,8 @@ export function IssueReview({initial}:{initial:RequestRow[]}){
    <p>Review requests for a second card for the same holder. Decisions use the test issuer.</p>
    <p role="status">{notice}</p>
    {!requests.length&&<p>No requests awaiting review.</p>}
-   {requests.map(row=><form className="rounded-xl bg-white p-4" key={row.id} onSubmit={event=>review(event,row.id)}>
+   <label>Search {requests.length} pending requests<input className="block rounded-xl border p-3" type="search" value={search} onChange={e=>filter(e.target.value)} placeholder="Company, holder or cost centre"/></label>
+   {requests.filter(r=>[r.full_name,r.legal_name,r.cost_centre_name].some(v=>v?.toLowerCase().includes(search.trim().toLowerCase()))).map(row=><form className="rounded-xl bg-white p-4" key={row.id} onSubmit={event=>review(event,row.id)}>
      <h2 className="font-semibold">{row.legal_name} · {row.full_name}</h2>
      {row.cost_centre_name&&<p>Cost centre · {row.cost_centre_name}</p>}
      <p>Monthly limit · {money(Number(row.monthly),row.currency)}</p>
