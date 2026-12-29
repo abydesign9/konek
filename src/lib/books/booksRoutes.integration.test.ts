@@ -201,7 +201,15 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     const payload=await response.json();
     expect(payload.invoices.some((i:{number:string})=>i.number===selected.number)).toBe(true);
     expect(JSON.stringify(payload)).not.toMatch(/contact|body|Synthetic client|Internal only/);
-    expect((await fetchList(client.key,"?page=0")).status).toBe(400);
+    for(const invalid of ["?page=0","?currency=ZZZ","?currency=USD&currency=NGN","?view=summary&page=1","?view=other"]){
+      expect((await fetchList(client.key,invalid)).status).toBe(400);
+    }
+    expect((await fetchList(client.key,"?view=summary")).status).toBe(403);
+    const filtered=await (await fetchList(client.key,"?currency=NGN")).json();
+    expect(filtered.invoices.some((i:{number:string})=>i.number===selected.number)).toBe(true);
+    expect(filtered.invoices.every((i:{currency:string})=>i.currency==="NGN")).toBe(true);
+    const foreign=await (await fetchList(client.key,"?currency=USD")).json();
+    expect(foreign.invoices.some((i:{number:string})=>i.number===selected.number)).toBe(false);
     await books({action:"sandboxPlan",version:1,credential:null});
     expect((await fetchList()).status).toBe(403);
     await books({...grant,version:2});

@@ -32,6 +32,8 @@ export function BookAccess({id}:{id:string}){
   {catalogue.offers.map(({revision,terms:t,approved})=><article className="rounded-xl border p-3 mb-2" key={revision}>
     <strong>{t.name} · v{revision} · {approved?"Approved":"Awaiting review"}</strong>
     <p>{money(t.monthly,t.currency??"NGN")} monthly · {money(t.annual,t.currency??"NGN")} annually</p>
+    <p>Invoice API reports · {t.invoiceReports?"Included":"Off"}</p>
+    <p>Document approval · {t.independentOnly?"Independent only":"Workspace policy"}</p>
     {Object.entries(t.limits??{}).map(([key,n])=><p key={key}>{key} · {n}</p>)}
     <p>{t.requests.toLocaleString()} requests per period · {t.trialDays} trial days · {t.graceDays} grace days</p>
   </article>)}
@@ -40,7 +42,7 @@ export function BookAccess({id}:{id:string}){
     const data=new FormData(e.currentTarget);
     const action=pending?(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value"):"propose";
     if(!action)return;
-    const terms=pending?undefined:{name:data.get("name"),currency:data.get("currency"),monthly:Number(data.get("monthly"))*100,annual:Number(data.get("annual"))*100,
+    const terms=pending?undefined:{name:data.get("name"),currency:data.get("currency"),invoiceReports:data.has("invoiceReports"),independentOnly:data.has("independentOnly"),monthly:Number(data.get("monthly"))*100,annual:Number(data.get("annual"))*100,
       limits:Object.fromEntries(["customers","products","branches","users","employees","invoices"].filter(k=>data.get(k)).map(k=>[k,Number(data.get(k))])),
       trialDays:Number(data.get("trial")),graceDays:Number(data.get("grace")),requests:Number(data.get("requests"))};
     void request(String(data.get("reason")),{action,revision:catalogue.revision,terms});
@@ -51,6 +53,9 @@ export function BookAccess({id}:{id:string}){
     <label>Billing currency<select name="currency" required className="block rounded-lg border w-full p-2">{currencies.map(code=><option key={code}>{code}</option>)}</select></label>
     {([["monthly","Monthly price (whole units)",0,90000000000],["annual","Annual price (whole units)",0,90000000000],["trial","Trial days",1,90],["grace","Grace days",0,30],["requests","Requests per period",1,1000000]] as const).map(([key,label,min,max])=>
      <label key={key}>{label}<input name={key} type="number" required min={min} max={max} className="block min-w-0 w-full rounded-lg border p-2"/></label>)}
+    <label><input type="checkbox" name="invoiceReports"/> Include invoice API reports</label>
+    <label><input type="checkbox" name="independentOnly"/> Require independent document review</label>
+    <p className="sm:col-span-2">Payroll always requires independent review. Document review stays independent after cancellation until the owner changes the policy.</p>
     <p className="sm:col-span-2">Optional limits. Blank means unlimited. Users include the owner. Invoice counts reset with each period.</p>
     {["customers","products","branches","users","employees","invoices"].map(key=><label key={key} className="capitalize">{key}
       <input type="number" min={1} max={1000000} name={key} className="block w-full rounded-lg border p-2"/></label>)}

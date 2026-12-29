@@ -9,6 +9,7 @@ type DB=Pick<Pool,"query">;
 
 export async function currentAccess(db:DB,company:string){
   return (await db.query(`SELECT s.version,s.expires_at,
+    o.terms->'invoiceReports' AS reports,o.terms->'independentOnly' AS independent,
     CASE WHEN s.expires_at+make_interval(days=>coalesce((o.terms->>'graceDays')::int,0))>now() AND k.status='active' AND k.mode='sandbox'
     AND k.business_account_id=s.company AND k.created_by=b.owner_user_id
     THEN s.credential END AS credential
@@ -64,6 +65,11 @@ export async function changeAccess(db:DB,company:string,actor:string,version:unk
   await db.query(`INSERT INTO business_books.sandbox_access(company,version,actor,credential,expires_at)
     VALUES($1,$2,$3,$4,CASE WHEN $4::uuid IS NOT NULL THEN now()+make_interval(days=>$5) END)`,
     [company,latest.version+1,actor,credential,days]);
+  if(credential!==null&&offer?.terms.independentOnly){
+    // A later cancellation or key expiry must never silently restore self-approval.
+    await db.query(`UPDATE business_books.config SET preferences=jsonb_set(coalesce(preferences,'{}'::jsonb),
+      '{approval}',to_jsonb('Independent'::text)) WHERE company=$1`,[company]);
+  }
   if(credential!==null&&offer)await db.query(
     "INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,$2,$3,$4)",
     [company,latest.version+1,offer.revision,cadence]);

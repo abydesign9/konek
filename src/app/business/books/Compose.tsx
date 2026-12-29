@@ -139,7 +139,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
         <Select label="Accent" name="accent" values={["Indigo","Emerald","Navy"]} value={prefs.accent}/>
         <Field label="Address and contact" name="address" value={prefs.address} max={240}/>
         <Field label="Customer document footer" name="footer" value={prefs.footer} max={180}/>
-        <Select label="Approval policy" name="approval" values={["Independent","Owner operated"]} value={prefs.approval}/>
+        <Select label="Approval policy" name="approval" values={data.independentOnly?["Independent"]:["Independent","Owner operated"]} value={prefs.approval}/>
       </>}
       {(financial||kind==="item")&&<label>Currency<select disabled={revise||replace} value={currency} onChange={e=>{choose(e.target.value);change([blank]);}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>}
       {document&&<label>{kind==="purchase"?"Supplier":"Customer"}<select name="contact" required disabled={revise||replace} defaultValue={original?.contact||selected?.id||""}><option value="">Choose a contact</option>

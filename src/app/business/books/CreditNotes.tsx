@@ -1,7 +1,8 @@
 import {type Doc,type CreditNote,type Refund} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
 import {minor,money} from "@/lib/books/math";
-import {Field,type Run} from "./Compose";
+import {useState} from "react";
+import type {Run} from "./Compose";
 
 export function CreditNotes({invoice:d,notes,canIssue,run,refunds}:{refunds:Refund[];invoice:Doc;notes:CreditNote[];canIssue:boolean;run:Run}){
  const entries=notes.filter(n=>n.document===d.id);
@@ -10,14 +11,7 @@ export function CreditNotes({invoice:d,notes,canIssue,run,refunds}:{refunds:Refu
  return <section className="panel">
    <h3>Credit notes</h3>
    {canIssue&&outstanding(d)>0&&<details><summary>Issue a credit note</summary>
-     <p>Reduce the amount due by up to {format(outstanding(d))}. No refund or stock movement will be recorded.</p>
-     <form onSubmit={e=>{
-       e.preventDefault();
-       const f=new FormData(e.currentTarget),amount=minor(String(f.get("amount")));
-       if(amount<=0||amount>outstanding(d))return alert("Enter an amount within the outstanding balance.");
-       if(confirm("Credit "+format(amount)+" against "+d.number+"?"))void run({action:"credit",id:d.id,amount,reason:f.get("reason")});
-     }}><div className="fields"><Field name="amount" type="money" label={"Credit · "+d.currency} required/>
-       <Field name="reason" label="Reason shown to customer" max={300} required/></div><button>Confirm credit</button></form>
+     <CreditReview key={d.id+":"+outstanding(d)} invoice={d} run={run}/>
    </details>}
    {entries.map(n=>{
      const original=entries.find(x=>x.id===n.reverses),reversal=entries.find(x=>x.reverses===n.id);
@@ -39,4 +33,28 @@ export function CreditNotes({invoice:d,notes,canIssue,run,refunds}:{refunds:Refu
      </article>;
    })}
  </section>;
+}
+
+function CreditReview({invoice,run}:{invoice:Doc;run:Run}){
+ const [raw,setAmount]=useState(""),[reason,setReason]=useState(""),[review,show]=useState(false);
+ const amount=minor(raw),balance=outstanding(invoice);
+ const valid=amount>0&&amount<=balance;
+ return <form className="rv-confirm-panel" onSubmit={e=>{
+  e.preventDefault();
+  if(!valid||!reason.trim())return;
+  if(!review){show(true);return;}
+  show(false);
+  void run({action:"credit",id:invoice.id,amount,reason:reason.trim()});
+ }}>
+  <h3>{review?"Review credit":"Issue credit note"}</h3>
+  <p>A credit reduces the amount the customer owes. No money moves and stock stays unchanged.</p>
+  <label>Invoice<input readOnly value={invoice.number}/></label>
+  <label>Reason shown to customer<input name="reason" maxLength={300} required readOnly={review} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+  <label>Credit amount · {invoice.currency}<input inputMode="decimal" name="amount" required readOnly={review} placeholder="0.00" value={raw} onChange={e=>setAmount(e.target.value)}/></label>
+  {raw&&!valid&&<p role="alert">Enter a positive amount up to {money(balance,invoice.currency)} with at most two decimal places.</p>}
+  <label>Remaining balance<output aria-live="polite">{money(valid?balance-amount:balance,invoice.currency)}</output></label>
+  {review&&<p role="status">Credit {money(amount,invoice.currency)} against {invoice.number} for {invoice.body.contact}?</p>}
+  {review&&<button type="button" onClick={()=>show(false)}>Edit credit</button>}
+  <button className="primary" type="submit" disabled={!valid||!reason.trim()}>{review?"Confirm credit":"Review credit"}</button>
+ </form>;
 }

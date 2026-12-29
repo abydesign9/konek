@@ -190,7 +190,10 @@ Content-Type: application/json
           <p className="mt-2 text-sm">Owners can grant one test key read access in Business Books → Preferences.
             Results exclude contact information and private notes.</p>
           <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/invoices?page=1</code>
-          <p className="mt-2 text-xs">Use the approved sandbox key. Each page contains up to 25 invoices.</p>
+          <p className="mt-2 text-xs">Use the approved sandbox key. Each page contains up to 25 invoices. Add &amp;currency=NGN to filter. USD, EUR and GBP are also supported.</p>
+          <h3 className="mt-4 font-bold">Invoice reports</h3>
+          <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/invoices?view=summary</code>
+          <p className="mt-2 text-xs">Requires a test plan with invoice API reports. Returns counts and face and paid amounts by currency and status. Drafts are excluded. Each request uses one plan request. No customer details are included.</p>
         </div>
 
         <p id="requests" className="scroll-mt-24 mb-3 mt-8 text-sm font-bold text-indigo">Recent API activity</p>

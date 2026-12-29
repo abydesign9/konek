@@ -6,7 +6,7 @@ import {syntheticBooks} from "./synthetic";
 type DB=Pick<Pool,"query">;
 const metrics=["customers","products","branches","invoices","employees","users"] as const;
 type Limits=Partial<Record<typeof metrics[number],number>>;
-export type Terms={currency?:string;limits?:Limits;name:string;monthly:number;annual:number;trialDays:number;graceDays:number;requests:number};
+export type Terms={invoiceReports?:boolean;independentOnly?:boolean;currency?:string;limits?:Limits;name:string;monthly:number;annual:number;trialDays:number;graceDays:number;requests:number};
 export type Offer={revision:number;terms:Terms;approved:boolean|null};
 export type Period={version:number;cadence:string;terms:Terms;requests:number;expires_at:string;state:string};
 export type TestInvoice={currency:string;request:string;name:string;cadence:string;amount:number;method:string;outcome:string;created_at:string};
@@ -54,6 +54,13 @@ export async function decideOffer(db:DB,company:string,staff:string,input:unknow
   const t=data(b.terms);
   const terms:Terms={name:text(t.name,32,true),monthly:integer(t.monthly),annual:integer(t.annual),
    trialDays:integer(t.trialDays,90,1),graceDays:integer(t.graceDays,30),requests:integer(t.requests,1000000,1)};
+  for(const field of ["invoiceReports","independentOnly"] as const){
+   const flag=t[field];
+   if(flag!==undefined){
+    check(typeof flag==="boolean","Invalid plan capability.");
+    terms[field]=flag;
+   }
+  }
   if(t.currency!==undefined){
    check(typeof t.currency==="string"&&currencies.includes(t.currency),"Unsupported billing currency.");
    terms.currency=t.currency;

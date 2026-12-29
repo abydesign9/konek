@@ -40,6 +40,7 @@ export type Refund={document:string;payment:string;credit:string;number:string;a
 export type QuoteFile={document:string;id:string;label:string;mime:string;size_bytes:number;shared:boolean};
 export type Fulfilment={request?:string;document:string;item:string;kind:"receipt"|"dispatch"|"customer_return"|"supplier_return";quantity:number;cost:number;reference:string;created_at:string};
 export type Desk={
+  independentOnly?:boolean;
   managementOnly?:boolean;
   paymentRights?:string[]|null;
   operations?:import('./workflows').Operations;

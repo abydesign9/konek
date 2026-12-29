@@ -141,3 +141,10 @@
 .books .ops .entry{padding-block:13px}
 .books .ops h2{margin-block:12px}
 .books .ops .bar{margin-top:10px}
+
+.books .rv-confirm-panel{display:grid;gap:14px;max-width:620px;margin:16px auto;min-width:0}
+.books .rv-confirm-panel>label{display:grid;gap:6px;min-width:0}
+.books .rv-confirm-panel output,.books .rv-confirm-panel input[readonly]{display:block;color:inherit;background:#f7f8fd;padding:12px;border:1px solid #e6e5f1;border-radius:11px;width:100%;min-width:0}
+.books .rv-confirm-panel fieldset{min-width:0}
+.books .rv-confirm-panel .primary{min-height:48px;width:100%}
+.books .rv-confirm-panel [role=status]{font-weight:600}

@@ -142,7 +142,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
       await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Independent reviewer',$3)",[id,email,id.slice(0,8)]);
       await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,email]);
     }
-    const terms={name:"Starter",currency:"USD",limits:{customers:1,products:1,branches:1,employees:1,users:1,invoices:1},monthly:10000,annual:100000,trialDays:14,graceDays:2,requests:1};
+    const terms={name:"Starter",independentOnly:true,invoiceReports:true,currency:"USD",limits:{customers:1,products:1,branches:1,employees:1,users:1,invoices:1},monthly:10000,annual:100000,trialDays:14,graceDays:2,requests:1};
     const review=(staff:string,action:string,revision:number)=>manageBooks(staff,trialCompany,{plan:"offer",reason:"Synthetic plan approval",offer:{action,revision,terms}});
     terms.currency="INVALID";
     await expect(review(first,"propose",0)).rejects.toThrow(/Unsupported billing currency/);
@@ -155,6 +155,9 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     const key=await createApiKey(trialCompany,actor,"Accounting","sandbox");
     const grant=(version:number,cadence:string,credential:string|null=key.id)=>command({actor,company:trialCompany},{action:"sandboxPlan",credential,version,cadence,revision:1},randomUUID());
     await grant(0,"trial");
+    const prefs={action:"settings",approval:"Owner operated",prefix:"TEST",template:"Classic",accent:"Indigo",terms:"",address:""};
+    expect((await read({actor,company:trialCompany})).independentOnly).toBe(true);
+    await expect(command({actor,company:trialCompany},prefs,randomUUID())).rejects.toThrow(/independent document/);
     const addCustomer=(name:string)=>command({actor,company:trialCompany},{action:"contact",kind:"customer",name},randomUUID());
     const customers=await Promise.allSettled([addCustomer("First fixture"),addCustomer("Second fixture")]);
     expect(customers.filter(x=>x.status==="fulfilled")).toHaveLength(1);
@@ -177,6 +180,7 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     const reads=await Promise.all([1,2].map(()=>withTransaction(db=>admitInvoiceRead(db,trialCompany,1))));
     expect(reads.filter(Boolean)).toHaveLength(1);
     await grant(1,"trial",null);
+    expect((await read({actor,company:trialCompany})).preferences.approval).toBe("Independent");
     await expect(grant(2,"trial")).rejects.toThrow(/already used/);
     const hook=(body:Record<string,unknown>,user=actor)=>command({actor:user,company:trialCompany},body,randomUUID());
     const subscribe={action:"testSubscription",enabled:true,version:0};
@@ -226,6 +230,20 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     });
     const renewed=await command({actor,company:trialCompany},{action:"sandboxPlan",credential:keyId,version:6,cadence:"monthly",revision:1,payment:{method:"wallet",scenario:"approve",expected:10000,currency:"USD"}},randomUUID());
     expect(renewed.replay).toBe(false);
+    const priorSecret=process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET=randomUUID()+randomUUID();
+    try{
+    const {GET}=await import("@/app/api/v1/business/books/invoices/route");
+    const summary=()=>GET(new Request("https://fixture.invalid/api/v1/business/books/invoices?view=summary",
+      {headers:{authorization:"Bearer "+key.key}}));
+    const report=await summary();
+    expect(report.status).toBe(200);
+    const grouped=await report.json();
+    expect(grouped.summary).toHaveLength(1);
+    expect(grouped.summary[0]).toMatchObject({currency,count:"1",total_minor:"100",paid_minor:"0"});
+    expect(Object.keys(grouped.summary[0]).sort()).toEqual(["count","currency","paid_minor","state","total_minor"]);
+    expect((await summary()).status).toBe(403);
+    }finally{if(priorSecret===undefined)delete process.env.SESSION_SECRET;else process.env.SESSION_SECRET=priorSecret;}
     const retained=await read({company:trialCompany,actor});
     expect(retained.plan).toBe("standard");
     expect(retained.documents.some(d=>d.kind==="invoice")).toBe(true);

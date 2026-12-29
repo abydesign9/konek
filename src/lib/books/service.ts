@@ -1,6 +1,6 @@
 import {encryptPii,decryptPii} from "@/lib/crypto/pii";
 import {deliverTest} from "./testDelivery";
-import {changeAccess,planView} from "./sandboxAccess";
+import {changeAccess,planView,currentAccess} from "./sandboxAccess";
 import {paymentRights,permits} from "./routing";
 import {alerts} from "./intelligence";
 import {invoiceLayouts} from "./model";
@@ -62,7 +62,9 @@ async function snapshot(db:DB,scope:Scope):Promise<Desk>{
     const payments=await rows(`SELECT id,document,receipt_no::text,balance_after::float8,issuer_role,reference,amount::float8,method,created_at,reversed_at,reason FROM business_books.payments
       WHERE company=$1 AND document IN (SELECT id FROM business_books.documents WHERE company=$1${filter}) ORDER BY created_at DESC`);
     const lab=await syntheticBooks(db);
-    return {...a,sandboxPlan:lab&&a.role==="owner"?await planView(db,scope.company,scope.actor):undefined,actor:scope.actor,documents,payments,lab,operations:await readOperations(db,scope,a.role,lab),
+    const activePlan=lab?await currentAccess(db,scope.company):null;
+    const independentOnly=!!activePlan?.credential&&activePlan.independent===true;
+    return {...a,independentOnly,sandboxPlan:lab&&a.role==="owner"?await planView(db,scope.company,scope.actor):undefined,actor:scope.actor,documents,payments,lab,operations:await readOperations(db,scope,a.role,lab),
       fulfilments:await rows("SELECT request,document,item,kind,quantity,cost::float8,reference,created_at FROM business_books.fulfilments WHERE company=$1 ORDER BY created_at DESC"),
       corrections:await rows("SELECT document,revision,field,value,created_at FROM business_books.invoice_corrections WHERE company=$1 ORDER BY revision"),
       dispatches:lab&&editor(a.role)?await rows("SELECT document,payment,channel,created_at FROM raviion_demo.document_dispatch WHERE company=$1 ORDER BY created_at DESC LIMIT 200"):[],
@@ -143,6 +145,10 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     if(handled)return record(handled);
     if(op==="settings"){
       allow(role==="owner");
+      if(b.approval==="Owner operated"&&await syntheticBooks(db)){
+        const active=await currentAccess(db,company);
+        check(!active.credential||active.independent!==true,"This plan requires independent document review.",403);
+      }
       const prefix=text(b.prefix,10,true).toUpperCase();
       check(/^[A-Z0-9-]+$/.test(prefix),"Use letters, digits or hyphens in the prefix.");
       let logo=settings.logo||"";

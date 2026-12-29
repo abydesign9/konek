@@ -1,3 +1,4 @@
+import {useState} from "react";
 import {useClock} from "@/lib/useClock";
 import {type Desk,type Doc,reminderDays} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
@@ -32,17 +33,35 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
    <p>In-app test delivery only · {days.length?days.map(when).join(" · "):"Off"}</p>
    {days.length>0&&<p>{!active?"Paused":d.subscribed?"Customer opted in":"Awaiting customer consent via the private link"}</p>}
    {cash&&active&&d.body.email&&<details><summary>Configure reminders</summary>
-    <form onSubmit={e=>{
-      e.preventDefault();
-      void run({action:"reminders",id:d.id,days:new FormData(e.currentTarget).getAll("day").map(Number)});
-    }}>
-      <p>Adding dates requires fresh consent. Schedule uses UTC. After an interruption, only the latest eligible reminder can be sent, up to three days late.</p>
-      <div className="fields">{reminderDays.map(n=><label key={n}><input type="checkbox" name="day" value={n} defaultChecked={days.includes(n)}/>{when(n)}</label>)}</div>
-      <button>Save reminders</button>
-    </form>
+    <ReminderReview key={d.id+":"+days.join(",")+":"+d.subscribed} d={d} run={run}/>
    </details>}
    {!d.body.email&&<p>This invoice has no customer email for consent matching.</p>}
    {cash&&days.length>0&&<button onClick={()=>void run({action:"reminders",id:d.id,days:[]})}>Disable reminders</button>}
    {events.map(e=><p className="entry" key={e.day_offset+e.outcome}>{new Date(e.created_at).toLocaleString()} · {when(e.day_offset)} · {e.outcome}{!!e.late_days&&" · "+e.late_days+" day"+(e.late_days===1?"":"s")+" late"}</p>)}
  </section>;
+}
+
+function ReminderReview({d,run}:{d:Doc;run:Run}){
+ const initial=d.reminder_days??[];
+ const [days,select]=useState(initial),[review,show]=useState(false);
+ const added=days.some(day=>!initial.includes(day));
+ return <form className="rv-confirm-panel" onSubmit={e=>{
+   e.preventDefault();
+   if(!review){show(true);return;}
+   show(false);
+   void run({action:"reminders",id:d.id,days});
+ }}>
+  <p>Reminders stop when the invoice is paid, disputed or the link is revoked. External delivery is off.</p>
+  <label>Customer<input readOnly value={d.body.contact}/></label>
+  <label>Consent<output>{!days.length?"Off":added?"Fresh consent required":d.subscribed?"Customer opted in":"Awaiting consent"}</output></label>
+  <fieldset disabled={review}><legend>Schedule in UTC</legend>
+   <div className="fields">{reminderDays.map(n=><label key={n}><input type="checkbox" name="day" value={n} checked={days.includes(n)}
+    onChange={e=>select(e.target.checked?[...days,n].sort((a,b)=>a-b):days.filter(x=>x!==n))}/>{when(n)}</label>)}</div>
+  </fieldset>
+  <label>Delivery<output>In-app simulation only</output></label>
+  <p>After an interruption, only the latest eligible reminder can be sent, up to three days late.</p>
+  {review&&<><p role="status">{days.length?"Review "+d.number+" · "+days.map(when).join(" · "):"Turn off all reminders for "+d.number+"?"}</p>
+   <button type="button" onClick={()=>show(false)}>Edit schedule</button></>}
+  <button className="primary" type="submit">{review?"Confirm schedule":"Review schedule"}</button>
+ </form>;
 }
