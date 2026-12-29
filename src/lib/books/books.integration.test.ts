@@ -128,6 +128,53 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    await manageBooks(second,company,resume);
    expect((await query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='books_access'",[company])).rowCount).toBe(2);
  });
+ it("requires independent approval and enforces a shared test period without billing",async()=>{
+   const {createApiKey}=await import("@/lib/business/apiKeyService");
+   const {withTransaction}=await import("@/lib/db");
+   const {admitInvoiceRead,catalogue}=await import("./trialTerms");
+   const first=randomUUID(),second=randomUUID(),prior=process.env.BUSINESS_BOOKS;
+   process.env.BUSINESS_BOOKS="true";
+   try{
+    for(const id of [first,second]){
+      const email=id+"@example.invalid";
+      await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Independent reviewer',$3)",[id,email,id.slice(0,8)]);
+      await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,email]);
+    }
+    const terms={name:"Starter",monthly:10000,annual:100000,trialDays:14,graceDays:2,requests:1};
+    const review=(staff:string,action:string,revision:number)=>manageBooks(staff,other,{plan:"offer",reason:"Synthetic plan approval",offer:{action,revision,terms}});
+    await review(first,"propose",0);
+    await expect(review(first,"approve",1)).rejects.toThrow(/another authorised/);
+    await expect(query("INSERT INTO business_books.trial_decisions(company,revision,reviewer,approved) VALUES($1,1,$2,true)",[other,first])).rejects.toMatchObject({code:"23514"});
+    await review(second,"approve",1);
+    await expect(review(second,"approve",1)).rejects.toThrow();
+    const key=await createApiKey(other,actor,"Accounting","sandbox");
+    const grant=(version:number,cadence:string,credential:string|null=key.id)=>command({actor,company:other},{action:"sandboxPlan",credential,version,cadence,revision:1},randomUUID());
+    await grant(0,"trial");
+    const reads=await Promise.all([1,2].map(()=>withTransaction(db=>admitInvoiceRead(db,other,1))));
+    expect(reads.filter(Boolean)).toHaveLength(1);
+    await grant(1,"trial",null);
+    await expect(grant(2,"trial")).rejects.toThrow(/already used/);
+    await grant(2,"annual");
+    const history=await withTransaction(db=>catalogue(db,other));
+    expect(history.history).toMatchObject([{cadence:"annual",state:"active"},{cadence:"trial",requests:1,state:"ended"}]);
+    expect(history.usedTrial).toBe(true);
+    await review(first,"propose",1);
+    await review(second,"reject",2);
+    await expect(query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,2,2,'monthly')",[other])).rejects.toMatchObject({code:"23503"});
+    const {currentAccess}=await import("./sandboxAccess");
+    await withTransaction(async db=>{
+      // PostgreSQL now() stays fixed throughout this transaction.
+      for(const [version,age,state] of [[4,0,"grace"],[5,172799,"grace"],[6,172800,"expired"]] as const){
+        await db.query(`INSERT INTO business_books.sandbox_access(company,version,actor,credential,created_at,expires_at)
+           VALUES($1,$2,$3,$4,now()-interval '32 days',now()-make_interval(secs=>$5))`,[other,version,actor,key.id,age]);
+        await db.query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,$2,1,'monthly')",[other,version]);
+        expect((await currentAccess(db,other)).credential).toBe(state==="grace"?key.id:null);
+        expect((await catalogue(db,other)).history[0].state).toBe(state);
+      }
+    });
+    expect((await read({company:other,actor})).plan).toBe("standard");
+   }finally{if(prior===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=prior;}
+ });
  it("keeps private quote fields hidden and consumes the decision link once",async()=>{
    const id=await issue("quote",await contact("Confidential"),await item("Advice"),5000,{notes:"Internal"});
    const share=async()=>(await command(scope,{action:"share",id},randomUUID()) as {token:string}).token;

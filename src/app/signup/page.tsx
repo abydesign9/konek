@@ -113,7 +113,7 @@ function Signup() {
             <p>Register with a work email dedicated to your business. You can apply with your CAC certificate or start a new registration.</p>
             <p className="rounded-xl bg-indigo/5 p-4 text-sm">Available to business owners in Nigeria aged 18 or over. If you also use Raviion Personal, use a different email here.</p>
             <button className="w-full rounded-xl bg-indigo p-4 font-semibold text-white" type="button" onClick={()=>{setResidence("NG");setUse("payments");}}>I live in Nigeria · Continue</button>
-            <Link className="block text-center font-semibold underline" href="/business-login">Sign in to Ravion Business</Link>
+            <Link className="block text-center font-semibold underline" href="/business-login?profile=existing">Connect an existing profile</Link>
           </section> : !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
           <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>{portal?"Back to eligibility":"Change country or interest"}</button>
           <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal?step==="verify"?"Verify your email":"Create your business login":"Create your personal account"}</h2>

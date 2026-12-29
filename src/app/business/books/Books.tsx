@@ -102,6 +102,7 @@ export default function Books(){
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
+  const plans=a.sandboxPlan?.catalogue;
   const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
   const aliases=new Set(c?a.contacts.filter(x=>x.merged_into===c.id).map(x=>x.id):[]);
@@ -223,16 +224,38 @@ export default function Books(){
    <p className="text-sm font-semibold">Business Books · Sandbox</p>
    <h2 id="api-plan">Invoice API access</h2>
    <p>Share invoice numbers, dates, payment status and totals with one test integration. Customer details stay private.</p>
-   <p className="my-3">30 days · No charge · No automatic renewal</p>
-   {a.sandboxPlan.credential?<><p>Active until {new Date(a.sandboxPlan.expires_at!).toLocaleDateString("en-GB")} · {a.sandboxPlan.keys.find(k=>k.id===a.sandboxPlan?.credential)?.label}</p>
+   <p className="my-3">{plans?.offers.length?"Test prices only":"30 days"} · No charge · No automatic renewal</p>
+   {!!plans?.offers.length&&<div className="grid gap-3 my-3 md:grid-cols-2">
+    {plans.offers.map(({revision,terms:t})=><article key={revision} className="rounded-xl border p-4">
+      <h3>{t.name}</h3>
+      <p><strong>₦{(t.monthly/100).toLocaleString("en-NG")}</strong> per month · ₦{(t.annual/100).toLocaleString("en-NG")} per year</p>
+      <p>{t.requests.toLocaleString()} requests per period</p>
+      <small>{t.trialDays} days to try · {t.graceDays} days of grace</small>
+    </article>)}
+   </div>}
+   {!!plans?.history.length&&<details className="my-3"><summary>Test plan history and usage</summary>
+    {plans.history.map(h=><div key={h.version} className="py-3 border-b">
+     <strong>{h.terms.name} · {h.state}</strong>
+     <p>{h.cadence} · {h.requests} of {h.terms.requests} requests · ₦0 charged</p>
+     <p>Period end {new Date(h.expires_at).toLocaleDateString("en-GB")}</p>
+    </div>)}
+   </details>}
+   {a.sandboxPlan.credential?<><p>{plans?.history[0]?.state==="grace"?"In grace period · Original end":"Active until"} {new Date(a.sandboxPlan.expires_at!).toLocaleDateString("en-GB")} · {a.sandboxPlan.keys.find(k=>k.id===a.sandboxPlan?.credential)?.label}</p>
     <button disabled={busy||!edit} onClick={()=>void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential:null})}>Cancel API access</button></>:
    a.sandboxPlan.keys.length?<form onSubmit={e=>{
      e.preventDefault();
-     const credential=new FormData(e.currentTarget).get("credential");
-     void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential});
-   }}><label>Sandbox key<select className="block w-full my-2" name="credential" required defaultValue="">
+     const form=new FormData(e.currentTarget),credential=form.get("credential");
+     void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential,...(plans?.offers.length?{revision:Number(form.get("revision")),cadence:form.get("cadence")}:{})});
+   }}>
+   {!!plans?.offers.length&&<div className="grid gap-3 sm:grid-cols-2">
+     <label>Plan<select className="block w-full my-2" name="revision" required defaultValue=""><option value="" disabled>Choose a plan</option>
+      {plans.offers.map(x=><option key={x.revision} value={x.revision}>{x.terms.name}</option>)}</select></label>
+     <label>Test period<select className="block w-full my-2" name="cadence">
+      {!plans.usedTrial&&<option value="trial">Trial</option>}<option value="monthly">30 days</option><option value="annual">365 days</option></select></label>
+   </div>}
+   <label>Sandbox key<select className="block w-full my-2" name="credential" required defaultValue="">
    <option value="" disabled>Select a test key</option>{a.sandboxPlan.keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
-   <button className="primary" disabled={busy||!edit}>Start 30-day test</button></form>:<p>Create a sandbox key in the developer tools to start.</p>}
+   <button className="primary" disabled={busy||!edit}>{plans?.offers.length?"Activate test plan":"Start 30-day test"}</button></form>:<p>Create a sandbox key in the developer tools to start.</p>}
   </section>}
   <div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div></>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>

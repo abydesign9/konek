@@ -11,8 +11,8 @@ at a glance. / Business banking starts here",Dashboard / Business card / Busines
 at a glance. / Welcome back",Welcome back,Parent or view only. No action or visual equivalence implied.
 9,signup,Create a business profile,src/app/signup/page.tsx,/signup?next=/business,200,1440 / 390,Check wording or open child state,"Start small.
 Build a business. / Create a business profile",Where do you live?,Parent or view only. No action or visual equivalence implied.
-10,link,Connect an existing profile,src/lib/business/workspaceClient.ts,,,,Not sampled,"Your business,
-at a glance. / Connect an existing profile",,Separate review required
+10,link,Connect an existing profile,src/lib/business/workspaceClient.ts,,,1440 / 820 / 390 / 320,Offline component fixture,"Your business,
+at a glance. / Connect an existing profile",Connect an existing profile,Business sign-in only. No personal linking. See report 35. No hosted route claim.
 11,verify,Verify your email,src/app/signup/page.tsx,,,,Not sampled,"Your business,
 at a glance. / Verify your email",,Separate review required
 12,mfa,Confirm it’s you,src/app/login/page.tsx,,,,Not sampled,"Your business,
@@ -78,7 +78,7 @@ at a glance. / Join Atelier 17",Settings / Company / Team access / Notifications
 68,credit,Issue credit note,src/lib/books/service.ts,/business/books?view=Sales&kind=invoice,200,1440 / 390,Check wording or open child state,Issue credit note / A credit reduces what the customer owes. It does not transfer funds.,Invoices / Documents,Parent or view only. No action or visual equivalence implied.
 69,creditnote,Credit note CN-0004,src/lib/books/service.ts,/business/books?view=Sales&kind=invoice,200,1440 / 390,Check wording or open child state,Credit note CN-0004 / Breakdown,Invoices / Documents,Parent or view only. No action or visual equivalence implied.
 70,creditreverse,Reverse a credit,src/lib/books/service.ts,/business/books?view=Sales&kind=invoice,200,1440 / 390,Check wording or open child state,Reverse a credit / Enter the reason for restoring this balance.,Invoices / Documents,Parent or view only. No action or visual equivalence implied.
-71,dispute,Invoice dispute,src/app/review-invoice/ResponseForm.tsx,,,,Not sampled,Invoice dispute / Requests and reminders are paused during review.,,Separate review required
+71,dispute,Invoice dispute,src/app/review-invoice/ResponseForm.tsx,,,1440 / 820 / 390 / 320,Offline component fixture,Invoice dispute / Requests and reminders are paused during review.,Invoice dispute,Finance case preview only. No buyer filing or upload. See report 35. No hosted route claim.
 72,recurring,Recurring invoices,src/app/business/books/Collections.tsx,/business/books?view=Sales&kind=invoice,200,1440 / 390,Check wording or open child state,Recurring invoices,Invoices / Documents,Parent or view only. No action or visual equivalence implied.
 73,schedule,Recurring service,src/app/business/books/Collections.tsx,/business/books?view=Sales&kind=invoice,200,1440 / 390,Check wording or open child state,Recurring service / Only service items can repeat. Check the generated invoice before sharing.,Invoices / Documents,Parent or view only. No action or visual equivalence implied.
 74,quotes,Quotations,src/app/business/books/page.tsx,/business/books?view=Sales&kind=quote,200,1440 / 390,Heading found,Quotations,Quotations / Documents,Parent or view only. No action or visual equivalence implied.
@@ -89,7 +89,7 @@ at a glance. / Join Atelier 17",Settings / Company / Team access / Notifications
 79,shareq,Share quotation,src/app/business/books/page.tsx,/business/books?view=Sales&kind=quote,200,1440 / 390,Check wording or open child state,Share quotation / Review details,Quotations / Documents,Parent or view only. No action or visual equivalence implied.
 80,buyerq,Your quotation,src/app/review-quote/ResponseForm.tsx,/review-quote,200,1440 / 390,Check wording or open child state,Your quotation / Adùn Studio,"Fixture Trading / Total ₦12,000.00",Opened branded quotation in separate unsigned browser context and accepted.
 81,accepted,Quotation accepted,src/app/business/books/page.tsx,/business/books?view=Sales&kind=quote,200,1440 / 390,Check wording or open child state,Quotation accepted / Quotation accepted,Quotations / Documents,Confirmed recorded response on private link.
-82,declined,Quotation declined,src/app/review-quote/ResponseForm.tsx,,,,Not sampled,Quotation declined / This response has been recorded.,,Separate review required
+82,declined,Quotation declined,src/app/review-quote/ResponseForm.tsx,,,1440 / 820 / 390 / 320,Offline component fixture,Quotation declined / This response has been recorded.,Quotation declined,Rejection confirmation with fixture response. See report 35. No hosted route claim.
 83,stages,Two-stage billing,src/lib/books/service.ts,/business/books?view=Sales&kind=quote,200,1440 / 390,Check wording or open child state,Two-stage billing / Breakdown,Quotations / Documents,Parent or view only. No action or visual equivalence implied.
 84,expired,This link is closed,src/app/review-invoice/ResponseForm.tsx,/review-invoice,200,1440 / 390,Check wording or open child state,This link is closed / Contact the sender to request a current link.,,Parent or view only. No action or visual equivalence implied.
 85,customers,Customers,src/app/business/books/Contacts.tsx,/business/books?view=Contacts,200,1440 / 390,Heading found,Customers / Directory,Customers,Parent or view only. No action or visual equivalence implied.

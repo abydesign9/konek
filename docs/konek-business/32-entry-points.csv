@@ -55,8 +55,8 @@ route,method,source,owner,class,boundary,authority,validation,write,retry,budget
 /api/admin/agents/[id],PATCH,src/app/api/admin/agents/[id]/route.ts,Admin,HTTP,staff,unverified,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/agents,GET,src/app/api/admin/agents/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/business/[id]/approve,POST,src/app/api/admin/business/[id]/approve/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/admin/business/[id]/books,GET,src/app/api/admin/business/[id]/books/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
-/api/admin/business/[id]/books,POST,src/app/api/admin/business/[id]/books/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/admin/business/[id]/books,GET,src/app/api/admin/business/[id]/books/route.ts,Admin,HTTP,staff,unverified,parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
+/api/admin/business/[id]/books,POST,src/app/api/admin/business/[id]/books/route.ts,Admin,HTTP,staff,unverified,parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
 /api/admin/business/[id]/cac,POST,src/app/api/admin/business/[id]/cac/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/admin/business/[id],PATCH,src/app/api/admin/business/[id]/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/business,GET,src/app/api/admin/business/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -189,16 +189,16 @@ route,method,source,owner,class,boundary,authority,validation,write,retry,budget
 /api/admin/vendors,GET,src/app/api/admin/vendors/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/agents/apply,POST,src/app/api/agents/apply/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/agents/me,GET,src/app/api/agents/me/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/auth/email-otp/request,POST,src/app/api/auth/email-otp/request/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/auth/email-otp/request,POST,src/app/api/auth/email-otp/request/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/auth/login,POST,src/app/api/auth/login/route.ts,Platform,HTTP,review,password and product verification,8 KiB,query(,unverified,network 30/15m and account 8/15m,auth/personal.integration,verify transitive guards and host limits
 /api/auth/logout,POST,src/app/api/auth/logout/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/auth/otp/request,POST,src/app/api/auth/otp/request/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
-/api/auth/otp/verify,POST,src/app/api/auth/otp/verify/route.ts,Platform,HTTP,review,unverified,unverified,query(,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/auth/otp/request,POST,src/app/api/auth/otp/request/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/auth/otp/verify,POST,src/app/api/auth/otp/verify/route.ts,Platform,HTTP,review,unverified,unverified,query(,unverified,consume,unmapped,verify transitive guards and host limits
 /api/auth/password,PATCH,src/app/api/auth/password/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/auth/pin,GET,src/app/api/auth/pin/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/auth/pin,PATCH,src/app/api/auth/pin/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/auth/pin,POST,src/app/api/auth/pin/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/auth/recover,POST,src/app/api/auth/recover/route.ts,Platform,HTTP,review,unverified,unverified,query(,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/auth/recover,POST,src/app/api/auth/recover/route.ts,Platform,HTTP,review,unverified,unverified,query(,unverified,consume,unmapped,verify transitive guards and host limits
 /api/auth/signup,POST,src/app/api/auth/signup/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/bank-accounts,GET,src/app/api/bank-accounts/route.ts,Platform,HTTP,review,getSessionUserId,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/bank-accounts,POST,src/app/api/bank-accounts/route.ts,Platform,HTTP,review,getSessionUserId,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
@@ -207,8 +207,8 @@ route,method,source,owner,class,boundary,authority,validation,write,retry,budget
 /api/business/accounts,GET,src/app/api/business/accounts/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/api-keys/[id],DELETE,src/app/api/business/api-keys/[id]/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/api-keys/requests,GET,src/app/api/business/api-keys/requests/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/api-keys,GET,src/app/api/business/api-keys/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/api-keys,POST,src/app/api/business/api-keys/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/api-keys,GET,src/app/api/business/api-keys/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
+/api/business/api-keys,POST,src/app/api/business/api-keys/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
 /api/business/apply,POST,src/app/api/business/apply/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/business/audit-log,GET,src/app/api/business/audit-log/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/books,GET,src/app/api/business/books/route.ts,Business,HTTP,workspace,session and Books role,2.9 MB streaming cap,command(,Idempotency-Key,1200/min service and actor 120 reads or 60 writes/min,books/booksRoutes.integration,verify transitive guards and host limits
@@ -380,7 +380,7 @@ route,method,source,owner,class,boundary,authority,validation,write,retry,budget
 /api/support,GET,src/app/api/support/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/support,POST,src/app/api/support/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/v1/business/books/invoices,GET,src/app/api/v1/business/books/invoices/route.ts,Business,partner,workspace,sandbox key plus active owner grant,page 1–9999,"withTransaction, query(",unverified,network 120/min key 60/min tenant 300/min,books/booksRoutes.integration,verify transitive guards and host limits
-/api/v1/business/distributions,POST,src/app/api/v1/business/distributions/route.ts,Business,partner,workspace,unverified,validate,unverified,"Idempotency-Key, idempotencyKey",checkRateLimit,unmapped,verify transitive guards and host limits
+/api/v1/business/distributions,POST,src/app/api/v1/business/distributions/route.ts,Business,partner,workspace,unverified,parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
 /api/v1/business/invoices,POST,src/app/api/v1/business/invoices/route.ts,Business,partner,workspace,unverified,unverified,"withTransaction, query(",unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/verification/status,GET,src/app/api/verification/status/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/verify/meter,POST,src/app/api/verify/meter/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits

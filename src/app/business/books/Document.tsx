@@ -1,3 +1,4 @@
+import {businessFetch} from "@/lib/business/scopedFetch";
 import {OrderPanel,FulfilmentPanel} from "./Orders";
 import {QuoteFiles} from "./QuoteFiles";
 import {useState} from "react";
@@ -50,6 +51,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
     {payments.length>0&&<a className="rv-ctl" href="#document-payments">Payment history ({payments.length})</a>}
   </div>}
  </section>
+ {sale&&issued&&cashier(data.role)&&!p&&<InvoiceCase key={d.id+String(d.disputed)} invoice={d} run={run} writable={cash}/>}
  <div className="bar"><button onClick={()=>window.print()}>Print or save PDF</button>
  {sale&&issued&&!p&&<button onClick={()=>showCopy(copy===d.id?"":d.id)}>{copy===d.id?"Close buyer copy":"Preview buyer copy"}</button>}
  {p&&<button onClick={()=>open(d.id)}>View {d.number}</button>}
@@ -158,7 +160,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {edit&&po&&!d.order_id&&!b.matched&&d.state==="approved"&&d.delivery==="open"&&action("receive","Confirm goods received")}
  {(sale||po)&&<span className="pill">{d.delivery}</span>}
  {sale&&issued&&<>
- {cash&&action(d.disputed?"resolve":"dispute",d.disputed?"Resolve dispute":"Flag dispute")}
+
  {cash&&source?.kind!=="order"&&!d.disputed&&!d.paid&&!d.credited&&d.delivery==="open"&&action("void","Void invoice")}
  {edit&&!d.disputed&&["open","reserved"].includes(d.delivery)&&<>
  {d.delivery==="open"&&b.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"))?action("reserve","Reserve stock"):<>{d.delivery==="reserved"&&action("release","Release stock")}{source?.kind!=="order"&&action("deliver","Confirm delivery")}</>}</>}</>}
@@ -265,4 +267,48 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {payments.length>0&&<h3 id="document-payments" className="scroll-mt-24">Payment history</h3>}
  {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}
  </>;
+}
+
+type CaseNote={subject:string;message:string;reference:string};
+function InvoiceCase({invoice,run,writable}:{invoice:Doc;run:Run;writable:boolean}){
+ const [draft,setDraft]=useState<CaseNote>();
+ const [history,setHistory]=useState<(CaseNote&{created:string;event:string})[]>();
+ const [error,warn]=useState(false),[busy,lock]=useState(false);
+ async function read(){
+  lock(true);warn(false);
+  try{
+   const result=await businessFetch("/api/business/books",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action:"disputeHistory",id:invoice.id}),signal:AbortSignal.timeout(10000)});
+   if(!result.ok)throw Error();
+   setHistory((await result.json()).entries);
+  }catch{warn(true);}finally{lock(false);}
+ }
+ return <details className="panel no-print mb-4" open={invoice.disputed} onToggle={e=>{
+  if(!e.currentTarget.open){setHistory(undefined);setDraft(undefined);}
+ }}>
+  <summary className="font-semibold">{invoice.disputed?"Invoice dispute":"Flag dispute or review history"}</summary>
+  <p className="my-3">{invoice.disputed?"Payment requests and reminders are paused during review.":"Opening a dispute pauses payment requests and reminders."}</p>
+  {writable&&<form className="grid gap-3" onChange={()=>setDraft(undefined)} onSubmit={e=>{
+    e.preventDefault();
+    const form=new FormData(e.currentTarget);
+    const note={subject:String(form.get("subject")).trim(),message:String(form.get("message")).trim(),reference:String(form.get("reference")).trim()};
+    if(!draft||JSON.stringify(draft)!==JSON.stringify(note)){setDraft(note);return;}
+    lock(true);
+    void run({action:invoice.disputed?"resolve":"dispute",id:invoice.id,note}).finally(()=>lock(false));
+  }}>
+   <label>Subject<input name="subject" required maxLength={100} pattern=".*\S.*"/></label>
+   <label>{invoice.disputed?"Resolution":"Message"}<textarea className="w-full border rounded-xl p-3" name="message" required maxLength={1200}/></label>
+   <label>Evidence reference (optional)<input name="reference" maxLength={100} placeholder="Delivery note number"/></label>
+   {draft&&<section className="rounded-xl bg-indigo/5 p-3 break-words" aria-live="polite">
+    <strong>{invoice.number} · {draft.subject}</strong><p>{draft.message}</p><p>{draft.reference}</p>
+    <small>Private to authorised finance staff. No funds will move.</small>
+   </section>}
+   <button className="primary" disabled={busy}>{!draft?"Preview case":invoice.disputed?"Confirm resolution":"Open dispute"}</button>
+  </form>}
+  <button className="my-3" disabled={busy} onClick={()=>history?setHistory(undefined):void read()}>{history?"Hide details":"Review invoice dispute details"}</button>
+  {error&&<p role="alert">Unable to retrieve this history. Check access and try again.</p>}
+  {history&&!history.length&&<p>No saved notes for this invoice.</p>}
+  {history?.map((h,i)=><article className="entry break-words" key={i}><strong>{h.event==="resolve"?"Resolved":"Opened"} · {h.subject}</strong>
+    <p>{h.message}</p><p>{h.reference}</p><small>{new Date(h.created).toLocaleString()}</small></article>)}
+ </details>;
 }

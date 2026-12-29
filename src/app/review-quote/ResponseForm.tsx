@@ -25,6 +25,14 @@ export default function ResponseForm(){
   catch{set(undefined);say("We couldn’t confirm your response. Check with the business before trying again.");}
   finally{lock(false);}
  }
+ if(q?.state==="rejected")return <main className="mx-auto max-w-xl p-6 text-indigo">
+  <p className="my-6 text-sm font-bold">Ravion Business · Private review</p>
+  <h1 className="text-2xl font-bold">Quotation declined</h1>
+  <p className="my-3">No invoice was created. Ask {q.brand} for a revised quotation if the terms change.</p>
+  <section className="rounded-2xl border bg-white p-8 text-center" role="status">
+   <strong>Your response has been recorded.</strong><p className="mt-2">{q.number} · {q.brand}</p>
+  </section>
+ </main>;
  const fmt=(v:number)=>money(v,q?.currency||"NGN");
  return <main className="mx-auto max-w-2xl break-words p-6 text-indigo">
  <p className="my-6 text-sm font-bold">Ravion Business · Private quotation</p>

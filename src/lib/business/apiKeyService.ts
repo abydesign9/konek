@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { query } from "@/lib/db";
-import { logAudit } from "@/lib/audit";
+import { query,withTransaction } from "@/lib/db";
+import type {Pool} from "pg";
 
 export type ApiKeyMode = "sandbox" | "live";
 
@@ -18,6 +18,15 @@ function hashKey(key: string): string {
   return crypto.createHash("sha256").update(key).digest("hex");
 }
 
+async function manager(db:Pick<Pool,"query">,company:string,actor:string){
+ const {rows:[b]}=await db.query(`SELECT b.owner_user_id FROM business_accounts b JOIN users u ON u.id=$2
+  JOIN users owner ON owner.id=b.owner_user_id WHERE b.id=$1 AND b.kyb_status='verified'
+  AND u.status='active' AND owner.status='active' FOR SHARE OF b,u,owner`,[company,actor]);
+ if(!b)return false;
+ if(b.owner_user_id===actor)return true;
+ return !!(await db.query(`SELECT 1 FROM business_team_members
+   WHERE business_account_id=$1 AND user_id=$2 AND role='admin' AND status='active' FOR SHARE`,[company,actor])).rowCount;
+}
 export async function listApiKeys(businessId: string): Promise<ApiKeySummary[]> {
   const { rows } = await query<ApiKeySummary>(
     `SELECT id, label, key_prefix, mode, status, last_used_at, created_at
@@ -36,26 +45,33 @@ export async function createApiKey(
   label: string,
   mode: ApiKeyMode
 ): Promise<{ id: string; key: string }> {
+  if(mode!=="sandbox"||!label.trim()||label.length>80)throw Error("Invalid key configuration");
+  return withTransaction(async db=>{
+  if(!await manager(db,businessId,actorUserId))throw Error("Key access unavailable");
   const raw = crypto.randomBytes(24).toString("base64url");
   const key = `knk_${mode}_${raw}`;
   const prefix = key.slice(0, 16) + "…";
 
-  const { rows } = await query<{ id: string }>(
+  const { rows } = await db.query<{ id: string }>(
     `INSERT INTO business_api_keys (business_account_id, created_by, label, key_prefix, key_hash, mode)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
     [businessId, actorUserId, label.trim().slice(0, 80), prefix, hashKey(key), mode]
   );
-  await logAudit(actorUserId, "business_api_key_created", "business_api_key", rows[0].id, { businessId, mode, label });
+  await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'business_api_key_created','business_api_key',$2,$3)",[actorUserId,rows[0].id,{businessId,mode}]);
   return { id: rows[0].id, key };
+  });
 }
 
 export async function revokeApiKey(keyId: string, businessId: string, actorUserId: string): Promise<boolean> {
-  const { rowCount } = await query(
+  return withTransaction(async db=>{
+  if(!await manager(db,businessId,actorUserId))return false;
+  const { rowCount } = await db.query(
     `UPDATE business_api_keys SET status = 'revoked', revoked_at = now() WHERE id = $1 AND business_account_id = $2 AND status = 'active'`,
     [keyId, businessId]
   );
-  if (rowCount) await logAudit(actorUserId, "business_api_key_revoked", "business_api_key", keyId, { businessId });
+  if(rowCount)await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'business_api_key_revoked','business_api_key',$2,$3)",[actorUserId,keyId,{businessId}]);
   return !!rowCount;
+  });
 }
 
 export interface AuthenticatedApiKey {

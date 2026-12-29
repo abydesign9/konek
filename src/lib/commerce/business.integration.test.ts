@@ -117,6 +117,24 @@ describe.skipIf(!process.env.DATABASE_URL)("commerce",()=>{
   const {createApiKey,revokeApiKey}=await import("@/lib/business/apiKeyService");
   const {POST}=await import("@/app/api/v1/business/invoices/route");
   const k=await createApiKey(company,owner,"Fixture","sandbox"),other=await createApiKey(company,owner,"Other","sandbox");
+  await expect(createApiKey(company,viewer,"Denied","sandbox")).rejects.toThrow();
+  await expect(createApiKey(company,owner,"Denied","live")).rejects.toThrow();
+  expect(await revokeApiKey(k.id,company,reviewer)).toBe(false);
+  expect(await revokeApiKey(k.id,randomUUID(),owner)).toBe(false);
+  const {POST:validate}=await import("@/app/api/v1/business/distributions/route");
+  const {NextRequest}=await import("next/server");
+  vi.stubEnv("SESSION_SECRET",randomUUID());
+  try{
+   const request=(item:unknown)=>validate(new NextRequest("https://fixture.invalid/api/v1/business/distributions",
+    {method:"POST",headers:{authorization:"Bearer "+k.key},body:JSON.stringify({purpose:"Fixture",items:[item]})}));
+   const item={serviceType:"airtime",network:"mtn",phone:"00000000000",amountMinor:5000};
+   const before=await getBalance(ngn);
+   expect(await (await request(item)).json()).toMatchObject({sandbox:true,accepted:1});
+   expect((await request(null)).status).toBe(400);
+   expect((await request({...item,amountMinor:1.2})).status).toBe(400);
+   expect((await request({...item,workspace:randomUUID()})).status).toBe(400);
+   expect(await getBalance(ngn)).toBe(before);
+  }finally{vi.unstubAllEnvs();}
   await issue("API-001");
   const lookup=(key:string)=>POST(new Request("https://fixture.invalid/api/v1/business/invoices",{method:"POST",headers:{authorization:"Bearer "+key},body:JSON.stringify({reference:"API-001"})}));
   await send({action:"grant",key:k.id});

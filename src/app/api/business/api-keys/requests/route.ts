@@ -10,6 +10,7 @@ export async function GET() {
   const gate = await requireVerifiedBusiness(userId);
   if (!gate.ok) return NextResponse.json({ error: gate.error, code: gate.code }, { status: gate.status });
 
+  if(!["owner","admin"].includes(gate.membership.role))return NextResponse.json({error:"Access denied."},{status:403});
   const requests = await listApiRequests(gate.membership.businessAccountId);
-  return NextResponse.json({ requests });
+  return NextResponse.json({ requests },{headers:{"Cache-Control":"private, no-store"}});
 }

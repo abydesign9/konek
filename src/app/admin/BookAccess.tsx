@@ -1,14 +1,17 @@
+import type {Catalogue} from "@/lib/books/trialTerms";
 import {useState} from "react";
 
 export function BookAccess({id}:{id:string}){
  const [summary,show]=useState<Record<string,number>>();
  const [plan,set]=useState(""),[error,warn]=useState(""),[busy,lock]=useState(false);
- async function request(reason?:string){
+ const [catalogue,update]=useState<Catalogue>();
+ const pending=catalogue?.offers.find(x=>x.approved===null);
+ async function request(reason?:string,offer?:object){
   lock(true);warn("");
   try{
-   const response=await fetch("/api/admin/business/"+id+"/books",reason?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason,plan:plan==="standard"?"read_only":"standard"})}:{cache:"no-store"});
+   const response=await fetch("/api/admin/business/"+id+"/books",reason?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason,offer,plan:offer?"offer":plan==="standard"?"read_only":"standard"})}:{cache:"no-store"});
    const data=await response.json();
-   if(response.ok){set(data.plan);if(data.summary)show(data.summary);}else{set("");warn(data.error);}
+   if(response.ok){set(data.plan);if(data.catalogue||data.summary)update(data.catalogue);if(data.summary)show(data.summary);}else{set("");warn(data.error);}
   }catch{set("");warn("Check the access status again.");}finally{lock(false);}
  }
  return <div className="rv-book-access mt-2 text-xs">
@@ -21,6 +24,34 @@ export function BookAccess({id}:{id:string}){
  {Object.entries({pending:"Pending test plans",failed:"Failed test plans",test_rows:"Unresolved bulk test rows",investigations:"Open investigations"}).map(([k,v])=>
  <div className="flex justify-between border-b py-3" key={k}><span>{v}</span><strong>{summary[k]}</strong></div>)}
  <p className="mt-3">Counts for this business only. This view cannot change balances or settle payments.</p>
+ </section>}
+ {plan&&catalogue&&<section className="rv-surface my-4" aria-label="Invoice API plans">
+  <div className="rv-head"><h3>Invoice API plans</h3><span>Sandbox</span></div>
+  <p className="mb-3">Plan changes require a second reviewer. Businesses choose whether to enrol. No funds move.</p>
+  {catalogue.offers.map(({revision,terms:t,approved})=><article className="rounded-xl border p-3 mb-2" key={revision}>
+    <strong>{t.name} · v{revision} · {approved?"Approved":"Awaiting review"}</strong>
+    <p>₦{(t.monthly/100).toLocaleString("en-NG")} monthly · ₦{(t.annual/100).toLocaleString("en-NG")} annually</p>
+    <p>{t.requests.toLocaleString()} requests per period · {t.trialDays} trial days · {t.graceDays} grace days</p>
+  </article>)}
+  <form key={catalogue.revision+String(!!pending)} onSubmit={e=>{
+    e.preventDefault();
+    const data=new FormData(e.currentTarget);
+    const action=pending?(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value"):"propose";
+    if(!action)return;
+    const terms=pending?undefined:{name:data.get("name"),monthly:Number(data.get("monthly"))*100,annual:Number(data.get("annual"))*100,
+      trialDays:Number(data.get("trial")),graceDays:Number(data.get("grace")),requests:Number(data.get("requests"))};
+    void request(String(data.get("reason")),{action,revision:catalogue.revision,terms});
+   }}>
+   {!pending&&<fieldset className="grid gap-3 sm:grid-cols-2">
+    <legend className="font-semibold mb-2">Propose terms</legend>
+    <label>Plan<select name="name" className="block rounded-lg border w-full p-2">{["Free","Starter","Growth","Business","Enterprise"].map(name=><option key={name}>{name}</option>)}</select></label>
+    {([["monthly","Monthly price (₦)",0,90000000000],["annual","Annual price (₦)",0,90000000000],["trial","Trial days",1,90],["grace","Grace days",0,30],["requests","Requests per period",1,1000000]] as const).map(([key,label,min,max])=>
+     <label key={key}>{label}<input name={key} type="number" required min={min} max={max} className="block min-w-0 w-full rounded-lg border p-2"/></label>)}
+   </fieldset>}
+   <label className="block my-3">Reason<input className="block w-full rounded-lg border p-2" name="reason" required minLength={8} maxLength={180}/></label>
+   <button disabled={busy} className="rounded-xl bg-indigo p-3 text-white" value="approve">{pending?"Approve terms":"Send for review"}</button>
+   {pending&&<button disabled={busy} className="ml-3 underline" value="reject">Reject</button>}
+  </form>
  </section>}
  {plan&&<form key={plan} onSubmit={e=>{e.preventDefault();void request(String(new FormData(e.currentTarget).get("reason")));}}>
  <p>{plan==="standard"?"Entries enabled":"Read only"} · Restoring access requires a second administrator.</p>

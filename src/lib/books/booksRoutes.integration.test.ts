@@ -68,6 +68,29 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     expect(desk.documents).toEqual([]);
   });
 
+  it("keeps dispute details encrypted, scoped and out of the buyer link",async()=>{
+    vi.stubEnv("PII_MASTER_KEY",randomBytes(32).toString("base64"));
+    const {id:contact}=await books({action:"contact",kind:"customer",name:"Test dispute"});
+    const {id:item}=await books({action:"item",kind:"service",name:"Review",sku:"CHECK",unit:"case",price:5000,currency:"NGN"});
+    const {id}=await books({action:"invoice",contact,due:"2099-01-01",currency:"NGN",lines:[{item,quantity:1,price:5000}]});
+    const {token}=await books({action:"requestInvoice",id,validDays:7});
+    const note={subject:"Delivery check",message:"Private fixture observation",reference:"TEST-121"};
+    const action={action:"dispute",id,note},key=randomUUID();
+    await books(action,200,key);
+    expect((await books(action,200,key)).replay).toBe(true);
+    await books({...action,note:{...note,reference:"changed"}},409,key);
+    await buyer("invoice",token,"view",404);
+    await books({action:"disputeHistory",id},403,randomUUID(),randomUUID());
+    const stored=await query("SELECT note FROM business_books.dispute_notes WHERE company=$1 AND document=$2",[company,id]);
+    expect(stored.rowCount).toBe(1);
+    expect(JSON.stringify(stored.rows)).not.toContain(note.message);
+    expect(JSON.stringify(await books())).not.toContain(note.message);
+    expect((await books({action:"disputeHistory",id})).entries).toMatchObject([{...note,event:"dispute"}]);
+    await books({action:"resolve",id,note:{...note,message:"Confirmed delivery"}});
+    expect((await books({action:"disputeHistory",id})).entries).toHaveLength(2);
+    expect(JSON.stringify(await buyer("invoice",token,"view"))).not.toContain(note.message);
+  });
+
   it("keeps closed cards closed and audits only authorised state changes", async()=>{
     const {setBusinessCardFrozen}=await import("@/lib/business/businessCardService");
     const id=randomUUID();

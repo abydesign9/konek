@@ -15,6 +15,7 @@ function Login() {
   const portal = usePathname()==="/business-login" || Boolean(businessPath(params.get("next")));
   const referralCode = portal?null:params.get("ref");
 
+  const connect=portal&&params.get("profile")==="existing";
   const [challenge,setChallenge] = useState(false);
   const [code,setCode] = useState("");
   const [email, setEmail] = useState("");
@@ -61,8 +62,8 @@ function Login() {
             <span className="font-heading text-xl font-bold text-indigo">raviion</span>
           </Link></>}
 
-          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal&&challenge?"Confirm it’s you":"Welcome back"}</h2>
-          <p className="mb-8 text-sm text-indigo/60">{portal?challenge?"Check your email for a sign-in code.":"Sign in to your Ravion Business workspace.":"Log in with your email and password."}</p>
+          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal&&challenge?"Confirm it’s you":connect?"Connect an existing profile":"Welcome back"}</h2>
+          <p className="mb-8 text-sm text-indigo/60">{portal?challenge?"Check your email for a sign-in code.":connect?"Use your existing business or invitation email. Your personal wallet stays separate.":"Sign in to your Ravion Business workspace.":"Log in with your email and password."}</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">
@@ -124,7 +125,7 @@ function Login() {
               disabled={loading||seconds>0}
               className="mt-2 w-full rounded-xl bg-indigo py-3.5 font-semibold text-white transition-colors hover:bg-indigo/90 disabled:opacity-50"
             >
-              {seconds ? "Try again in "+seconds+"s" : loading ? "Signing in…" : challenge?"Verify code":"Sign in"}
+              {seconds ? "Try again in "+seconds+"s" : loading ? "Signing in…" : challenge?"Verify code":connect?"Confirm identity":"Sign in"}
             </button>
           </form>
 

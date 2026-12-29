@@ -1,3 +1,4 @@
+import {encryptPii,decryptPii} from "@/lib/crypto/pii";
 import {changeAccess,planView} from "./sandboxAccess";
 import {paymentRights,permits} from "./routing";
 import {alerts} from "./intelligence";
@@ -90,6 +91,8 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
   try{const outcome=await withTransaction(async db=>{
     const a=await access(db,scope,true);
     const role=a.role,settings=a.preferences;
+    if(op==="dispute"||op==="resolve")check(cashier(role),"Access denied.",403);
+    if(op==="sandboxPlan")check(role==="owner"&&!a.managementOnly,"Access denied.",403);
     const permission=op==="cycleStep"&&b.next==="review"?"payCycle":op==="batchCancel"?"batchReview":op;
     if(Object.hasOwn(paymentRights,permission))check(permits(a,permission as keyof typeof paymentRights),"Your payment profile does not allow this action.",403);
     const one=async(sql:string,...args:unknown[])=>(await db.query(sql,[company,...args])).rows[0];
@@ -117,7 +120,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     };
     if(op==="sandboxPlan"){
       allow(role==="owner"&&!a.managementOnly);
-      await changeAccess(db,company,actor,b.version,b.credential);
+      await changeAccess(db,company,actor,b.version,b.credential,b.revision,b.cadence);
       return record(company);
     }
     if(op==="inbox"&&Array.isArray(b.seen)&&b.seen.length<=1000){
@@ -956,6 +959,12 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     }
     if(op==="dispute"||op==="resolve"){
       allow(cashier(role));check(sale&&d.state==="issued"&&d.disputed===(op==="resolve"));
+      if(b.note!==undefined){
+        const detail=data(b.note);
+        const note={subject:text(detail.subject,100,true),message:text(detail.message,1200,true),reference:text(detail.reference,100)};
+        const sealed=encryptPii(JSON.stringify(note),["books-dispute",company,d.id,key].join(":"));
+        await one("INSERT INTO business_books.dispute_notes(company,document,request,actor,event,note) VALUES($1,$2,$3,$4,$5,$6)",d.id,key,actor,op,sealed);
+      }
       await one("UPDATE business_books.documents SET disputed=$3 WHERE company=$1 AND id=$2",d.id,!d.disputed);return record(d.id);
     }
     if(op==="void"){
@@ -1000,4 +1009,18 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     if((e as {code?:string}).code==="23505")throw new BookError("This record or reference already exists.",409);
     throw e;
   }
+}
+
+export async function disputeHistory(scope:Scope,document:unknown){
+ check(uuid(document));
+ return withTransaction(async db=>{
+  const rights=await access(db,scope);
+  check(cashier(rights.role),"Access denied.",403);
+  check((await db.query("SELECT 1 FROM business_books.documents WHERE company=$1 AND id=$2 AND kind='invoice'",[scope.company,document])).rowCount,"Invoice unavailable.",404);
+  const {rows}=await db.query(`SELECT n.request,n.note,n.event,n.created_at FROM business_books.dispute_notes n
+    JOIN business_books.documents d ON d.company=n.company AND d.id=n.document AND d.kind='invoice'
+    WHERE n.company=$1 AND n.document=$2 ORDER BY n.created_at DESC LIMIT 20`,[scope.company,document]);
+  await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'book_dispute_read','business_books',$2,$3)",[scope.actor,document,{businessId:scope.company}]);
+  return {entries:rows.map(r=>({...JSON.parse(decryptPii(r.note,["books-dispute",scope.company,document,r.request].join(":"))),event:r.event,created:r.created_at}))};
+ });
 }

@@ -37,22 +37,15 @@ export async function requestOtp(
 }
 
 export async function verifyOtp(phone: string, code: string): Promise<boolean> {
-  const { rows } = await query<{ id: string; code_hash: string; attempt_count: number }>(
-    `SELECT id, code_hash, attempt_count FROM otp_codes
-     WHERE phone = $1 AND consumed_at IS NULL AND expires_at > now()
-     ORDER BY created_at DESC LIMIT 1`,
-    [phone]
-  );
-  const otp = rows[0];
-  if (!otp || otp.attempt_count >= MAX_ATTEMPTS) return false;
-
-  const match = otp.code_hash === hashCode(code);
-
-  if (!match) {
-    await query(`UPDATE otp_codes SET attempt_count = attempt_count + 1 WHERE id = $1`, [otp.id]);
-    return false;
-  }
-
-  await query(`UPDATE otp_codes SET consumed_at = now() WHERE id = $1`, [otp.id]);
-  return true;
+  if(!isValidPhone(phone)||!/^\d{6}$/.test(code))return false;
+  // Select the newest login challenge even when it has already been spent.
+  const {rows}=await query(
+    `UPDATE otp_codes SET attempt_count=attempt_count+1,
+       consumed_at=CASE WHEN code_hash=$2 THEN clock_timestamp() ELSE NULL END
+     WHERE id=(SELECT id FROM otp_codes WHERE phone=$1 AND purpose='login'
+               ORDER BY created_at DESC,id DESC LIMIT 1)
+       AND consumed_at IS NULL AND expires_at>clock_timestamp() AND attempt_count<$3
+     RETURNING consumed_at IS NOT NULL AS accepted`,
+    [phone,hashCode(code),MAX_ATTEMPTS]);
+  return rows[0]?.accepted===true;
 }

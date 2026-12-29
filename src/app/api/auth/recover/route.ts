@@ -1,30 +1,34 @@
+import {challengeInput,admitDelivery} from "@/lib/auth/challengeBudget";
+import {consume,refusal,Throttled,Capacity} from "@/lib/budget";
 import { openCase } from "@/lib/kyc/cases";
 import { verifyEmailOtp } from "@/lib/auth/emailOtp";
 import { query } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail, requestEmailOtp } from "@/lib/auth/emailOtp";
 import { recover } from "@/lib/auth/recovery";
-import { checkRateLimit, clientIp, RateLimitExceededError } from "@/lib/rateLimit";
 import {emailAccess,hasProduct} from "@/lib/auth/product";
 import { unavailable } from "@/lib/security/programmes";
 
 export async function POST(req: NextRequest) {
   if (!emailAccess()) return unavailable();
-  const body = await req.json().catch(() => null);
+  const input=await challengeInput(req);
+  if(input.response)return input.response;
+  const body=input.body;
   const business=body?.product==="business";
   let email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body?.phone==="string" && !email && ["request","reset"].includes(body.action) ? body.phone.trim() : "";
   if (phone ? !/^\+\d{7,15}$/.test(phone) : !isValidEmail(email) || email.length > 254) return NextResponse.json({error:"Check your email address."},{status:400});
   try {
-    await checkRateLimit("recover:ip:"+clientIp(req), 20, 900000);
+    const sending=body.action==="request"||body.action==="help_code";
     if (phone) {
-      await checkRateLimit("recover:phone:"+phone,6,900000);
+      await consume(["recover-phone",phone,6,900000]);
       // The number is a lookup key only. Keep the email challenge and recovery key.
       const {rows}=await query<{email:string}>("SELECT email FROM users WHERE phone=$1 AND status='active' AND email IS NOT NULL",[phone]);
       email=rows[0]?.email?.trim().toLowerCase()||"";
-      if(!email) return body.action==="request"?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});
+      if(!email){if(sending)await admitDelivery(phone);return sending?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});}
     }
-    await checkRateLimit("recover:"+email, 6, 900000);
+    await consume(["recover-account",email,6,900000]);
+    if(sending)await admitDelivery(email);
     const account=(await query("SELECT id FROM users WHERE email=$1",[email])).rows[0];
     if(account&&!await hasProduct(account.id,business?"business":"personal")){
       return ["request","help_code","help"].includes(body.action)?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details."},{status:400});
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});
   } catch (e) {
-    const limited = e instanceof RateLimitExceededError;
-    return NextResponse.json({error:"Please try again later."},{status:limited ? 429 : 503});
+    if(e instanceof Throttled||e instanceof Capacity)return refusal(e);
+    return NextResponse.json({error:"Please try again later."},{status:503});
   }
 }

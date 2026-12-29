@@ -31,7 +31,7 @@ export function ApiClient() {
   const [requests, setRequests] = useState<ApiRequestLog[] | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [label, setLabel] = useState("");
-  const [mode, setMode] = useState<"sandbox" | "live">("sandbox");
+  const mode="sandbox";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -42,15 +42,25 @@ export function ApiClient() {
     businessFetch("/api/business/me").then((r) => r.json()).then((d) => {
       setBusinessName(d.business?.legal_name);
       setRole(d.role);
-    }).catch(()=>setReadError(true));
+      if(!["owner","admin"].includes(d.role)){setKeys(null);setRequests(null);setRevealedKey(null);return;}
     businessFetch("/api/business/api-keys").then((r) => r.json()).then(d=>{if(!Array.isArray(d.keys))throw Error();setKeys(d.keys);}).catch(()=>{setKeys(null);setReadError(true);});
     businessFetch("/api/business/api-keys/requests").then((r) => r.json()).then(d=>{if(!Array.isArray(d.requests))throw Error();setRequests(d.requests);}).catch(()=>{setRequests(null);setReadError(true);});
+    }).catch(()=>{setRole(null);setRevealedKey(null);setReadError(true);});
   }
   useEffect(load, []);
+  useEffect(()=>{
+    if(!revealedKey)return;
+    const clear=()=>setRevealedKey(null);
+    const timer=setTimeout(clear,60000);
+    window.addEventListener("blur",clear);
+    window.addEventListener("pagehide",clear);
+    return ()=>{clearTimeout(timer);window.removeEventListener("blur",clear);window.removeEventListener("pagehide",clear);};
+  },[revealedKey]);
 
   const canManage = role === "owner" || role === "admin";
 
   async function createKey() {
+    if(busy||!canManage)return;
     if (!label.trim()) return setError("Give the key a label");
     setError(null);
     setBusy(true);
@@ -85,6 +95,9 @@ export function ApiClient() {
     finally{setBusy(false);load();}
   }
 
+  if(!canManage)return <BusinessShell businessName={businessName}><h1>Developer tools</h1>
+    <p role="status">{readError?"Could not check access.":role?"Only the owner or a workspace administrator can manage integrations.":"Checking access…"}</p>
+    {readError&&<button onClick={load}>Try again</button>}</BusinessShell>;
   return (
     <BusinessShell businessName={businessName}>
       <div className="mx-auto max-w-4xl">
@@ -103,14 +116,14 @@ export function ApiClient() {
         <section className="rv-surface rv-controls mt-6">
           <ControlLink icon="AK" href="#keys" title="API keys" note="Review access and key status" action="Review"/>
           <ControlLink icon="AR" href="#requests" title="API requests" note="Check recent calls and response codes" action="View"/>
-          <ControlLink icon="D" href="#docs" title="Documentation" note="Distribution requests and retry rules" action="Open"/>
+          <ControlLink icon="D" href="#docs" title="Documentation" note="Sandbox requests and limits" action="Open"/>
           <small>Webhook delivery history is coming soon.</small>
         </section>
         {readError&&<p role="alert">Some records could not be loaded. <button className="rv-ctl" onClick={load}>Retry</button></p>}
         {error&&<p role="alert" className="mt-3 text-red-700">{error}</p>}
         {revealedKey && (
           <div className="raviion-card-shadow mt-5 rounded-2xl border border-gold/40 bg-gold/10 p-4">
-            <p className="text-sm font-bold text-indigo">Copy this key now — it won&apos;t be shown again</p>
+            <p className="text-sm font-bold text-indigo">Save this test key privately. It disappears after one minute or when you leave this window.</p>
             <code className="mt-2 block overflow-x-auto rounded-lg bg-white px-3 py-2.5 text-xs">{revealedKey}</code>
             <button onClick={() => setRevealedKey(null)} className="mt-2 text-xs font-semibold text-indigo/60 hover:text-indigo">Done, I&apos;ve copied it</button>
           </div>
@@ -119,11 +132,8 @@ export function ApiClient() {
         {showCreate && (
           <div className="raviion-card-shadow mt-5 rounded-2xl border border-border-soft bg-white p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label, e.g. Payroll integration" className="min-w-0 flex-1 rounded-xl border border-border-soft px-3 py-2.5 text-sm" />
-              <select value={mode} onChange={(e) => setMode(e.target.value as "sandbox" | "live")} className="rounded-xl border border-border-soft px-3 py-2.5 text-sm">
-                <option value="sandbox">Sandbox</option>
-                <option value="live">Live</option>
-              </select>
+              <input aria-label="Key label" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Key label, e.g. Payroll" className="min-w-0 w-full sm:flex-1 rounded-xl border border-border-soft px-3 py-2.5 text-sm" />
+              <span className="text-sm font-semibold text-indigo">Sandbox only</span>
               <button onClick={createKey} disabled={busy} className="rounded-xl bg-raviion-green px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                 {busy ? "Creating…" : "Create"}
               </button>
@@ -158,12 +168,11 @@ export function ApiClient() {
         </div>
 
         <div className="raviion-card-shadow mt-6 rounded-2xl border border-border-soft bg-white p-5">
-          <p id="docs" className="scroll-mt-28 mb-3 text-sm font-bold text-indigo">Trigger a distribution</p>
+          <p id="docs" className="scroll-mt-28 mb-3 text-sm font-bold text-indigo">Validate a distribution</p>
           <pre className="overflow-x-auto rounded-xl bg-indigo/[0.04] p-4 text-xs leading-relaxed text-indigo/80">
 {`POST https://YOUR_DOMAIN/api/v1/business/distributions
-Authorization: Bearer knk_live_...
+Authorization: Bearer <sandbox key>
 Content-Type: application/json
-Idempotency-Key: <a key you generate, unique per distribution>
 
 {
   "purpose": "December data bonus",
@@ -173,11 +182,14 @@ Idempotency-Key: <a key you generate, unique per distribution>
 }`}
           </pre>
           <p className="mt-3 text-xs text-text-secondary">
-            Sandbox keys validate the request but never send anything or move money. Live processing requires an enabled programme. Amounts are in kobo.
-            <code className="rounded bg-indigo/[0.06] px-1 py-0.5">Idempotency-Key</code> is required on
-            live requests — reuse the same key when retrying a timed-out call and it returns the original
-            result instead of sending the distribution twice.
+            This sandbox validates up to 500 rows without dispatching or debiting a wallet. Enter amounts in kobo.
+            If a request is limited, wait for the Retry-After interval before trying again.
           </p>
+          <h2 className="mt-5 font-bold text-indigo">Invoice summaries</h2>
+          <p className="mt-2 text-sm">Owners can grant one test key read access in Business Books → Preferences.
+            Results exclude contact information and private notes.</p>
+          <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/invoices?page=1</code>
+          <p className="mt-2 text-xs">Use the approved sandbox key. Each page contains up to 25 invoices.</p>
         </div>
 
         <p id="requests" className="scroll-mt-24 mb-3 mt-8 text-sm font-bold text-indigo">Recent API activity</p>

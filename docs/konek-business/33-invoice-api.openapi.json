@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Business Books isolated invoice API",
-    "version": "1.0.0"
+    "title": "Raviion Business sandbox APIs",
+    "version": "1.1.0"
   },
   "servers": [
     {
@@ -151,7 +151,7 @@
             }
           },
           "403": {
-            "description": "Unapproved access",
+            "description": "Grant unavailable, access restricted or test period quota exhausted (period_limit)",
             "content": {
               "application/json": {
                 "schema": {
@@ -220,6 +220,145 @@
                 }
               }
             },
+            "headers": {
+              "Retry-After": {
+                "description": "Delay in seconds when supplied",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/distributions": {
+      "post": {
+        "operationId": "validateSandboxDistribution",
+        "summary": "Validate up to 500 rows without dispatch",
+        "description": "Maximum encoded request size is 128000 bytes. Only synthetic records are permitted in the lab.",
+        "security": [
+          {
+            "sandbox": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "purpose",
+                  "items"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "\\S"
+                  },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "serviceType",
+                        "network",
+                        "phone",
+                        "amountMinor"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "serviceType": {
+                          "type": "string",
+                          "enum": [
+                            "airtime",
+                            "data"
+                          ]
+                        },
+                        "network": {
+                          "type": "string",
+                          "enum": [
+                            "mtn",
+                            "glo",
+                            "airtel",
+                            "9mobile"
+                          ]
+                        },
+                        "phone": {
+                          "type": "string",
+                          "pattern": "^\\+?[0-9]{10,15}$"
+                        },
+                        "amountMinor": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated row count only. No transfer or delivery.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sandbox",
+                    "accepted",
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "sandbox": {
+                      "const": true
+                    },
+                    "accepted": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 500
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or row"
+          },
+          "401": {
+            "description": "Invalid sandbox credential"
+          },
+          "413": {
+            "description": "Body exceeds 128000 bytes"
+          },
+          "429": {
+            "description": "Request budget exhausted",
+            "headers": {
+              "Retry-After": {
+                "description": "Delay in seconds when supplied",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
             "headers": {
               "Retry-After": {
                 "description": "Delay in seconds when supplied",

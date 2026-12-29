@@ -1,8 +1,10 @@
+import {syntheticBooks} from "./synthetic";
+import {catalogue,decideOffer} from "./trialTerms";
 import {withTransaction} from "@/lib/db";
 import {allowed} from "@/lib/admin/governance";
 import {check} from "./math";
 
-export async function manageBooks(staff:string,company:string,change?:{plan:string;reason:string}){
+export async function manageBooks(staff:string,company:string,change?:{plan:string;reason:string;offer?:unknown}){
   return withTransaction(async db=>{
     const actor=await allowed(db,staff);
     check(actor.user&&actor.grants.includes("books.manage")&&actor.grants.includes("business.approve"),"Access denied.",403);
@@ -25,10 +27,14 @@ export async function manageBooks(staff:string,company:string,change?:{plan:stri
         (SELECT count(*)::int FROM (SELECT DISTINCT ON (line) status FROM business_books.exceptions WHERE company=$1 ORDER BY line,version DESC) e
           WHERE status='Requires investigation') AS investigations`,[company])).rows[0];
       await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,'books_overview','business_account',$2,$3)",[staff,company,{scope:"counts"}]);
-      return {plan:before,summary};
+      return {plan:before,summary,catalogue:await syntheticBooks(db)?await catalogue(db,company,true):undefined};
     }
     const {plan,reason}=change;
     check(typeof reason==="string"&&reason.trim().length>=8&&reason.length<=180,"Give a reason in 8 to 180 characters.");
+    if(plan==="offer"){
+      await decideOffer(db,company,staff,change.offer,reason.trim());
+      return {plan:before,catalogue:await catalogue(db,company,true)};
+    }
     check(["standard","read_only"].includes(plan)&&before!==plan,"Refresh the current access status.",409);
     check(current.paused_by!==staff,"A different administrator must restore access.",403);
     await db.query("UPDATE business_books.config SET plan=$2,paused_by=$3 WHERE company=$1",[company,plan,plan==="standard"?null:staff]);

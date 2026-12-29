@@ -1,3 +1,5 @@
+import {admitDelivery} from "@/lib/auth/challengeBudget";
+import {refusal} from "@/lib/budget";
 import { requestEmailOtp, verifyEmailOtp } from "@/lib/auth/emailOtp";
 import {emailAccess,hasProduct} from "@/lib/auth/product";
 import { unavailable } from "@/lib/security/programmes";
@@ -37,6 +39,7 @@ export async function POST(req: NextRequest) {
     if (enrolled.rowCount) {
       if (!emailAccess()) return unavailable();
       if (!body.code) {
+        try{await admitDelivery(email);}catch(e){return refusal(e);}
         try{await requestEmailOtp(email,purpose);}catch{return NextResponse.json({error:"Could not deliver your sign-in code. Please try again later."},{status:503});}
         return NextResponse.json({challenge:true},{status:202});
       }

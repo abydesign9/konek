@@ -1,3 +1,4 @@
+import {admitInvoiceRead} from "@/lib/books/trialTerms";
 import {authenticateApiKey,logApiRequest} from "@/lib/business/apiKeyService";
 import {Capacity,Throttled,consume,network,refusal} from "@/lib/budget";
 import {withTransaction} from "@/lib/db";
@@ -32,12 +33,15 @@ export async function GET(req:Request){
    const rights=await access(db,{actor:owner.created_by,company});
    if(rights.role!=="owner"||rights.plan!=="standard")return null;
    await db.query("SELECT 1 FROM business_books.config WHERE company=$1 FOR SHARE",[company]);
-   if((await currentAccess(db,company)).credential!==auth.id)return null;
+   const accessGrant=await currentAccess(db,company);
+   if(accessGrant.credential!==auth.id)return null;
    if((await db.query("SELECT 1 FROM ops_restrictions WHERE company=$1 AND released_by IS NULL AND restriction IN ('all','invoices')",[company])).rowCount)return null;
+   if(!await admitInvoiceRead(db,company,accessGrant.version))return "exhausted";
    return (await db.query(`SELECT number,currency,total::text AS total_minor,paid::text AS paid_minor,state,due::text
     FROM business_books.documents WHERE company=$1 AND kind='invoice' AND state<>'draft'
     ORDER BY created_at DESC,id DESC LIMIT 26 OFFSET $2`,[company,(page-1)*25])).rows;
   });
+  if(rows==="exhausted")return reply({error:"Test period allowance used.",code:"period_limit"},403);
   await logApiRequest(auth.id,"GET","/api/v1/business/books/invoices",rows?200:403);
   return rows?reply({page,next:rows.length>25&&page<9999?page+1:null,invoices:rows.slice(0,25)}):reply({error:"Access unavailable."},403);
  }catch(e){

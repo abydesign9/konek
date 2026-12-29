@@ -390,3 +390,9 @@ Local work added token buckets backed by PostgreSQL, request size limits, sign-i
 Offline captures include design entries 11, 12, 71, 82, 190 and 206 with fixture responses. The disputed and declined cases cover list status only. Do not count them as completed decision workflows. Retain the earlier 52 isolated case results separately from visual equivalence. Priority 5 is partial. The local trial and key grant do not constitute billing approval. No new code was pushed or promoted after the Preview deployment.
 
 Final local build passed at 360/360 pages with a stale Browserslist warning. Compiled checks denied 51 financial POSTs, four Admin test methods and the new sandbox API. All eight offline browser flows passed on the final bundle. See report 34 for remaining verification.
+
+## 29 December 2026 · Business plans and private disputes
+
+[Report 35](35-hardening-and-plans.md) covers shared OTP and recovery limits, single-use phone codes, sandbox key permissions, distribution validation, the revised OpenAPI contract, independently reviewed test offers, the existing Business profile route, declined quotations and encrypted dispute notes. Additive migrations 0125 and 0126 are local only. The lab used mock adapters. Independent payroll approval remains mandatory.
+
+346 unit and 248 integration tests passed, with 127 migrations, TypeScript, lint, 360 generated pages and six responsive fixture flows. A subsequent SQL guard added database enforcement for plan review and rejected offers. Its 64 Books tests passed, including expiry and grace boundaries. No Vercel promotion. The dependency audit, provider approvals, remaining section 7 evidence, expanded entitlements, billing lifecycle, accessibility and full V10.3 comparison remain open.

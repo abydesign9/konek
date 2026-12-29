@@ -5,11 +5,11 @@ This read-only trial operates in the isolated PostgreSQL fixture. It does not co
 ## Grant and revoke access
 
 1. Sign in as the verified workspace owner. Create a sandbox key under Business → API. Save the value in a secret manager when it is first displayed.
-2. Open Business Books → Preferences. Choose an owner-created sandbox key and start a 30-day trial. Only one key has this access at a time. The trial does not renew or charge. No public plan price has been set.
+2. Open Business Books → Preferences. Choose an owner-created sandbox key. For a workspace with approved offers select a plan and a trial, monthly or annual period. Trial length follows the approved terms and is available once per workspace. Without approved offers the legacy 30-day grant remains available. Only one key has this access at a time. The trial does not renew or charge. No public plan price has been set.
 3. From a server-side test client, call GET /api/v1/business/books/invoices?page=1 with an Authorization header using the Bearer scheme. Never send the key in a URL or in browser code.
 4. Cancel from Preferences to end access. For rotation, create a new key, cancel the old grant, revoke the old key and start a new grant with the new key. Expect a brief interval without API access. Cancelling this grant does not revoke other permissions on the same key.
 
-Owner grant requests use the existing Books command endpoint. The sandboxPlan action requires the last seen integer version and a credential UUID to activate or null to cancel. Include the active workspace and one unique Idempotency-Key. Reuse the key with the same content for a retry. A version conflict requires a fresh read. The server records the grant, action and audit event in one transaction. A read-only plan or operational restriction can block changes. Revoking a compromised key takes priority.
+Owner grant requests use the existing Books command endpoint. The sandboxPlan action requires the last seen integer version and a credential UUID to activate or null to cancel. For an approved offer include its revision and cadence (trial, monthly or annual) at activation. See [trial operating instructions](35-hardening-and-plans.md). Changing keys ends the current grant and does not restore a spent trial. Include the active workspace and one unique Idempotency-Key. Reuse the key with the same content for a retry. A version conflict requires a fresh read. The server records the grant, action and audit event in one transaction. A read-only plan or operational restriction can block changes. Revoking a compromised key takes priority.
 
 ## Response
 
@@ -18,3 +18,20 @@ The JSON object contains page, next and invoices. Pages are numbered 1 through 9
 The server returns 400 for invalid page filters, 401 for an invalid key, 403 for a missing grant or restricted account, 429 for depleted budgets and 503 for disabled or unavailable service. Respect Retry-After where present. The pilot admits bursts of 60 requests per key and 300 per company, refilling over a minute. The pre-authentication network bucket holds 120. Multiple keys do not increase company quota. Deployment is blocked until host limits, delegated access, additional scopes and provider requirements are reviewed.
 
 [OpenAPI 3.1 contract](33-invoice-api.openapi.json) uses an intentionally non-resolving server name.
+
+## Validate a distribution
+
+POST /api/v1/business/distributions uses the same Bearer format and an active sandbox credential. This endpoint validates input only. It cannot send a product, debit a wallet or create a distribution job. An invoice grant is separate. Use synthetic numbers and no recipient names.
+
+```json
+{
+  "purpose": "Synthetic validation exercise",
+  "items": [
+    {"serviceType": "airtime", "network": "mtn", "phone": "00000000000", "amountMinor": 50000}
+  ]
+}
+```
+
+Send at most 128,000 encoded bytes and 1–500 rows. Use a nonblank purpose of at most 160 characters. Supply phone as a string of 10–15 digits with an optional leading plus sign. Preserve leading zeros. Use positive safe integers in minor units. Supported services are airtime and data. Network names are mtn, glo, airtel and 9mobile. The key selects the workspace. Additional fields are refused.
+
+Success returns HTTP 200 with sandbox true, accepted equal to the validated count and a message. Never treat this as provider confirmation. A single invalid row rejects the entire request with 400. Reduce oversized requests on 413. Check the credential on 401. Respect Retry-After on 429 or 503 and avoid automatic retries when the programme is disabled. Network and key buckets allow bursts of 120 and 30 respectively. The 300-request company bucket is shared with the invoice endpoint. All three refill over one minute.
