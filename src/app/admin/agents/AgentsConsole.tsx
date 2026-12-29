@@ -246,6 +246,7 @@ export function AgentsConsole({review=""}:{review?:string}) {
                           </td>
                           <td className="py-2 pr-3">
                             <select
+                              aria-label={`Agent tier for ${a.full_name || a.id}`}
                               value={a.tier}
                               disabled={busyId === a.id}
                               onChange={(e) => patch(a.id, { tier: e.target.value }, "Tier updated.")}
@@ -261,6 +262,7 @@ export function AgentsConsole({review=""}:{review?:string}) {
                           <td className="py-2 pr-3">
                             {a.ngn_minor?<b>{naira(a.ngn_minor)} / order</b>:<div className="flex items-center gap-1">
                               <input
+                                aria-label={`Commission rate in percent for ${a.full_name || a.id}`}
                                 defaultValue={(Number(a.commission_rate) * 100).toFixed(1)}
                                 disabled={busyId === a.id}
                                 onBlur={(e) => {

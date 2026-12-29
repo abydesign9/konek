@@ -32,3 +32,11 @@ The server changes passed 349 unit and 248 database tests. The final UI pass rep
 * The invoice grant is scoped to invoice information. New resource APIs require their own authorisation and tests. Customer, supplier, inventory, payroll and payment data are outside this invoice permission. Full section 30 coverage is open.
 * The new reporting switch governs API summaries. Existing in-app reporting remains subject to existing permissions. Test plan entitlement coverage beyond this and document approvals remains open.
 * Measure sustained load, client asset weight, recovery and provider-specific sandbox behaviour. Live provider approval and production release gates remain separate. See [release checks](34-release-checks.md).
+
+## Follow-up deployment and Admin accessibility
+
+GitHub Defensive checks passed for 80298a8. The [second protected Preview](https://konekapp-ijmgqvk51-konek.vercel.app) reached READY. Vercel reported the expected revision, no schedules, SSO protection and no bypass. Six unauthenticated routes redirected to Vercel. The synthetic store still had 130 migrations and 22 test accounts. The new confirmation steps are part of this build. Hosted application sign-in remains unverified.
+
+The subsequent browser pass added six Admin scenarios with seven captures per width. The agent tier and percentage fields lacked accessible names. Both now include the agent identity. The repeat checked campaign budget validation, a simulated referral reversal preview, missing agent proof, accrual review, page revision preview and checklist comparison. All six passed at four widths. The roster change also passed TypeScript and lint.
+
+The updated local gallery has 84 views at two presentation widths, with 168 checked PNGs. The local comparison pages map 73 of those views to 64 distinct design references. Of 304 in-scope handoff entries, 240 lack a paired capture here. This comparison is a review aid. It does not establish 240 missing features or sign off the other 64. Four guide entries and two Personal entries were excluded. The original screen inventory remains intact.

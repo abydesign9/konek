@@ -406,3 +406,7 @@ Continue with role-safe reporting and approval entitlements, scoped API expansio
 ## Protected Preview and subsequent Business and Admin work
 
 [Report 37](37-preview-and-entitlements.md) records the GitHub merge, verified Preview backup, migrations through 0129 and SSO checks on dc8cd32. The subsequent local changes add optional invoice summaries, currency filters and a stricter document approval policy. The test adapters remain isolated. The screen register now covers 77 fixture views. The credit and reminder workflows include explicit review and edit steps. The offline harness checked submitted values. Review the outstanding work in report 37 before any wider release.
+
+### Admin accessibility follow-up
+
+The protected Preview at 80298a8 passed six unauthenticated SSO checks. The follow-up corrected two unnamed controls in the agent roster. Six more Admin scenarios passed in isolated Chrome. The [updated gallery register](36-offline-views.csv) covers 84 views. [Report 37](37-preview-and-entitlements.md) distinguishes the build checks from the visual coverage and outstanding work.
