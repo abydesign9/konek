@@ -20,12 +20,12 @@ export interface BusinessBalance {
 }
 
 export async function getBusinessBalances(businessId: string): Promise<BusinessBalance[]> {
-  return Promise.all(
-    BUSINESS_CURRENCIES.map(async (currency) => ({
-      currency,
-      minor: await getBusinessWalletAccount(businessId, currency).then(getBalance),
-    }))
-  );
+  // A dashboard read should never provision four new ledger accounts.
+  const {rows}=await query<{currency:string;balance_minor:string|null}>(`SELECT a.currency,b.balance_minor
+    FROM ledger_accounts a LEFT JOIN account_balances b ON b.account_id=a.id
+    WHERE a.owner_type='business' AND a.owner_id=$1 AND a.kind='wallet'`,[businessId]);
+  const amounts=new Map(rows.map(r=>[r.currency,Number(r.balance_minor??0)]));
+  return BUSINESS_CURRENCIES.map(currency=>({currency,minor:amounts.get(currency)??0}));
 }
 
 export class BusinessFundingError extends Error {

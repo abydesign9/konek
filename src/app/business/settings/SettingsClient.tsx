@@ -66,6 +66,8 @@ export function SettingsClient() {
   const [filter,setFilter]=useState("");
   const [teamState,setTeamState]=useState("Loading members…");
   const [team, setTeam] = useState<TeamMember[]>([]);
+  const [inviting,setInviting]=useState(false);
+  const [reviewInvite,showInvite]=useState(false);
   const [invitePhone, setInvitePhone] = useState("");
   const [inviteRole, setInviteRole] = useState("viewer");
   const [teamMsg, setTeamMsg] = useState<string | null>(null);
@@ -92,13 +94,17 @@ export function SettingsClient() {
 
   const canManageTeam = role === "owner" || role === "admin";
 
+  const availableRoles=TEAM_ROLES.filter(r=>role==="owner"||!["preparer","approver","finance_viewer"].includes(r));
   async function invite() {
+    if(!canManageTeam||inviting||!reviewInvite||!availableRoles.includes(inviteRole))return;
+    setInviting(true);
     setTeamMsg(null);
     const res = await businessFetch("/api/business/team", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: invitePhone, role: inviteRole }),
     }).catch(()=>null);
+    setInviting(false);showInvite(false);
     if(!res){setTeamMsg("Unable to confirm invitation. Check the team list before retrying.");return;}
     const data = await res.json().catch(() => ({}));
     setTeamMsg(res.ok ? "Invitation sent. It expires in 48 hours." : data.error ?? "Failed");
@@ -210,33 +216,44 @@ export function SettingsClient() {
                 </div>
               ))}
             </div>
-            {canManageTeam && (
-              <div className="flex flex-col gap-2 sm:flex-row">
+            {canManageTeam && business && (reviewInvite?<section aria-label="Review invitation" className="rounded-xl bg-slate-50 p-4 text-sm text-indigo">
+              <h3 className="font-semibold">Review invitation</h3>
+              <p className="my-2 break-words">{business?.legal_name} · {invitePhone}</p>
+              <p>Role · {inviteRole.replaceAll("_"," ")}</p>
+              <p className="my-3">This invitation expires in 48 hours. Check the number and access level before sending.</p>
+              <div className="rv-actions">
+                <button className="rv-ctl" disabled={inviting} onClick={()=>showInvite(false)}>Edit invitation</button>
+                <button className="rv-ctl primary" disabled={inviting||!availableRoles.includes(inviteRole)} onClick={invite}>{inviting?"Sending…":"Send invitation"}</button>
+              </div>
+            </section>:<div className="flex flex-col gap-2 sm:flex-row">
                 <input
-                  value={invitePhone}
+                  aria-label="Teammate phone" type="tel" value={invitePhone}
                   onChange={(e) => setInvitePhone(e.target.value)}
                   placeholder="+2348012345678"
                   className="w-full rounded-xl border border-border-soft px-3 py-2.5 text-sm sm:flex-1"
                 />
                 <div className="flex flex-wrap gap-2">
                   <select
-                    value={inviteRole}
+                    aria-label="Invitation role" value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value)}
                     className="flex-1 rounded-xl border border-border-soft px-2 py-2.5 text-sm capitalize sm:flex-none"
                   >
-                    {TEAM_ROLES.map((r) => (
+                    {availableRoles.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
                     ))}
                   </select>
-                  <button onClick={invite} className="shrink-0 rounded-xl bg-indigo px-4 text-sm font-semibold text-white">
-                    Invite user
+                  <button onClick={()=>{
+                    if(!/^\+\d{7,15}$/.test(invitePhone.trim()))return setTeamMsg("Use a phone number with its country code, starting with +.");
+                    setInvitePhone(invitePhone.trim());setTeamMsg(null);showInvite(true);
+                  }} className="rv-ctl primary">
+                    Review invitation
                   </button>
                 </div>
               </div>
             )}
-            {teamMsg && <p className="mt-2 text-sm text-text-secondary">{teamMsg}</p>}
+            {teamMsg && <p role="status" className="mt-2 text-sm text-text-secondary">{teamMsg}</p>}
           </div>
         </section>
 
@@ -265,7 +282,7 @@ export function SettingsClient() {
               <div className="flex items-center gap-2">
                 <span className="flex-1 text-sm text-indigo">Low balance threshold (₦)</span>
                 <input
-                  value={threshold}
+                  aria-label="Low balance threshold in naira" value={threshold}
                   onChange={(e) => setThreshold(e.target.value.replace(/[^\d.]/g, ""))}
                   onBlur={() => threshold && updatePrefs({ lowBalanceThresholdMinor: Math.round(Number(threshold) * 100) })}
                   className="w-28 rounded-lg border border-border-soft px-2 py-1.5 text-sm"

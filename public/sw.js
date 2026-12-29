@@ -1,5 +1,5 @@
 // Public static assets only. Never intercept page, API or provider responses.
-const cacheName = "raviion-static-v1";
+const cacheName = "raviion-static-v2";
 const icons = ["/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.png"];
 const week = 604800000;
 self.addEventListener("install", event => {
@@ -10,7 +10,7 @@ self.addEventListener("install", event => {
   })());
 });
 self.addEventListener("activate", event => {
-  const retired = new Set(["apis", "others", "next-data", "start-url", "static-data-assets", "konek-build-assets"]);
+  const retired = new Set(["raviion-static-v1", "apis", "others", "next-data", "start-url", "static-data-assets", "konek-build-assets"]);
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
       if (retired.has(key) || key.startsWith("workbox-precache-v2-" + self.registration.scope)) await caches.delete(key);

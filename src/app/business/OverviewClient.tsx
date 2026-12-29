@@ -120,13 +120,11 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   }
   async function loadTools() {
     try {
-      const [team,schedules,runs,summary]=await Promise.all(["employees","recurring-distributions","bulk-batches","reports"].map(async tool=>{
-        const r=await businessFetch("/api/business/"+tool,{signal:AbortSignal.timeout(15000)});
-        if(!r.ok)throw Error(String(r.status));
-        return r.json();
-      }));
-      setEmployeeCount(team.employees.length);setRecurringCount(schedules.schedules.length);
-      setBatches(runs.batches);setReports(summary);setTools("");
+      const r=await businessFetch("/api/business/reports?view=overview",{signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw Error(String(r.status));
+      const summary=await r.json();
+      setEmployeeCount(summary.employeeCount);setRecurringCount(summary.recurringCount);
+      setBatches(summary.batches);setReports(summary);setTools("");
     } catch(e){
       setTools(e instanceof Error&&e.message==="403"?"Your role cannot view all business reports.":"Couldn’t load business activity.");
     }
@@ -187,7 +185,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           </div>)}
           <p className="mt-3 text-xs text-indigo/70">Service availability and limits still apply after approval.</p>
         </section>}
-        <BusinessWallet name={business.brand_name||business.legal_name} performance={books?<BusinessPerformance/>:null}>
+        <BusinessWallet training={commerce&&role==="owner"} name={business.brand_name||business.legal_name} performance={books&&["owner","finance","finance_viewer","admin","preparer","approver"].includes(role||"")?<BusinessPerformance/>:null}>
         <section className="mt-5 min-w-0 rounded-2xl bg-white p-4 raviion-card-shadow xl:mt-0 xl:p-5">
           <h2 className="mb-4 text-base font-bold text-indigo">Quick actions</h2>
           <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6 xl:grid-cols-3 xl:gap-3">
@@ -199,7 +197,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
               {href:"distributions", label:"Send benefits", Icon:BizIcons.Distributions},
               {href:"recurring", label:"Recurring", Icon:BizIcons.Recurring},
               ...(!commerce ? [{href:"reports", label:"Reports", Icon:BizIcons.Reports}] : []),
-            ].map(({href,label,Icon}) => (
+            ].filter(({href})=>!["distributions","recurring"].includes(href)||["owner","finance","admin","hr"].includes(role||"")).map(({href,label,Icon}) => (
               <Link key={href} href={`/business/${href}`} className="raviion-tile flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo focus-visible:outline-offset-2 xl:rounded-xl xl:py-1 xl:hover:bg-indigo/5">
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-indigo/5"><Icon className="h-6 w-6" /></span>
                 {label}
@@ -216,7 +214,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
         {tools?<p role="status" className="my-4 text-sm">{tools} {!tools.endsWith("…")&&<button className="underline" onClick={loadTools}>Retry</button>}</p>:<>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <KpiCard label="Employees" value={employeeCount.toLocaleString()} Icon={BizIcons.Employees} />
-          <KpiCard label="Distributed this month" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
+          <KpiCard label="Delivered from this month’s batches" value={naira(reports?.monthMinor ?? 0)} Icon={BizIcons.Distributions} />
           <KpiCard label="Recurring benefits" value={recurringCount.toLocaleString()} Icon={BizIcons.Recurring} />
           <KpiCard label="Delivery success" value={deliveredTotal+failedTotal ? `${successRate.toFixed(1)}%` : "No deliveries"} Icon={BizIcons.Reports} />
         </div>

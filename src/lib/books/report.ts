@@ -3,7 +3,11 @@ import {integer,portion} from "./math";
 import {today,type Desk,type Doc} from "./model";
 // Use cumulative line boundaries, so a partial dispatch never recognises the
 // undispatched balance and the last unit absorbs only its own rounding residual.
-export function recognised(data:Desk,d:Doc){
+export type ReportData=Pick<Desk,"documents"|"movements"|"fulfilments"> & {
+ items:Pick<Desk["items"][number],"id"|"kind">[];
+ operations?:Pick<NonNullable<Desk["operations"]>,"returns">;
+};
+export function recognised(data:ReportData,d:Doc){
  const sale=adjusted(d);
  const lines=d.body.lines||[];
  let cursor=0;
@@ -18,7 +22,7 @@ export function recognised(data:Desk,d:Doc){
  const earned=d.delivery==="delivered"?sale.incentive.earned:sale.beforeTax?portion(sale.incentive.earned,beforeTax,sale.beforeTax):0;
  return {beforeTax,byLine,earned};
 }
-export function report(data:Desk,currency:string,project="",branch=""){
+export function report(data:ReportData,currency:string,project="",branch=""){
   const docs=data.documents.filter(d=>d.currency===currency&&(!project||d.project===project)&&(!branch||d.branch===branch));
   const issued=docs.filter(d=>d.state==="issued");
   const invoices=issued.filter(d=>d.kind==="invoice");
@@ -29,7 +33,8 @@ export function report(data:Desk,currency:string,project="",branch=""){
   const paid=(d:Doc)=>d.paid;
   const costs=expense.filter(d=>d.body.category!=="Capital");
   const billCost=sum(issued.filter(d=>d.kind==="bill"),d=>supplierCost(data,d));
-  const stockCost=data.movements.filter(m=>["deliver","dispatch","customer_return"].includes(m.kind)&&delivered.some(d=>d.id===m.document)).reduce((s,m)=>s-m.cost,0);
+  const eligible=new Set(delivered.map(d=>d.id));
+ const stockCost=data.movements.filter(m=>["deliver","dispatch","customer_return"].includes(m.kind)&&eligible.has(m.document)).reduce((s,m)=>s-m.cost,0);
   const sales=new Map(delivered.map(d=>[d.id,recognised(data,d)]));
   const netSales=sum(delivered,d=>sales.get(d.id)!.beforeTax);
   const direct=sum(costs.filter(d=>["Delivery","Direct cost"].includes(d.body.category||"")),d=>d.total);
@@ -78,7 +83,7 @@ export function orderResult(data:Desk,order:Doc){
  return {expenses,direct,delivered,stock,services,revenue,earned,gross,contribution:gross-earned};
 }
 
-function supplierCost(data:Desk,bill:Doc){
+function supplierCost(data:ReportData,bill:Doc){
  const lines=bill.body.lines.filter(l=>data.items.find(i=>i.id===l.item)?.kind!=="stock");
  const credits=(data.operations?.returns??[]).filter(r=>r.resolution==="credit"&&data.fulfilments?.some(f=>
    f.document===bill.source&&f.request===r.movement&&lines.some(l=>l.item===f.item))).reduce((n,r)=>n+r.amount,0);

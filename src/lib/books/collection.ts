@@ -62,7 +62,7 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
     return {corrections,receiptOnly:!!d.receipt_only,logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
       milestone:b.milestone?{position:b.milestone.position,count:b.milestone.count,label:b.milestone.label,quotation:b.quotation}:undefined,
       managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
-      tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
+      tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,requestedDeposit:b.deposit,appliedDeposit:Math.min(paid,b.deposit),deposit:Math.min(balance,Math.max(0,b.deposit-paid)),
       ...buyerDetails(b),
       canFollow:Boolean(canFollow),following,days:d.reminder_days as number[]};
   });

@@ -95,11 +95,11 @@ export function CardProductsConsole() {
       <Card title="Add a card product" className="mb-6">
         <div className="flex flex-wrap items-end gap-2">
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name (e.g. Naira Card)" className="w-52 rounded-lg border border-border-soft px-3 py-2 text-sm" />
-          <select value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} className="rounded-lg border border-border-soft px-2 py-2 text-sm">
+          <select aria-label="New card currency" value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} className="rounded-lg border border-border-soft px-2 py-2 text-sm">
             <option value="USD">USD</option>
             <option value="NGN">NGN</option>
           </select>
-          <select value={newForm} onChange={(e) => setNewForm(e.target.value)} className="rounded-lg border border-border-soft px-2 py-2 text-sm">
+          <select aria-label="New card format" value={newForm} onChange={(e) => setNewForm(e.target.value)} className="rounded-lg border border-border-soft px-2 py-2 text-sm">
             <option value="virtual">Virtual</option>
             <option value="physical">Physical</option>
           </select>

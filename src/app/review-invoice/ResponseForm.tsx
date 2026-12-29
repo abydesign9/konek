@@ -50,7 +50,7 @@ export default function ResponseForm(){
  const returned=(q.refunds??[]).reduce((sum,r)=>sum+r.amount,0);
  return <main className="buyer-invoice mx-auto max-w-2xl break-words p-5 text-indigo">
    <p className="my-6 font-bold">Ravion Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
-   <article className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
+   <article data-typeface={q.typeface} data-spacing={q.spacing} className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
      {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}{!q.managementOnly&&q.company!==q.brand&&<p>Legal name · {q.company}</p>}
@@ -64,6 +64,7 @@ export default function ResponseForm(){
      {(q.discount>0||q.tax>0)&&<p>Invoice discount {fmt(q.discount)} · Tax {fmt(q.tax)}</p>}{(q.delivery>0||q.extra>0)&&<p>Delivery {fmt(q.delivery)} · Other charges {fmt(q.extra)}</p>}
      {Object.entries({Total:q.total,Paid:q.paid,Credits:q.credited}).map(([k,v])=><p key={k} className="my-1 flex flex-wrap justify-between gap-2"><span>{k==="Paid"&&returned?"Paid after refunds":k}</span><b>{fmt(v)}</b></p>)}
      <h2 className="my-4 text-2xl font-bold">{q.balance?"Outstanding "+fmt(q.balance):returned===q.total?"Refunded in full":q.credited?"Settled with credit":"Paid in full"}</h2>
+     {q.requestedDeposit>0&&<p>Deposit requested {fmt(q.requestedDeposit)} · Applied from payments {fmt(q.appliedDeposit)}</p>}
      {q.deposit>0&&<p>Deposit still due {fmt(q.deposit)}</p>}
      {q.deliveryTerms&&<p className="my-3 whitespace-pre-wrap"><b>Delivery terms</b><br/>{q.deliveryTerms}</p>}
      {q.paymentTerms&&<p className="my-3 whitespace-pre-wrap"><b>Payment terms</b><br/>{q.paymentTerms}</p>}

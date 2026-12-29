@@ -122,12 +122,29 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
   it("handles a signed-out test card deposit and pending transfer without posting a real receipt",async()=>{
     const {id:contact}=await books({action:"contact",kind:"customer",name:"Synthetic guest"});
     const {id:item}=await books({action:"item",kind:"service",name:"Printing",sku:"PRINT",unit:"project",price:100000000,currency:"NGN"});
-    const {id}=await books({action:"invoice",contact,due:"2099-01-01",currency:"NGN",lines:[{item,quantity:1,price:100000000}]});
+    const prefs={action:"settings",prefix:"INV",template:"Modern",accent:"Indigo",approval:"Owner operated",typeface:"Serif",spacing:"Compact"};
+    await books({...prefs,typeface:"unknown"},400);
+    await books(prefs);
+    const {id}=await books({action:"invoice",contact,due:"2099-01-01",currency:"NGN",branch:"Ikeja",depositFixed:30000000,lines:[{item,quantity:1,price:100000000}]});
+    await books({...prefs,typeface:"Sans",spacing:"Comfortable"});
+    const summary=async(params:string,workspace=company)=>GET(new Request("https://fixture.invalid/api/business/books?view=performance&"+params,{headers:{"x-konek-workspace":workspace}}));
+    expect((await summary("days=31")).status).toBe(400);
+    expect((await summary("currency=NGN",randomUUID())).status).toBe(403);
+    const response=await summary("days=30&currency=NGN");
+    expect(response.status).toBe(200);
+    const performance=await response.json();
+    expect(performance.recent.some((d:{id:string})=>d.id===id)).toBe(true);
+    expect(performance.all.receivable).toBeGreaterThanOrEqual(100000000);
+    for(const key of ["logos","contacts","documents","employees","payments","operations"])expect(performance).not.toHaveProperty(key);
+    expect((await (await summary("currency=USD&branch=Unknown")).json()).all.invoiced).toBe(0);
+    expect((await (await summary("currency=NGN&branch=Ikeja")).json()).all.receivable).toBe(100000000);
+    expect((await (await summary("currency=NGN&branch=Other")).json()).all.receivable).toBe(0);
     const {token}=await books({action:"requestInvoice",id,validDays:7,guest:true});
     expect(token).toHaveLength(129);
     await buyer("invoice",token.slice(0,65)+"0".repeat(64),"view",404);
     browser.jar=new Map();
     try{
+      expect(await buyer("invoice",token,"view")).toMatchObject({requestedDeposit:30000000,appliedDeposit:0,deposit:30000000,typeface:"Serif",spacing:"Compact"});
       const simulate=async(testCommand:object)=>{
         const response=await invoiceReview(new Request("https://fixture.invalid/api/review-invoice",{
           method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token,action:"view",testCommand})

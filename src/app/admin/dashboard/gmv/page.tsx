@@ -6,7 +6,7 @@ import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import {breakdown,total} from "@/lib/admin/performance";
 import { txnTypeLabel } from "@/lib/format";
-import {cash,Metrics,report,RangePicker,period,ExportForm} from "../Performance";
+import {cash,Metrics,comparison,RangePicker,period,ExportForm} from "../Performance";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function GmvByProductPage({ searchParams: searchParamsPromi
   await logAudit(session.adminUserId,"dashboard_view","dashboard","gmv",{reason:"Staff report"});
 
   const range=period(searchParams.range);
-  const rows=await report(range);
+  const {rows,previous}=await comparison(range);
   const aggregate=total(rows);
   const sort=searchParams.sort==="orders"||searchParams.sort==="failed"?searchParams.sort:"sales";
   const ranking=breakdown(rows,"product",sort);
@@ -26,7 +26,7 @@ export default async function GmvByProductPage({ searchParams: searchParamsPromi
     <h1 className="mb-2">Product sales</h1>
     <p className="mb-5 text-sm text-text-secondary">Delivered NGN spend · Choose a product for the provider breakdown.</p>
     <RangePicker range={range} url="/admin/dashboard/gmv"/>
-    <Metrics rows={rows} range={range} mode="products"/>
+    <Metrics previous={previous} rows={rows} range={range} mode="products"/>
     <section className="rv-panel">
       <h2>Product ranking</h2>
       <nav className="rv-links mb-3" aria-label="Rank by">

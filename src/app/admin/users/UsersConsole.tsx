@@ -195,7 +195,7 @@ export function UsersConsole() {
               />
               <div className="flex flex-wrap gap-2">
                 <select
-                  value={newRole}
+                  aria-label="Role for invited staff member" value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
                   className="rounded-lg border border-border-soft px-2 py-2 text-sm"
                 >

@@ -5,7 +5,7 @@ import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 
 // M9 analytics: spend this month + all time, split by batch purpose and by
 // service type (from delivered batch items). Every role can view.
-export async function GET() {
+export async function GET(request:Request) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
@@ -14,6 +14,26 @@ export async function GET() {
   if (!gate.ok) return NextResponse.json({ error: "no business account" }, { status: 404 });
   const membership = gate.membership;
   const bizId = membership.businessAccountId;
+  if(new URL(request.url).searchParams.get("view")==="overview"){
+    // Same verified membership, one snapshot. Never send the employee directory,
+    // recipient lists or an unbounded batch history to the dashboard.
+    const {rows:[result]}=await query(`
+      WITH runs AS (SELECT id,purpose,total_items,total_amount_minor,status,created_at
+        FROM bulk_batches WHERE business_account_id=$1)
+      SELECT (SELECT count(*)::int FROM business_employees WHERE business_account_id=$1) AS "employeeCount",
+        (SELECT count(*)::int FROM recurring_distributions WHERE business_account_id=$1 AND active) AS "recurringCount",
+        ARRAY(SELECT row_to_json(r) FROM (SELECT * FROM runs ORDER BY created_at DESC,id LIMIT 5) r) AS batches,
+        ARRAY(SELECT row_to_json(s) FROM (
+          SELECT count(*) FILTER(WHERE i.status='delivered') AS delivered,
+            count(*) FILTER(WHERE i.status='failed') AS failed,
+            coalesce(sum((i.recipient->>'amountMinor')::bigint) FILTER
+              (WHERE i.status='delivered' AND b.created_at>=date_trunc('month',now())),0) AS month
+          FROM bulk_batch_items i JOIN runs b ON b.id=i.batch_id
+        ) s) AS outcomes`,[bizId]);
+    const {employeeCount,recurringCount,batches,outcomes}=result;
+    return NextResponse.json({employeeCount,recurringCount,batches,byService:outcomes,monthMinor:Number(outcomes[0].month)},
+      {headers:{"Cache-Control":"private, no-store"}});
+  }
 
   const { rows: totals } = await query<{ month_minor: string | null; all_minor: string | null; batches: string }>(
     `SELECT

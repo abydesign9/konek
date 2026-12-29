@@ -49,10 +49,11 @@ export const BizIcons = {
 
 type Destination={label:string;href:string;Icon:typeof BizIcons.Invoice;group:string;sub?:[string,string][]};
 function useBusinessNav(){
- const books=useBooks(),cac=useAssisted();
+ const enabled=useBooks(),cac=useAssisted();
  const {company}=useActiveWorkspace();
  const role=company?.role??"",review=["owner","finance","approver"].includes(role);
  const edit=["owner","finance","admin","preparer"].includes(role);
+ const books=enabled&&(review||edit||role==="finance_viewer");
  const entries:Destination[]=[];
  const add=(label:string,path:string,Icon:Destination["Icon"],group="",sub?:[string,string][])=>{
    entries.push({label,href:"/business"+path,Icon,group,sub});
@@ -74,7 +75,7 @@ function useBusinessNav(){
    ["Items and services","/business/books?view=Inventory"],["Purchase orders","/business/books?view=Purchases"]]);
  }
  add("People","/employees",BizIcons.Employees,"Operations",[
-   ["Employees","/business/employees"],["Team access","/business/settings#team"],...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
+   ["Employees","/business/employees"],...(["owner","admin"].includes(role)?[["Team access","/business/settings#team"] as [string,string]]:[]),...(books&&review?[["Payroll","/business/books?view=Payroll"] as [string,string],
    ["Commissions","/business/books?view=Commissions"] as [string,string]]:[]),
    ["Staff benefits","/business/distributions"],["Recurring benefits","/business/recurring"]]);
  if(books&&review)add("Bulk payments","/books?view=Bulk%20payments",BizIcons.Distributions,"Operations",[

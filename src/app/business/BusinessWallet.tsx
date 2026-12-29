@@ -4,7 +4,9 @@ import { businessFetch } from "@/lib/business/scopedFetch";
 
 import Link from "next/link";
 import { BalanceEye } from "@/components/BalanceHero";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import {minor,money} from "@/lib/books/math";
 
 interface Balance {
   currency: "NGN" | "USD" | "GBP" | "EUR";
@@ -14,7 +16,7 @@ interface Balance {
 const FLAG: Record<string, string> = { NGN: "🇳🇬", USD: "🇺🇸", GBP: "🇬🇧", EUR: "🇪🇺" };
 
 type CardSummary={available?:string;label:string|null;brand:string;last4:string;currency:string;status:string};
-export function BusinessWallet({children,name,performance}: {children?: React.ReactNode;name?:string;performance?:React.ReactNode}) {
+export function BusinessWallet({children,name,performance,training=false}: {training?:boolean;children?: React.ReactNode;name?:string;performance?:React.ReactNode}) {
   const [card,setCard]=useState<CardSummary|null>();
   const [cardError,failCard]=useState(false);
   const [loadError,failLoad]=useState(false);
@@ -95,8 +97,9 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
         {(balance||card?.available!=null)&&<button className="rv-eye" aria-label={hidden?"Show business balances":"Hide business balances"} onClick={()=>setHidden(v=>!v)}><BalanceEye hidden={hidden}/></button>}
        </div>
        <p>{name} · {currency} wallet</p>
-       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span></div>
+       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span><span>Unsettled <b>Unavailable</b></span></div>
        <div className="rv-actions">
+         {training&&isOwner&&name&&balance&&<OwnerFunding key={currency} currency={currency} name={name} refresh={load}/>}
          <a className="rv-ctl primary" href="#receive">Receive</a>
          <Link className="rv-ctl" href="/business/vendors">{currency==="NGN"?"Send":"NGN vendors"}</Link>
          <Link className="rv-ctl" href="/business/reports">Reports</Link>
@@ -225,4 +228,83 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>
   );
+}
+
+function OwnerFunding({currency,name,refresh}:{currency:string;name:string;refresh:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const locked=useRef(false);
+  const [raw,edit]=useState("");
+  const [stage,go]=useState<"entry"|"review"|"sending"|"unknown"|"done">("entry");
+  const [message,notify]=useState("");
+  const [failure,fail]=useState("");
+  const [attempt,remember]=useState("");
+  const amount=minor(raw);
+  const fixed=stage==="sending"||stage==="unknown";
+  const storage=()=>{
+    const root=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset;
+    if(!root?.businessScope||!root.workspaceUser)throw Error();
+    return "rv.fund."+root.workspaceUser+"."+root.businessScope+"."+currency;
+  };
+  function start(){
+    notify("");fail("");
+    try{
+      const saved=sessionStorage.getItem(storage());
+      if(saved){
+        const prior=JSON.parse(saved);
+        if(typeof prior.raw!=="string"||minor(prior.raw)<=0||typeof prior.id!=="string"||!/^[a-f0-9-]{36}$/.test(prior.id))throw Error();
+        edit(prior.raw);remember(prior.id);go("unknown");
+      }else{edit("");go("entry");}
+    }catch{fail("Session storage is unavailable. Check recent activity before funding.");return;}
+    dialog.current?.showModal();
+  }
+  async function submit(){
+    if(locked.current||!["review","unknown"].includes(stage)||amount<=0||!attempt)return;
+    locked.current=true;
+    let sent=false;
+    try{
+      const key=storage();
+      const payload=JSON.stringify({id:attempt,raw});
+      const prior=sessionStorage.getItem(key);
+      if(prior&&prior!==payload)throw Error();
+      sessionStorage.setItem(key,payload);
+      go("sending");notify("");sent=true;
+      const response=await businessFetch("/api/business/fund",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({idempotencyKey:attempt,currency,amountMinor:amount}),signal:AbortSignal.timeout(15000)});
+      const data=await response.json();
+      if(!response.ok||data.ok!==true){
+        if(response.status!==400||stage==="unknown")throw Error();
+        sessionStorage.removeItem(key);go("entry");notify("Funding declined. Check your test balance and amount.");return;
+      }
+      sessionStorage.removeItem(key);go("done");refresh();
+    }catch{
+      if(sent)go("unknown");
+      else notify("Could not save this request. Close and reopen to check its status.");
+    }finally{locked.current=false;}
+  }
+  return <>
+    <button type="button" className="rv-ctl" aria-haspopup="dialog" onClick={start}>Add funds</button>
+    {failure&&<p role="alert">{failure}</p>}
+    <dialog ref={dialog} className="m-auto w-full max-w-md rounded-2xl bg-white p-5 text-indigo backdrop:bg-black/40" aria-labelledby="fund-title"
+      onCancel={e=>{if(locked.current)e.preventDefault();}}>
+      <h2 id="fund-title" className="text-xl font-bold">{{entry:"Add funds",review:"Review funding",sending:"Recording test transfer",unknown:"Check test transfer",done:"Test transfer recorded"}[stage]}</h2>
+      <p className="my-3 text-sm">Test wallets only. No real money moves.</p>
+      <div className="rounded-xl bg-slate-50 p-4 text-sm">
+        <p>From · Your personal {currency} test wallet</p>
+        <p className="mt-2 break-words">To · {name} · {currency}</p>
+        {stage!=="entry"&&<strong className="block mt-4 text-lg">{money(amount,currency)}</strong>}
+      </div>
+      {stage==="entry"&&<label className="my-4 block">Amount · {currency}
+        <input inputMode="decimal" className="block w-full rounded-xl border p-3" value={raw} onChange={e=>edit(e.target.value)} placeholder="0.00"/>
+      </label>}
+      {stage==="unknown"&&<p role="status">Confirmation unavailable. Retry this same reference to avoid recording the transfer twice.</p>}
+      {fixed||stage==="done"?<p className="my-3 break-all text-xs">Reference · {attempt}</p>:null}
+      {message&&<p role="alert">{message}</p>}
+      <div className="rv-actions mt-4">
+        {stage==="entry"&&<button type="button" className="rv-ctl primary" disabled={amount<=0} onClick={()=>{remember(crypto.randomUUID());notify("");go("review");}}>Review funding</button>}
+        {stage==="review"&&<button type="button" className="rv-ctl" onClick={()=>go("entry")}>Edit amount</button>}
+        {(stage==="review"||stage==="unknown")&&<button type="button" className="rv-ctl primary" onClick={()=>void submit()}>{stage==="review"?"Confirm test transfer":"Retry same reference"}</button>}
+        <button type="button" className="rv-ctl" disabled={stage==="sending"} onClick={()=>{notify("");dialog.current?.close();}}>Close</button>
+      </div>
+    </dialog>
+  </>;
 }

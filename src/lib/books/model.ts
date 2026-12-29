@@ -11,7 +11,7 @@ export type Body={
   awards?:{id:string;amount:number}[];
   payee?:string;compensation?:string;location?:string;matched?:boolean;department?:string;taxTreatment?:string;vendor?:string;method?:string;
   cardTransaction?:string;expenseDate?:string;claim?:boolean;statutory?:number;overtime?:number;reimbursement?:number;claimId?:string;claimAmounts?:Record<string,number>;employer?:number;
-  salespersonId?:string;salesOrder?:string;replacementOf?:string;logo?:string;ink?:string;signer?:string;
+  salespersonId?:string;salesOrder?:string;replacementOf?:string;logo?:string;ink?:string;typeface?:string;spacing?:string;signer?:string;
   customerOrder?:string;deliveryTerms?:string;paymentTerms?:string;footer?:string;
   managementOnly?:boolean;stage?:"deposit"|"balance"|"milestone";milestone?:{position:number;count:number;label:string};quotation?:string;stageCommission?:number;total?:number;
   issuer:string;company:string;brand:string;registration:string;contact:string;address:string;email:string;
@@ -73,7 +73,7 @@ export function status(d:Doc){
 // In particular do not expose a legacy free-form invoice note, reference or address.
 export function buyerDetails(b:Body){
   return {
-    salesOrder:b.salesOrder,ink:b.ink,signer:b.signer,replacementOf:b.replacementOf,customerOrder:b.customerOrder,deliveryTerms:b.deliveryTerms,paymentTerms:b.paymentTerms,footer:b.footer,
+    salesOrder:b.salesOrder,ink:b.ink,typeface:b.typeface,spacing:b.spacing,signer:b.signer,replacementOf:b.replacementOf,customerOrder:b.customerOrder,deliveryTerms:b.deliveryTerms,paymentTerms:b.paymentTerms,footer:b.footer,
     lines:b.lines.map(({name,description,unit,quantity,price,discount})=>({name,description,unit,quantity,price,discount}))
   };
 }
