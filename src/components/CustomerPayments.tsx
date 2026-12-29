@@ -5,7 +5,7 @@ import Link from "next/link";
 import {PageHeader} from "./PageHeader";
 import {BalanceHero} from "./BalanceHero";
 import {Tiles} from "./V7Panels";
-import {BANKS} from "@/lib/payout/banks";
+import {BANKS,matchesBank} from "@/lib/payout/banks";
 import {parseNaira} from "@/lib/wallet/parseNaira";
 import {exchange,type Currency,type Rates} from "@/lib/demo/exchange";
 import {choices,actions,price,ready,type Action,type Area,type Desk,type Receipt,type Snapshot} from "@/lib/demo/catalog";
@@ -85,6 +85,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
  const endpoint=business?"/api/business/payment-tests?area=business":"/api/demo?area="+area;
  const router=useRouter();
  const [data,set]=useState<Data>(),[selected,choose]=useState<Action>(start&&list.includes(start)?start:list[0]);
+ const [search,filter]=useState("");
  const [savedIndex,selectSaved]=useState("");
  const [amount,enter]=useState(""),[number,setNumber]=useState(""),[bank,setBank]=useState(""),[banks,loadBanks]=useState<Bank[]>([]);
  const [currency,setCurrency]=useState<Currency>(path.endsWith("GBP")?"GBP":path.endsWith("EUR")?"EUR":"USD");
@@ -112,10 +113,10 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
  const code=action==="sell"?currency:"NGN",quoted=fx?exchange(n,rates,currency,action==="sell"):0;
  const title=path.startsWith("/cards")?"My cards":path==="/wallet/money"?"Send & convert":list.length?label(action):"Activity";
  const saved=[...banks.map(b=>({code:b.bank_code,name:b.bank_name,ending:b.account_number_last4})),...(s.banks??[]).map(b=>({...b,name:BANKS.find(x=>x.code===b.code)?.name??"Bank"}))];
- const bankList=[...BANKS,...saved.filter(b=>!BANKS.some(a=>a.code===b.code))].sort((a,b)=>a.name.localeCompare(b.name));
+ const bankList=BANKS.filter(b=>matchesBank(b,search));
  const method=pending?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
  function reset(a:Action){
-  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");pick(0);if(a==="abroad")setCurrency("USD");
+  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad")setCurrency("USD");
  }
  async function submit(scenario:string){
    if(lock.current||!data)return;
@@ -166,7 +167,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
     {!hasPin?<Link className={button} href={(business?"/business-account/settings/pin":"/settings/pin")+"?next="+encodeURIComponent(path)}>Set transaction PIN</Link>:
      review?<form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit(pending?"receive":method==="transfer"?"pending":"approve");}}>
       <strong className="text-2xl">{money(n,code)}</strong>
-      <p>{choices[action]?.[option]} {bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
+      <p>{choices[action]?.[option]} {savedIndex?saved[Number(savedIndex)]?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
       {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</p>}
       <label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" className={field} value={pin} maxLength={4} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
       <button className={button} disabled={busy||pin.length!==4}>{busy?"Processing…":pending?"Confirm receipt":"Confirm"}</button>
@@ -175,9 +176,11 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
      </form>:<>
       {pending?<p>Bank transfer pending · {money(n)}</p>:<>
        {domestic&&<>
-        {saved.length>0&&<label>Saved accounts<select className={field} value={savedIndex} onChange={e=>{const i=e.target.value,b=saved[Number(i)];selectSaved(i);setBank(i?b.code:"");setNumber(i?b.ending:"");}}>
+        {saved.length>0&&<label>Saved accounts<select className={field} value={savedIndex} onChange={e=>{const i=e.target.value,b=saved[Number(i)];selectSaved(i);filter("");setBank(i?b.code:"");setNumber(i?b.ending:"");}}>
           <option value="">Select account</option>{saved.map((b,i)=><option key={i} value={i}>{b.name} · •••• {b.ending}</option>)}</select></label>}
-        {!savedIndex&&<label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">Choose bank</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>}
+        {!savedIndex&&<><label>Search banks<input type="search" className={field} placeholder="Bank name or code" value={search}
+          onChange={e=>{filter(e.target.value);setBank("");}}/></label>
+          <label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">{bankList.length?"Choose bank ("+bankList.length+")":"No matching banks"}</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label></>}
        </>}
        {choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
        {action==="fund"&&<p>{option?"Example Bank · 0000000011":"Visa •••• 4242 · 12/34"}</p>}

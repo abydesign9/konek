@@ -17,9 +17,7 @@ function generateCode(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
-// Generates + emails a one-time code, stored hashed. Returns the code so the
-// request route can surface it as a demo value when real email delivery isn't
-// configured yet (RESEND_API_KEY unset).
+// Generate a purpose-bound challenge. Never expose the code in a route response.
 export async function requestEmailOtp(
   email: string,
   purpose: EmailOtpPurpose = "signup"

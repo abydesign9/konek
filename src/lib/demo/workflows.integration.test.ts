@@ -98,6 +98,7 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
   });
   it("persists contact phone without changing login identity or another user's profile",async()=>{
     user=owner;
+    expect((await saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({email:"other@example.invalid"})}))).status).toBe(403);
     const patch=(contactPhone:string)=>saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({contactPhone})}));
     expect((await patch("123")).status).toBe(400);
     expect((await patch("0801 123 4567")).status).toBe(200);

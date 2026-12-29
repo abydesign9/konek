@@ -57,7 +57,7 @@ export function AccountClient() {
       body: JSON.stringify({
         contactPhone:phone.trim()!==(profile?.phone??"")?phone.trim():undefined,
         fullName: fullName.trim()||undefined,
-        email: email.trim() || null,
+
         username: username.trim() || null,
         avatarUrl,
         dob: dob===profile?.date_of_birth?.slice(0,10)?undefined:dob || null,
@@ -132,7 +132,7 @@ export function AccountClient() {
             <label className="mb-1 block text-xs font-semibold text-indigo/50">Email address</label>
             <input
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              readOnly aria-label="Sign-in email"
               placeholder="Email address"
               type="email"
               className="w-full rounded-xl border border-indigo/20 px-4 py-2.5 text-sm"

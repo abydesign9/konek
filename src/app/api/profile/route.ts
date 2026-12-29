@@ -85,6 +85,11 @@ export async function PATCH(req: NextRequest) {
 
   const phone=contactPhone(body?.contactPhone);
   if(body?.contactPhone!==undefined&&!phone)return NextResponse.json({error:"Enter a Nigerian mobile number or include your country code."},{status:400});
+  // A profile edit must never redirect an OTP to a different address.
+  if(email!=null){
+    const {rows}=await query("SELECT 1 FROM users WHERE id=$1 AND lower(email)=lower($2)",[userId,email]);
+    if(!rows.length)return NextResponse.json({error:"Your sign-in email cannot be changed here."},{status:403});
+  }
   const aad = profileAad(userId);
   const dobEnc = typeof dob === "string" && dob !== "" ? JSON.stringify(encryptPii(dob, aad)) : null;
   const addrEnc = typeof address === "string" && address !== "" ? JSON.stringify(encryptPii(address, aad)) : null;
@@ -94,13 +99,13 @@ export async function PATCH(req: NextRequest) {
     await db.query(
       `UPDATE users SET
          full_name  = COALESCE($2, full_name),
-         email      = CASE WHEN $3::text IS NOT NULL THEN $3 ELSE email END,
+
          username   = CASE WHEN $4::text IS NOT NULL THEN $4 ELSE username END,
          avatar_url = CASE WHEN $5::text IS NOT NULL THEN $5 ELSE avatar_url END,
          date_of_birth_encrypted = CASE WHEN $6::jsonb IS NOT NULL THEN $6::jsonb ELSE date_of_birth_encrypted END,
          address_encrypted       = CASE WHEN $7::jsonb IS NOT NULL THEN $7::jsonb ELSE address_encrypted END,
          updated_at = now()
-       WHERE id = $1`,
+       WHERE id = $1 AND ($3::text IS NULL OR lower(email)=lower($3))`,
       [userId, fullName ?? null, email ?? null, username ?? null, avatarUrl ?? null, dobEnc, addrEnc]
     );
     if(phone)await db.query(`INSERT INTO raviion_personal.contact(owner_id,phone) VALUES($1,$2)

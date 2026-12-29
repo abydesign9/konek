@@ -127,7 +127,8 @@ export const resendEmailSender: EmailSender = {
       body: JSON.stringify({ from: process.env.RESEND_FROM ?? DEFAULT_FROM, to, subject, html, text }),
     });
     const data = res.json<{ id?: string }>();
-    return { vendorRef: data.id ?? "" };
+    if(!data.id)throw new Error("Email delivery was not accepted");
+    return { vendorRef: data.id };
   },
 
   async sendOtp(to, code) {
