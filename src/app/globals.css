@@ -387,3 +387,10 @@ main :is(.rounded-2xl,.rounded-3xl).bg-white,.raviion-card-shadow,.rv-panel{bord
  .rv-personal[data-screen="/profile"] .v7-profile{grid-column:1/-1}
  .rv-personal[data-screen="/connect"] main>.v7-stack>section.rv-panel{padding:22px}
 }
+
+/* The same saved presentation is used for preview, print and buyer links. */
+article[data-typeface="Serif"] {font-family: Georgia, "Times New Roman", serif;}
+article[data-typeface="Mono"] {font-family: ui-monospace, monospace;}
+.books article[data-spacing="Compact"] .invoice-lines :is(td,th),
+.books .rv-draft-paper[data-spacing="Compact"] .row,
+.buyer-invoice article[data-spacing="Compact"] > div {padding-block:4px;line-height:1.25}

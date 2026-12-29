@@ -3,8 +3,8 @@ import {DashboardTabs} from "./ui";
 import {txnTypeLabel} from "@/lib/format";
 import type {Range} from "@/lib/admin/metrics";
 import {ranges, breakdown, total, type Slice} from "@/lib/admin/performance";
-export {ranges, report, period} from "@/lib/admin/performance";
-export function ExecutiveOverview({rows,range}:{rows:Slice[];range:Range}){
+export {ranges, report, comparison, period} from "@/lib/admin/performance";
+export function ExecutiveOverview({rows,range,previous}:{rows:Slice[];range:Range;previous:ReturnType<typeof total>}){
  return <>
   <div className="rv-head">
    <div><h1>Sales overview</h1>
@@ -13,7 +13,7 @@ export function ExecutiveOverview({rows,range}:{rows:Slice[];range:Range}){
    <RangePicker url="/admin/dashboard" range={range}/>
   </div>
   <DashboardTabs active="executive"/>
-  <Metrics mode="overview" rows={rows} range={range}/>
+  <Metrics previous={previous} mode="overview" rows={rows} range={range}/>
   <SalesComposition rows={rows} range={range}/>
   <Trend rows={rows} range={range}/>
  </>;
@@ -24,7 +24,7 @@ export function RangePicker({url,range}:{url:string;range:Range}){
 export const cash=(n:number)=>"₦"+(n/100).toLocaleString("en-NG",{maximumFractionDigits:2});
 const percent=(n:number,d:number)=>d?(100*n/d).toFixed(2)+"%":"—";
 const average=(n:number,d:number)=>d?cash(Math.round(n/d)):"—";
-export function Metrics({rows,range,mode}:{rows:Slice[];range:Range;mode:"overview"|"fees"|"products"}){
+export function Metrics({rows,range,mode,previous}:{previous:ReturnType<typeof total>;rows:Slice[];range:Range;mode:"overview"|"fees"|"products"}){
  const t=total(rows),orders="/admin/dashboard/transactions?range="+range,success=orders+"&status=delivered";
  const cards=mode==="fees"?[
  ["Gross fees",cash(t.fees),"Recorded on deliveries",success],["Effective fee rate",percent(t.fees,t.sales),"Fees ÷ delivered sales",success],
@@ -35,7 +35,19 @@ export function Metrics({rows,range,mode}:{rows:Slice[];range:Range;mode:"overvi
  ["Transactions",t.orders.toLocaleString(),t.failed+" failed",orders],
  ["Success rate",percent(t.ok,t.orders),t.ok+" of "+t.orders+" attempts",orders]
  ];
- return <div className="rv-metrics">{cards.map(([title,value,description,url])=><Link key={title} href={url}>{title}<strong>{value}</strong><small>{description}</small></Link>)}</div>
+ const comparisonRows:[string,number,number,boolean][]=mode==="fees"?
+  [["Gross fees",t.fees,previous.fees,true],["Deliveries",t.ok,previous.ok,false]]:
+  [["Delivered sales",t.sales,previous.sales,true],["Transactions",t.orders,previous.orders,false],["Failed",t.failed,previous.failed,false]];
+ return <><div className="rv-metrics">{cards.map(([title,value,description,url])=><Link key={title} href={url}>{title}<strong>{value}</strong><small>{description}</small></Link>)}</div>
+  <section className="rv-surface my-4"><h2>Compared with the preceding period</h2>
+   <p className="rv-basis">Equal duration immediately before this period · NGN</p>
+   {comparisonRows.map(([label,current,prior,isMoney])=>{
+    const format=(value:number)=>isMoney?cash(value):value.toLocaleString("en-NG");
+    return <div className="rv-spread rv-fact" key={label}><span>{label}</span>
+      <span>{format(prior)} → {format(current)}</span>
+      <b>{current===prior?"No change":(current>prior?"+":"−")+format(Math.abs(current-prior))}</b></div>;
+   })}
+  </section></>;
 }
 export function SalesComposition({rows,range}:{rows:Slice[];range:Range}){
  const t=total(rows);

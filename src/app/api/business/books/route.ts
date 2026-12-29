@@ -3,6 +3,7 @@ import {customerRecord} from "@/lib/books/customerRecords";
 import {getSessionUserId} from "@/lib/auth/session";
 import {boundedText,BodyLimit,Capacity,consume,refusal,Throttled} from "@/lib/budget";
 import {command,read,disputeHistory} from "@/lib/books/service";
+import {performanceSummary} from "@/lib/books/performance";
 import {BookError} from "@/lib/books/math";
 
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -16,7 +17,11 @@ async function handle(req:Request){
   if(!company)return reply({error:"Choose a workspace."},403);
   try{
     if(req.method==="GET")await consume(["books-read",actor,120,60000]);
-    if(req.method==="GET")return reply(await read({actor,company}));
+    if(req.method==="GET"){
+      const params=new URL(req.url).searchParams;
+      if(params.get("view")==="performance")return reply(await performanceSummary({actor,company},params));
+      return reply(await read({actor,company}));
+    }
     await consume(["books-write",actor,60,60000]);
     const body=await boundedText(req,2900000);
     if(body.length>2900000)return reply({error:"The document is too large."},413);

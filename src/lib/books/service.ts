@@ -164,7 +164,10 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         const channels=[1,3,5].map(i=>Number.parseInt(ink.slice(i,i+2),16)/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
         check(channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722<=0.183,"Choose a darker colour for legible white text.");
       }
-      const prefs={prefix,logo,ink,signer,template:choose(b.template,["Classic","Modern","Minimal"]),accent:choose(b.accent,["Indigo","Emerald","Navy"]),
+      const prefs={prefix,logo,ink,signer,
+        typeface:choose(b.typeface??settings.typeface??"Sans",["Sans","Serif","Mono"]),
+        spacing:choose(b.spacing??settings.spacing??"Comfortable",["Comfortable","Compact"]),
+        template:choose(b.template,["Classic","Modern","Minimal"]),accent:choose(b.accent,["Indigo","Emerald","Navy"]),
         terms:text(b.terms,600),footer:text(b.footer??settings.footer,180),approval:choose(b.approval,["Independent","Owner operated"]),address:text(b.address,240)};
       await one("UPDATE business_books.config SET preferences=$2 WHERE company=$1",prefs);
       return record(company);
@@ -311,7 +314,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         check(staff,"Choose an active salesperson in this business.");
         salesperson={salespersonId:b.salespersonId,agent:staff.full_name};
       }
-      const buyer=op==="purchase"?{location:text(b.location,200),paymentTerms:text(b.paymentTerms,300),matched:b.matched===true||!!b.orderId}:{logo:settings.logo,ink:settings.ink,signer:settings.signer,customerOrder:text(b.customerOrder,80),deliveryTerms:text(b.deliveryTerms,300),
+      const buyer=op==="purchase"?{location:text(b.location,200),paymentTerms:text(b.paymentTerms,300),matched:b.matched===true||!!b.orderId}:{logo:settings.logo,ink:settings.ink,typeface:settings.typeface,spacing:settings.spacing,signer:settings.signer,customerOrder:text(b.customerOrder,80),deliveryTerms:text(b.deliveryTerms,300),
         paymentTerms:text(b.paymentTerms,300),footer:text(settings.footer,180)};
       const body={...identity,...buyer,...(b.layout&&["invoice","saveDraft","replaceInvoice"].includes(op)?{layout:choose(b.layout,invoiceLayouts)}:{}),contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent),...salesperson};
       const due=date(b.due);check(due>=today(),"The due date cannot precede issue.");

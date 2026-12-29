@@ -37,6 +37,15 @@ export function Branding({data}:{data:Desk}){
    {error&&<p role="alert" className="alert">{error}</p>}
    <label className="mt-3"><input type="checkbox" checked={custom} onChange={e=>choose(e.target.checked)}/>Use a custom brand colour</label>
    {custom?<label>Dark document colour<input type="color" name="ink" defaultValue={prefs.ink||"#4134b7"}/></label>:<input type="hidden" name="ink" value=""/>}
+   <div className="fields mt-3">
+    <label>Document font<select name="typeface" defaultValue={prefs.typeface||"Sans"}>
+     <option value="Sans">Sans serif</option><option value="Serif">Serif</option><option value="Mono">Monospaced</option>
+    </select></label>
+    <label>Line spacing<select name="spacing" defaultValue={prefs.spacing||"Comfortable"}>
+     <option>Comfortable</option><option>Compact</option>
+    </select></label>
+   </div>
+   <p className="muted">Applies to new sales documents. Issued copies keep their original design.</p>
    <label className="mt-3">Authorised signatory (optional)<input name="signer" maxLength={80} defaultValue={prefs.signer}/></label>
    <p className="muted">This prints a name on customer documents. It does not provide a digital signature.</p>
    {loading&&<input name="preparingLogo" type="hidden" value="yes"/>}

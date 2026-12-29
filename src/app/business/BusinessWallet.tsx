@@ -95,7 +95,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
         {(balance||card?.available!=null)&&<button className="rv-eye" aria-label={hidden?"Show business balances":"Hide business balances"} onClick={()=>setHidden(v=>!v)}><BalanceEye hidden={hidden}/></button>}
        </div>
        <p>{name} · {currency} wallet</p>
-       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span></div>
+       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span><span>Unsettled <b>Unavailable</b></span></div>
        <div className="rv-actions">
          <a className="rv-ctl primary" href="#receive">Receive</a>
          <Link className="rv-ctl" href="/business/vendors">{currency==="NGN"?"Send":"NGN vendors"}</Link>

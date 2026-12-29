@@ -98,7 +98,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
        if(reason?.trim())void run({action:"cancelInvoice",id:d.id,expectedState:d.state,revision:d.draft_revision,reason});
      }}>Cancel invoice</button>}
  </section>}
- <article data-layout={sale&&!p?b.layout:undefined} className={"panel sheet printable "+(sale&&!p&&b.layout?"Classic":b.template)} style={{"--ink":color} as CSSProperties}>
+ <article data-typeface={b.typeface} data-spacing={b.spacing} data-layout={sale&&!p?b.layout:undefined} className={"panel sheet printable "+(sale&&!p&&b.layout?"Classic":b.template)} style={{"--ink":color} as CSSProperties}>
  <div className="mast row"><div>
  {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&d.payroll_cycle?"Test payslip":pay&&issued?"Payslip":names[d.kind]}</b>
@@ -122,6 +122,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {pay&&<>{row("Basic pay",b.base!)}{row("Allowances",b.allowances!)}{row("Bonus",b.bonus!)}{row("Commission",b.incentive!)}{!!b.overtime&&row("Overtime",b.overtime)}{row("Gross",b.gross!)}{row("Deductions",-b.deductions!)}{!!b.statutory&&row("Statutory amount",-b.statutory)}{!!b.reimbursement&&row("Approved reimbursement",b.reimbursement)}{!!b.employer&&row("Employer contribution (separate)",b.employer)}</>}
  <div className="invoice-total">{row(pay?"Net pay":"Total · "+d.currency,d.total)}
  {b.deposit>0&&row("Requested deposit",b.deposit)}
+ {issued&&d.kind==="invoice"&&b.deposit>0&&row("Applied to deposit (included in paid)",Math.min(b.deposit,d.paid))}
  {issued&&<>{!!d.credited&&row("Credit notes",d.credited)}{row(d.refunded?"Paid after refunds":"Paid",d.paid)}{!!d.refunded&&<p>Refunds included in credits · {fmt(d.refunded)}</p>}{row("Outstanding",balance)}{b.deposit>d.paid&&balance>0&&row("Deposit remaining",Math.min(balance,b.deposit-d.paid))}</>}
  </div>
  {changes.map(x=><div key={x.revision} className="entry"><b>Correction {x.revision} · {x.field==="customerOrder"?"Customer order":"Delivery terms"}</b><p>{x.value}</p><small>{new Date(x.created_at).toLocaleDateString("en-GB")}</small></div>)}
@@ -267,7 +268,9 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
  <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
  {payments.length>0&&<h3 id="document-payments" className="scroll-mt-24">Payment history</h3>}
- {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}
+ {payments.map(x=><div className="row entry" key={x.id}><div><strong>R-{x.receipt_no} · {fmt(x.amount)}</strong> {x.reversed_at?"· reversed":""}
+  <p>{new Date(x.created_at).toLocaleDateString("en-GB")} · {x.method} · {x.reference}</p>
+  <p className="muted">Balance after entry {fmt(x.balance_after)} · Recorded by {x.issuer_role}</p></div><button onClick={()=>open(x.id)}>View record</button></div>)}</>}
  </>;
 }
 

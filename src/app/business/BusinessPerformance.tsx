@@ -2,57 +2,83 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {businessFetch} from "@/lib/business/scopedFetch";
-import {type Desk,today} from "@/lib/books/model";
-import {report} from "@/lib/books/report";
-import {money} from "@/lib/books/math";
+import type {PerformanceSummary} from "@/lib/books/performance";
+import {currencies,money} from "@/lib/books/math";
 
 export function BusinessPerformance(){
- const [data,show]=useState<Desk>(),[failed,fail]=useState(false),[attempt,retry]=useState(0);
- const [days,range]=useState(30),[currency,choose]=useState("NGN");
+ const [data,show]=useState<PerformanceSummary>(),[failed,fail]=useState(false),[attempt,retry]=useState(0);
+ const [filters,set]=useState<{days:number;currency:string;branch:string;key:string}>();
  useEffect(()=>{
+  const scope=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset;
+  if(!scope?.workspaceUser||!scope.businessScope)return;
+  const key="ravion.performance."+scope.workspaceUser+"."+scope.businessScope;
+  let branch="",days=30,currency="NGN";
+  try{
+   branch=localStorage.getItem(key)??"";
+   const saved=JSON.parse(localStorage.getItem(key+":"+branch)||"{}");
+   if([7,30,90].includes(saved.days))days=saved.days;
+   if(currencies.includes(saved.currency))currency=saved.currency;
+  }catch{/* Storage is optional. */}
+  set({days,currency,branch,key});
+ },[]);
+ useEffect(()=>{
+  if(!filters)return;
+  const {days,currency,branch}=filters;
   const controller=new AbortController();
-  businessFetch("/api/business/books",{cache:"no-store",signal:controller.signal}).then(async r=>{
+  const params=new URLSearchParams({view:"performance",days:String(days),currency,branch});
+  businessFetch("/api/business/books?"+params,{signal:controller.signal}).then(async r=>{
    if(!r.ok)throw Error();
-   const desk=await r.json();
-   if(!controller.signal.aborted)show(desk);
+   const summary:PerformanceSummary=await r.json();
+   if(controller.signal.aborted)return;
+   if(branch&&!summary.branches.includes(branch)){set({...filters,branch:""});return;}
+   show(summary);
   }).catch(()=>{if(!controller.signal.aborted)fail(true);});
   return ()=>controller.abort();
- },[attempt]);
+ },[attempt,filters]);
  if(failed)return <p className="rv-surface mt-4" role="alert">Business reports unavailable. <button onClick={()=>{fail(false);retry(n=>n+1);}}>Retry</button></p>;
- if(!data)return <p className="my-5" role="status">Loading business performance…</p>;
- const start=new Date(Date.parse(today())-(days-1)*86400000).toISOString().slice(0,10);
- const period={...data,documents:data.documents.filter(d=>(d.cost_month||d.issued)>=start&&(d.cost_month||d.issued)<=today())};
- const t=report(period,currency),all=report(data,currency);
+ if(!data||!filters)return <p className="my-5" role="status">Loading business performance…</p>;
+ const {days,currency,branch,key}=filters;
+ function change(update:Partial<Pick<NonNullable<typeof filters>,"days"|"currency"|"branch">>){
+  if(!filters)return;
+  const next={...filters,...update};
+  try{
+   if(update.branch!==undefined){
+    const saved=JSON.parse(localStorage.getItem(key+":"+next.branch)||"{}");
+    next.days=[7,30,90].includes(saved.days)?saved.days:30;
+    next.currency=currencies.includes(saved.currency)?saved.currency:"NGN";
+   }
+   localStorage.setItem(key,next.branch);
+   localStorage.setItem(key+":"+next.branch,JSON.stringify({days:next.days,currency:next.currency}));
+  }catch{/* Keep working in private browsing. */}
+  show(undefined);set(next);
+ }
+ const {start,t,all,previous,top,recent,delivered}=data;
  const fmt=(amount:number)=>money(amount,currency).replace(/\.00$/,"");
- const href="/business/books?view=Reports&currency="+currency;
- const invoices="/business/books?view=Sales&kind=invoice&currency="+currency;
+ const href="/business/books?view=Reports&currency="+currency+"&branch="+encodeURIComponent(branch);
+ const invoices="/business/books?view=Sales&kind=invoice&currency="+currency+"&branch="+encodeURIComponent(branch);
  const bars:[string,number][]=[["Delivered sales",t.netSales],["Stock and supplier cost",t.stockCost+t.billCost],["Operating expenses",t.expenses],["Earned commission",t.commission]];
  const maximum=Math.max(1,...bars.map(([,n])=>Math.abs(n)));
- const delivered=period.documents.filter(d=>d.currency===currency&&d.kind==="invoice"&&d.state==="issued"&&d.delivery==="delivered");
- const products=new Map<string,{label:string;count:number}>();
- for(const invoice of delivered){
-   const seen=new Set<string>();
-   for(const l of invoice.body.lines){
-     const id=l.item||l.name;
-     if(!id||seen.has(id))continue;
-     seen.add(id);
-     const prior=products.get(id);
-     products.set(id,{label:l.name||"Unnamed item",count:(prior?.count??0)+1});
-   }
- }
- const top=Array.from(products.entries()).sort((a,b)=>b[1].count-a[1].count).slice(0,5);
- const recent=period.documents.filter(d=>d.currency===currency&&d.kind==="invoice"&&d.state==="issued")
-   .sort((a,b)=>b.issued.localeCompare(a.issued)||b.number.localeCompare(a.number)).slice(0,5);
+ const difference=(amount:number,prior:number)=>amount===prior?"No change":(amount>prior?"+":"−")+fmt(Math.abs(amount-prior));
  return <section className="rv-performance">
    <div className="rv-spread"><h2>Business performance</h2><div className="rv-actions">
-    {[7,30,90].map(d=><button type="button" className="rv-ctl" aria-pressed={days===d} onClick={()=>range(d)} key={d}>{d}D</button>)}
-    <select className="rv-ctl" aria-label="Performance currency" value={currency} onChange={e=>choose(e.target.value)}>{["NGN","USD","EUR","GBP"].map(x=><option key={x}>{x}</option>)}</select>
+    {[7,30,90].map(d=><button type="button" className="rv-ctl" aria-pressed={days===d} onClick={()=>change({days:d})} key={d}>{d}D</button>)}
+    {data.branches.length>0&&<select className="rv-ctl max-w-full" aria-label="Performance branch" value={branch} onChange={e=>change({branch:e.target.value})}><option value="">All branches</option>{data.branches.map(b=><option key={b}>{b}</option>)}</select>}
+    <select className="rv-ctl" aria-label="Performance currency" value={currency} onChange={e=>change({currency:e.target.value})}>{currencies.map(x=><option key={x}>{x}</option>)}</select>
    </div></div>
+   <p className="rv-basis">{start} – {data.asOf} · Compared with {data.previousStart} – {data.previousEnd} · {branch||"All branches"}</p>
    <div className="rv-metrics">
-    <Link href={href}>Recognised sales<strong>{fmt(t.netSales)}</strong><small>Delivered · before tax</small></Link>
-    <Link href={"/business/books?view=Expenses&currency="+currency}>Operating expenses<strong>{fmt(t.expenses)}</strong><small>Approved · excluding capital</small></Link>
-    <Link href={href}>Contribution<strong>{fmt(t.contribution)}</strong><small>Before payroll · estimated</small></Link>
+    <Link href={href}>Recognised sales<strong>{fmt(t.netSales)}</strong><small>Before tax · {difference(t.netSales,previous.netSales)}</small></Link>
+    <Link href={"/business/books?view=Expenses&currency="+currency+"&branch="+encodeURIComponent(branch)}>Operating expenses<strong>{fmt(t.expenses)}</strong><small>Excludes capital · {difference(t.expenses,previous.expenses)}</small></Link>
+    <Link href={href}>Contribution<strong>{fmt(t.contribution)}</strong><small>Est. before payroll · {difference(t.contribution,previous.contribution)}</small></Link>
     <Link href={invoices}>Unpaid invoices<strong>{fmt(all.receivable)}</strong><small>All open items</small></Link>
+   </div>
+   <div className="rv-surface my-4">
+    <div className="rv-spread"><h2>Needs attention</h2><Link href="/business/books?view=Notifications">All notifications →</Link></div>
+    <div className="rv-actions mt-3">
+     {([["Overdue",data.overdue],["Partly delivered",data.partial],["Disputed",data.disputed]] as const).map(([task,count])=>
+      <Link className="rv-ctl" key={task} href={invoices+"&task="+encodeURIComponent(task)}>{task} · {count} →</Link>)}
+    </div>
+    <p className="rv-basis">Open work across all dates · {currency}</p>
    </div>
    <div className="rv-account-grid">
     <div className="rv-surface"><div className="rv-spread"><h2>Where the money goes</h2><Link href={href}>Reports</Link></div>
@@ -68,14 +94,14 @@ export function BusinessPerformance(){
     <section className="rv-surface">
       <div className="rv-spread"><h2>Recent invoices</h2><Link href={invoices}>View invoices →</Link></div>
       {!recent.length&&<p className="rv-basis">No invoices issued during this period.</p>}
-      {recent.map(d=><div key={d.id} className="rv-fact rv-spread"><span><b>{d.body.contact}</b><br/>{d.number} · {d.issued}</span><strong>{fmt(d.total)}</strong></div>)}
+      {recent.map(d=><div key={d.id} className="rv-fact rv-spread"><span><b>{d.customer}</b><br/>{d.number} · {d.issued}</span><strong>{fmt(d.total)}</strong></div>)}
     </section>
     <section className="rv-surface">
       <div className="rv-spread"><h2>Sales by item</h2><Link href="/business/books?view=Inventory">Inventory →</Link></div>
       {!top.length&&<p className="rv-basis">No delivered items during this period.</p>}
       {top.map(([id,p],i)=><div className="rv-bar" key={id}>
        <div className="rv-spread"><span>{p.label}</span><b>{p.count}</b></div>
-       <div><i data-tone={i%4} style={{width:100*p.count/delivered.length+"%"}}/></div></div>)}
+       <div><i data-tone={i%4} style={{width:100*p.count/delivered+"%"}}/></div></div>)}
       {top.length>0&&<p className="rv-basis">Number of delivered invoices containing each item.</p>}
     </section>
    </div>

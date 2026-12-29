@@ -16,6 +16,11 @@ describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
     const {listBusinessVirtualAccounts,createBusinessDollarAccount}=await import("./businessAccountService");
     const {getBusinessWalletAccount}=await import("@/lib/ledger/accounts");
     const {getBalance}=await import("@/lib/ledger/balance");
+    const {getBusinessBalances}=await import("./businessWallet");
+    const accountCount=async()=>Number((await query("SELECT count(*) FROM ledger_accounts WHERE owner_type='business' AND owner_id=$1",[a])).rows[0].count);
+    const existing=await accountCount();
+    expect(await getBusinessBalances(a)).toHaveLength(4);
+    expect(await accountCount()).toBe(existing);
     const wallet=await getBusinessWalletAccount(a,"USD"),before=await getBalance(wallet);
     await query(`INSERT INTO business_virtual_accounts(business_account_id,provider,provider_ref,currency,account_number,routing_number,status)
       VALUES($1,'fixture',$2,'USD','123456','987654','pending')`,[a,randomUUID()]);

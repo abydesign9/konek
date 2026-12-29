@@ -243,7 +243,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   </form>
    {showPreview&&<aside id="draft-view" className="rv-preview-column">
      <div className="rv-head"><h2>Live preview</h2><span className="pill">Draft</span></div>
-     <article className="rv-draft-paper" style={{borderColor:prefs.ink||"#5144dc"}}>
+     <article data-typeface={prefs.typeface} data-spacing={prefs.spacing} className="rv-draft-paper" style={{borderColor:prefs.ink||"#5144dc"}}>
       <div className="row">{logo?<span role="img" aria-label="Company logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+logo+")"}}/>:<b className="rv-brand-tile">{data.brand.slice(0,1)}</b>}
        <div><strong>{data.brand}</strong><p>{names[kind]} · {currency}</p></div></div>
       <p className="muted">Prepared for</p><h3>{customer?.name||"Choose a customer"}</h3>

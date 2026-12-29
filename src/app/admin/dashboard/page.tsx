@@ -1,4 +1,4 @@
-import {ExecutiveOverview,period,report} from "./Performance";
+import {ExecutiveOverview,period,comparison} from "./Performance";
 import Link from "next/link";
 import {roleHasPermission} from "@/lib/admin/permissions";
 import {logAudit} from "@/lib/audit";
@@ -21,11 +21,11 @@ export default async function ExecutiveDashboardPage({searchParams: searchParams
   await logAudit(session.adminUserId,"dashboard_view","dashboard","dashboard",{reason:"Staff report"});
 
   const range=period(searchParams.range);
-  const [m,rows]=await Promise.all([executiveMetrics(),report(range)]);
+  const [m,{rows,previous}]=await Promise.all([executiveMetrics(),comparison(range)]);
   return (
     <AdminShell adminEmail={session.email}>
       <div className="min-w-0">
-        <ExecutiveOverview rows={rows} range={range}/>
+        <ExecutiveOverview previous={previous} rows={rows} range={range}/>
         <div className="rv-links mb-6"><Link href={"/admin/dashboard/transactions?range="+range}>Latest transactions →</Link><Link href={"/admin/dashboard/gmv?range="+range}>Product ranking →</Link></div>
         <Section title="Financial activity">
           <TableCard
