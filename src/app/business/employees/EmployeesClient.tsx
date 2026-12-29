@@ -40,10 +40,9 @@ export function EmployeesClient() {
   const [notice,notify]=useState("");
   const [failed,fail]=useState(false);
   const version=useRef(0);
-  async function load(signal?:AbortSignal){
+  function load(signal?:AbortSignal){
     const id=++version.current;
-    try{
-      const list=await businessFetch("/api/business/employees",{signal});
+    return businessFetch("/api/business/employees",{signal}).then(async list=>{
       const rows=await list.json();
       if(signal?.aborted||version.current!==id)return;
       if(!list.ok||!Array.isArray(rows.employees))throw Error();
@@ -51,9 +50,9 @@ export function EmployeesClient() {
       setCanManage(rows.canManage===true);
       payAccess(rows.payroll===true);
       setEmployees(rows.employees);
-    }catch{
+    }).catch(()=>{
       if(!signal?.aborted&&version.current===id){fail(true);setEmployees(null);setCanManage(false);payAccess(false);}
-    }
+    });
   }
   useEffect(()=>{
     const controller=new AbortController();
