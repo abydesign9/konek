@@ -1,5 +1,7 @@
 # raviion Handover (M1 to M12 and beyond)
 
+> **Historical document, superseded 24 December 2026.** Use [START-HERE.md](../START-HERE.md) and [docs/engineering-progress.md](engineering-progress.md) for current status and controls. Do not run commands from this handover, infer launch readiness, or use its provider and deployment instructions.
+
 This document hands over everything built so the team can start using raviion. It
 covers what the app is, how to run it, how money and verification work, every
 module (M1 to M12) plus the newer additions, and a day to day operations
