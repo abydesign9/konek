@@ -8,6 +8,8 @@ import {currencies,money} from "@/lib/books/math";
 
 export function BusinessPerformance(){
  const [data,show]=useState<PerformanceSummary>(),[failed,fail]=useState(false),[attempt,retry]=useState(0);
+ const [layout,arrange]=useState({metrics:true,breakdown:true,activity:true});
+ const [temporary,setTemporary]=useState(false);
  const [filters,set]=useState<{days:number;currency:string;branch:string;key:string}>();
  useEffect(()=>scheduleRead(()=>{
   const scope=document.querySelector<HTMLElement>("[data-business-scope]")?.dataset;
@@ -15,6 +17,8 @@ export function BusinessPerformance(){
   const key="ravion.performance."+scope.workspaceUser+"."+scope.businessScope;
   let branch="",days=30,currency="NGN";
   try{
+   const options=JSON.parse(localStorage.getItem(key+".layout")||"{}");
+   arrange({metrics:options?.metrics!==false,breakdown:options?.breakdown!==false,activity:options?.activity!==false});
    branch=localStorage.getItem(key)??"";
    const saved=JSON.parse(localStorage.getItem(key+":"+branch)||"{}");
    if([7,30,90].includes(saved.days))days=saved.days;
@@ -53,6 +57,11 @@ export function BusinessPerformance(){
   }catch{/* Keep working in private browsing. */}
   show(undefined);set(next);
  }
+ function saveLayout(next:typeof layout){
+  arrange(next);
+  try{localStorage.setItem(key+".layout",JSON.stringify(next));setTemporary(false);}
+  catch{setTemporary(true);}
+ }
  const {start,t,all,previous,top,recent,delivered}=data;
  const fmt=(amount:number)=>money(amount,currency).replace(/\.00$/,"");
  const href="/business/books?view=Reports&currency="+currency+"&branch="+encodeURIComponent(branch);
@@ -67,12 +76,21 @@ export function BusinessPerformance(){
     <select className="rv-ctl" aria-label="Performance currency" value={currency} onChange={e=>change({currency:e.target.value})}>{currencies.map(x=><option key={x}>{x}</option>)}</select>
    </div></div>
    <p className="rv-basis">{start} – {data.asOf} · Compared with {data.previousStart} – {data.previousEnd} · {branch||"All branches"}</p>
-   <div className="rv-metrics">
+   <details className="rv-surface my-3" id="personalise">
+    <summary className="cursor-pointer text-sm font-semibold">Customise overview</summary>
+    <p className="rv-basis" role="status">{temporary?"Storage unavailable. These changes last until you leave.":"Preferences apply to this workspace on this browser. Items needing attention always stay visible."}</p>
+    <div className="rv-actions">
+    {([["metrics","Sales and expenses"],["breakdown","Costs and receivables"],["activity","Invoices and items"]] as const).map(([id,label])=>
+      <label key={id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={layout[id]} onChange={e=>saveLayout({...layout,[id]:e.target.checked})}/>{label}</label>)}
+    <button type="button" className="rv-ctl" onClick={()=>saveLayout({metrics:true,breakdown:true,activity:true})}>Restore defaults</button>
+    </div>
+   </details>
+   {layout.metrics&&<div className="rv-metrics">
     <Link href={href}>Recognised sales<strong>{fmt(t.netSales)}</strong><small>Before tax · {difference(t.netSales,previous.netSales)}</small></Link>
     <Link href={"/business/books?view=Expenses&currency="+currency+"&branch="+encodeURIComponent(branch)}>Operating expenses<strong>{fmt(t.expenses)}</strong><small>Excludes capital · {difference(t.expenses,previous.expenses)}</small></Link>
     <Link href={href}>Contribution<strong>{fmt(t.contribution)}</strong><small>Est. before payroll · {difference(t.contribution,previous.contribution)}</small></Link>
     <Link href={invoices}>Unpaid invoices<strong>{fmt(all.receivable)}</strong><small>All open items</small></Link>
-   </div>
+   </div>}
    <div className="rv-surface my-4">
     <div className="rv-spread"><h2>Needs attention</h2><Link href="/business/books?view=Notifications">All notifications →</Link></div>
     <div className="rv-actions mt-3">
@@ -81,7 +99,7 @@ export function BusinessPerformance(){
     </div>
     <p className="rv-basis">Open work across all dates · {currency}</p>
    </div>
-   <div className="rv-account-grid">
+   {layout.breakdown&&<div className="rv-account-grid">
     <div className="rv-surface"><div className="rv-spread"><h2>Where the money goes</h2><Link href={href}>Reports</Link></div>
     {bars.map(([label,n],i)=><div className="rv-bar" key={label}><div className="rv-spread"><span>{label}</span><b>{fmt(n)}</b></div>
       <div><i data-tone={i} style={{width:100*Math.abs(n)/maximum+"%"}}/></div></div>)}
@@ -90,8 +108,8 @@ export function BusinessPerformance(){
      {[["Invoiced",all.invoiced],["Collected",all.received],["Unpaid",all.receivable],["Overdue",all.overdue]].map(([label,n])=>
        <p key={label} className="rv-spread rv-fact"><span>{label}</span><b>{fmt(Number(n))}</b></p>)}
      <p className="rv-basis">All dates · {currency}</p></div>
-   </div>
-   <div className="rv-account-grid mt-4">
+   </div>}
+   {layout.activity&&<div className="rv-account-grid mt-4">
     <section className="rv-surface">
       <div className="rv-spread"><h2>Recent invoices</h2><Link href={invoices}>View invoices →</Link></div>
       {!recent.length&&<p className="rv-basis">No invoices issued during this period.</p>}
@@ -105,6 +123,6 @@ export function BusinessPerformance(){
        <div><i data-tone={i%4} style={{width:100*p.count/delivered+"%"}}/></div></div>)}
       {top.length>0&&<p className="rv-basis">Number of delivered invoices containing each item.</p>}
     </section>
-   </div>
+   </div>}
  </section>;
 }

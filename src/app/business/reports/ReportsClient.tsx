@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
 
 interface Reports {
+  canReadStatement:boolean;
   monthMinor: number;
   allTimeMinor: number;
   batchCount: number;
@@ -24,7 +25,7 @@ export function ReportsClient() {
   useEffect(() => {
     businessFetch("/api/business/me")
       .then((r) => r.json())
-      .then((d) => setBusinessName(d.business?.legal_name));
+      .then((d) => setBusinessName(d.business?.legal_name)).catch(()=>setBusinessName(undefined));
     businessFetch("/api/business/reports")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d ? setReports(d) : setUnavailable(true))
@@ -45,11 +46,14 @@ export function ReportsClient() {
             <p className="mt-1 text-sm text-text-secondary">Connectivity spend across every distribution.</p>
           </div>
           <button type="button" onClick={()=>downloadBusinessFile("/api/business/reports/export")} className="min-h-11 rounded-xl border border-border-soft bg-white px-4 py-2 text-sm font-semibold text-indigo hover:bg-hover-tint">
-            Export CSV
+            Export distributions · CSV
           </button>
         </div>
 
         {!reports ? <p role="status" className="mt-5 rounded-2xl bg-white p-5 text-indigo">{unavailable ? "Reports unavailable. Reload to try again." : "Loading reports…"}</p> : <>
+        {reports.canReadStatement&&<Statement company={businessName}/>}
+        <h2 className="mt-6 font-heading font-bold">Benefit spend</h2>
+        <p className="text-sm">Batch totals include submitted amounts. Spend by service counts delivered items only.</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <div className="raviion-card-shadow rounded-2xl bg-white p-5">
             <p className="break-words font-heading text-xl tabular-nums font-bold text-indigo">{naira(reports?.monthMinor ?? 0)}</p>
@@ -99,7 +103,7 @@ export function ReportsClient() {
             <div key={p.purpose} className="flex flex-wrap items-center justify-between gap-2 break-words py-4">
               <span className="text-sm min-w-0 max-w-full font-medium text-indigo">{p.purpose}</span>
               <span className="text-sm text-text-secondary">
-                {p.items} employees · {naira(p.amount_minor)}
+                {p.items} items · {naira(p.amount_minor)}
               </span>
             </div>
           ))}
@@ -110,4 +114,69 @@ export function ReportsClient() {
       </div>
     </BusinessShell>
   );
+}
+
+function Statement({company}:{company?:string}){
+  const [format,selectFormat]=useState("csv"),[include,selectEntries]=useState("all");
+  const today=new Date().toISOString().slice(0,10);
+  const [currency,choose]=useState("NGN"),[from,start]=useState(today.slice(0,8)+"01"),[to,end]=useState(today);
+  const [waiting,wait]=useState(false),[message,say]=useState("");
+  type Result={opening:string;closing:string;entries:{at:string;reference:string;amount:string;kind:string;balance:string}[]};
+  const [data,set]=useState<Result>();
+  const path="/api/business/reports?"+new URLSearchParams({view:"statement",currency,from,to});
+  const money=(raw:string)=>{
+    const amount=BigInt(raw),n=amount<0n?-amount:amount;
+    return (amount<0n?"−":"")+currency+" "+(n/100n).toLocaleString("en-NG")+"."+String(n%100n).padStart(2,"0");
+  };
+  async function preview(){
+    if(waiting)return;
+    wait(true);set(undefined);say("");
+    try{
+      const response=await businessFetch(path);
+      if(!response.ok){say(response.status===422?"Over 1,000 entries. Choose a shorter period.":response.status===400?"Select up to 93 days.":"Check your workspace and finance access.");return;}
+      set(await response.json());
+    }catch{say("Could not load this statement. Please retry.");}
+    finally{wait(false);}
+  }
+  const entries=data?.entries.filter(row=>include==="all"||(include==="in"?BigInt(row.amount)>0n:BigInt(row.amount)<0n))??[];
+  return <section className="rv-surface my-5" id="statement">
+    <h2 className="font-heading font-bold">Account statement</h2>
+    <p className="my-2 text-sm">Business wallet entries · UTC dates · up to 93 days</p>
+    <form onSubmit={e=>{e.preventDefault();void preview();}} onChange={()=>{set(undefined);say("");}}>
+      <fieldset disabled={waiting} className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+        <label className="grid">Currency<select className="rv-ctl" value={currency} onChange={e=>choose(e.target.value)}>{["NGN","USD","EUR","GBP"].map(c=><option key={c}>{c}</option>)}</select></label>
+        <label className="grid">From<input className="rv-ctl min-w-0" type="date" value={from} required max={today} onChange={e=>start(e.target.value)}/></label>
+        <label className="grid">Through<input className="rv-ctl min-w-0" type="date" min={from} max={today} value={to} required onChange={e=>end(e.target.value)}/></label>
+        <label className="grid">Format<select className="rv-ctl" value={format} onChange={e=>{selectFormat(e.target.value);selectEntries("all");}}>
+          <option value="csv">CSV</option><option value="pdf">Print / PDF</option></select></label>
+        {format==="pdf"&&<label className="grid">Include<select className="rv-ctl" value={include} onChange={e=>selectEntries(e.target.value)}>
+          <option value="all">All entries</option><option value="in">Credits only</option><option value="out">Debits only</option></select></label>}
+        <button className="rv-ctl primary self-end">{waiting?"Loading…":"Preview statement"}</button>
+      </fieldset>
+    </form>
+    {message&&<p role="alert" className="my-3">{message}</p>}
+    {data&&<div className="mt-4 text-sm">
+      <div className="rv-spread"><strong>Opening · {money(data.opening)}</strong><strong>Closing · {money(data.closing)}</strong></div>
+      <p className="my-2" role="status">{entries.length} entries · Latest five shown</p>
+      {entries.slice(-5).reverse().map((row,i)=><div key={i} className="border-t py-3">
+        <div className="rv-spread"><span>{row.kind.replaceAll("_"," ")} · {row.at.slice(0,10)}</span><strong>{money(row.amount)}</strong></div>
+        <p className="break-all text-xs">{row.reference} · Balance {money(row.balance)}</p>
+      </div>)}
+      {format==="pdf"?<>
+        <button className="rv-ctl primary" onClick={()=>window.print()}>Print or save PDF</button>
+        <p className="mt-2 text-xs">Print includes every matching entry. Balances reflect all movements for the period.</p>
+        <article id="wallet-print" className="hidden">
+          <h1>Business wallet statement · {currency}</h1>
+          <p>{company} · {from} to {to} UTC · {include==="all"?"All entries":include==="in"?"Credits only":"Debits only"}</p>
+          <p>Opening · {money(data.opening)} · Closing · {money(data.closing)}</p>
+          <p>Balances include all movements. {entries.length} matching entries.</p>
+          {entries.map((row,i)=><div key={i} className="break-inside-avoid border-t py-2">
+            <p>{row.at} · {row.kind} · {row.reference}</p>
+            <strong>{money(row.amount)} · Balance {money(row.balance)}</strong>
+          </div>)}
+        </article>
+      </>:<><button className="rv-ctl" onClick={()=>void downloadBusinessFile(path+"&format=csv")}>Download current statement · CSV</button>
+      <p className="mt-2 text-xs">The download refreshes the selected period and includes all entries in minor units.</p></>}
+    </div>}
+  </section>;
 }

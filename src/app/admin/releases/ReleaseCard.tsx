@@ -6,8 +6,10 @@ export default function ReleaseCard({mode,version,service="esim_marketplace"}:{m
   const bulk=service==="business_distributions";
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  async function pause(next:string) {
-    if (!confirm("Stop new instructions for this service? Existing orders will continue to be checked.")) return;
+  const [proposal,review]=useState<"maintenance"|"emergency">();
+  async function pause() {
+    if (!proposal||busy||error)return;
+    const next=proposal;
     setBusy(true);
     try {
       const res=await fetch("/api/admin/releases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:next,version,service})});
@@ -29,8 +31,18 @@ export default function ReleaseCard({mode,version,service="esim_marketplace"}:{m
       </dl>
       <p className="mb-4 text-sm text-indigo/70">{commerce?"Pausing stops new instructions. Reconcile existing payments separately.":edu?"Pausing blocks new requests. Existing records and withdrawal of consent stay available.":bulk?"Pausing blocks new batches and recurring distributions. History stays available.":"Pausing stops new orders. Plan history and checks on outstanding orders stay available."}</p>
       {mode==="off" || mode==="emergency" ? <p className="rounded-xl bg-ivory p-3 text-sm">New orders are stopped. Reopening requires an independent release review.</p> :
-      <div className="flex flex-wrap gap-3"><button disabled={busy || mode==="maintenance"} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" onClick={()=>pause("maintenance")}>Pause orders</button>
-        <button disabled={busy} className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700" onClick={()=>pause("emergency")}>Emergency stop</button></div>}
+      proposal?<section className="rounded-2xl bg-slate-50 p-4 text-sm" aria-label="Review a configuration change">
+        <h3 className="font-semibold">Review a configuration change</h3>
+        <p className="my-2 capitalize">{service.replaceAll("_"," ")} · Version {version}</p>
+        <p>{mode} → {proposal==="emergency"?"Emergency stop":"Maintenance"}</p>
+        <p className="my-3">New instructions will stop. Existing orders still need reconciliation. Reopening requires a separate release review.</p>
+        <div className="rv-actions">
+          <button disabled={busy} className="rv-ctl" onClick={()=>review(undefined)}>Cancel</button>
+          <button disabled={busy||!!error} className="rv-ctl primary" onClick={pause}>{busy?"Checking…":proposal==="emergency"?"Confirm emergency stop":"Confirm pause"}</button>
+        </div>
+      </section>:
+      <div className="flex flex-wrap gap-3"><button disabled={busy || !!error || mode==="maintenance"} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" onClick={()=>review("maintenance")}>Pause orders</button>
+        <button disabled={busy||!!error} className="rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700" onClick={()=>review("emergency")}>Emergency stop</button></div>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>
   </section>;

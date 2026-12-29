@@ -78,4 +78,20 @@ describe.skipIf(!process.env.DATABASE_URL)("workspace boundaries",()=>{
     expect((await listWorkspaces(staff)).some(c=>c.id===a)).toBe(false);
     expect((await query("SELECT 1 FROM audit_log WHERE actor=$1 AND action='business_invite_declined'",[staff])).rowCount).toBe(1);
   });
+  it("isolates posted business wallet movements by company, currency and period",async()=>{
+    const {walletStatement}=await import("./walletStatement");
+    const {getPlatformAccount,getBusinessWalletAccount}=await import("@/lib/ledger/accounts");
+    const {postJournal}=await import("@/lib/ledger/postJournal");
+    const wallet=await getBusinessWalletAccount(b,"NGN");
+    const gateway=await getPlatformAccount("NGN","gateway");
+    const {journalId}=await postJournal({description:"Statement fixture",journalType:"funding",entries:[
+      {accountId:wallet,currency:"NGN",amountMinor:12345},{accountId:gateway,currency:"NGN",amountMinor:-12345}]});
+    const day=(offset:number)=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
+    const period={currency:"NGN",from:day(-1),to:day(0)};
+    const report=await walletStatement(b,period);
+    expect(report?.entries).toEqual([expect.objectContaining({amount:"12345",balance:"12345",reference:journalId})]);
+    expect((await walletStatement(a,period))?.entries).toEqual([]);
+    expect((await walletStatement(b,{...period,currency:"USD"}))?.entries).toEqual([]);
+    expect(await walletStatement(b,{currency:"NGN",from:day(1),to:day(2)})).toMatchObject({opening:"12345",closing:"12345",entries:[]});
+  });
 });

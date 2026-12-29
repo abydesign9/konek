@@ -143,7 +143,8 @@ export async function registration({actor,company,staff}:Scope,b:Input={}){
      const decision=fixture&&(!staff||can("verify","manage"))?await one("SELECT result,payee FROM assisted.test_decisions WHERE application=$1 ORDER BY revision DESC LIMIT 1",id):undefined;
      const authorised=!!await one("SELECT 1 FROM assisted.upgrades WHERE application=$1 AND authorised_at IS NOT NULL",id);
      await audit(id,"open");
-     return {...state,detail:{...item,decision,authorised,contentVersion:a.content_version,confirmed,consents:inspect?consents:[],config:{...safeConfig(c,can("manage")),templates:conversation&&staff?c.templates:[],disabledStages:staff?c.disabledStages:[]},answers:inspect?answers():undefined,
+     const charges=!staff&&!proof&&a.price?{government:a.price.government,passed:a.price.passed,service:a.price.service,tax:a.price.tax}:undefined;
+     return {...state,detail:{...item,charges,decision,authorised,contentVersion:a.content_version,confirmed,consents:inspect?consents:[],config:{...safeConfig(c,can("manage")),templates:conversation&&staff?c.templates:[],disabledStages:staff?c.disabledStages:[]},answers:inspect?answers():undefined,
        submitted:inspect&&a.submitted?decryptJson(a.submitted,"submitted:"+id):undefined,
        files:permitted.map(f=>({id:f.id,ticket:f.ticket,slot:f.slot,category:f.category,version:f.version,mime:f.mime,size_bytes:f.size_bytes,status:f.status,created_at:f.created_at})),
        payments,events:events.map(e=>({...e,body:undefined,message:conversation||can("verify")?decryptJson(e.body,"event:"+id):""})),

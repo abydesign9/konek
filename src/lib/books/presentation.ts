@@ -54,3 +54,17 @@ export function buyerInvoice(d:Doc){
  (b.paymentTerms?'<aside><strong>Payment instructions</strong><br>'+escape(b.paymentTerms)+'</aside>':'')+
  (b.footer?'<aside>'+escape(b.footer)+'</aside>':'')+'</section></body></html>';
 }
+
+export function quoteHistory<T extends {id:string;source:string;kind:string;contact:string;currency:string}>(current:T,records:T[]){
+ const versions=records.filter(d=>d.kind==="quote"&&d.contact===current.contact&&d.currency===current.currency);
+ const byId=new Map(versions.map(v=>[v.id,v])),next=new Map(versions.filter(v=>v.source).map(v=>[v.source,v]));
+ const result=[current],seen=new Set([current.id]);
+ for(let v=byId.get(current.source);v&&!seen.has(v.id);v=byId.get(v.source)){
+  result.push(v);seen.add(v.id);
+ }
+ result.reverse();
+ for(let v=next.get(current.id);v&&!seen.has(v.id);v=next.get(v.id)){
+  result.push(v);seen.add(v.id);
+ }
+ return result;
+}

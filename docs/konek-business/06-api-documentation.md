@@ -93,3 +93,17 @@ To update, include the draft `id` and its latest `draft_revision` as `revision`.
 `payCycle` through the scoped Books route accepts `roster` for the reviewed CSV and optional `originalRoster` for the uploaded source. The original is supporting evidence. Only the reviewed roster and effective compensation are used to calculate payroll. After a successful calculation, the existing Books response exposes the retained source and submitted roster to authorised finance users in the isolated workspace. Older cycles still return their single submitted roster. Never include either roster in application logs.
 
 The scoped Business card service keeps the card profile ID on replacement. Its `generation` increments after confirmation by the test issuer. Captured purchases carry the generation they were originally authorised against. A settled purchase's open dispute remains on that purchase. Pending authorisations and refunds must clear before replacement. A previous generation cannot start purchases. Card closure still requires outstanding disputes to be resolved.
+
+## Business wallet statements
+
+The Business reports page calls `GET /api/business/reports?view=statement&currency=NGN&from=2026-12-01&to=2026-12-29` through the existing workspace client. This is a session endpoint. It requires a verified business, the selected workspace header and a current owner, admin, finance or finance_viewer membership. Never pass an account ID in place of membership. The full reports view returns `canReadStatement` to control visibility. The server checks access again on each statement and download request.
+
+- Use NGN, USD, EUR or GBP and two inclusive UTC calendar dates. The maximum window is 93 days. A malformed date or unsupported currency returns HTTP 400. Disallowed roles receive 403.
+- The JSON contains currency, from, to, opening, closing and entries. Each entry contains at, reference, kind, amount and balance. References are journal IDs. All monetary fields are signed base-ten strings in minor units. Keep them as integers, including values above the JavaScript safe integer range. The statement excludes descriptions, other accounts and counterparties.
+- Opening is the sum of entries before the first UTC midnight. Closing includes the entire final day. Ordering uses timestamp then entry ID. Windows over 1,000 rows return 422. Reduce the period instead of treating an incomplete list as a full statement.
+- Add `format=csv` for a fresh read. The CSV includes opening, movements and closing. Text cells beginning with spreadsheet operators are escaped, including negative amounts. The preview shows the five most recent movements. Later entries may appear in a new download.
+- Distribution exports remain a separate report. The CSV masks phone numbers outside the detailed finance roles, replaces raw error strings with a delivery issue label and uses the shared spreadsheet escaping routine. Both report types request private, non-cacheable responses.
+
+These reads create no accounts, reservations, payments or provider calls. The existing subscription and invoice API credentials confer no statement access.
+
+Print / PDF uses the statement already loaded in the browser. Choose all movements, credits or debits before preview. The filter affects the rows printed. Opening, closing and running balances always reflect the complete ledger for that wallet and period. No print data goes to a rendering service.

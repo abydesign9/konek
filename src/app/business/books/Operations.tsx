@@ -187,6 +187,23 @@ export function Procurement({data,run,d}:Base&{d:Doc}){
    })}
  </section>;
 }
+function ExpenseRejection({d,run}:{d:Doc;run:Run}){
+ const [reason,setReason]=useState<string|null>(null);
+ if(reason===null)return <button type="button" onClick={()=>setReason("")}>Reject with reason</button>;
+ return <div className="entry w-full" role="group" aria-label="Expense rejection">
+  <h4>Reject {money(d.total,d.currency)}?</h4>
+  <p>Explain why this expense cannot be approved. The reason will appear on the expense record.</p>
+  <label>Rejection reason
+   <textarea aria-label="Rejection reason" className="w-full" rows={3} required maxLength={300}
+     value={reason} onChange={e=>setReason(e.target.value)}/>
+  </label>
+  <p className="muted">{reason.length} of 300 characters</p>
+  <div className="bar">
+   <button type="button" onClick={()=>setReason(null)}>Cancel rejection</button>
+   <button type="button" disabled={!reason.trim()} onClick={()=>void run({action:"reject",id:d.id,reason:reason.trim()})}>Confirm rejection</button>
+  </div>
+ </div>;
+}
 export function Expense({data,run,d}:Base&{d:Doc}){
  const finance=cashier(data.role)&&data.plan==="standard";
  const review=reviewer(data.role)&&data.plan==="standard"&&(data.actor!==d.author||
@@ -209,7 +226,7 @@ export function Expense({data,run,d}:Base&{d:Doc}){
   {d.state==="pending"&&review&&<div className="bar">
    {claim&&!d.claim_reviewer?<button onClick={()=>void run({action:"reviewClaim",id:d.id})}>Confirm manager review</button>:
      (!d.body.cardTransaction||finance)&&(!claim||finance&&d.claim_reviewer!==data.actor)&&<button className="primary" onClick={()=>void run({action:"approve",id:d.id})}>Approve expense</button>}
-   <button onClick={()=>{const reason=prompt("Why reject this expense?");if(reason?.trim())void run({action:"reject",id:d.id,reason});}}>Reject with reason</button>
+   <ExpenseRejection key={d.id} d={d} run={run}/>
   </div>}
   {d.next_expense&&d.state==="issued"&&<div className="entry"><p>Monthly · Next expense {d.next_expense}</p>
     {finance&&<div className="bar">{d.next_expense<=today()&&<button onClick={()=>void run({action:"expenseCycle",id:d.id,cycle:d.next_expense})}>Create for review</button>}

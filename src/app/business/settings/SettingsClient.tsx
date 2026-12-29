@@ -114,21 +114,20 @@ export function SettingsClient() {
     }
   }
 
-  async function remove(memberId: string) {
-    if(!confirm("Remove this member’s access to the workspace?"))return;
-    const res=await businessFetch(`/api/business/team/${memberId}`, { method: "DELETE" }).catch(()=>null);
-    setTeamMsg(res?.ok?"Access removed.":"Could not confirm removal. Check the member’s access.");
-    load();
-  }
-
-  async function changeRole(memberId: string, newRole: string) {
-    if (!confirm("Changing a role pauses access and cancels outstanding distribution permissions. The member must accept the new role.")) return;
-    const result=await businessFetch(`/api/business/team/${memberId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: newRole }),
-    });
-    setTeamMsg(result.ok?"Role offered. Awaiting acceptance.":"Could not change this role.");
+  const [review,selectMember]=useState<{member:TeamMember;target?:string;remove?:boolean}>();
+  const [changing,setChanging]=useState(false);
+  async function confirmChange(){
+    if(!review||changing||!canManageTeam)return;
+    const {member,remove,target}=review;
+    if(!remove&&(!target||!availableRoles.includes(target)||target===member.role))return;
+    setChanging(true);
+    setTeamMsg(null);
+    const response=await businessFetch("/api/business/team/"+member.id,remove?{method:"DELETE"}:{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:target})
+    }).catch(()=>null);
+    setTeamMsg(response?.ok?(remove?"Access removed.":"Role offered. Awaiting acceptance."):"Could not confirm this change. Check the member’s current access before trying again.");
+    setChanging(false);
+    selectMember(undefined);
     load();
   }
 
@@ -192,21 +191,22 @@ export function SettingsClient() {
                 <div key={m.id} className="rv-person">
                   <span aria-hidden="true">{(m.full_name||"Team member").split(/ +/).slice(0,2).map(t=>t[0]).join("").toUpperCase()}</span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-indigo">{m.full_name ?? m.phone}</p>
+                    <button type="button" className="block max-w-full truncate text-sm font-medium text-indigo underline" disabled={changing}
+                      onClick={()=>selectMember({member:m})}>{m.full_name ?? m.phone}</button>
                     <p className="truncate text-xs text-text-secondary">{m.phone}{m.status==="invited"?" · Awaiting acceptance":""}</p>
                   </div>
                   {canManageTeam ? (
                     <div className="flex shrink-0 items-center gap-2">
                       <select
-                        aria-label={"Role for "+(m.full_name||m.phone)} disabled={m.status==="invited"} value={m.role}
-                        onChange={(e) => changeRole(m.id, e.target.value)}
+                        aria-label={"Role for "+(m.full_name||m.phone)} disabled={changing||m.status==="invited"} value={m.role}
+                        onChange={(e) => selectMember({member:m,target:e.target.value})}
                         className="rounded-lg border border-border-soft px-2 py-1.5 text-xs capitalize"
                       >
-                        {TEAM_ROLES.map((r) => (
+                        {TEAM_ROLES.filter(r=>r===m.role||availableRoles.includes(r)).map((r) => (
                           <option key={r} value={r}>{r}</option>
                         ))}
                       </select>
-                      <button onClick={() => remove(m.id)} className="text-xs font-semibold text-red-600 hover:underline">
+                      <button disabled={changing} onClick={() => selectMember({member:m,remove:true})} className="text-xs font-semibold text-red-600 hover:underline">
                         Remove
                       </button>
                     </div>
@@ -216,6 +216,18 @@ export function SettingsClient() {
                 </div>
               ))}
             </div>
+            {teamMsg && <p role="status" className="mt-2 text-sm text-text-secondary">{teamMsg}</p>}
+            {review&&<section aria-label="Member access" className="my-3 rounded-xl bg-slate-50 p-4 text-sm text-indigo">
+              <h3 className="font-semibold">{review.remove?"Remove workspace access?":review.target?"Review role change":"Member access"}</h3>
+              <p className="my-2 break-words">{review.member.full_name} · {review.member.phone}</p>
+              <p>{business?.legal_name} · {review.member.role.replaceAll("_"," ")} · {review.member.status}</p>
+              {review.remove&&<p className="my-3">This ends access to this workspace and cancels any outstanding invitation. To restore access, send a new invitation.</p>}
+              {review.target&&<p className="my-3">New role · {review.target.replaceAll("_"," ")}. Access pauses and outstanding distribution permissions are cancelled. The member has 48 hours to accept.</p>}
+              <div className="rv-actions mt-3">
+                <button className="rv-ctl" disabled={changing} onClick={()=>selectMember(undefined)}>{review.remove||review.target?"Cancel":"Close"}</button>
+                {canManageTeam&&(review.remove||review.target)&&<button className="rv-ctl primary" disabled={changing} onClick={confirmChange}>{changing?"Checking…":review.remove?"Confirm removal":"Offer new role"}</button>}
+              </div>
+            </section>}
             {canManageTeam && business && (reviewInvite?<section aria-label="Review invitation" className="rounded-xl bg-slate-50 p-4 text-sm text-indigo">
               <h3 className="font-semibold">Review invitation</h3>
               <p className="my-2 break-words">{business?.legal_name} · {invitePhone}</p>
@@ -253,7 +265,7 @@ export function SettingsClient() {
                 </div>
               </div>
             )}
-            {teamMsg && <p role="status" className="mt-2 text-sm text-text-secondary">{teamMsg}</p>}
+
           </div>
         </section>
 

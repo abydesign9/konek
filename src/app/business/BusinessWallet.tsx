@@ -118,6 +118,15 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
          <>Available · <b>{hidden?"••••••":card.currency+" "+(Number(card.available)/100).toLocaleString("en-NG",{maximumFractionDigits:2})}</b></>:card?"Only the last four digits are shown.":"Business cards"}</span><Link href="/business/cards">Manage</Link></div>
       </div>
      </div>
+      <details className="rv-surface mt-4" id="wallet-help">
+        <summary className="cursor-pointer text-sm font-semibold">Help &amp; support</summary>
+        <h3 className="mt-4 font-semibold">Waiting for a transfer?</h3>
+        <p className="my-2 text-sm">Check the reference and status in transfer history before sending again. A pending payment can still complete.</p>
+        <div className="rv-actions"><Link className="rv-ctl" href="/business/vendors">Transfer history</Link>
+          <Link className="rv-ctl" href="/business/security">Review workspace activity</Link>
+          <Link className="rv-ctl" href="/support">Contact support</Link></div>
+        <p className="mt-3 text-sm">Share only the reference. Keep passwords, card details and authentication codes private.</p>
+      </details>
       {performance}
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}

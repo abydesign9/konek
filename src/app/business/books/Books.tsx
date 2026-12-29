@@ -51,6 +51,7 @@ export default function Books(){
  const [data,set]=useState<Desk>(),[error,warn]=useState(""),[busy,lock]=useState(false),[refresh,reload]=useState(0);
  const [tab,switchTab]=useState("Summary"),[form,compose]=useState(""),[id,open]=useState(""),[query,search]=useState(""),[limit,more]=useState(20);
  const [currency,choose]=useState("NGN"),[project,job]=useState(""),[branch,site]=useState("");
+ const [saved,recordSaved]=useState("");
  const [link,share]=useState("");
  const [filter,filterBy]=useState("All");
  const retry=useRef({body:"",key:""}),pending=useRef(false);
@@ -81,14 +82,18 @@ export default function Books(){
  },[route,role,plan]);
  const run:Run=async input=>{
   if(pending.current)return;
-  pending.current=true;lock(true);warn("");
+  pending.current=true;lock(true);warn("");recordSaved("");
   const body=JSON.stringify(input);
   if(body!==retry.current.body)retry.current={body,key:crypto.randomUUID()};
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
    compose("");selectLayout("");open(["testDelivery","testSubscription","sandboxPlan"].includes(String(input.action))?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
-   set(await request());window.scrollTo(0,0);
+   const refreshed:Desk=await request();
+   set(refreshed);
+   if(["saveDraft","invoice","quote","reviseQuote","saveExpenseDraft","order","expense","replaceInvoice"].includes(String(input.action))&&
+     refreshed.documents.some(doc=>doc.id===result.id))recordSaved(result.id);
+   window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
    if(err.status===401||err.status===403&&/role|active verified|paused|workspace/i.test(err.message)){set(undefined);compose("");}
@@ -100,7 +105,7 @@ export default function Books(){
  };
  function navigate(t:string){
    if(form&&!confirm("Discard this form?"))return;
-   updateRoute(t);display(false);restrict("");selectLayout("");share("");switchTab(t);compose("");open("");search("");filterBy("All");more(20);warn("");site("");job("");
+   recordSaved("");updateRoute(t);display(false);restrict("");selectLayout("");share("");switchTab(t);compose("");open("");search("");filterBy("All");more(20);warn("");site("");job("");
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
@@ -360,6 +365,10 @@ export default function Books(){
   </>;
  }
  return <BusinessShell businessName={data?.brand}><div className="books">
+ {saved&&saved===id&&!form&&data?.documents.some(doc=>doc.id===saved)&&<div className="rv-surface rv-spread mb-3" role="status" id="saved-record">
+   <strong>Record saved · {data.documents.find(doc=>doc.id===saved)?.number}</strong>
+   <button type="button" className="rv-ctl" onClick={()=>recordSaved("")}>Dismiss</button>
+ </div>}
  {error&&<div role="alert" className="alert">{error} {!data&&<button onClick={()=>reload(refresh+1)}>Retry</button>}</div>}
  {data?<fieldset disabled={busy} className="min-w-0">{content(data)}</fieldset>:!error&&<p role="status">Loading business records…</p>}</div></BusinessShell>;
 }

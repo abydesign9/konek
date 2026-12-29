@@ -1,3 +1,4 @@
+import {mayReadStatement,statementPeriod,walletStatement,statementCSV} from "@/lib/business/walletStatement";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
@@ -14,6 +15,18 @@ export async function GET(request:Request) {
   if (!gate.ok) return NextResponse.json({ error: "no business account" }, { status: 404 });
   const membership = gate.membership;
   const bizId = membership.businessAccountId;
+  const params=new URL(request.url).searchParams;
+  if(params.get("view")==="statement"){
+    const headers={"Cache-Control":"private, no-store"};
+    if(!mayReadStatement(membership.role))return NextResponse.json({error:"Finance access required."},{status:403,headers});
+    const period=statementPeriod(params);
+    if(!period)return NextResponse.json({error:"Choose a currency and up to 93 days."},{status:400,headers});
+    const result=await walletStatement(bizId,period);
+    if(!result)return NextResponse.json({error:"Over 1,000 entries. Choose a shorter period."},{status:422,headers});
+    if(params.get("format")==="csv")return new NextResponse(statementCSV(result),{headers:{...headers,
+      "Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="wallet-statement.csv"'}});
+    return NextResponse.json(result,{headers});
+  }
   if(new URL(request.url).searchParams.get("view")==="overview"){
     // Same verified membership, one snapshot. Never send the employee directory,
     // recipient lists or an unbounded batch history to the dashboard.
@@ -67,7 +80,8 @@ export async function GET(request:Request) {
     monthMinor: Number(totals[0]?.month_minor ?? 0),
     allTimeMinor: Number(totals[0]?.all_minor ?? 0),
     batchCount: Number(totals[0]?.batches ?? 0),
+    canReadStatement: mayReadStatement(membership.role),
     byPurpose,
     byService,
-  });
+  },{headers:{"Cache-Control":"private, no-store"}});
 }

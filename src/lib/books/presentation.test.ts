@@ -24,3 +24,14 @@ it("exports only the approved buyer fields with repeating A4 headings and groupe
  for(const value of ["Bank 4019","table-header-group","break-inside:avoid","overflow-wrap:anywhere","size:A4","Balance due"])expect(html).toContain(value);
  expect(()=>buyerInvoice({...d,state:"draft"})).toThrow();
 });
+
+it("follows quotation revisions in order without crossing invoices, customers or cycles",async()=>{
+ const {quoteHistory}=await import("./presentation");
+ const a={id:"a",source:"",contact:"studio",currency:"NGN",kind:"quote"};
+ const b={...a,id:"b",source:"a"},c={...a,id:"c",source:"b"};
+ const rows=[c,b,a,{...b,id:"d",source:"c",kind:"invoice"},{...b,id:"e",source:"c",contact:"other"}];
+ expect(quoteHistory(b,rows)).toEqual([a,b,c]);
+ expect(quoteHistory(a,rows)).toEqual([a,b,c]);
+ expect(quoteHistory(c,rows)).toEqual([a,b,c]);
+ expect(quoteHistory(b,[b,{...a,source:"b"}])).toHaveLength(2);
+});

@@ -204,6 +204,9 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await call(manager,{...publish,version:1,config:{...cfg,fields,requirements:"Changed requirements",costs:{...cfg.costs,fixed:49000}}});
     const original=await detail(owner,id);
     expect(original).toMatchObject({total:27500,version:1,config:{requirements:"Initial requirements"},submitted:{names:"First name"}});
+    expect(original.charges).toEqual({government:0,passed:0,service:27500,tax:0});
+    expect(original.price).toBeNull();
+    expect(original.config.costs).toBeUndefined();
     expect(original.config.fields.find(field=>field.key==="ownership")?.required).toBeFalsy();
     const refund={...confirmed,status:"Refunded",reference:"TEST-"+randomUUID()};
     await act(finance,id,refund,400);

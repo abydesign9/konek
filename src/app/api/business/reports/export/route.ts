@@ -3,10 +3,8 @@ import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
 
-function csvCell(value: string | number): string {
-  const s = String(value);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+import {csv} from "@/lib/books/report";
+import {mayReadStatement} from "@/lib/business/walletStatement";
 
 // CSV export of every distribution line item — the M9 "Export CSV" report.
 export async function GET() {
@@ -42,7 +40,7 @@ export async function GET() {
     [membership.businessAccountId]
   );
 
-  const lines = ["Date,Purpose,Service,Network,Recipient,Amount NGN,Status,Error"];
+  const lines = [["Date","Purpose","Service","Network","Recipient","Amount NGN","Status","Error"]];
   for (const r of rows) {
     lines.push(
       [
@@ -50,19 +48,19 @@ export async function GET() {
         r.purpose,
         r.service_type ?? "",
         r.network ?? "",
-        r.phone ?? "",
+        mayReadStatement(membership.role)?r.phone??"":r.phone?"••••"+r.phone.replace(/\D/g,"").slice(-4):"",
         r.amount_minor ? (Number(r.amount_minor) / 100).toFixed(2) : "",
         r.status,
-        r.error ?? "",
+        r.error?"Delivery issue":"",
       ]
-        .map(csvCell)
-        .join(",")
+
     );
   }
 
   const filename = `raviion-business-distributions-${new Date().toISOString().slice(0, 10)}.csv`;
-  return new NextResponse(lines.join("\n"), {
+  return new NextResponse(csv(lines), {
     headers: {
+      "Cache-Control":"private, no-store",
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
     },

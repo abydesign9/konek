@@ -168,6 +168,16 @@ export function CampaignsClient() {
                   </div>
                 )}
 
+                <details className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-indigo">
+                  <summary className="cursor-pointer font-semibold">Campaign performance</summary>
+                  <dl className="mt-3 space-y-3">
+                    <div className="rv-spread"><dt>Distributions</dt><dd>{c.batch_count}</dd></div>
+                    <div className="rv-spread"><dt>Spend</dt><dd>{naira(spentMinor)}</dd></div>
+                    <div className="rv-spread"><dt>Average per distribution</dt><dd>{Number(c.batch_count)>0?naira(Math.round(spentMinor/Number(c.batch_count))):"—"}</dd></div>
+                    <div className="rv-spread"><dt>{budgetMinor!=null&&spentMinor>budgetMinor?"Over budget":"Remaining budget"}</dt>
+                      <dd>{budgetMinor===null?"No limit set":naira(Math.abs(budgetMinor-spentMinor))}</dd></div>
+                  </dl>
+                </details>
                 {(c.start_date || c.end_date) && (
                   <p className="mt-2 text-xs text-text-secondary">
                     {c.start_date ? new Date(c.start_date).toLocaleDateString() : "No start"} – {c.end_date ? new Date(c.end_date).toLocaleDateString() : "No end"}

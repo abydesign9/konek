@@ -3,7 +3,7 @@ import {businessFetch} from "@/lib/business/scopedFetch";
 import {OrderPanel,FulfilmentPanel} from "./Orders";
 import {QuoteFiles} from "./QuoteFiles";
 import {useState} from "react";
-import {buyerInvoice} from "@/lib/books/presentation";
+import {buyerInvoice,quoteHistory} from "@/lib/books/presentation";
 import type {CSSProperties} from "react";
 import {generationReasons,type Desk,type Doc,type Payment,editor,cashier,reviewer,status,today} from "@/lib/books/model";
 import {adjusted,outstanding} from "@/lib/books/balances";
@@ -150,6 +150,14 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {p&&refunds.some(r=>r.payment===p.id)&&<p className="alert">This receipt has a later refund. Open the invoice for the refund record.</p>}
  {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!d.body.cardTransaction&&!refunds.some(r=>r.payment===p.id)&&<ReverseEntry key={p.id} title="Reverse payment record"
    record={d.number+" · R-"+p.receipt_no} amount={fmt(p.amount)} submit={reason=>void run({action:"reverse",id:p.id,reason})}/>}</>:<>
+ {d.kind==="quote"&&<details className="panel no-print" id="revisions">
+   <summary>Quotation history</summary>
+   <p className="muted">Earlier versions are kept for reference. Review the status before sharing a quotation.</p>
+   {quoteHistory(d,data.documents).map(v=><div className="entry row" key={v.id}>
+     <div><b>{v.number}</b><p>{v.issued} · {status(v).replaceAll("_"," ")} · {fmt(v.total)}</p></div>
+     {v.id===d.id?<span className="pill">Viewing</span>:<button onClick={()=>open(v.id)}>Open {v.number}</button>}
+   </div>)}
+ </details>}
  {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
  {sale&&issued&&<CreditNotes refunds={refunds} invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}

@@ -1,4 +1,5 @@
 "use client";
+import {minor,money} from "@/lib/books/math";
 import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -33,7 +34,7 @@ export function DistributionsClient() {
   const [batches, setBatches] = useState<Batch[]>([]);
 
   const [campaignName, setCampaignName] = useState("Monthly Internet Allowance");
-  const [csv, setCsv] = useState("mtn,08011112222,1000\nglo,08033334444,500");
+  const [csv, setCsv] = useState("mtn,08000000001,1000\nglo,08000000002,500");
   const [campaignId, setCampaignId] = useState("");
   const [campaignOptions, setCampaignOptions] = useState<CampaignOption[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -61,33 +62,50 @@ export function DistributionsClient() {
   }
   useEffect(() => scheduleRead(load), []);
 
+  const [review,preview]=useState(false);
+  const [uncertain,block]=useState(false);
+  const lines=csv.split("\n").map(row=>row.trim()).filter(Boolean);
+  const items=lines.slice(0,500).map(line=>{
+    const fields=line.split(",").map(s=>s.trim());
+    const [serviceType,network,phone,amount]=fields.length===3?["airtime",...fields]:fields;
+    return {serviceType,network,phone:phone?.replace(/^\+?234(?=[789]\d{9}$)/,"0"),amountMinor:fields.length>4?-1:minor(amount??"")};
+  });
+  const total=items.reduce((sum,row)=>sum+row.amountMinor,0);
+  function reviewBatch(){
+    if(!campaignName.trim()||!lines.length||lines.length>500)return setUploadResult("Add a distribution name and between 1 and 500 rows.");
+    const numbers=new Set<string>();
+    for(const [i,row] of items.entries()){
+      if(!["airtime","data"].includes(row.serviceType)||!["mtn","glo","airtel","9mobile"].includes(row.network)
+        ||!/^0[789]\d{9}$/.test(row.phone)||row.amountMinor<=0)return setUploadResult("Check row "+(i+1)+". Use a supported network, a Nigerian mobile number and a positive naira amount.");
+      const id=row.serviceType+":"+row.phone;
+      if(numbers.has(id))return setUploadResult("Duplicate recipient and service on row "+(i+1)+". Check the list before continuing.");
+      numbers.add(id);
+    }
+    if(!Number.isSafeInteger(total))return setUploadResult("Check the total value.");
+    setUploadResult(null);preview(true);
+  }
   async function send() {
+    if(!review||uploading||uncertain||!mayDistribute||!kybVerified)return;
     setUploading(true);
     setUploadResult(null);
-    const items = csv
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const parts = line.split(",").map((s) => s.trim());
-        const hasService = parts[0] === "airtime" || parts[0] === "data";
-        const [serviceType, network, phone, amountNaira] = hasService ? parts : ["airtime", ...parts];
-        return { serviceType, network, phone, amountMinor: Math.round(Number(amountNaira) * 100) };
+    try{
+      const res=await businessFetch("/api/business/bulk-batches",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({purpose:campaignName.trim(),items,campaignId:campaignId||undefined}),
+        signal:AbortSignal.timeout(30000)
       });
-
-    const res = await businessFetch("/api/business/bulk-batches", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ purpose: campaignName, items, campaignId: campaignId || undefined }),
-    });
-    setUploading(false);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setUploadResult(`Error: ${data.error}`);
-      return;
-    }
-    setUploadResult(`Delivered ${data.delivered}, failed ${data.failed}`);
-    load();
+      const result=await res.json();
+      if(!res.ok){
+        if(res.status>=500&&result?.code!=="programme_unavailable")throw Error();
+        setUploadResult(result?.error||"Unable to submit this distribution.");return;
+      }
+      const {delivered,failed,pending,batchId}=result;
+      if(!batchId||![delivered,failed,pending].every(n=>Number.isInteger(n)&&n>=0)||delivered+failed+pending!==items.length)throw Error();
+      setUploadResult("Batch "+batchId+" · Delivered "+delivered+" · Failed "+failed+" · Pending "+pending+(pending?". Do not resend pending rows.":""));
+      setCsv("");load();
+    }catch{
+      block(true);setUploadResult("Result unavailable. Check distribution history before starting another batch. Do not resend this list.");
+    }finally{preview(false);setUploading(false);}
   }
 
   return (
@@ -108,9 +126,26 @@ export function DistributionsClient() {
           <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-4 sm:p-6">
             <h2 id="new-benefit" className="mb-4">New distribution</h2>
 
-            <label className="mb-2 block text-sm text-text-secondary">Distribution Name</label>
+            {review?<section aria-label="Distribution review">
+              <h3 className="font-bold text-indigo">Distribution review</h3>
+              <p className="break-words">{campaignName} · {items.length} recipients</p>
+              {campaignId&&<p>Campaign · {campaignOptions.find(c=>c.id===campaignId)?.name}</p>}
+              <strong className="my-2 block text-xl">{money(total,"NGN")}</strong>
+              <p>Test benefits only. No live airtime or data will be sent.</p>
+              <ul className="my-3 max-h-64 overflow-auto">
+                {items.map(row=><li key={row.phone+row.serviceType} className="flex flex-wrap justify-between gap-2 border-b py-3 text-sm">
+                  <span>{row.network.toUpperCase()} · {row.serviceType} · ••••{row.phone.slice(-4)}</span>
+                  <b>{money(row.amountMinor,"NGN")}</b>
+                </li>)}
+              </ul>
+              <div className="rv-actions">
+                <button disabled={uploading} className="rv-ctl" onClick={()=>preview(false)}>Edit list</button>
+                <button disabled={uploading} className="rv-ctl primary" onClick={()=>void send()}>{uploading?"Submitting…":"Confirm test distribution"}</button>
+              </div>
+            </section>:<>
+            <label htmlFor="benefit-name" className="mb-2 block text-sm text-text-secondary">Distribution Name</label>
             <input
-              value={campaignName}
+              id="benefit-name" value={campaignName}
               onChange={(e) => setCampaignName(e.target.value)}
               className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
             />
@@ -119,7 +154,7 @@ export function DistributionsClient() {
               <>
                 <label className="mb-2 block text-sm text-text-secondary">Link to campaign (optional)</label>
                 <select
-                  value={campaignId}
+                  aria-label="Link to campaign" value={campaignId}
                   onChange={(e) => setCampaignId(e.target.value)}
                   className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
                 >
@@ -135,7 +170,7 @@ export function DistributionsClient() {
               Recipients — one per line: network,phone,amount₦ (or data,network,phone,amount₦)
             </label>
             <textarea
-              value={csv}
+              aria-label="Benefit recipients" value={csv}
               onChange={(e) => setCsv(e.target.value)}
               rows={5}
               className="mb-4 w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
@@ -149,13 +184,14 @@ export function DistributionsClient() {
             </p>
 
             <button
-              onClick={send}
-              disabled={uploading}
+              onClick={reviewBatch}
+              disabled={uploading||uncertain}
               className="rounded-xl bg-indigo px-6 py-3 font-semibold text-white disabled:opacity-50"
             >
-              {uploading ? "Sending…" : "Send Benefit"}
+              Review distribution
             </button>
-            {uploadResult && <p className="mt-3 text-sm text-text-secondary">{uploadResult}</p>}
+            </>}
+            {uploadResult && <p role="status" className="mt-3 break-words text-sm text-text-secondary">{uploadResult}</p>}
             <Link href="/business/recurring" className="mt-4 inline-block text-sm font-semibold text-indigo hover:underline">
               Make this recurring →
             </Link>

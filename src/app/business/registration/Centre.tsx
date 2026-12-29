@@ -67,8 +67,34 @@ function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=
     <button onClick={()=>open(a.id)}>View application →</button></div>)}</div>
  </section>;
 }
+function PrivateImage({file,close}:{file:Blob;close:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const container=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+   const screen=dialog.current,host=container.current;
+   if(!screen||!host)return;
+   const url=URL.createObjectURL(file);
+   const image=new Image();
+   image.alt="Registration document";
+   image.className="block max-h-[65vh] max-w-full mx-auto object-contain";
+   image.onerror=()=>{host.textContent="Could not preview the image. Close and try downloading the file.";};
+   image.src=url;
+   host.replaceChildren(image);
+   screen.showModal();
+   const timer=window.setTimeout(()=>screen.close(),60000);
+   return ()=>{
+     clearTimeout(timer);image.onerror=null;host.replaceChildren();URL.revokeObjectURL(url);
+   };
+ },[file]);
+ return <dialog ref={dialog} onClose={close} aria-label="Document preview" className="m-auto w-[94vw] max-w-2xl rounded-2xl bg-white p-5 text-indigo backdrop:bg-black/40">
+   <div className="rv-spread"><h2>Document preview</h2><button onClick={()=>dialog.current?.close()} type="button">Close preview</button></div>
+   <div ref={container} className="my-4"/>
+   <p className="text-sm">Private document · Closes automatically after one minute.</p>
+ </dialog>;
+}
 export default function Centre({staff}:{staff:boolean}){
  const [data,set]=useState<State>(),[busy,lock]=useState(false),[error,warn]=useState(""),[builder,edit]=useState("");
+ const [image,previewImage]=useState<Blob>();
  const active=useRef(true);
  useEffect(()=>{
    active.current=true;
@@ -101,7 +127,7 @@ export default function Centre({staff}:{staff:boolean}){
      const f=result.contents[0];
      const blob=new Blob([Uint8Array.from(atob(f.data),s=>s.charCodeAt(0))],{type:f.mime});
      if(preview&&["image/jpeg","image/png"].includes(f.mime)){
-       const url=URL.createObjectURL(blob);window.open(url,"_blank","noopener,noreferrer");setTimeout(()=>URL.revokeObjectURL(url),60000);
+       previewImage(blob);
      }else save(blob,"document-"+f.version+(f.mime==="application/pdf"?".pdf":f.mime==="image/png"?".png":".jpg"));
    }catch{warn("Document unavailable. Refresh and check your permissions.");}
  }
@@ -145,5 +171,6 @@ export default function Centre({staff}:{staff:boolean}){
       </>}
     </>}
    </fieldset>}
+   {image&&<PrivateImage file={image} close={()=>previewImage(undefined)}/>}
  </section>;
 }

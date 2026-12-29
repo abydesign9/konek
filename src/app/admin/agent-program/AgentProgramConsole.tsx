@@ -113,7 +113,7 @@ function NumRow({ label, hint, value, onSave }: { label: string; hint?: string; 
         {hint && <span className="block text-xs text-text-secondary">{hint}</span>}
       </span>
       <input
-        defaultValue={String(value)}
+        aria-label={label} defaultValue={String(value)}
         onBlur={(e) => {
           const v = Number(e.target.value);
           if (Number.isFinite(v) && v >= 0) onSave(v);

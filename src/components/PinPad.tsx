@@ -1,5 +1,6 @@
 "use client";
 
+import {usePathname} from "next/navigation";
 import {PreviewOnly} from "./PurchasePreview";
 import { useContext, useEffect, useRef } from "react";
 
@@ -19,6 +20,7 @@ export function PinPad({
   length?: number;
   label?: string;
 }) {
+  const business=usePathname()?.startsWith("/business-account/");
   const preview=useContext(PreviewOnly);
   const inputRef = useRef<HTMLInputElement>(null);
   const firedRef = useRef(false);
@@ -56,6 +58,7 @@ export function PinPad({
       </div>
       <input
         ref={inputRef}
+        aria-label={business?label:undefined}
         type="password"
         inputMode="numeric"
         autoFocus

@@ -80,6 +80,12 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  const officers=<><option value="">Choose officer</option>{data.officers.map(o=><option value={o.id} key={o.id}>{o.role} · {o.id.slice(0,8)}</option>)}</>;
  return <>
  <div className="tiles">{Object.entries({"Application":"CAC-"+d.number,"Current stage":d.stage,"Quoted total":money(d.total,"NGN"),"Payment":d.payment}).map(([k,v])=><div className="tile" key={k}>{k}<strong>{v}</strong></div>)}</div>
+ {!staff&&d.charges&&<details className="panel" id="charges">
+  <summary className="cursor-pointer font-semibold">Fee breakdown</summary>
+  <p>Quoted for CAC-{d.number} · Service version {d.version}</p>
+  {Object.entries({"Government and statutory fees":d.charges.government,"Additional costs":d.charges.passed,"Service after discounts":d.charges.service,"Tax":d.charges.tax,"Total":d.total}).map(([label,value])=>
+    <div key={label} className="rv-spread py-2"><span>{label}</span><strong>{money(value,"NGN")}</strong></div>)}
+ </details>}
  <nav className="rv-actions my-4" aria-label="Application sections">
   <a className="rv-ctl" href="#filing">Application details</a>
   <a className="rv-ctl" href="#evidence">Documents ({d.files.length})</a>
