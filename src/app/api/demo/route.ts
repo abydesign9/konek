@@ -7,7 +7,7 @@ function reply(body:unknown,status=200){
 }
 async function handle(req:Request){
   const owner=await getSessionUserId();
-  if(!owner)return reply({error:"Sign in to try the demo."},401);
+  if(!owner)return reply({error:"Sign in to continue."},401);
   const area=new URL(req.url).searchParams.get("area");
   try{
     if(req.method==="GET")return reply(await desk(owner,area));

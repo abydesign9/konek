@@ -45,3 +45,18 @@ Approved monthly and annual offers now require a payment object. Use the current
 Use `GET /api/v1/business/books/invoices?currency=NGN` to narrow the list. Use `?view=summary&currency=USD` to aggregate the same non-draft invoice records. Omit currency to return each currency separately. The summary groups by currency and state, without combining currencies. Each row contains currency, state, count, total_minor and paid_minor. The last three are decimal integer strings. Face amounts include documents in their respective states. They do not represent recognised revenue or a settlement balance. No exchange rate is applied.
 
 A previously issued list grant alone cannot request a report. Two authorised staff must propose and approve a plan including invoice API reports. The verified owner must activate the approved revision for a sandbox key. A successful query consumes one shared request regardless of view. Invalid or repeated parameters and a page on a summary are rejected with 400. A missing reporting entitlement, revoked grant or exhausted period returns 403. This endpoint stays disabled outside the synthetic fixture.
+
+## Additional sandbox records
+
+Admin chooses resources when proposing an offer. A different reviewer must approve it. In Preferences the owner selects the key, reviews the listed resources and confirms access. For a direct grant request, send the approved revision’s ordered array as `acceptedRecords`. Missing, extra or reordered entries fail with 409. A legacy invoice grant gives no access to these records.
+
+Send `GET /api/v1/business/books/records?resource=inventory&currency=NGN&page=1` with the same server-side authentication as invoices. Supply exactly one resource. Currency and page are optional. Pages start at 1 and stop at 9999. Each response includes resource, page, next and up to 25 records. Stop when next is null. A changing workspace can shift pages. Do not use this feed as an accounting snapshot.
+
+| Resource | Contents |
+| --- | --- |
+| products | Active SKUs, currency, kind and unit price in minor units |
+| inventory | Active stock SKUs, currency, quantity, reserved and available units |
+| quotations, orders, purchases, bills, expenses | Non-draft document number, currency, total in minor units, state and due date |
+| receipts | Unreversed receipts for issued invoices, with invoice number, currency, amount, balance after payment and timestamp |
+
+Monetary quantities are decimal strings of minor units. Never add amounts across currencies. The response omits names, addresses, payment references, payroll and private documents. The endpoint shares rate limits and the plan allowance with invoice requests. Unknown resources or repeated parameters return 400. A missing entitlement or cancelled grant returns 403. The deployed runtime returns 503. See the [OpenAPI description](33-invoice-api.openapi.json).

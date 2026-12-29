@@ -64,6 +64,7 @@ with sync_playwright() as p:
         save("Convert to invoice")
         fill("Amount · NGN","700000")
         fill("Payment reference","LOCAL-ONE")
+        click("Review payment")
         save("Record payment")
         books.get_by_text("Payment receipt",exact=True).wait_for()
         layout()

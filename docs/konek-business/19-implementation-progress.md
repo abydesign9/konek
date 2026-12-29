@@ -414,3 +414,9 @@ The protected Preview at 80298a8 passed six unauthenticated SSO checks. The foll
 ### Admin catalogue and import
 
 [Report 37](37-preview-and-entitlements.md) covers the protected a296e2e deployment, final mock regression and subsequent catalogue field labels. The 98-view register covers 14 more commercial views and 76 related handoff references. See the outstanding release, design and API items in the report.
+
+## Workspace fixtures and permission checks
+
+[Report 38](38-workspace-fixtures-and-records.md) tracks removal of the product-wide demo launcher, Business task selection, external payment and reversal review, a reusable isolated workspace, and an optional scoped read API. The local implementation uses the existing mock adapters and retains independent payroll approval. No hosted environment or accounts were modified.
+
+The isolated run passed 349 unit tests and 249 database integration tests. The production build lists 443 route entries. Compiled checks verified 51 financial POST denials and disabled Books, registration and sandbox read routes. [The comparison register](38-v10.3-comparison.csv) records 150 gallery views across 127 related design entries, 177 unpaired entries and six exclusions. Keep V10.3 and Priority 5 open pending exact-state review, authenticated role checks, accessibility, performance and approved integration evidence.

@@ -3,7 +3,7 @@
 import {useAssisted,useBooks} from "@/components/BooksFlag";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import BusinessStart from "./BusinessStart";
 import VerificationStatus from "./VerificationStatus";
@@ -11,6 +11,48 @@ import {BusinessPerformance} from "./BusinessPerformance";
 import {useActiveWorkspace} from "@/components/WorkspaceSwitcher";
 import { BusinessWallet } from "./BusinessWallet";
 import { BusinessShell, BizIcons } from "@/components/BusinessShell";
+
+function CreateTask({name,team}:{name:string;team:boolean}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [filter,setFilter]=useState("");
+  const tasks=[
+    ["New invoice","Bill a customer","Sales","books?view=Sales&new=invoice"],
+    ["New quotation","Send a price for approval","Sales","books?view=Sales&new=quote"],
+    ["New customer","Save a business or an individual","Sales","books?view=Contacts&new=customer"],
+    ["Record expense","Record business spending","Spending","books?view=Expenses&new=expense"],
+    ["Purchase order","Request goods","Inventory","books?view=Purchases&new=purchase"],
+    ...(team?[["Invite a teammate","Choose a team role","Team","settings#team"]]:[]),
+    ["Record sale","Create a sales order","Sales","books?view=Sales&new=order"],
+    ["New product","Add a product or service","Inventory","books?view=Inventory&new=item"],
+    ["New supplier","Save a supplier","Spending","books?view=Contacts&new=supplier"]
+  ].filter(task=>task.slice(0,3).join(" ").toLowerCase().includes(filter.toLowerCase().trim()));
+  return <>
+    <button className="rv-ctl" type="button" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>Create</button>
+    <dialog ref={dialog} aria-labelledby="create-title" onClose={()=>setFilter("")}
+      className="m-auto w-full max-w-xl rounded-2xl bg-slate-50 p-4 text-left text-indigo backdrop:bg-indigo/40">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-widest">Workspace</span>
+        <button type="button" className="rv-ctl" onClick={()=>dialog.current?.close()}>← Back</button>
+      </div>
+      <h2 id="create-title" className="mt-2 text-2xl font-bold">Create something</h2>
+      <p className="mb-4 mt-1 break-words text-sm">Choose a task for {name}.</p>
+      <div className="rounded-2xl border bg-white p-4">
+        <input aria-label="Filter tasks" placeholder="Filter these records" value={filter} onChange={e=>setFilter(e.target.value)}
+          className="mb-2 w-full rounded-xl border px-3 py-3 text-base"/>
+        {tasks.map(([title,description,group,path])=>
+          <Link key={path} href={"/business/"+path} onClick={()=>dialog.current?.close()}
+            className="flex items-center gap-3 border-b py-3 text-sm last:border-0 hover:bg-slate-50">
+            <span aria-hidden className="rounded-xl p-2 text-xs font-bold" style={{background:"var(--pale)",color:"var(--accent)"}}>{title.split(" ").filter(x=>x!=="a").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span>
+            <span className="min-w-0 flex-1"><strong>{title}</strong>
+              <span className="mb-1 block text-xs">{description}</span>
+              <span className="rounded-md px-2 py-1 text-xs font-semibold" style={{background:group==="Spending"?"#fff2d9":"var(--pale)",color:group==="Spending"?"#764311":"var(--accent)"}}>{group}</span>
+            </span><span aria-hidden>›</span>
+          </Link>)}
+        {!tasks.length&&<p role="status" className="py-3 text-sm">No matching tasks. <button type="button" className="underline" onClick={()=>setFilter("")}>Clear filter</button></p>}
+      </div>
+    </dialog>
+  </>;
+}
 
 interface Business {
   id: string;
@@ -132,6 +174,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           {business.brand_name&&<p>Registered as {business.legal_name}</p>}</div>
           <div className="rv-actions">{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
             {books&&["admin","owner","finance","preparer"].includes(role||"")&&<>
+             <CreateTask key={business.id} name={business.brand_name||business.legal_name} team={role==="owner"||role==="admin"}/>
              <Link className="rv-ctl" href="/business/books?view=Sales&new=invoice">New invoice</Link>
              <Link className="rv-ctl primary" href="/business/books?view=Sales&new=order">Record sale</Link>
             </>}

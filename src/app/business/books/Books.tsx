@@ -234,6 +234,7 @@ export default function Books(){
       <p><strong>{money(t.monthly,t.currency??"NGN")}</strong> per month · {money(t.annual,t.currency??"NGN")} per year</p>
       <p>{t.requests.toLocaleString()} requests per period</p>
       {Object.entries(t.limits??{}).map(([key,n])=><p key={key}>{n} {key}</p>)}
+      <p>Additional API reads · {t.records?.join(", ")||"None"}</p>
       <p>Invoice API reports · {t.invoiceReports?"Included":"Off"}</p>
       <p>Document approval · {t.independentOnly?"Independent only":"Workspace policy"}</p>
       <small>{t.trialDays} days to try · {t.graceDays} days of grace</small>
@@ -291,6 +292,7 @@ export default function Books(){
      const form=new FormData(e.currentTarget),credential=form.get("credential");
      const method=form.get("method");
      void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential,
+       ...(form.has("scopeConsent")?{acceptedRecords:selectedOffer?.terms.records}:{}),
        ...(plans?.offers.length?{revision:Number(offerId),cadence:period}:{}),
        ...(charge===undefined?{}:{payment:{expected:charge,currency:selectedOffer?.terms.currency??"NGN",method:method==="wallet"?"wallet":"card",scenario:method==="decline"?"decline":"approve"}})});
    }}>
@@ -301,6 +303,7 @@ export default function Books(){
       <option value="" disabled>Choose a period</option>
       {!a.sandboxPlan.credential&&!plans.usedTrial&&<option value="trial">Trial</option>}<option value="monthly">30 days</option><option value="annual">365 days</option></select></label>
    </div>}
+   {!!selectedOffer?.terms.records?.length&&<label key={selectedOffer.revision} className="block my-3"><input type="checkbox" name="scopeConsent" required/> Allow the selected sandbox key to read {selectedOffer.terms.records.join(", ")} for this period and its grace period.</label>}
    {selectedOffer?.terms.independentOnly&&<p role="status">Activating this plan requires a second person to review documents. This policy stays in place after cancellation until you change it.</p>}
    {charge!==undefined&&<div className="my-3 rounded-xl border p-3">
     <strong>Test total · {money(charge,selectedOffer?.terms.currency??"NGN")}</strong>

@@ -127,7 +127,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     }
     if(op==="sandboxPlan"){
       allow(role==="owner"&&!a.managementOnly);
-      await changeAccess(db,company,actor,b.version,b.credential,b.revision,b.cadence,key,b.payment);
+      await changeAccess(db,company,actor,b.version,b.credential,b.revision,b.cadence,key,b.payment,b.acceptedRecords);
       return record(company);
     }
     if(op==="inbox"&&Array.isArray(b.seen)&&b.seen.length<=1000){

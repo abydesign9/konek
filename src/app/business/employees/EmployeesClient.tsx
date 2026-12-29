@@ -161,25 +161,25 @@ export function EmployeesClient() {
             <p className="mb-3 font-heading text-sm font-bold text-indigo">Add employee</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <input
-                value={fullName}
+                aria-label="Full name" value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full name"
                 className="min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
               />
               <input
-                value={department}
+                aria-label="Department (optional)" value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="Department (optional)"
                 className="min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
               />
               <input
-                value={phone}
+                aria-label="Phone number" value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Phone number"
                 className="min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
               />
               <select
-                value={network}
+                aria-label="Mobile network" value={network}
                 onChange={(e) => setNetwork(e.target.value)}
                 className="min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm capitalize"
               >
@@ -190,7 +190,7 @@ export function EmployeesClient() {
                 ))}
               </select>
             </div>
-            {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-4 flex gap-2">
               <button onClick={addSingle} disabled={saving} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 {saving ? "Adding…" : "Add"}
@@ -207,12 +207,12 @@ export function EmployeesClient() {
             <p className="mb-1 font-heading text-sm font-bold text-indigo">Import employee list</p>
             <p className="mb-3 text-xs text-text-secondary">One employee per line: name, department, network, phone</p>
             <textarea
-              value={bulkText}
+              aria-label="Employee list, one per line in name, department, network, phone order" value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
               rows={5}
               className="w-full min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm font-mono"
             />
-            {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-4 flex gap-2">
               <button onClick={addBulk} disabled={saving} className="min-h-11 rounded-xl bg-indigo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 {saving ? "Importing…" : "Import"}

@@ -1,3 +1,4 @@
+import {recordScopes} from "@/lib/books/model";
 import {currencies,money} from "@/lib/books/math";
 import type {Catalogue} from "@/lib/books/trialTerms";
 import {useState} from "react";
@@ -32,6 +33,7 @@ export function BookAccess({id}:{id:string}){
   {catalogue.offers.map(({revision,terms:t,approved})=><article className="rounded-xl border p-3 mb-2" key={revision}>
     <strong>{t.name} · v{revision} · {approved?"Approved":"Awaiting review"}</strong>
     <p>{money(t.monthly,t.currency??"NGN")} monthly · {money(t.annual,t.currency??"NGN")} annually</p>
+    <p>Additional API reads · {t.records?.join(", ")||"None"}</p>
     <p>Invoice API reports · {t.invoiceReports?"Included":"Off"}</p>
     <p>Document approval · {t.independentOnly?"Independent only":"Workspace policy"}</p>
     {Object.entries(t.limits??{}).map(([key,n])=><p key={key}>{key} · {n}</p>)}
@@ -42,7 +44,7 @@ export function BookAccess({id}:{id:string}){
     const data=new FormData(e.currentTarget);
     const action=pending?(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value"):"propose";
     if(!action)return;
-    const terms=pending?undefined:{name:data.get("name"),currency:data.get("currency"),invoiceReports:data.has("invoiceReports"),independentOnly:data.has("independentOnly"),monthly:Number(data.get("monthly"))*100,annual:Number(data.get("annual"))*100,
+    const terms=pending?undefined:{name:data.get("name"),currency:data.get("currency"),records:data.getAll("records"),invoiceReports:data.has("invoiceReports"),independentOnly:data.has("independentOnly"),monthly:Number(data.get("monthly"))*100,annual:Number(data.get("annual"))*100,
       limits:Object.fromEntries(["customers","products","branches","users","employees","invoices"].filter(k=>data.get(k)).map(k=>[k,Number(data.get(k))])),
       trialDays:Number(data.get("trial")),graceDays:Number(data.get("grace")),requests:Number(data.get("requests"))};
     void request(String(data.get("reason")),{action,revision:catalogue.revision,terms});
@@ -53,6 +55,11 @@ export function BookAccess({id}:{id:string}){
     <label>Billing currency<select name="currency" required className="block rounded-lg border w-full p-2">{currencies.map(code=><option key={code}>{code}</option>)}</select></label>
     {([["monthly","Monthly price (whole units)",0,90000000000],["annual","Annual price (whole units)",0,90000000000],["trial","Trial days",1,90],["grace","Grace days",0,30],["requests","Requests per period",1,1000000]] as const).map(([key,label,min,max])=>
      <label key={key}>{label}<input name={key} type="number" required min={min} max={max} className="block min-w-0 w-full rounded-lg border p-2"/></label>)}
+    <fieldset className="sm:col-span-2">
+     <legend>Optional read access for the sandbox key</legend>
+     <div className="grid gap-2 sm:grid-cols-2">{recordScopes.map(field=><label key={field} className="capitalize">
+      <input type="checkbox" name="records" value={field}/> {field}</label>)}</div>
+    </fieldset>
     <label><input type="checkbox" name="invoiceReports"/> Include invoice API reports</label>
     <label><input type="checkbox" name="independentOnly"/> Require independent document review</label>
     <p className="sm:col-span-2">Payroll always requires independent review. Document review stays independent after cancellation until the owner changes the policy.</p>

@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Demo } from "./Demo";
 import { ConnectionNotice } from "./ConnectionNotice";
 import { PersonalTheme } from "./PersonalTheme";
 import { BottomNav } from "./BottomNav";
@@ -34,6 +33,6 @@ export function BottomNavGate({children}: {children: React.ReactNode}) {
   if (!route) return <>{children}</>;
   return <PersonalTheme screen={pathname}>
     <BottomNav/>
-    <div className="rv-content"><ConnectionNotice /><Demo path={pathname}/>{children}</div>
+    <div className="rv-content"><ConnectionNotice />{children}</div>
   </PersonalTheme>;
 }

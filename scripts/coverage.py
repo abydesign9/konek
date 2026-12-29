@@ -11,6 +11,7 @@ details={
 '/api/auth/login':('network 30/15m and account 8/15m','8 KiB','password and product verification','auth/personal.integration'),
 '/api/admin/login':('network 15/15m and account 5/15m','8 KiB','staff login with factor','admin/enrollment.integration plus earlier Preview'),
 '/api/business/books':('1200/min service and actor 120 reads or 60 writes/min','2.9 MB streaming cap','session and Books role','books/booksRoutes.integration'),
+'/api/v1/business/books/records':('network 120/min key 60/min tenant 300/min','page 1–9999 and explicit resource','sandbox key plus current owner and plan scope','books/workspaceFixture.integration'),
 '/api/v1/business/books/invoices':('network 120/min key 60/min tenant 300/min','page 1–9999','sandbox key plus active owner grant','books/booksRoutes.integration'),
 '/api/review-invoice':('network 30/min and link 60/min','512 bytes','link and optional session','books/booksRoutes.integration'),
 '/api/review-quote':('network 30/min and link 60/min','512 bytes','quote link','books/booksRoutes.integration')}

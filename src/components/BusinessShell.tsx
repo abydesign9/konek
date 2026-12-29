@@ -1,6 +1,5 @@
 "use client";
 
-import { Demo } from "./Demo";
 import {useAssisted,useBooks} from "@/components/BooksFlag";
 import {PortalDrawer} from "./PortalDrawer";
 import {useActiveWorkspace} from "./WorkspaceSwitcher";
@@ -206,7 +205,6 @@ export function BusinessShell({businessName,children}:{businessName?:string;chil
       {!find&&<kbd>⌘ K</kbd>}
       {find&&<div className="rv-results">{!matches.length&&<p>No matching tools</p>}{matches.map(([label,url])=><Link key={label+url} href={url} onClick={()=>{setFind(false);search("");}}>{label}</Link>)}</div>}
      </div>
-     <div className="rv-business-demo"><Demo path={path}/></div>
      {show&&<button type="button" className="rv-switch-org" onClick={show}>{count?count+" invitations":name} ▾</button>}
      <Link className="rv-initial" aria-label="Workspace settings" href="/business/settings">{name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</Link>
     </header>

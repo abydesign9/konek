@@ -127,7 +127,7 @@ export default function ExamPinPage() {
             {qty} × {selected?.name}
           </h1>
           <p className="mb-6 text-center text-sm text-indigo/60">{money(total)} total</p>
-          <PinPad demoAmount={total} value={pin} onChange={setPin} onComplete={submit} />
+          <PinPad value={pin} onChange={setPin} onComplete={submit} />
           {loading && <p className="mt-4 text-center text-sm text-indigo/50">Buying {qty} pin{qty === 1 ? "" : "s"}…</p>}
           {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
           <button onClick={() => { setShowPin(false); setPin(""); }} className="mt-6 block mx-auto text-sm text-indigo/60 underline">

@@ -1,4 +1,5 @@
 "use client";
+import {recordScopes} from "@/lib/books/model";
 import {scheduleRead} from "@/lib/scheduleRead";
 import {ControlLink} from "../WorkspaceControls";
 import { businessFetch } from "@/lib/business/scopedFetch";
@@ -191,6 +192,9 @@ Content-Type: application/json
             Results exclude contact information and private notes.</p>
           <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/invoices?page=1</code>
           <p className="mt-2 text-xs">Use the approved sandbox key. Each page contains up to 25 invoices. Add &amp;currency=NGN to filter. USD, EUR and GBP are also supported.</p>
+          <h3 className="mt-4 font-bold">Workspace records</h3>
+          <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/records?resource=inventory&amp;page=1</code>
+          <p className="mt-2 text-xs">Each resource needs its own approved plan permission. Choose one of {recordScopes.join(", ")}. Each request shares the invoice allowance. Only the isolated test environment supports these reads.</p>
           <h3 className="mt-4 font-bold">Invoice reports</h3>
           <code className="block mt-2 break-all text-xs">GET /api/v1/business/books/invoices?view=summary</code>
           <p className="mt-2 text-xs">Requires a test plan with invoice API reports. Returns counts and face and paid amounts by currency and status. Drafts are excluded. Each request uses one plan request. No customer details are included.</p>

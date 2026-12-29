@@ -156,7 +156,7 @@ Confirm Data Purchase
 </p>
 
 
-<PinPad demoAmount={Number(selected?.price_minor)}
+<PinPad
 
 value={pin}
 

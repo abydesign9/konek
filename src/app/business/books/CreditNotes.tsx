@@ -26,10 +26,8 @@ export function CreditNotes({invoice:d,notes,canIssue,run,refunds}:{refunds:Refu
          try{window.print();}finally{node.classList.remove("printable","credit-print");}
        }}>Print credit record</button>
        {refunds.some(r=>r.credit===n.id)&&<span>Linked to external refund</span>}
-       {canIssue&&!original&&!reversal&&!refunds.some(r=>r.credit===n.id)&&<button onClick={()=>{
-         const reason=prompt("Why reverse this credit? This will restore "+format(n.amount)+" to the balance.");
-         if(reason?.trim())void run({action:"reverseCredit",id:d.id,note:n.id,reason});
-       }}>Reverse credit</button>}</div>
+       {canIssue&&!original&&!reversal&&!refunds.some(r=>r.credit===n.id)&&<ReverseEntry title="Reverse credit" record={d.number+" · CN-"+n.number}
+         amount={format(n.amount)} submit={reason=>void run({action:"reverseCredit",id:d.id,note:n.id,reason})}/>}</div>
      </article>;
    })}
  </section>;
@@ -57,4 +55,21 @@ function CreditReview({invoice,run}:{invoice:Doc;run:Run}){
   {review&&<button type="button" onClick={()=>show(false)}>Edit credit</button>}
   <button className="primary" type="submit" disabled={!valid||!reason.trim()}>{review?"Confirm credit":"Review credit"}</button>
  </form>;
+}
+
+export function ReverseEntry({title,record,amount,submit}:{title:string;record:string;amount:string;submit:(reason:string)=>void}){
+ const [reason,change]=useState("");
+ const [review,show]=useState(false);
+ return <details className="mt-3" onToggle={e=>{if(!e.currentTarget.open){change("");show(false);}}}>
+   <summary>{title}</summary>
+   <div className="rv-confirm-panel">
+     <strong>{record}</strong>
+     <p>Reversing this entry will add {amount} back to the outstanding balance. The original record stays in the history. No money will move.</p>
+     {review?<><p role="status" className="break-words">Reason · {reason.trim()}</p>
+       <div className="bar"><button type="button" onClick={()=>show(false)}>Edit reason</button>
+         <button type="button" className="primary" onClick={()=>submit(reason.trim())}>Confirm reversal</button></div>
+     </>:<><label>Reason for reversal<input required maxLength={300} value={reason} onChange={e=>change(e.target.value)}/></label>
+       <button type="button" disabled={!reason.trim()} onClick={()=>show(true)}>Review reversal</button></>}
+   </div>
+ </details>;
 }

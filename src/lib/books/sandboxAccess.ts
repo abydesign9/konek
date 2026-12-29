@@ -9,7 +9,7 @@ type DB=Pick<Pool,"query">;
 
 export async function currentAccess(db:DB,company:string){
   return (await db.query(`SELECT s.version,s.expires_at,
-    o.terms->'invoiceReports' AS reports,o.terms->'independentOnly' AS independent,
+    o.terms->'records' AS records,o.terms->'invoiceReports' AS reports,o.terms->'independentOnly' AS independent,
     CASE WHEN s.expires_at+make_interval(days=>coalesce((o.terms->>'graceDays')::int,0))>now() AND k.status='active' AND k.mode='sandbox'
     AND k.business_account_id=s.company AND k.created_by=b.owner_user_id
     THEN s.credential END AS credential
@@ -26,7 +26,7 @@ export async function planView(db:DB,company:string,actor:string){
 }
 // Called only after access() locks the workspace config. Operation and audit
 // records are committed by the enclosing Books command in this same transaction.
-export async function changeAccess(db:DB,company:string,actor:string,version:unknown,credential:unknown,revision:unknown,cadence:unknown,request:string,payment:unknown){
+export async function changeAccess(db:DB,company:string,actor:string,version:unknown,credential:unknown,revision:unknown,cadence:unknown,request:string,payment:unknown,acceptedRecords?:unknown){
   check(await syntheticBooks(db),"Sandbox access is unavailable.",403);
   const latest=await currentAccess(db,company);
   check(version===latest.version,"Plan changed. Refresh before continuing.",409);
@@ -44,6 +44,10 @@ export async function changeAccess(db:DB,company:string,actor:string,version:unk
   if(payment!==undefined)check(credential&&offer&&cadence!=="trial","Choose an approved paid period.");
   if(credential!==null&&(plans.offers.length||revision!==undefined||cadence!==undefined)){
     check(offer,"Select an approved current offer.",409);
+    const fields=offer.terms.records??[];
+    if(fields.length||acceptedRecords!==undefined)
+      check(Array.isArray(acceptedRecords)&&fields.length===acceptedRecords.length&&fields.every((field,i)=>field===acceptedRecords[i]),
+        "Confirm the requested record access.",409);
     check(cadence==="trial"||cadence==="monthly"||cadence==="annual","Choose a billing period.");
     check(cadence!=="trial"||!plans.usedTrial,"This workspace already used its trial.",409);
     if(cadence!=="trial"){

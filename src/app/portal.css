@@ -248,16 +248,10 @@
 .rv-application .rv-setup-banner{background:linear-gradient(115deg,#415fda,#162b9b);color:#fff}
 .rv-application .rv-setup-banner>div:first-child{opacity:.28}
 .rv-application .rv-setup-banner h1{color:white;letter-spacing:-.048em}
-.rv-business .rv-business-demo:empty{display:none}
-.rv-business .rv-business-demo>div{padding:0}
-.rv-business .rv-business-demo>div>button{font-size:12px;border-radius:9px;padding:8px 12px;white-space:nowrap;color:#4738c6;background:#efedff}
-.rv-business .rv-business-demo>div>button:focus-visible{outline-offset:2px}
 .rv-portal .rv-metrics>:first-child small{opacity:1}
 .rv-portal .rv-rail .rv-results{overflow-y:auto;max-height:60vh}
 .rv-portal .rv-find .rv-results{max-height:65dvh;overflow-y:auto}
 @media(max-width:780px){
- .rv-business .rv-top:has([data-searching=true]) .rv-business-demo{display:none}
- .rv-business .rv-business-demo>div>button{padding:7px 9px}
  .rv-application .rv-setup-banner{padding:24px}
  .rv-application .rv-setup-banner h1{font-size:26px}
  .rv-application .rv-setup-banner .relative.grid{gap:18px}

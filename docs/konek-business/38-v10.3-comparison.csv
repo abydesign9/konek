@@ -1,0 +1,311 @@
+Handoff row,Prototype,Design,Earlier inspected route,Related gallery views,Next verification
+1,home,Overview,/business,home,Compare layout and verify decisions with signed-in roles
+2,create,Create something,/business,create,Compare layout and verify decisions with signed-in roles
+3,inbox,Inbox,/business,messages,Compare layout and verify decisions with signed-in roles
+4,switch,Switch workspace,/business,switch,Compare layout and verify decisions with signed-in roles
+5,confirmSwitch,Leave Adùn Studio?,/business,switchconfirm,Compare layout and verify decisions with signed-in roles
+6,other,Omi Foods,/business,,Open exact state and capture both widths
+7,entry,Business banking starts here,/business,entry,Compare layout and verify decisions with signed-in roles
+8,login,Welcome back,/login?next=/business,welcome,Compare layout and verify decisions with signed-in roles
+9,signup,Create a business profile,/signup?next=/business,new-profile,Compare layout and verify decisions with signed-in roles
+10,link,Connect an existing profile,,profile,Compare layout and verify decisions with signed-in roles
+11,verify,Verify your email,,verification,Compare layout and verify decisions with signed-in roles
+12,mfa,Confirm it’s you,,login-challenge,Compare layout and verify decisions with signed-in roles
+13,recover,Recover access,/recover,recover,Compare layout and verify decisions with signed-in roles
+14,reset,Set a new password,/recover,reset,Compare layout and verify decisions with signed-in roles
+15,accept,Join Atelier 17,/business/settings,,Open exact state and capture both widths
+16,identity,Tell us about your business,/business,company,Compare layout and verify decisions with signed-in roles
+17,trading,Set up your workspace,/business,management,Compare layout and verify decisions with signed-in roles
+18,registered,Link a registered business,/business,certificate,Compare layout and verify decisions with signed-in roles
+19,owners,Ownership and authority,/business,authority,Compare layout and verify decisions with signed-in roles
+20,proof,Business verification,/business,,Open exact state and capture both widths
+21,kyc,Verify your identity,/business,,Open exact state and capture both widths
+22,verifyid,Identity check,/business,,Open exact state and capture both widths
+23,management,Your workspace is ready,/business,,Open exact state and capture both widths
+24,kyb,Check company details,/business,,Open exact state and capture both widths
+25,kybpending,Business review in progress,/business,,Open exact state and capture both widths
+26,cac,Registration centre,/business/registration,cac,Compare layout and verify decisions with signed-in roles
+27,register,Register a business,/business/registration,,Open exact state and capture both widths
+28,names,Business Name application,/business/registration,,Open exact state and capture both widths
+29,ltd,Limited company application,/business/registration,,Open exact state and capture both widths
+30,directors,Directors & shareholders,/business/registration,,Open exact state and capture both widths
+31,files,Application documents,/business/registration,files,Compare layout and verify decisions with signed-in roles
+32,upload,Add a document,/business/registration,upload,Compare layout and verify decisions with signed-in roles
+33,filesDone,Documents ready,/business/registration,,Open exact state and capture both widths
+34,fees,Fee breakdown,/business/registration,,Open exact state and capture both widths
+35,declaration,Review your application,/business/registration,,Open exact state and capture both widths
+36,cacpay,Registration payment,/business/registration,cacpay,Compare layout and verify decisions with signed-in roles
+37,cacpending,Checking your payment,/business/registration,cacpending,Compare layout and verify decisions with signed-in roles
+38,cacfailed,Payment unsuccessful,/business/registration,cacfailed,Compare layout and verify decisions with signed-in roles
+39,cacpaid,Sample payment confirmed,/business/registration,cacpaid,Compare layout and verify decisions with signed-in roles
+40,case,Adùn Studio Limited,/business/registration,casefile,Compare layout and verify decisions with signed-in roles
+41,correction,Replace proof of address,/business/registration,,Open exact state and capture both widths
+42,tracking,Application timeline,/business/registration,tracking,Compare layout and verify decisions with signed-in roles
+43,certificate,Completed documents,/business/registration,,Open exact state and capture both widths
+44,upgrade,Request a business account,/business/registration,,Open exact state and capture both widths
+45,chat,Messages & assistance,/business/registration,chat,Compare layout and verify decisions with signed-in roles
+46,complaint,Open a complaint,/business/registration,complaint,Compare layout and verify decisions with signed-in roles
+47,ticket,Complaint 0042,/business/registration,ticket,Compare layout and verify decisions with signed-in roles
+48,refund,Request a refund,/business/registration,refund,Compare layout and verify decisions with signed-in roles
+49,refundstatus,Refund history,/business/registration,refundstatus,Compare layout and verify decisions with signed-in roles
+50,sales,Sales,/business/books?view=Sales,,Open exact state and capture both widths
+51,invoices,Invoices,/business/books?view=Sales&kind=invoice,invoices,Compare layout and verify decisions with signed-in roles
+52,newinv,New invoice,/business/books?view=Sales&new=invoice,newinvoice,Compare layout and verify decisions with signed-in roles
+53,invpreview,Invoice preview,/business/books?view=Sales&new=invoice,,Open exact state and capture both widths
+54,issued,Invoice ready,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+55,invoice,Invoice INV-0024,/business/books?view=Sales&kind=invoice,invoice,Compare layout and verify decisions with signed-in roles
+56,invactions,Manage invoice,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+57,shareinv,Private payment request,/business/books?view=Sales&kind=invoice,shareinv,Compare layout and verify decisions with signed-in roles
+58,buyerinv,Invoice from Adùn Studio,/review-invoice,,Open exact state and capture both widths
+59,consent,Reminder preferences,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+60,remind,Payment reminders,/business/books?view=Sales&kind=invoice,"remind, schedulereview",Compare layout and verify decisions with signed-in roles
+61,pay,Record payment,/business/books?view=Sales&kind=invoice,pay,Compare layout and verify decisions with signed-in roles
+62,payreview,Confirm external payment,/business/books?view=Sales&kind=invoice,payreview,Compare layout and verify decisions with signed-in roles
+63,partreceipt,Deposit receipt,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+64,finalreceipt,Final receipt,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+65,receipt,Payment receipt,/business/books?view=Sales&kind=invoice,receipt,Compare layout and verify decisions with signed-in roles
+66,reverse,Reverse a record,/business/books?view=Sales&kind=invoice,reverse,Compare layout and verify decisions with signed-in roles
+67,reversed,Payment reversed,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+68,credit,Issue credit note,/business/books?view=Sales&kind=invoice,"credit, creditreview",Compare layout and verify decisions with signed-in roles
+69,creditnote,Credit note CN-0004,/business/books?view=Sales&kind=invoice,creditnote,Compare layout and verify decisions with signed-in roles
+70,creditreverse,Reverse a credit,/business/books?view=Sales&kind=invoice,creditreverse,Compare layout and verify decisions with signed-in roles
+71,dispute,Invoice dispute,,case,Compare layout and verify decisions with signed-in roles
+72,recurring,Recurring invoices,/business/books?view=Sales&kind=invoice,recurring,Compare layout and verify decisions with signed-in roles
+73,schedule,Recurring service,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+74,quotes,Quotations,/business/books?view=Sales&kind=quote,quotes,Compare layout and verify decisions with signed-in roles
+75,newq,New quotation,/business/books?view=Sales&new=quote,newquote,Compare layout and verify decisions with signed-in roles
+76,quote,Quotation preview,/business/books?view=Sales&kind=quote,quote,Compare layout and verify decisions with signed-in roles
+77,revise,Revise quotation,/business/books?view=Sales&kind=quote,,Open exact state and capture both widths
+78,versions,Quotation history,/business/books?view=Sales&kind=quote,,Open exact state and capture both widths
+79,shareq,Share quotation,/business/books?view=Sales&kind=quote,,Open exact state and capture both widths
+80,buyerq,Your quotation,/review-quote,,Open exact state and capture both widths
+81,accepted,Quotation accepted,/business/books?view=Sales&kind=quote,,Open exact state and capture both widths
+82,declined,Quotation declined,,response,Compare layout and verify decisions with signed-in roles
+83,stages,Two-stage billing,/business/books?view=Sales&kind=quote,,Open exact state and capture both widths
+84,expired,This link is closed,/review-invoice,,Open exact state and capture both widths
+85,customers,Customers,/business/books?view=Contacts,customers,Compare layout and verify decisions with signed-in roles
+86,newcust,Customer details,/business/books?view=Contacts&new=customer,newcust,Compare layout and verify decisions with signed-in roles
+87,customer,Fọlà Hotels,/business/books?view=Contacts,customer,Compare layout and verify decisions with signed-in roles
+88,private,Private customer records,/business/books?view=Contacts,private,Compare layout and verify decisions with signed-in roles
+89,merge,Review possible duplicate,/business/books?view=Contacts,merge,Compare layout and verify decisions with signed-in roles
+90,statement,Customer statement,/business/books?view=Contacts,,Open exact state and capture both widths
+91,import,Import contacts,/business/books?view=Contacts,csv,Compare layout and verify decisions with signed-in roles
+92,rows,Review import,/business/books?view=Contacts,,Open exact state and capture both widths
+93,wallet,Business accounts,/business,,Open exact state and capture both widths
+94,account,Naira account,/business,,Open exact state and capture both widths
+95,fund,Add money,/business,,Open exact state and capture both widths
+96,fundreview,Review funding,/business,,Open exact state and capture both widths
+97,send,Send money,/business/commerce,,Open exact state and capture both widths
+98,bank,Bank details,/business/vendors,,Open exact state and capture both widths
+99,amount,Transfer amount,/business/commerce,,Open exact state and capture both widths
+100,sendreview,Review transfer,/business/commerce,,Open exact state and capture both widths
+101,activity,Transactions,/business,,Open exact state and capture both widths
+102,transfer,Transfer details,/business/commerce,,Open exact state and capture both widths
+103,pending,Payment pending,/business/commerce,,Open exact state and capture both widths
+104,bankstatement,Account statement,/business/reports,,Open exact state and capture both widths
+105,cards,Expense cards,/business/cards,cards,Compare layout and verify decisions with signed-in roles
+106,newcard,New expense card,/business/cards,,Open exact state and capture both widths
+107,carddetail,Studio supplies,/business/cards,carddetail,Compare layout and verify decisions with signed-in roles
+108,inventory,Inventory,/business/books?view=Inventory,inventory,Compare layout and verify decisions with signed-in roles
+109,newitem,Product or service,/business/books?view=Inventory&new=item,newitem,Compare layout and verify decisions with signed-in roles
+110,sku,Linen napkins,/business/books?view=Inventory,sku,Compare layout and verify decisions with signed-in roles
+111,movements,Stock history,/business/books?view=Inventory,movements,Compare layout and verify decisions with signed-in roles
+112,adjust,Adjust stock,/business/books?view=Inventory,,Open exact state and capture both widths
+113,orders,Orders,/business/books?view=Sales&kind=order,orders,Compare layout and verify decisions with signed-in roles
+114,deliver,Confirm delivery,/business/books?view=Sales&kind=order,dispatch,Compare layout and verify decisions with signed-in roles
+115,returns,Record a return,/business/books?view=Sales&kind=order,,Open exact state and capture both widths
+116,suppliers,Suppliers & vendors,/business/books?view=Contacts&kind=supplier,vendors,Compare layout and verify decisions with signed-in roles
+117,newsupplier,Supplier details,/business/books?view=Contacts&new=supplier,newsupplier,Compare layout and verify decisions with signed-in roles
+118,supplier,Tola Textiles,/business/vendors,supplier,Compare layout and verify decisions with signed-in roles
+119,purchases,Purchases,/business/books?view=Purchases,purchase,Compare layout and verify decisions with signed-in roles
+120,newpo,Purchase order,/business/books?view=Purchases&new=purchase,newpo,Compare layout and verify decisions with signed-in roles
+121,po,Purchase order PO-018,/business/books?view=Purchases,po,Compare layout and verify decisions with signed-in roles
+122,goods,Goods received,/business/books?view=Purchases,goods,Compare layout and verify decisions with signed-in roles
+123,bill,Supplier bill 0041,/business/books?view=Purchases,bill,Compare layout and verify decisions with signed-in roles
+124,expenses,Expenses,/business/books?view=Expenses,expenses,Compare layout and verify decisions with signed-in roles
+125,newexp,New expense,/business/books?view=Expenses&new=expense,split,Compare layout and verify decisions with signed-in roles
+126,claim,Reimbursement request,/business/commerce,claim,Compare layout and verify decisions with signed-in roles
+127,expense,Delivery expense,/business/commerce,expense,Compare layout and verify decisions with signed-in roles
+128,budget,Monthly budgets,/business/cards,budget,Compare layout and verify decisions with signed-in roles
+129,projects,Projects,/business/books?view=Organisation,,Open exact state and capture both widths
+130,newproject,New project,/business/books?view=Organisation,newproject,Compare layout and verify decisions with signed-in roles
+131,project,Fọlà fit-out,/business/books?view=Organisation,project,Compare layout and verify decisions with signed-in roles
+132,people,Team & payroll,/business/employees,,Open exact state and capture both widths
+133,employees,Employees,/business/employees,employees,Compare layout and verify decisions with signed-in roles
+134,newemployee,Employee details,/business/employees,newemployee,Compare layout and verify decisions with signed-in roles
+135,employee,Ada Ojo,/business/employees,employee,Compare layout and verify decisions with signed-in roles
+136,roster,Import team or vendors,/business/employees,roster,Compare layout and verify decisions with signed-in roles
+137,rostercheck,Check roster,/business/employees,,Open exact state and capture both widths
+138,payroll,December payroll,/business/books?view=Payroll,payroll,Compare layout and verify decisions with signed-in roles
+139,payentry,Prepare salary,/business/books?view=Payroll&new=payroll,,Open exact state and capture both widths
+140,payslip,Payslip preview,/business/commerce,payslip,Compare layout and verify decisions with signed-in roles
+141,payrun,Pay run review,/business/commerce,payrun,Compare layout and verify decisions with signed-in roles
+142,commission,Sales commissions,/business/books?view=Commissions,commissions,Compare layout and verify decisions with signed-in roles
+143,batch,Bulk payments,/business/books?view=Bulk%20payments,bulk,Compare layout and verify decisions with signed-in roles
+144,batchresult,Payment batch results,/business/commerce,,Open exact state and capture both widths
+145,retry,Retry one payment,/business/commerce,,Open exact state and capture both widths
+146,benefits,Staff benefits,/business/distributions,,Open exact state and capture both widths
+147,newbenefit,New distribution,/business/distributions,,Open exact state and capture both widths
+148,distribution,Distribution review,/business/distributions,,Open exact state and capture both widths
+149,recurringbenefits,Recurring benefits,/business/recurring,,Open exact state and capture both widths
+150,reports,Reports,/business/reports,reports,Compare layout and verify decisions with signed-in roles
+151,cash,Cash flow,/business/books?view=Reports,cash,Compare layout and verify decisions with signed-in roles
+152,products,Product sales,/business/books?view=Analytics,,Open exact state and capture both widths
+153,overdue,Receivables,/business/books?view=Reports,overdue,Compare layout and verify decisions with signed-in roles
+154,billsdue,Money to pay,/business/books?view=Reports,,Open exact state and capture both widths
+155,spend,Benefit spend,/business/reports,,Open exact state and capture both widths
+156,recon,Reconciliation,/business/books?view=Reconciliation,"checking, reconcile",Compare layout and verify decisions with signed-in roles
+157,export,Export records,/business/books?view=Reports,,Open exact state and capture both widths
+158,campaigns,Campaigns,/business/campaigns,,Open exact state and capture both widths
+159,campaign,New campaign,/business/campaigns,,Open exact state and capture both widths
+160,campaignresults,Campaign performance,/business/campaigns,,Open exact state and capture both widths
+161,approvals,Approvals,/business/books?view=Approvals,,Open exact state and capture both widths
+162,approval,Review expense,/business/commerce,,Open exact state and capture both widths
+163,reject,Request changes,/business/commerce,,Open exact state and capture both widths
+164,approved,Expense approved,/business/commerce,,Open exact state and capture both widths
+165,policy,Approval rules,/business/commerce,approvals,Compare layout and verify decisions with signed-in roles
+166,audit,Activity history,/business/security,audit,Compare layout and verify decisions with signed-in roles
+167,team,Team access,/business/settings,,Open exact state and capture both widths
+168,invite,Invite teammate,/business/settings,,Open exact state and capture both widths
+169,invitepreview,Review invitation,/business/settings,,Open exact state and capture both widths
+170,member,Kola Ojo,/business/settings,,Open exact state and capture both widths
+171,suspend,Suspend this member?,/business/settings,,Open exact state and capture both widths
+172,access,Access restricted,/business/security,,Open exact state and capture both widths
+173,settings,Settings,/business/settings,,Open exact state and capture both widths
+174,company,Company details,/business/settings,,Open exact state and capture both widths
+175,branding,Invoice studio,/business/books?view=Preferences&new=settings,branding,Compare layout and verify decisions with signed-in roles
+176,branches,Branches & departments,/business/settings,organisation,Compare layout and verify decisions with signed-in roles
+177,branch,Branch details,/business/settings,,Open exact state and capture both widths
+178,security,Security,/business/security,,Open exact state and capture both widths
+179,pin,Change transaction PIN,/business/security,,Open exact state and capture both widths
+180,devices,Signed-in devices,/business/security,,Open exact state and capture both widths
+181,notices,Notifications,/business/settings,,Open exact state and capture both widths
+182,billing,Billing & fees,/business/billing,,Open exact state and capture both widths
+183,api,Developer tools,/business/api,api,Compare layout and verify decisions with signed-in roles
+184,apikey,API key permissions,/business/api,,Open exact state and capture both widths
+185,webhooks,Webhook deliveries,/business/api,,Open exact state and capture both widths
+186,help,Help & support,/business,,Open exact state and capture both widths
+187,draft,Draft saved,/business/books,,Open exact state and capture both widths
+188,preview,Document preview,/business/registration,,Open exact state and capture both widths
+189,unavailable,Coming soon,,unavailable,Compare layout and verify decisions with signed-in roles
+190,offline,Connection interrupted,,offline,Compare layout and verify decisions with signed-in roles
+191,loading,Loading your workspace,/business,,Open exact state and capture both widths
+192,readonly,Read-only access,/business/security,,Open exact state and capture both widths
+193,queue,Registration queue,/admin/registration,registration,Compare layout and verify decisions with signed-in roles
+194,staffcase,Review case 0186,/admin/registration,staffcase,Compare layout and verify decisions with signed-in roles
+195,filecheck,Review evidence,/admin/registration,filecheck,Compare layout and verify decisions with signed-in roles
+196,assign,Assign an officer,/admin/registration,assign,Compare layout and verify decisions with signed-in roles
+197,note,Internal case note,/admin/registration,staffnote,Compare layout and verify decisions with signed-in roles
+198,finance,Payment reconciliation,/admin/registration,financecheck,Compare layout and verify decisions with signed-in roles
+199,release,Certificate review,/admin/registration,,Open exact state and capture both widths
+200,services,Registration services,/admin/registration,services,Compare layout and verify decisions with signed-in roles
+201,builder,Service configuration,/admin/registration,,Open exact state and capture both widths
+202,staffreports,Registration reports,/admin/registration,,Open exact state and capture both widths
+203,vendorReview,Vendor approval,/business/commerce,,Open exact state and capture both widths
+204,salaryReview,Payroll approval,/business/commerce,,Open exact state and capture both widths
+205,usd,New USD invoice,/business/books?view=Sales&new=invoice&currency=USD,,Open exact state and capture both widths
+206,autherror,We couldn’t sign you in,,staff-error,Compare layout and verify decisions with signed-in roles
+207,search,Quick search,/business,search,Compare layout and verify decisions with signed-in roles
+208,empty,Start your books,/business/books,,Open exact state and capture both widths
+209,complaints,Complaint queue,/admin/registration,complaints,Compare layout and verify decisions with signed-in roles
+210,resolve,Resolve complaint,/admin/registration,resolution,Compare layout and verify decisions with signed-in roles
+211,admin,Unified admin,/admin/dashboard,admin,Compare layout and verify decisions with signed-in roles
+212,log9,Action history,/admin/audit,,Open exact state and capture both widths
+213,form9,Registration requirements,/business/registration,,Open exact state and capture both widths
+214,creview,Application review,/business/registration,,Open exact state and capture both widths
+215,watch,Invoice register,/business/books,,Open exact state and capture both widths
+216,custom,Customise overview,/business,,Open exact state and capture both widths
+217,map9,Source coverage,,,Review guide
+218,hub,My application,/business/registration,,Open exact state and capture both widths
+219,edit9,Registration form,/business/registration,,Open exact state and capture both widths
+220,library9,Document templates,/business/books?view=Sales&kind=invoice&layouts=1,,Open exact state and capture both widths
+221,analysis9,Performance details,/business/books?view=Analytics,,Open exact state and capture both widths
+222,desk1,Transactions,/admin/dashboard/transactions,,Open exact state and capture both widths
+223,desk2,Fee revenue,/admin/dashboard/revenue,"feeDays, feeEmpty, fees",Compare layout and verify decisions with signed-in roles
+224,desk3,Product sales,/admin/dashboard/gmv,salesStats,Compare layout and verify decisions with signed-in roles
+225,desk4,Operations centre,/admin,ops,Compare layout and verify decisions with signed-in roles
+226,desk5,Finance review,/admin/dashboard/finance,finance,Compare layout and verify decisions with signed-in roles
+227,desk6,Approvals,/admin/approvals,,Open exact state and capture both widths
+228,desk7,Customers,/admin/customers,,Open exact state and capture both widths
+229,desk8,CAC registration,/admin/registration,,Open exact state and capture both widths
+230,desk9,Identity checks,/admin/kyc,,Open exact state and capture both widths
+231,desk10,Agent network,/admin/agents,"agentproof, agentreview",Compare layout and verify decisions with signed-in roles
+232,desk11,Agent programme,/admin/agent-program,,Open exact state and capture both widths
+233,desk12,Businesses,/admin/dashboard/business,,Open exact state and capture both widths
+234,desk13,Risk,/admin/dashboard/ops,,Open exact state and capture both widths
+235,desk14,Case management,/admin/operations,,Open exact state and capture both widths
+236,desk15,Support,/admin/support,desk,Compare layout and verify decisions with signed-in roles
+237,desk16,Growth,/admin/dashboard/growth,,Open exact state and capture both widths
+238,desk17,Agent performance,/admin/dashboard/agents,,Open exact state and capture both widths
+239,desk18,Support performance,/admin/dashboard/support,,Open exact state and capture both widths
+240,desk19,Access & roles,/admin/users,,Open exact state and capture both widths
+241,desk20,Audit trail,/admin/audit,,Open exact state and capture both widths
+242,desk21,Rates,/admin/rates,,Open exact state and capture both widths
+243,desk22,Funding,/admin/funding,,Open exact state and capture both widths
+244,desk23,KYC config,/admin/kyc-config,"checklists, tieredit",Compare layout and verify decisions with signed-in roles
+245,desk24,Referrals,/admin/referrals,refundo,Compare layout and verify decisions with signed-in roles
+246,desk25,Providers,/admin/providers,,Open exact state and capture both widths
+247,desk26,Marketplace,/admin/marketplace,catalog,Compare layout and verify decisions with signed-in roles
+248,desk27,Notifications,/admin/notifications,rehearsal,Compare layout and verify decisions with signed-in roles
+249,desk28,Promotions,/admin/promotions,,Open exact state and capture both widths
+250,desk29,Onboarding tour,/admin/onboarding,,Open exact state and capture both widths
+251,desk30,Public pages,/admin/pages,pagehistory,Compare layout and verify decisions with signed-in roles
+252,desk31,Applications,/admin/program-applications,,Open exact state and capture both widths
+253,desk32,Release controls,/admin/releases,,Open exact state and capture both widths
+254,desk33,Financial config,/admin/financial-config,,Open exact state and capture both widths
+255,desk34,Card products,/admin/card-products,,Open exact state and capture both widths
+256,desk35,Settings,/admin/settings,,Open exact state and capture both widths
+257,personal,Personal overview,,,Outside portal scope
+258,stafflogin,Staff sign in,/admin/login,staff,Compare layout and verify decisions with signed-in roles
+259,deskDetail,Operations record,/admin/customers,bookadmin,Compare layout and verify decisions with signed-in roles
+260,deskIndex,All admin tools,/admin,,Open exact state and capture both widths
+261,deskConfig,Review a configuration change,/admin/settings,,Open exact state and capture both widths
+262,records,Review details,/business/books,,Open exact state and capture both widths
+263,origs,Order fulfilment,/business/books,,Open exact state and capture both widths
+264,importer,Import workspace,/business/employees,,Open exact state and capture both widths
+265,done10,Saved record,/business/books,,Open exact state and capture both widths
+266,collect10,Test invoice checkout,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+267,routing,Decision queue,,"queue, queueBusiness, queueClear, queueNone",Compare layout and verify decisions with signed-in roles
+268,receipt10,Payment record,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+269,casehistory,Application tracker,/business/registration,history,Compare layout and verify decisions with signed-in roles
+270,print10,Saved document,/business/books?view=Sales&kind=invoice,,Open exact state and capture both widths
+271,reports10,Report explorer,/business/books?view=Reports,analytics,Compare layout and verify decisions with signed-in roles
+272,line10,Record details,/business/books?view=Sales&new=invoice,,Open exact state and capture both widths
+273,formReview,Confirm details,/business/books,,Open exact state and capture both widths
+274,book10,Invoice register,/business/books,,Open exact state and capture both widths
+275,entry10,Personal sign in,,,Outside portal scope
+276,about10,Review guide,,,Review guide
+277,gallery,Template gallery,/business/books?view=Sales&kind=invoice&layouts=1,gallery,Compare layout and verify decisions with signed-in roles
+278,sale,Record sale,/business/books,,Open exact state and capture both widths
+279,hr,Payroll workspace,/business/commerce,,Open exact state and capture both widths
+280,officer,Case details,/admin/registration,,Open exact state and capture both widths
+281,accounts,Business accounts,/business,,Open exact state and capture both widths
+282,staffauth,Set up authenticator,/admin/login,,Open exact state and capture both widths
+283,matrix,Review checklist,,,Review guide
+284,invoice101,Sale document,/business/books,,Open exact state and capture both widths
+285,profile101,Employee record,/business/employees,,Open exact state and capture both widths
+286,ops101,Operation details,/admin,,Open exact state and capture both widths
+287,journal101,Linked activity,/business/books?view=Activity,,Open exact state and capture both widths
+288,card101,Card controls,/business/cards,,Open exact state and capture both widths
+289,deskRun,Record workspace,/admin,,Open exact state and capture both widths
+290,deskOverride,Decision centre,/admin/approvals,,Open exact state and capture both widths
+291,deskRoles,Role matrix,/admin/users,,Open exact state and capture both widths
+292,deskTrace,Settlement review,/admin/dashboard/transactions,,Open exact state and capture both widths
+293,deskApplication,Registration case,/admin/registration,,Open exact state and capture both widths
+294,deskSchema,Registration settings,/admin/registration,,Open exact state and capture both widths
+295,work102,Work record,/business/commerce,,Open exact state and capture both widths
+296,report102,Report centre,/business/reports,,Open exact state and capture both widths
+297,roster102,Payroll import,/business/commerce,,Open exact state and capture both widths
+298,staff102,Employee profile,/business/employees,,Open exact state and capture both widths
+299,money102,Currency details,/business,,Open exact state and capture both widths
+300,cardops102,Card lifecycle,/business/cards,,Open exact state and capture both widths
+301,case102,Application timeline,/business/registration,,Open exact state and capture both widths
+302,export102,Download report,/business/reports,,Open exact state and capture both widths
+303,cardPrivacy,Card privacy,/business/cards,,Open exact state and capture both widths
+304,stock103,Stock by item,/business/books?view=Inventory,,Open exact state and capture both widths
+305,receive103,Record a receipt,/business/books?view=Purchases,,Open exact state and capture both widths
+306,control103,Payment controls,/admin/releases,,Open exact state and capture both widths
+307,deskPermissions,Permission register,/admin/users,,Open exact state and capture both widths
+308,deskFile,Evidence review,/admin/registration,,Open exact state and capture both widths
+309,payout103,Review pay cycle,/business/commerce,,Open exact state and capture both widths
+310,status103,Delivery checklist,,,Review guide

@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import {useState} from "react";
-import {Demo} from "./Demo";
 import {parseNaira} from "@/lib/wallet/parseNaira";
 
 type Recipient={id:string;display_name:string;ending:string};
@@ -34,7 +33,6 @@ export function MoneyPreview({tab,recipients}:{tab:string;recipients:Recipient[]
       <strong className="font-heading text-3xl">{symbol}{((minor||0)/100).toLocaleString("en-NG",{minimumFractionDigits:2})}</strong>
       <p className="break-words">{selected?.display_name||name} · {selected?"Saved recipient":bank} •••• {selected?.ending||ending}</p>
       <p>{local?"Fees and the final total are unavailable while transfers are paused.":"Exchange rate, fees and the final naira amount are unavailable while transfers are paused."}</p>
-      {local&&!!minor&&<Demo path="/wallet/money" initialAmount={minor}/>}
       <button className={field} onClick={()=>setReview(false)}>Edit details</button>
     </div>:<div className="grid gap-4">
       <label>Send from<select className={field} value={local?"NGN":"GBP"} onChange={e=>{setLocal(e.target.value==="NGN");setAmount("");setRecipient("");}}>

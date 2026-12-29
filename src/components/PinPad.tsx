@@ -1,7 +1,5 @@
 "use client";
 
-import {Demo} from "./Demo";
-import {usePathname} from "next/navigation";
 import {PreviewOnly} from "./PurchasePreview";
 import { useContext, useEffect, useRef } from "react";
 
@@ -12,18 +10,15 @@ export function PinPad({
   value,
   onChange,
   onComplete,
-  demoAmount,
   length = 4,
   label = "Enter your PIN",
 }: {
   value: string;
   onChange: (value: string) => void;
   onComplete?: (value: string) => void;
-  demoAmount?:number|null;
   length?: number;
   label?: string;
 }) {
-  const path=usePathname();
   const preview=useContext(PreviewOnly);
   const inputRef = useRef<HTMLInputElement>(null);
   const firedRef = useRef(false);
@@ -39,7 +34,7 @@ export function PinPad({
     }
   }, [value, length, onComplete, preview]);
 
-  if(preview)return <><p role="status" className="rounded-xl bg-indigo/5 p-4 text-sm font-semibold">Coming soon · No PIN needed for this preview.</p>{!!demoAmount&&<Demo path={path} initialAmount={demoAmount}/>}</>;
+  if(preview)return <p role="status" className="rounded-xl bg-indigo/5 p-4 text-sm font-semibold">Coming soon · No PIN needed for this preview.</p>;
 
   return (
     <div>

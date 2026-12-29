@@ -1,12 +1,13 @@
 import type {Pool} from "pg";
 import {check,integer,currencies} from "./math";
 import {data,text} from "./inputs";
+import {recordScopes,type RecordScope} from "./model";
 import {syntheticBooks} from "./synthetic";
 
 type DB=Pick<Pool,"query">;
 const metrics=["customers","products","branches","invoices","employees","users"] as const;
 type Limits=Partial<Record<typeof metrics[number],number>>;
-export type Terms={invoiceReports?:boolean;independentOnly?:boolean;currency?:string;limits?:Limits;name:string;monthly:number;annual:number;trialDays:number;graceDays:number;requests:number};
+export type Terms={records?:RecordScope[];invoiceReports?:boolean;independentOnly?:boolean;currency?:string;limits?:Limits;name:string;monthly:number;annual:number;trialDays:number;graceDays:number;requests:number};
 export type Offer={revision:number;terms:Terms;approved:boolean|null};
 export type Period={version:number;cadence:string;terms:Terms;requests:number;expires_at:string;state:string};
 export type TestInvoice={currency:string;request:string;name:string;cadence:string;amount:number;method:string;outcome:string;created_at:string};
@@ -60,6 +61,12 @@ export async function decideOffer(db:DB,company:string,staff:string,input:unknow
     check(typeof flag==="boolean","Invalid plan capability.");
     terms[field]=flag;
    }
+  }
+  if(t.records!==undefined){
+   const fields=t.records;
+   check(Array.isArray(fields)&&fields.length<=recordScopes.length&&new Set(fields).size===fields.length&&
+     fields.every(field=>recordScopes.includes(field)),"Invalid API scopes.");
+   terms.records=recordScopes.filter(field=>fields.includes(field));
   }
   if(t.currency!==undefined){
    check(typeof t.currency==="string"&&currencies.includes(t.currency),"Unsupported billing currency.");

@@ -1,3 +1,5 @@
+export const recordScopes=["products","inventory","quotations","orders","purchases","bills","expenses","receipts"] as const;
+export type RecordScope=typeof recordScopes[number];
 export const invoiceLayouts=["Corporate Classic","Executive","Minimal","Bold Header","Creative Studio","Consulting","Professional Services","Wholesale","Hospitality Supply","Construction","Logistics","International","Subscription","Deposit and Balance","Formal Letter"];
 import type {Line} from "./math";
 export type Contact={assigned_employee?:string|null;merged_into?:string|null;tax_suffix?:string|null;id:string;revision:number;created_at:string;kind:"customer"|"supplier";name:string;archived:boolean;details:Record<string,string>};

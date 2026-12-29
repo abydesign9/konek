@@ -10,7 +10,7 @@ import {adjusted,outstanding} from "@/lib/books/balances";
 import {Milestones,MilestoneHistory} from "./Milestones";
 import {Collections} from "./Collections";
 import {Refunds} from "./Refunds";
-import {CreditNotes} from "./CreditNotes";
+import {CreditNotes,ReverseEntry} from "./CreditNotes";
 import {minor,money} from "@/lib/books/math";
 import {Procurement,Expense,TestPlan} from "./Operations";
 import {Field,Select,names,type Run} from "./Compose";
@@ -29,7 +29,8 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const closure=control?.closures?.find(x=>x.document===d.id);
  const tasks=control?.followUps?.filter(x=>x.document===d.id)||[];
  const dispatched=(data.fulfilments||[]).filter(x=>x.document===d.id&&x.kind==="dispatch").reduce((n,x)=>n+x.quantity,0);
- const fmt=(v:number)=>money(v,d.currency),balance=outstanding(d);
+ const label=status(d).replaceAll("_"," ");
+ const fmt=(v:number)=>money(v===0?0:v,d.currency),balance=outstanding(d);
  const enabled=data.plan==="standard",edit=enabled&&editor(data.role),cash=enabled&&cashier(data.role),review=enabled&&reviewer(data.role);
  const changes=(data.corrections??[]).filter(x=>x.document===d.id);
  const refunds=(data.refunds??[]).filter(x=>x.document===d.id);
@@ -46,7 +47,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  const row=(title:string,value:number)=><div className="row entry"><span>{title}</span><strong>{fmt(value)}</strong></div>;
  return <>
  <section className="rv-surface no-print mb-4">
-  <div className="row"><h2>{p?"Payment record":d.number}</h2><span className="pill">{status(d)}</span></div>
+  <div className="row"><h2>{p?"Payment record":d.number}</h2><span className="pill">{label}</span></div>
   <p>{b.contact} · {d.currency} · {d.issued}</p>
   {!p&&issued&&<div className="rv-actions my-3"><strong>{sale?"Outstanding":"Remaining"} · {fmt(balance)}</strong>
     {cash&&!d.disputed&&balance>0&&<a className="rv-ctl" href="#external-payment">Record payment</a>}
@@ -73,7 +74,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {d.kind==="order"&&<OrderPanel data={data} d={d} run={run} open={open}/>}
  {sale&&!p&&<section className="panel no-print">
    <div className="row"><h3>{d.state==="draft"?"Invoice draft":"Invoice history"}</h3>
-    <span className="pill">{status(d)}</span></div>
+    <span className="pill">{label}</span></div>
    {d.state==="draft"&&<><p>Revision {d.draft_revision} · This draft does not affect sales or the amount owed.</p>
      {edit&&activeBuyer&&<button className="primary" onClick={()=>{if(confirm("Issue "+d.number+" for "+fmt(d.total)+"?"))void run({action:"issueDraft",id:d.id,revision:d.draft_revision});}}>Issue invoice</button>}</>}
    {d.sent_at&&<p>Marked as sent · {new Date(d.sent_at).toLocaleString()}</p>}
@@ -102,7 +103,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  <div className="mast row"><div>
  {b.logo&&data.logos?.[b.logo]&&<span role="img" aria-label="Business logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+data.logos[b.logo]+")"}}/>}{b.managementOnly&&<p>Trading name</p>}<h2>{b.brand}</h2>{b.managementOnly?<p>Personal legal name · {b.company}</p>:b.brand!==b.company&&<p>{b.company}</p>}<p>{b.registration} {b.issuer}</p></div>
  <div><b>{p?(p.reversed_at?"Reversed · ":"")+(sale?"Payment receipt":"Payment voucher"):pay&&d.payroll_cycle?"Test payslip":pay&&issued?"Payslip":names[d.kind]}</b>
- <p>{d.number} · {p?p.reference:status(d)}</p></div></div>
+ <p>{d.number} · {p?p.reference:label}</p></div></div>
  <div className="row entry"><div><strong>{b.contact}</strong><p>{b.address}</p><p>{b.email}</p></div><div>{p?new Date(p.created_at).toLocaleDateString("en-GB"):<><p>{sale&&d.state==="draft"?"Draft created":"Issued"} {d.issued}</p>{d.kind==="quote"?"Valid until":"Due"} {d.due}</>}</div></div>
  <p>{[b.reference,d.project,d.branch,b.category,b.period].filter(Boolean).join(" · ")}</p>
  {b.replacementOf&&<p className="entry">Replaces {b.replacementOf}</p>}
@@ -146,7 +147,8 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
    {data.dispatches?.filter(x=>x.document===d.id&&(x.payment??null)===(p?.id??null)).map((x,i)=><p key={i} className="entry">{x.channel==="email"?"Email":"WhatsApp"} · Simulated · {new Date(x.created_at).toLocaleString()}</p>)}
  </section>}
  {p&&refunds.some(r=>r.payment===p.id)&&<p className="alert">This receipt has a later refund. Open the invoice for the refund record.</p>}
- {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!d.body.cardTransaction&&!refunds.some(r=>r.payment===p.id)&&<button onClick={()=>{const reason=prompt("Reason for reversing this record");if(reason?.trim())void run({action:"reverse",id:p.id,reason});}}>Reverse payment record</button>}</>:<>
+ {p?<>{p.reversed_at?<p>{p.reason}</p>:cash&&!d.body.cardTransaction&&!refunds.some(r=>r.payment===p.id)&&<ReverseEntry key={p.id} title="Reverse payment record"
+   record={d.number+" · R-"+p.receipt_no} amount={fmt(p.amount)} submit={reason=>void run({action:"reverse",id:p.id,reason})}/>}</>:<>
  {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
  {sale&&issued&&<CreditNotes refunds={refunds} invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
@@ -263,9 +265,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
    <div key={x.id} className="row entry"><button onClick={()=>open(x.id)}>{x.number}</button>
      <span>Cycle {x.cycle} · Issued {x.issued}</span><span>{status(x)}</span></div>)}</>}
  </div>}</>}
- {cash&&issued&&!d.disputed&&balance>0&&<form id="external-payment" tabIndex={-1} className="panel" onSubmit={e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(confirm("Record this external payment? No funds will move."))void run({action:"payment",id:d.id,...v,amount:minor(String(v.amount))});}}>
- <h3>Record external payment</h3><p>Only enter payments already {sale?"received":"made"} elsewhere.</p>
- <div className="fields"><Field label={"Amount · "+d.currency} name="amount" type="money" required/><Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/><Field label="Payment reference" name="reference" max={100} required/></div><button className="primary">Record payment</button></form>}
+ {cash&&issued&&!d.disputed&&balance>0&&<ExternalPayment key={d.id+":"+balance} d={d} sale={sale} balance={balance} run={run}/>}
  {payments.length>0&&<h3 id="document-payments" className="scroll-mt-24">Payment history</h3>}
  {payments.map(x=><div className="row entry" key={x.id}>{x.reference} · {fmt(x.amount)} {x.reversed_at?"· reversed":""}<button onClick={()=>open(x.id)}>View record</button></div>)}</>}
  </>;
@@ -313,4 +313,44 @@ function InvoiceCase({invoice,run,writable}:{invoice:Doc;run:Run;writable:boolea
   {history?.map((h,i)=><article className="entry break-words" key={i}><strong>{h.event==="resolve"?"Resolved":"Opened"} · {h.subject}</strong>
     <p>{h.message}</p><p>{h.reference}</p><small>{new Date(h.created).toLocaleString()}</small></article>)}
  </details>;
+}
+
+function ExternalPayment({d,sale,balance,run}:{d:Doc;sale:boolean;balance:number;run:Run}){
+ const [payment,review]=useState<{amount:number;reference:string;method:string}>();
+ const [error,warn]=useState("");
+ const format=(n:number)=>money(n,d.currency);
+ return <form id="external-payment" tabIndex={-1} className="panel" onSubmit={e=>{
+   e.preventDefault();
+   if(payment)return;
+   const fields=new FormData(e.currentTarget);
+   const amount=minor(String(fields.get("amount"))),reference=String(fields.get("reference")??"").trim();
+   if(amount<=0||amount>balance)return warn("Enter a positive payment up to "+format(balance)+".");
+   if(!reference)return warn("Enter the payment reference.");
+   warn("");review({amount,reference,method:String(fields.get("method"))});
+ }}>
+   <h3>{payment?"Review external payment":"Record external payment"}</h3>
+   <p>Only enter payments already {sale?"received":"made"} elsewhere. No money will move.</p>
+   <fieldset hidden={!!payment} disabled={!!payment}>
+     <div className="fields">
+       <Field label={"Amount · "+d.currency} name="amount" type="money" required/>
+       <Select label="Method" name="method" values={["Bank transfer","Cash","Card","Virtual account","Payment link","Other"]}/>
+       <Field label="Payment reference" name="reference" max={100} required/>
+     </div>
+     {error&&<p role="alert">{error}</p>}
+     <button className="primary" type="submit">Review payment</button>
+   </fieldset>
+   {payment&&<div className="rv-confirm-panel">
+     <div role="status">
+       <strong>{d.number} · {d.body.contact}</strong>
+       <p className="break-all">{payment.method} · {payment.reference}</p>
+       <p>Current balance {format(balance)}</p>
+       <p>Payment {format(payment.amount)}</p>
+       <strong>Remaining balance {format(balance-payment.amount)}</strong>
+     </div>
+     <div className="bar">
+       <button type="button" onClick={()=>review(undefined)}>Edit payment</button>
+       <button className="primary" type="button" onClick={()=>void run({action:"payment",id:d.id,...payment})}>Record payment</button>
+     </div>
+   </div>}
+ </form>;
 }

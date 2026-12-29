@@ -121,7 +121,7 @@ Confirm Cable Payment
 
 
 <div className="mb-4"><BillSummary check={check}/></div>
-    <PinPad demoAmount={Number(selected?.price_minor)}
+    <PinPad
 
 value={pin}
 
