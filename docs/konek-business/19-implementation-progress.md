@@ -488,3 +488,10 @@ Confirmed both BN and LTD are disabled at version 1. Eligible management-only ow
 Added inline customer and service creation to the invoice composer alongside existing links. Added salary, employment, monthly payroll and commission exports, separate award and estimate views, campaign totals by currency, Admin finance queue counts, payroll fee breakdowns and card exception search. Independent approval and existing programme restrictions remain. Benefit rows support editing, CSV input and a calendar for the first run. Mock batches are dry runs only. The recurring preview calculates three dates without storing a job or dispatching benefits. Card exception decisions remain isolated to the lab. No customer credentials were changed.
 
 The isolated database suite passed 258 tests including draft save and cancellation with intake paused and the existing enabled CAC lifecycle. Hosted review results are recorded in the local engineering log. Further work includes durable mock benefit schedules, full hosted issuer and settlement exercises and published CAC terms.
+
+## 29 Dec 2026 • Registration pricing, direct invoice entry and payroll
+- Admin → CAC registration → Pricing, intake & form manages each service separately. Fees use naira and percentage inputs, with versioned effective dates and an explicit authorisation check. Business owners can refresh published prices. Existing applications retain their version. No fees or live intake enabled by this patch.
+- Removed the generic test checkout beneath Business pages. Personal mock balances retain a simulation label. No live payment configuration changes.
+- New invoices accept customer details and multiple typed services in one transaction. Saved records remain optional. Added a retry test for direct entry and a customer catalogue assertion for published pricing.
+- Added payroll register and invoice commission statements with filters and CSV, keeping approval and settlement restrictions. Admin customer PIN clearing supports an exact email or phone, with permission and confirmation. No account PIN has been changed.
+- Release checks pending. Last observed public revision a903519.

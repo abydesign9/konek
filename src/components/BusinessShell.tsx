@@ -1,5 +1,4 @@
 "use client";
-import {BusinessPayment} from "./CustomerPayments";
 
 import {useAssisted,useBooks} from "@/components/BooksFlag";
 import {PortalDrawer} from "./PortalDrawer";
@@ -210,7 +209,7 @@ export function BusinessShell({businessName,children}:{businessName?:string;chil
      {show&&<button type="button" className="rv-switch-org" onClick={show}>{count?count+" invitations":name} ▾</button>}
      <Link className="rv-initial" aria-label="Workspace settings" href="/business/settings">{name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</Link>
     </header>
-    <main className="konek-workspace">{children}<BusinessPayment/>
+    <main className="konek-workspace">{children}
     <RelatedTools path={path} entries={entries}/></main>
    </div>
  </div>;

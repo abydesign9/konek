@@ -10,9 +10,10 @@ export async function POST(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const phone = body?.phone;
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const phone = email || body?.phone;
   if (typeof phone !== "string" || !phone.trim()) {
-    return NextResponse.json({ error: "phone is required" }, { status: 400 });
+    return NextResponse.json({ error: "Phone or email is required" }, { status: 400 });
   }
 
   try {
@@ -23,10 +24,10 @@ export async function POST(req: NextRequest) {
   }
 
   const { rows } = await query<{ id: string; had_pin: boolean }>(
-    `SELECT id, (pin_hash IS NOT NULL) AS had_pin FROM users WHERE phone = $1`,
+    `SELECT id, (pin_hash IS NOT NULL) AS had_pin FROM users WHERE ${email ? "lower(email) = lower($1)" : "phone = $1"} LIMIT 2`,
     [phone.trim()]
   );
-  if (!rows[0]) return NextResponse.json({ error: "No customer with that phone number" }, { status: 404 });
+  if (rows.length !== 1) return NextResponse.json({ error: "No unique customer found" }, { status: 404 });
 
   await resetPin(rows[0].id, admin.adminUserId);
   await sendNotification(

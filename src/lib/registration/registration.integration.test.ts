@@ -29,6 +29,10 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    const saved=await command(scope,{action:"contact",kind:"customer",name:"Retained customer"},randomUUID());
    const product=await command(scope,{action:"item",kind:"service",name:"Setup",sku:"SETUP",unit:"each",currency:"NGN",price:500},randomUUID());
    const bill=await command(scope,{action:"invoice",contact:saved.id,currency:"NGN",due:"2099-01-01",lines:[{item:product.id,quantity:1,price:500}]},randomUUID());
+   const typed={action:"invoice",customerName:"Walk in",currency:"NGN",due:"2099-01-01",lines:[{name:"Design",quantity:2,price:500},{name:"Printing",quantity:1,price:100}]};
+   const keyTyped=randomUUID(),createdTyped=await command(scope,typed,keyTyped);
+   expect(createdTyped.id).toBeTruthy();
+   expect((await command(scope,typed,keyTyped)).id).toBe(createdTyped.id);
    const link=await command(scope,{action:"requestInvoice",id:bill.id,validDays:10},randomUUID());
    expect(await reviewInvoice(link.token,"view",null)).toMatchObject({managementOnly:true,company:"Fixture Person",brand:"Test Trading",balance:500});
    const call=(actor:string,b:Record<string,unknown>={})=>registration({actor,company,staff:actor!==owner},b);
@@ -47,6 +51,8 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    const publish={action:"publish",code:"BN",config:cfg,version:1,enabled:true,effective:"2020-01-01",authorised:true};
    await expect(call(support,publish)).rejects.toThrow();
    await call(manager,publish);
+   const catalogue=await call(owner) as unknown as State;
+   expect(catalogue.services.find(x=>x.code==="BN")).toMatchObject({enabled:true,total:500,version:2});
    const {id}=await call(owner,{action:"start",code:"BN",version:2}) as {id:string};
    const state=async(actor:string=owner)=>(await call(actor,{id})) as unknown as State;
    const detail=async(actor:string=owner)=>(await state(actor)).detail!;

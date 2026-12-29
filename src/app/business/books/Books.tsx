@@ -1,4 +1,5 @@
 "use client";
+import {Register} from "./PeoplePayments";
 import {controlTabs,ControlCentre} from "./ControlCentre";
 import {PeoplePayments} from "./PeoplePayments";
 const paymentTabs=["Commissions","Bulk payments","Approvals"];
@@ -87,10 +88,6 @@ export default function Books(){
   if(body!==retry.current.body)retry.current={body,key:crypto.randomUUID()};
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
-   if(input.inline===true){
-    const refreshed:Desk=await request();
-    set(refreshed);warn("Saved. Select the new record in your invoice.");return;
-   }
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
    compose("");selectLayout("");open(["testDelivery","testSubscription","sandboxPlan"].includes(String(input.action))?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    const refreshed:Desk=await request();
@@ -227,6 +224,7 @@ export default function Books(){
   {tab==="Sales"&&!category&&<section className="panel"><h2>Sales history</h2><div className="rv-links mt-3">
    {kinds.Sales.map(k=><a href={"/business/books?view=Sales&kind="+k} key={k}>{names[k]}s</a>)}
    {["Contacts","Inventory","Activity",...(reviewer(a.role)?["Commissions"]:[])].map(k=><button key={k} onClick={()=>navigate(k)}>{k}</button>)}</div></section>}
+  {tab==="Payroll"&&reviewer(a.role)&&<Register data={a} open={open}/>}
   {tab==="Payroll"&&<Workforce key={paramsFromDashboard.get("employee")} initial={paramsFromDashboard.get("employee")||""} data={a} run={run} open={open}/>}
   {tab==="Expenses"&&<Budgets data={a} run={run}/>}
   {reports&&<Projects data={a} run={run} open={open}/>}

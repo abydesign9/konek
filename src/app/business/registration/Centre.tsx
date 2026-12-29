@@ -157,7 +157,7 @@ export default function Centre({staff}:{staff:boolean}){
       {identity&&!identity.management_only&&identity.kyb_status==="pending"&&!data.cases.some(a=>a.code==="VERIFICATION")&&<button className="primary" onClick={()=>void run({action:"existingProof"})}>Add business verification documents</button>}
       <Dashboard data={data} staff={staff} open={id=>void run({id})}/>
       {(!staff||data.grants.includes("manage"))&&<>
-       <div className="row my-4" id="services"><h2>Registration services</h2>{staff&&<button onClick={()=>edit("new")}>Add service</button>}</div>
+       <div className="row my-4" id="services"><h2>Registration services</h2>{!staff&&<button onClick={()=>void run({})}>Refresh prices and availability</button>}{staff&&<button onClick={()=>edit("new")}>Add service</button>}</div>
        <div className="cards">{data.services.map(s=><section className="panel" key={s.code}>
         <div className="row"><p className="eyebrow">{s.config.category}</p><span className="pill">{s.enabled?"Open":"Applications paused"}</span></div>
         <h2>{s.config.name}</h2>
@@ -165,7 +165,7 @@ export default function Centre({staff}:{staff:boolean}){
          <details><summary>Eligibility, requirements and terms</summary><p>{s.config.eligibility}</p><p>{s.config.requirements}</p>
           {s.config.fields.filter(f=>f.type==="file"&&!f.archived&&!f.disabled).map(f=><p key={f.key}>{f.label} · {f.required?"Required":"Optional"}</p>)}
           <p>{s.config.terms}</p></details></>:<p className="muted">Prepare and save your details now. Filing and payment require published fees.</p>}
-        {staff?<button onClick={()=>edit(s.code)}>Manage service</button>:(s.enabled||["BN","LTD"].includes(s.code))&&identity?.management_only&&!identity.registered_name&&<button className="primary" onClick={()=>void run({action:"start",code:s.code,version:s.version,draftOnly:!s.enabled})}>{s.enabled?"Start application":"Prepare draft"}</button>}
+        {staff?<button onClick={()=>edit(s.code)}>Pricing, intake &amp; form</button>:(s.enabled||["BN","LTD"].includes(s.code))&&identity?.management_only&&!identity.registered_name&&<button className="primary" onClick={()=>void run({action:"start",code:s.code,version:s.version,draftOnly:!s.enabled})}>{s.enabled?"Start application":"Prepare draft"}</button>}
        </section>)}</div>
        {staff&&builder&&<Builder key={builder} service={data.services.find(s=>s.code===builder)} run={run}/>}
       </>}

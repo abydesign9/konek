@@ -12,14 +12,15 @@ export function SettingsConsole() {
   async function resetCustomerPin() {
     setResetMsg(null);
     if (!resetPhone.trim()) {
-      setResetMsg("Enter a customer phone number");
+      setResetMsg("Enter a customer phone number or email");
       return;
     }
+    if (!window.confirm("Clear the transaction PIN for " + resetPhone.trim() + "?")) return;
     setResetting(true);
     const res = await fetch("/api/admin/customers/reset-pin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: resetPhone.trim() }),
+      body: JSON.stringify(resetPhone.includes("@") ? { email: resetPhone.trim() } : { phone: resetPhone.trim() }),
     });
     setResetting(false);
     const body = await res.json().catch(() => ({}));
@@ -67,7 +68,7 @@ export function SettingsConsole() {
               <input
                 value={resetPhone}
                 onChange={(e) => setResetPhone(e.target.value)}
-                placeholder="+2348012345678"
+                aria-label="Customer phone or email" placeholder="Customer phone or email"
                 className="w-full rounded-xl border border-border-soft px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo"
               />
               <button

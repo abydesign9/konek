@@ -20,10 +20,25 @@ export function Builder({service,run}:{service?:Service;run:Run}){
      code:service?.code??f.get("code"),enabled,effective:f.get("effective"),authorised:f.has("authorised")});
  }}>
    <h2>{service?service.config.name+" · Version "+service.version:"New registration service"}</h2>
+   <section className="entry"><h3>Pricing and intake</h3>
+     <p>Enter fees in naira. The service percentage applies to statutory and passed-through charges.</p>
+     <div className="fields">{fees.map(k=><label key={k}>{k==="rateBps"?"Service rate (%)":(k==="fixed"?"Fixed service fee":label(k))+" (₦)"}<input type="number" min="0" step="0.01" max={k==="rateBps"?100:undefined} defaultValue={c.costs[k]/100} required onChange={e=>set({...c,costs:{...c.costs,[k]:Math.round(Number(e.target.value)*100)}})}/></label>)}</div>
+     <label><input type="checkbox" checked={c.costs.passCosts} onChange={e=>set({...c,costs:{...c.costs,passCosts:e.target.checked}})}/>Pass fulfilment and payment costs through to customer</label>
+     {quote&&<p>Service revenue {money(quote.service,"NGN")} · Contribution {money(quote.contribution,"NGN")}</p>}
+   </section>
+   <h3>{quote?"Customer total · "+money(quote.total,"NGN"):"Check price inputs"}</h3>
+   <label><input type="checkbox" checked={enabled} onChange={e=>{
+     enable(e.target.checked);
+     if(e.target.checked){
+       const i=c.fields.findIndex(f=>f.type==="declaration"&&!f.disabled&&!f.archived&&!f.when);
+       if(i>=0)edit(i,{required:true});
+     }
+   }}/>Accept new applications and require a declaration</label>
+   {enabled&&<label><input name="authorised" type="checkbox" required/>I confirm authorisation and readiness to provide this service.</label>}
    <div className="fields">
      {!service&&<label>Service code<input name="code" required pattern="[A-Z][A-Z0-9_\-]{1,23}"/></label>}
      {descriptions.map(k=><label key={k}>{k==="partner"?"Accredited partner (internal)":label(k)}
-       <input value={c[k]} onChange={e=>set({...c,[k]:e.target.value})}/></label>)}
+       <input required={enabled&&k!=="partner"} value={c[k]} onChange={e=>set({...c,[k]:e.target.value})}/></label>)}
      <label>Effective date<input type="date" name="effective" defaultValue={today()} required/></label>
    </div>
    <details><summary>Application fields and document requirements</summary>
@@ -43,19 +58,11 @@ export function Builder({service,run}:{service?:Service;run:Run}){
      </details>)}
      <button type="button" onClick={()=>set({...c,fields:[...c.fields,{section:"New section",key:"field"+c.fields.length,label:"New field",type:"text"}]})}>Add field</button>
    </details>
-   <details><summary>Pricing and contribution</summary>
-     <p>Enter amounts in kobo. The percentage rate is in basis points on statutory and passed-through charges. 100 basis points equals 1%.</p>
-     <div className="fields">{fees.map(k=><label key={k}>{label(k)}<input type="number" min="0" step="1" value={c.costs[k]} onChange={e=>set({...c,costs:{...c.costs,[k]:Number(e.target.value)}})}/></label>)}</div>
-     <label><input type="checkbox" checked={c.costs.passCosts} onChange={e=>set({...c,costs:{...c.costs,passCosts:e.target.checked}})}/>Pass fulfilment and payment costs through to customer</label>
-     {quote&&<p>Service revenue {money(quote.service,"NGN")} · Contribution {money(quote.contribution,"NGN")}</p>}
-   </details>
+
    <details><summary>Support settings and workflow controls</summary>
      {(["categories","templates","disabledStages"] as const).map(k=><label key={k}>{label(k)} · one per line<textarea value={c[k].join("\n")} onChange={e=>set({...c,[k]:e.target.value?e.target.value.split("\n"):[]})}/></label>)}
      <label>Escalate after hours (0 turns off)<input type="number" min="0" value={c.responseHours} onChange={e=>set({...c,responseHours:Number(e.target.value)})}/></label>
    </details>
-   <h3>{quote?"Customer total · "+money(quote.total,"NGN"):"Check price inputs"}</h3>
-   <label><input type="checkbox" checked={enabled} onChange={e=>enable(e.target.checked)}/>Accept new applications</label>
-   {enabled&&<label><input name="authorised" type="checkbox" required/>I confirm authorisation and readiness to provide this service.</label>}
-   <button className="primary" disabled={!quote}>Save new version</button>
+   <button className="primary" disabled={!quote}>Publish new version</button>
  </form>;
 }

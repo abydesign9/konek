@@ -20,10 +20,7 @@ const routes:Record<string,Action[]>={
  "/buy/betting":["betting"],"/buy/exam-pin":["exam"],"/buy/gift-card":["gift"],"/buy/intl-topup":["international"],
  "/buy/data-topup":["roaming"],"/buy/router-mifi":["router"],"/education":["tuition","fees","exam"],
  "/voice":["call"],"/marketplace":["esim","install","renew","market"],"/esim":["esim","install","renew"],"/agent":["agentFund","sale","commission"],
- "/business":["businessFund","businessTransfer"],"/business/cards":["businessCard"],"/business/registration":["registration"],
- "/business/employees":["payroll"],"/business/distributions":["distribution"],"/business/vendors":["vendor"],
- "/business/billing":["subscription"],"/business/campaigns":["campaign"],"/business/commerce":["commerce","travel"],
- "/business/books":["invoice","paid","refund","payroll","vendor"]
+
 };
 const labels:Partial<Record<Action,string>>={send:"Local transfer",convert:"Convert from naira",issue:"Create card",virtual:"Receive money",sell:"Convert to naira",abroad:"International transfer"};
 const label=(a:Action)=>labels[a]??actions[a];
@@ -59,11 +56,6 @@ export function PaymentRoute({children}:{children:React.ReactNode}){
  const start=tab==="Exchange"?"convert":tab==="Request"?"request":tab==="Receive"?"virtual":tab==="International"?"abroad":undefined;
  if(!list&&!["/transactions","/wallet/history","/wallet/activity"].includes(path))return children;
  return <Flow key={path+search.toString()} path={path} list={list??[]} start={start}/>;
-}
-export function BusinessPayment(){
- const path=usePathname();
- if(!sample||!routes[path])return null;
- return <Flow key={path} path={path} list={routes[path]} business/>;
 }
 function ReceivingAccount({account,link=false}:{account:string;link?:boolean}){
  const [note,notify]=useState("");
@@ -158,7 +150,6 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
  }
  const card=path.startsWith("/cards");
  const body=<div className="v7-stack">
-  <p className="rounded-xl bg-indigo/5 px-4 py-2 text-sm font-semibold">Simulation · No real funds or orders</p>
   {card&&s.card!=="none"&&<section className="raviion-hero rounded-3xl bg-indigo p-6 text-white">
     <div className="flex justify-between"><strong>raviion</strong><span>Virtual · {s.card}</span></div>
     <p className="my-6 font-mono text-lg">{reveal?"4242 4242 4242 4242":"•••• •••• •••• 4242"}</p>
@@ -169,7 +160,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
     <strong>{money(receipt.amount,receipt.currency)}</strong><p>{receipt.detail}</p><p>{receipt.ref}</p>
     <p>Balance {money(receipt.balance)}</p><button className="mt-3 underline" onClick={()=>done(undefined)}>Done</button></section>}
   {list.length>0&&(!receipt||pending)&&<section className="rv-panel grid gap-4">
-    <div className="v7-between"><b>{area==="agent"?"Float":"Available balance"}</b><strong>{money(s.balance)}</strong></div>
+    <div className="v7-between"><b>{area==="agent"?"Simulated float":"Simulated balance"}</b><strong>{money(s.balance)}</strong></div>
     {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
     {data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
     {path==="/esim"&&s.esim!=="none"&&<p>3 GB · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}

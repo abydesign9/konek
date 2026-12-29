@@ -88,7 +88,7 @@ async function snapshot(db:DB,scope:Scope):Promise<Desk>{
 }
 
 export async function command(scope:Scope,input:unknown,key:string):Promise<{id:string;replay:boolean;token?:string|null}>{
-  const {company,actor}=scope,b=data(input),op=text(b.action,32,true);
+  const {company,actor}=scope,b:Data={...data(input)},op=text(b.action,32,true);
   check(uuid(key),"Missing request ID.");
   const hash=createHash("sha256").update(JSON.stringify(b)).digest("hex");
   try{const outcome=await withTransaction(async db=>{
@@ -294,13 +294,22 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     if(["quote","invoice","order","purchase","reviseQuote","replaceInvoice","saveDraft"].includes(op)){
       edit();
       const currency=choose(b.currency,currencies);
+      const typed=["invoice","saveDraft","replaceInvoice"].includes(op);
+      if(typed&&op!=="replaceInvoice"&&!b.contact){
+        const {name,details}=contactInput({name:b.customerName,phone:b.customerPhone,email:b.customerEmail,preferredCurrency:currency});
+        b.contact=(await one("INSERT INTO business_books.contacts(company,kind,name,details,updated_by) VALUES($1,'customer',$2,$3,$4) RETURNING id",name,details,actor)).id;
+      }
       check(uuid(b.contact));
       const c=await one("SELECT name,details FROM business_books.contacts WHERE company=$1 AND id=$2 AND kind=$3 AND NOT archived",b.contact,op==="purchase"?"supplier":"customer");
       check(c,"Select an active contact.");
       check(Array.isArray(b.lines)&&b.lines.length>0&&b.lines.length<=50);
       const lines:Body["lines"]=[];
       for(const raw of b.lines){
-        const l=data(raw),product=await item(l.item);
+        const l=data(raw);
+        const product=await item(typed&&!l.item?(await one(
+          "INSERT INTO business_books.items(company,kind,name,sku,unit,price,minimum,currency,details) VALUES($1,'service',$2,$3,'service',$4,0,$5,'{}') RETURNING id",
+          text(l.name,120,true),"SVC-"+randomBytes(12).toString("hex").toUpperCase(),integer(l.price),currency
+        )).id:l.item);
         check(!product.archived&&product.currency===currency&&!lines.some(x=>x.item===product.id),"Use each item once and match the currency.");
         lines.push({item:product.id,name:product.name,description:text(l.description,300),unit:product.unit,quantity:integer(l.quantity,1e6,1),price:integer(l.price),discount:integer(l.discount??0)});
       }

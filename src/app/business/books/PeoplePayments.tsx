@@ -1,3 +1,4 @@
+import {adjusted} from "@/lib/books/balances";
 import {useState} from "react";
 import {permits,approvalKinds,reviewers,sources,requirements,type Route} from "@/lib/books/routing";
 import {bases,events,header,parseBatch,batchTotals,statement,shareOf,type People,type Transfer} from "@/lib/books/incentive";
@@ -46,7 +47,7 @@ function NewRule({data,run,people}:Props){
 function Commissions(p:Props){
  const {data,people,run}=p,[employee,who]=useState(""),[currency,set]=useState("NGN");
  const workers=data.operations!.workers.length?data.operations!.workers:data.employees,fmt=format(currency);
- const lines=people.awards.flatMap(a=>a.rule.team.filter(x=>!employee||employee===x.employee).map(x=>({
+ const lines=people.awards.filter(a=>data.documents.some(d=>d.id===a.invoice)).flatMap(a=>a.rule.team.filter(x=>!employee||employee===x.employee).map(x=>({
    a,s:statement(data,a,x.employee),employee:x.employee,name:workers.find(e=>e.id===x.employee)?.full_name||"Former employee"
  }))).filter(x=>x.s.invoice.currency===currency);
  const sum=(key:"earned"|"paid"|"reserved")=>fmt(lines.reduce((n,x)=>n+x.s[key],0));
@@ -153,6 +154,7 @@ function Approvals({data,people,run}:Props){
 }
 export function PeoplePayments({data,run,tab}:{data:Desk;run:Run;tab:string}){
  const people=data.operations?.people;
+ if(!people&&tab==="Commissions")return <Register data={data}/>;
  if(!people)return <p className="panel">Simulations require the isolated test workspace and financial review access.</p>;
  const props={data,run,people};
  return <div className="rv-settle"><p className="muted">No funds move and no bank instructions are sent.</p>
@@ -160,4 +162,31 @@ export function PeoplePayments({data,run,tab}:{data:Desk;run:Run;tab:string}){
  {cashier(data.role)&&permits(data,"submitBatch")&&<Upload {...props}/>}
  {!people.batches.length&&<p className="panel">No batches yet. Approve test beneficiaries in Payroll or Purchases to get started.</p>}
  {people.batches.map(b=><Batch {...props} b={b} key={b.id}/>)}</>}</div>;
+}
+
+export function Register({data,open}:{data:Desk;open?:(id:string)=>void}){
+ const [month,period]=useState(""),[employee,who]=useState(""),[currency,set]=useState("NGN");
+ const payroll=Boolean(open);
+ const rows=data.documents.filter(d=>d.currency===currency&&(payroll?
+   d.kind==="payroll"&&(!month||month===d.body.period)&&(!employee||employee===d.body.employee):
+   d.kind==="invoice"&&d.state==="issued"&&d.body.commission>0&&(!employee||employee===d.body.salespersonId)))
+   .map(d=>{
+     const b=d.body,c=payroll?null:adjusted(d).incentive;
+     return {id:d.id,name:payroll?b.contact:b.agent||"Unassigned",ref:d.number,state:d.state,
+       period:payroll?b.period||"":b.contact,amounts:c?[c.earned,c.remaining]:[b.gross??0,b.deductions??0,d.total]};
+   });
+ const headings=["Reference","Employee",payroll?"Month":"Customer","Status",...(payroll?["Gross","Deductions","Net"]:["Earned","Remaining"])];
+ return <section className="panel"><h2>{payroll?"Payroll register":"Invoice commissions"}</h2>
+ <div className="fields">
+ {payroll&&<label>Pay month<input type="month" value={month} onChange={e=>period(e.target.value)}/></label>}
+ <label>Employee<select value={employee} onChange={e=>who(e.target.value)}><option value="">All employees</option>
+ {data.employees.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
+ <label>Currency<select value={currency} onChange={e=>set(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label></div>
+ {!payroll&&<p>Set the salesperson and commission percentage on an <a href="/business/books?view=Sales&new=invoice">invoice</a>. Earned commission reflects recorded payments.</p>}
+ {!rows.length?<p>No matching records.</p>:<>
+ <div className="overflow-x-auto"><table><thead><tr>{headings.map(h=><th key={h}>{h}</th>)}</tr></thead>
+ <tbody>{rows.map(r=><tr key={r.id}><td>{open?<button type="button" onClick={()=>open(r.id)}>{r.ref}</button>:r.ref}</td><td>{r.name}</td><td>{r.period}</td><td>{r.state}</td>
+ {r.amounts.map((v,i)=><td key={i}>{money(v,currency)}</td>)}</tr>)}</tbody></table></div>
+ <button type="button" onClick={()=>download((payroll?"payroll-":"commissions-")+currency,csv([headings,...rows.map(r=>[r.ref,r.name,r.period,r.state,...r.amounts.map(v=>(v/100).toFixed(2))])]))}>Download statement</button></>}
+ </section>;
 }
