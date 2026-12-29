@@ -28,6 +28,7 @@ function SetPin() {
       return;
     }
     setLoading(true);
+    try{
     const res = await accountFetch("/api/auth/pin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -36,10 +37,12 @@ function SetPin() {
     setLoading(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
+      setConfirmPin("");
       setError(data.error ?? "Something went wrong");
       return;
     }
     router.push(next);
+    }catch{setLoading(false);setConfirmPin("");setError("Could not save the PIN. Check your connection.");}
   }
 
   return (

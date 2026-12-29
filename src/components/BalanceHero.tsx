@@ -52,7 +52,7 @@ export function BalanceHero({
     <Orb/>
     <div className="v7-between">
       <button type="button" onClick={()=>setHidden(h=>!h)} aria-label={hidden?"Show balance":"Hide balance"}>
-        Available balance <BalanceEye hidden={hidden}/>
+        {process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"?"Simulated balance":"Available balance"} <BalanceEye hidden={hidden}/>
       </button>
       <label>{active.flag} {active.currency}<V7Icon name="chevron-down" size={14}/>
         <select aria-label="Currency" value={active.currency} onChange={e=>setCurrency(e.target.value)}>

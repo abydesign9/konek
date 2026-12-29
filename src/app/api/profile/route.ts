@@ -1,6 +1,7 @@
+import {contactPhone} from "@/lib/profile/contact";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { query } from "@/lib/db";
+import { query,withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { encryptPii, decryptPii, type EncryptedEnvelope } from "@/lib/crypto/pii";
 
@@ -38,7 +39,7 @@ export async function GET() {
     kyc_status: string;
     created_at: string;
   }>(
-    `SELECT phone, full_name, email, username, avatar_url, date_of_birth_encrypted,
+    `SELECT COALESCE((SELECT c.phone FROM raviion_personal.contact c WHERE c.owner_id=users.id),phone) AS phone, full_name, email, username, avatar_url, date_of_birth_encrypted,
             address_encrypted, country_code, kyc_tier, kyc_status, created_at
      FROM users WHERE id = $1`,
     [userId]
@@ -82,12 +83,15 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "address must be under 500 characters" }, { status: 400 });
   }
 
+  const phone=contactPhone(body?.contactPhone);
+  if(body?.contactPhone!==undefined&&!phone)return NextResponse.json({error:"Enter a Nigerian mobile number or include your country code."},{status:400});
   const aad = profileAad(userId);
   const dobEnc = typeof dob === "string" && dob !== "" ? JSON.stringify(encryptPii(dob, aad)) : null;
   const addrEnc = typeof address === "string" && address !== "" ? JSON.stringify(encryptPii(address, aad)) : null;
 
   try {
-    await query(
+    await withTransaction(async db=>{
+    await db.query(
       `UPDATE users SET
          full_name  = COALESCE($2, full_name),
          email      = CASE WHEN $3::text IS NOT NULL THEN $3 ELSE email END,
@@ -99,6 +103,9 @@ export async function PATCH(req: NextRequest) {
        WHERE id = $1`,
       [userId, fullName ?? null, email ?? null, username ?? null, avatarUrl ?? null, dobEnc, addrEnc]
     );
+    if(phone)await db.query(`INSERT INTO raviion_personal.contact(owner_id,phone) VALUES($1,$2)
+      ON CONFLICT(owner_id) DO UPDATE SET phone=excluded.phone`,[userId,phone]);
+    });
   } catch (err) {
     // users.email and username are UNIQUE — surface the real cause.
     if (err instanceof Error && "code" in err && (err as { code?: string }).code === "23505") {

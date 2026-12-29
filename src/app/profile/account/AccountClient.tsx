@@ -20,6 +20,7 @@ interface ProfileData {
 
 export function AccountClient() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [phone,setPhone]=useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -35,6 +36,7 @@ export function AccountClient() {
       .then((r) => r.json())
       .then((d: ProfileData) => {
         setProfile(d);
+        setPhone(d.phone??"");
         setFullName(d.full_name ?? "");
         setEmail(d.email ?? "");
         setUsername(d.username ?? "");
@@ -53,12 +55,13 @@ export function AccountClient() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        fullName: fullName.trim(),
+        contactPhone:phone.trim()!==(profile?.phone??"")?phone.trim():undefined,
+        fullName: fullName.trim()||undefined,
         email: email.trim() || null,
         username: username.trim() || null,
         avatarUrl,
-        dob: dob || null,
-        address: address.trim() || null,
+        dob: dob===profile?.date_of_birth?.slice(0,10)?undefined:dob || null,
+        address: address.trim()===profile?.address?undefined:address.trim() || null,
       }),
     });
     setSaving(false);
@@ -156,10 +159,11 @@ export function AccountClient() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-indigo/50">Phone</label>
-            <p className="rounded-xl bg-hover-tint px-4 py-2.5 text-sm text-indigo/60">
-              {profile.phone || "No phone on file"}
-            </p>
+            <label className="block text-sm font-semibold">Contact phone
+              <input type="tel" autoComplete="tel" maxLength={32} value={phone} onChange={e=>setPhone(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-indigo/20 px-4 py-3" placeholder="+234 800 000 0000"/>
+            </label>
+            <small>For contact only. Your sign-in and recovery details stay the same.</small>
           </div>
           {message && <p className="text-xs text-red-600">{message}</p>}
           {saved && <p className="text-xs font-semibold text-raviion-green">Saved ✓</p>}

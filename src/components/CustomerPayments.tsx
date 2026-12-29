@@ -1,0 +1,202 @@
+"use client";
+import {useEffect,useState,useRef} from "react";
+import {usePathname,useSearchParams,useRouter} from "next/navigation";
+import Link from "next/link";
+import {PageHeader} from "./PageHeader";
+import {BalanceHero} from "./BalanceHero";
+import {Tiles} from "./V7Panels";
+import {BANKS} from "@/lib/payout/banks";
+import {parseNaira} from "@/lib/wallet/parseNaira";
+import {exchange,type Currency,type Rates} from "@/lib/demo/exchange";
+import {choices,actions,price,ready,type Action,type Area,type Desk,type Receipt,type Snapshot} from "@/lib/demo/catalog";
+
+const sample=process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true";
+const routes:Record<string,Action[]>={
+ "/wallet/fund":["fund"],"/wallet/withdraw":["withdraw"],"/wallet/money":["send","abroad","convert","sell","request","collect","virtual"],
+ "/settings/payout":["withdraw"],"/wallet/naira-account":["virtual","fund","send"],"/wallet/dollar-account":["convert","sell","abroad"],
+ "/wallet/recurring":["schedule","run","cancel"],"/wallet/goals":["save","release"],
+ "/cards":["issue","spend","freeze","unfreeze","limit"],"/cards/new":["issue","spend","freeze","unfreeze","limit"],
+ "/buy/airtime":["airtime"],"/buy/data":["data"],"/buy/electricity":["electricity"],"/buy/cable":["cable"],
+ "/buy/betting":["betting"],"/buy/exam-pin":["exam"],"/buy/gift-card":["gift"],"/buy/intl-topup":["international"],
+ "/buy/data-topup":["roaming"],"/buy/router-mifi":["router"],"/education":["tuition","fees","exam"],
+ "/voice":["call"],"/marketplace":["esim","install","renew","market"],"/esim":["esim","install","renew"],"/agent":["agentFund","sale","commission"],
+ "/business":["businessFund","businessTransfer"],"/business/cards":["businessCard"],"/business/registration":["registration"],
+ "/business/employees":["payroll"],"/business/distributions":["distribution"],"/business/vendors":["vendor"],
+ "/business/billing":["subscription"],"/business/campaigns":["campaign"],"/business/commerce":["commerce","travel"],
+ "/business/books":["invoice","paid","refund","payroll","vendor"]
+};
+const labels:Partial<Record<Action,string>>={send:"Local transfer",convert:"Convert from naira",issue:"Create card",virtual:"Receive money",sell:"Convert to naira",abroad:"International transfer"};
+const label=(a:Action)=>labels[a]??actions[a];
+const money=(n:number,currency="NGN")=>new Intl.NumberFormat("en-NG",{style:"currency",currency}).format(n/100);
+const field="mt-1 w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-base text-indigo";
+const button="w-full rounded-xl bg-indigo px-4 py-3 font-bold text-white disabled:opacity-50";
+type Data=Desk&{rates:Rates;hasPin:boolean};
+type Bank={bank_code:string;bank_name:string;account_number_last4:string;account_name:string};
+export function balances(s:Snapshot){
+ return [{currency:"NGN" as const,flag:"🇳🇬",minor:s.balance},{currency:"USD" as const,flag:"🇺🇸",minor:s.usd},
+ {currency:"GBP" as const,flag:"🇬🇧",minor:s.gbp??0},{currency:"EUR" as const,flag:"🇪🇺",minor:s.eur??0}];
+}
+export function Activity({items,short=false}:{items:Receipt[];short?:boolean}){
+ const [search,setSearch]=useState("");
+ const visible=items.filter(r=>[label(r.action),r.ref,r.status,r.detail,r.method].join(" ").toLowerCase().includes(search.toLowerCase()));
+ return <section className="rv-panel">
+   <div className="v7-between"><h2>{short?"Recent activity":"Activity"}</h2>{short&&<Link href="/transactions">View all</Link>}</div>
+   {!short&&<input type="search" aria-label="Search activity" className={field} placeholder="Search by product, reference or status" value={search} onChange={e=>setSearch(e.target.value)}/>}
+   {!visible.length&&<p className="py-4 text-sm">{search?"No matching payments.":"Your transactions will appear here."}</p>}
+   {visible.slice(0,short?5:50).map(r=><details className="border-b border-indigo/10 py-3 text-sm" key={r.ref}>
+    <summary className="cursor-pointer"><strong>{label(r.action)}</strong> · {money(r.amount,r.currency)}<br/>
+    <small>{new Date(r.at).toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} WAT · {r.status??"confirmed"}</small></summary>
+    <div className="mt-3 grid gap-1 rounded-xl bg-indigo/5 p-3"><b>Simulated receipt</b><p>{r.detail}</p><p>{r.method} · {r.ref}</p>
+    <p>Wallet change {money(r.delta)} · Balance {money(r.balance)}</p></div>
+   </details>)}
+ </section>;
+}
+export function PaymentRoute({children}:{children:React.ReactNode}){
+ const path=usePathname(),search=useSearchParams();
+ if(!sample||(["/transactions","/education","/agent"].includes(path)&&search.get("records")==="original"))return children;
+ const list=routes[path]??(path.startsWith("/cards/")?routes["/cards"]:undefined)??(path.startsWith("/wallet/global-account/")?routes["/wallet/dollar-account"]:undefined);
+ const tab=search.get("tab");
+ const start=tab==="Exchange"?"convert":tab==="Request"?"request":tab==="Receive"?"virtual":tab==="International"?"abroad":undefined;
+ if(!list&&!["/transactions","/wallet/history","/wallet/activity"].includes(path))return children;
+ return <Flow key={path+search.toString()} path={path} list={list??[]} start={start}/>;
+}
+export function BusinessPayment(){
+ const path=usePathname();
+ if(!sample||!routes[path])return null;
+ return <Flow key={path} path={path} list={routes[path]} business/>;
+}
+export function SampleWallet({initial,children}:{initial:Desk;children:React.ReactNode}){
+ return <main><PageHeader title="Wallets" backHref="/home"/><div className="v7-stack">
+ <BalanceHero balances={balances(initial.state)} walletAllowed streak={0}/>
+ <section className="rv-panel"><Tiles items={[
+ ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
+ ["Activity","/transactions","history"],["Goals","#goals","target"],["Local transfer","/wallet/money?tab=Send","landmark"],
+ ["International","/wallet/money?tab=International","globe"],["Request","/wallet/money?tab=Request","receipt"],["Recurring","/wallet/recurring","repeat"]]}/></section>
+ <section className="rv-panel v7-menu"><h2>Your accounts</h2>{balances(initial.state).map(b=><Link key={b.currency} href={b.currency==="NGN"?"/wallet/naira-account":b.currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+b.currency}>
+ <span className="flex-1">{b.flag} {b.currency}</span><b>{money(b.minor,b.currency)}</b></Link>)}</section>
+ <Activity items={initial.history} short/>
+ <div id="goals" className="scroll-mt-20">{children}</div></div></main>;
+}
+const inputs:Partial<Record<Action,string>>={airtime:"Mobile number",data:"Mobile number",international:"International phone",roaming:"International phone",
+ router:"Router number",betting:"Customer ID",electricity:"Meter number",cable:"Decoder number",fees:"Student reference",tuition:"Student reference",request:"Phone number",
+ abroad:"Destination account",send:"Account number",withdraw:"Account number"};
+function Flow({path,list,start,business=false}:{path:string;list:Action[];start?:Action;business?:boolean}){
+ const area:Area=business?"business":path==="/agent"?"agent":"personal";
+ const endpoint=business?"/api/business/payment-tests?area=business":"/api/demo?area="+area;
+ const router=useRouter();
+ const [data,set]=useState<Data>(),[selected,choose]=useState<Action>(start&&list.includes(start)?start:list[0]);
+ const [savedIndex,selectSaved]=useState("");
+ const [amount,enter]=useState(""),[number,setNumber]=useState(""),[bank,setBank]=useState(""),[banks,loadBanks]=useState<Bank[]>([]);
+ const [currency,setCurrency]=useState<Currency>(path.endsWith("GBP")?"GBP":path.endsWith("EUR")?"EUR":"USD");
+ const [pin,setPin]=useState(""),[review,confirm]=useState(false),[busy,wait]=useState(false),[error,say]=useState(""),[reveal,show]=useState(false);
+ const [option,pick]=useState(0),[receipt,done]=useState<Receipt>(),[checked,stamp]=useState(0);
+ const lock=useRef(false),key=useRef("");
+ useEffect(()=>{
+   const controller=new AbortController();
+   const init={signal:controller.signal,cache:"no-store" as const};
+   fetch(endpoint,init).then(async r=>{
+    if(r.status===401){router.replace((business?"/business-login":"/login")+"?next="+encodeURIComponent(path));return;}
+    if(!r.ok)throw Error();
+    set(await r.json());stamp(Date.now());
+   }).catch(()=>{if(!controller.signal.aborted)say("Could not load this account. Refresh to retry.");});
+   if(path==="/wallet/withdraw"||path==="/wallet/money"||path==="/settings/payout")fetch("/api/bank-accounts",init).then(r=>r.json()).then(v=>loadBanks(v.accounts??[])).catch(()=>{});
+   return ()=>controller.abort();
+ },[endpoint,business,path,router]);
+ if(!data)return <div className="rv-panel" role="status">{error||"Loading account…"}</div>;
+ const {state:s,rates,history,hasPin}=data;
+ const pending=s.pending;
+ const available=list.filter(a=>ready(a,s,checked));
+ const action=pending?.action??(available.includes(selected)?selected:available[0]??list[0]);
+ const fixed=action?pending?.amount??price(action,s):undefined,n=fixed??parseNaira(amount)??0;
+ const fx=["convert","abroad","sell"].includes(action),domestic=["withdraw","send"].includes(action);
+ const code=action==="sell"?currency:"NGN",quoted=fx?exchange(n,rates,currency,action==="sell"):0;
+ const title=path.startsWith("/cards")?"My cards":path==="/wallet/money"?"Send & convert":list.length?label(action):"Activity";
+ const saved=[...banks.map(b=>({code:b.bank_code,name:b.bank_name,ending:b.account_number_last4})),...(s.banks??[]).map(b=>({...b,name:BANKS.find(x=>x.code===b.code)?.name??"Bank"}))];
+ const bankList=[...BANKS,...saved.filter(b=>!BANKS.some(a=>a.code===b.code))].sort((a,b)=>a.name.localeCompare(b.name));
+ const method=pending?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
+ function reset(a:Action){
+  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");pick(0);if(a==="abroad")setCurrency("USD");
+ }
+ async function submit(scenario:string){
+   if(lock.current||!data)return;
+   lock.current=true;wait(true);say("");
+   try{
+    const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current},
+      body:JSON.stringify({action,amount:n,option:pending?.option??(action==="sale"?option:0),revision:data.revision,method,scenario,pin,
+       bank:domestic?bank:undefined,ending:inputs[action]?number.slice(-4):undefined,currency:fx?currency:undefined,quoted:fx?quoted:undefined,
+       selection:choices[action]?.[option]})});
+    const result=await r.json();
+    if(!r.ok){say(result.error??"Check the details and try again.");return;}
+    set({...data,...result});stamp(Date.parse(result.receipt.at));reset(action);done(result.receipt);router.refresh();
+   }catch{say("Check activity before retrying. The response did not arrive.");}
+   finally{setPin("");wait(false);lock.current=false;}
+ }
+ function proceed(){
+   if(!action||!available.includes(action)&&!pending){say("Choose another action.");return;}
+   if((fixed===undefined&&!n)||n>100000000){say("Enter a positive amount up to 1,000,000.");return;}
+   if(domestic&&!bank){say("Choose your bank.");return;}
+   if(inputs[action]&&!savedIndex&&!(domestic?/^\d{10}$/:/^\d{4,20}$/).test(number)){say(domestic?"Enter the ten-digit account number.":"Check the "+inputs[action]?.toLowerCase()+".");return;}
+   if(fx&&!quoted){say("Increase the amount to receive at least one minor unit.");return;}
+   say("");setPin("");key.current=crypto.randomUUID();confirm(true);
+ }
+ const card=path.startsWith("/cards");
+ const body=<div className="v7-stack">
+  <p className="rounded-xl bg-indigo/5 px-4 py-2 text-sm font-semibold">Simulation · No real funds or orders</p>
+  {card&&s.card!=="none"&&<section className="raviion-hero rounded-3xl bg-indigo p-6 text-white">
+    <div className="flex justify-between"><strong>raviion</strong><span>Virtual · {s.card}</span></div>
+    <p className="my-6 font-mono text-lg">{reveal?"4242 4242 4242 4242":"•••• •••• •••• 4242"}</p>
+    <div className="flex justify-between"><span>Sample holder</span><span>{reveal?"12/34 · CVV 123":"••/•• · •••"}</span></div>
+    <button className="my-3 underline" onClick={()=>show(!reveal)}>{reveal?"Hide details":"Show card details"}</button>
+    <p>Spent {money(s.spent)} of {money(s.limit)}</p></section>}
+  {receipt&&<section className="rv-panel" role="status"><h2>{label(receipt.action)} · {receipt.status}</h2>
+    <strong>{money(receipt.amount,receipt.currency)}</strong><p>{receipt.detail}</p><p>{receipt.ref}</p>
+    <p>Balance {money(receipt.balance)}</p><button className="mt-3 underline" onClick={()=>done(undefined)}>Done</button></section>}
+  {list.length>0&&(!receipt||pending)&&<section className="rv-panel grid gap-4">
+    <div className="v7-between"><b>{area==="agent"?"Float":"Available balance"}</b><strong>{money(s.balance)}</strong></div>
+    {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
+    {path==="/wallet/naira-account"&&<p>Example Bank · 0000000011 · Simulation only</p>}
+    {path==="/esim"&&s.esim!=="none"&&<p>3 GB · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
+    {action==="spend"&&<p>Sample supermarket · Visa ending 4242</p>}
+    {action==="issue"&&<p>NGN virtual Visa · No issuance fee · ₦50,000 starting limit</p>}
+    {action==="release"&&<p>Available savings {money(s.savings??0)}</p>}
+    {action==="request"&&<p>Request funds from a sample contact. You can receive the request under Send & convert.</p>}
+    {area==="agent"&&<p>Commission {money(s.commission)}</p>}
+    {!review&&!pending&&available.length>1&&<div className="flex flex-wrap gap-2">{available.map(a=><button key={a} aria-pressed={a===action} className={"rounded-xl px-3 py-2 text-sm font-bold "+(a===action?"bg-indigo text-white":"bg-indigo/5")} onClick={()=>reset(a)}>{label(a)}</button>)}</div>}
+    <h2>{label(action)}</h2>
+    {!hasPin?<Link className={button} href={(business?"/business-account/settings/pin":"/settings/pin")+"?next="+encodeURIComponent(path)}>Set transaction PIN</Link>:
+     review?<form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit(pending?"receive":method==="transfer"?"pending":"approve");}}>
+      <strong className="text-2xl">{money(n,code)}</strong>
+      <p>{choices[action]?.[option]} {bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
+      {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</p>}
+      <label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" className={field} value={pin} maxLength={4} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
+      <button className={button} disabled={busy||pin.length!==4}>{busy?"Processing…":pending?"Confirm receipt":"Confirm"}</button>
+      {pending&&<button type="button" disabled={busy||pin.length!==4} onClick={()=>void submit("reject")}>Reject transfer</button>}
+      <button type="button" disabled={busy} onClick={()=>{confirm(false);setPin("");say("");}}>Back</button>
+     </form>:<>
+      {pending?<p>Bank transfer pending · {money(n)}</p>:<>
+       {domestic&&<>
+        {saved.length>0&&<label>Saved accounts<select className={field} value={savedIndex} onChange={e=>{const i=e.target.value,b=saved[Number(i)];selectSaved(i);setBank(i?b.code:"");setNumber(i?b.ending:"");}}>
+          <option value="">Select account</option>{saved.map((b,i)=><option key={i} value={i}>{b.name} · •••• {b.ending}</option>)}</select></label>}
+        {!savedIndex&&<label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">Choose bank</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>}
+       </>}
+       {choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
+       {action==="fund"&&<p>{option?"Example Bank · 0000000011":"Visa •••• 4242 · 12/34"}</p>}
+       {inputs[action]&&!savedIndex&&<label>{inputs[action]}<input inputMode="numeric" autoComplete="off" className={field} maxLength={20} value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,""))}/><small>Use a fictional number. Only the last four digits are saved.</small></label>}
+       {fx&&<>{action!=="abroad"&&<label>Currency<select className={field} value={currency} onChange={e=>setCurrency(e.target.value as Currency)}>{["USD","GBP","EUR"].map(c=><option key={c}>{c}</option>)}</select></label>}
+         <p>1 {currency} = {money(rates[currency]*100)} · Spread {Number((rates.spread*100).toFixed(4))}%</p>
+         <p>Available {money(currency==="USD"?s.usd:currency==="GBP"?s.gbp??0:s.eur??0,currency)}</p></>}
+       {fixed===undefined?<label>Amount ({code})<input className={field} inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>enter(e.target.value)}/></label>:fixed>0?<strong>{money(fixed)}</strong>:null}
+       {fx&&<strong>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</strong>}
+      </>}
+      <button className={button} onClick={proceed}>Review {fx?action==="abroad"?"transfer":"conversion":action==="issue"?"card order":action==="fund"?"deposit":action==="send"?"transfer":label(action).toLowerCase()}</button>
+     </>}
+    {error&&<p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>window.location.reload()}>Refresh</button></p>}
+  </section>}
+  {path==="/marketplace"&&<Link className="underline" href="/esim">Manage eSIM</Link>}
+  {path==="/education"&&<Link className="underline" href="/education?records=original">Education records</Link>}
+  {path==="/agent"&&<Link className="underline" href="/agent?records=original">Agent reports</Link>}
+  <Activity items={history.filter(r=>!card||routes["/cards"].includes(r.action))} short={list.length>0}/>
+  {!list.length&&<Link className="text-center underline" href="/transactions?records=original">View existing account history</Link>}
+ </div>;
+ return business?<section className="mx-auto max-w-xl">{body}</section>:<main><PageHeader title={title} backHref={path.startsWith("/wallet")?"/wallet":"/home"}/>{body}</main>;
+}

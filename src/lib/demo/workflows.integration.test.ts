@@ -1,3 +1,6 @@
+import {GET as readProfile,PATCH as saveProfile} from "@/app/api/profile/route";
+import {NextRequest} from "next/server";
+import {setPin} from "@/lib/auth/pin";
 import {randomUUID} from "node:crypto";
 import {beforeAll,afterAll,describe,it,expect,vi} from "vitest";
 import {query} from "@/lib/db";
@@ -24,7 +27,9 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     expect((await GET(new Request(url))).status).toBe(401);
     user=owner;
     const key=randomUUID();
-    const post=(amount=12345)=>POST(new Request(url,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({action:"send",amount,option:0,revision:0,owner:other,balance:0})}));
+    await setPin(owner,"3826");
+    const post=(amount=12345,pin="3826")=>POST(new Request(url,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({pin,action:"send",amount,option:0,revision:0,owner:other,balance:0})}));
+    expect((await post(12345,"1111")).status).toBe(403);
     const [first,second]=await Promise.all([post(),post()]);
     expect(first.status).toBe(200);
     expect((await first.json()).receipt).toEqual((await second.json()).receipt);
@@ -50,6 +55,9 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     await run("unfreeze",0);await run("limit",5000);await run("spend",5000);
     await expect(run("spend",1)).rejects.toThrow();
     await run("esim",500000);await run("install",0);await run("renew",500000);
+    await run("save",4500);await run("release",4500);
+    await expect(run("release",1)).rejects.toThrow();
+    await run("abroad",100000);await run("convert",100000);await run("sell",10);
     await run("request",7500);await run("collect",7500);
     await expect(run("collect",7500)).rejects.toThrow();
     await run("schedule",10000);await run("run",10000);await run("cancel",0);
@@ -87,5 +95,15 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     expect((await query("SELECT id FROM transactions WHERE user_id=$1",[other])).rowCount).toBe(0);
     expect((await GET(new Request("http://localhost/api/demo?area=business"))).status).toBe(403);
     expect((await GET(new Request("http://localhost/api/business/payment-tests?area=personal"))).status).toBe(403);
+  });
+  it("persists contact phone without changing login identity or another user's profile",async()=>{
+    user=owner;
+    const patch=(contactPhone:string)=>saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({contactPhone})}));
+    expect((await patch("123")).status).toBe(400);
+    expect((await patch("0801 123 4567")).status).toBe(200);
+    expect((await (await readProfile()).json()).phone).toBe("+2348011234567");
+    expect((await query("SELECT phone FROM users WHERE id=$1",[owner])).rows[0].phone).toBeNull();
+    user=other;
+    expect((await (await readProfile()).json()).phone).toBeNull();
   });
 });

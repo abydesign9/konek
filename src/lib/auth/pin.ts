@@ -51,7 +51,8 @@ export async function setPin(userId: string, pin: string): Promise<void> {
   if (rows[0]?.pin_hash) throw new PinAlreadySetError();
 
   const hash = await bcrypt.hash(pin, 10);
-  await query(`UPDATE users SET pin_hash = $2, updated_at = now() WHERE id = $1`, [userId, hash]);
+  const saved=await query(`UPDATE users SET pin_hash = $2, updated_at = now() WHERE id = $1 AND pin_hash IS NULL`, [userId, hash]);
+  if(saved.rowCount===0)throw new PinAlreadySetError();
   await logAudit(userId, "pin_set", "user", userId);
 }
 

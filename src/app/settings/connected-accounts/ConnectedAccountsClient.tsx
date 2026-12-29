@@ -4,20 +4,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { IconCard, IconChevronRight } from "@/components/icons";
 
-function ComingSoonRow({ label, sub }: { label: string; sub: string }) {
-  return (
-    <div className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 raviion-card-shadow opacity-70">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-indigo">{label}</span>
-        <span className="block text-xs text-indigo/50">{sub}</span>
-      </span>
-      <span className="shrink-0 rounded-full bg-hover-tint px-2.5 py-1 text-[11px] font-semibold text-indigo/50">
-        Coming soon
-      </span>
-    </div>
-  );
-}
-
 export function ConnectedAccountsClient() {
   return (
     <main className="min-h-screen bg-background pb-12">
@@ -41,13 +27,11 @@ export function ConnectedAccountsClient() {
           </Link>
         </section>
 
-        <section>
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">Mobile money and payment emails</p>
-          <div className="flex flex-col gap-2.5">
-            <ComingSoonRow label="Mobile money numbers" sub="Link a mobile money account for faster funding" />
-            <ComingSoonRow label="Payment emails" sub="Save an alternate email for receipts and gateways" />
-          </div>
+        <section className="rv-panel grid gap-3">
+          <Link href="/wallet/withdraw">Bank accounts and withdrawals</Link>
+          <Link href="/profile/account">Contact phone and email</Link>
         </section>
+
       </div>
     </main>
   );

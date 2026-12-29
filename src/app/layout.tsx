@@ -1,4 +1,3 @@
-import ProductPayments from "@/components/ProductPayments";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { InstallPrompt } from "@/components/InstallPrompt";
@@ -64,7 +63,6 @@ export default function RootLayout({
         <SplashGate />
         <NavProgress />
         <BottomNavGate>{children}</BottomNavGate>
-        <ProductPayments />
         <LiveChatBubble />
         <InstallPrompt />
       </body>

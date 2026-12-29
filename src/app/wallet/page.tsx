@@ -1,3 +1,5 @@
+import {SampleWallet} from "@/components/CustomerPayments";
+import {desk} from "@/lib/demo/service";
 import { formatMoney, txnTypeLabel, TXN_STATUS_LABEL } from "@/lib/format";
 import Link from "next/link";
 import {personal} from "@/lib/profile/personal";
@@ -52,6 +54,10 @@ export default async function WalletPage() {
 
   if (!userId) redirect("/login");
   const saved=await personal(userId);
+  if(process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"){
+    const initial=await desk(userId,"personal");
+    return <SampleWallet initial={initial}><WalletInsights saved={saved.goal} account={userId} funds={initial.state.savings??0}/></SampleWallet>;
+  }
 
 
   // Central KYC verification source. Identity is verified via BVN OR NIN — either

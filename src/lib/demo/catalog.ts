@@ -1,5 +1,6 @@
 // Prices and names are examples, never quotes or live customer details.
 export const actions = {
+  abroad:"International transfer",sell:"Convert to naira",save:"Add to savings",release:"Withdraw savings",
   businessFund:"Fund business wallet",businessTransfer:"Business transfer",businessCard:"Business card purchase",
   registration:"CAC registration",subscription:"Business subscription",distribution:"Distribute funds",
   campaign:"Campaign payment",travel:"Corporate travel",commerce:"Business purchase",agentFund:"Fund agent float",
@@ -17,7 +18,7 @@ export type Action=keyof typeof actions;
 export const groups={
   agent:["sale","commission","agentFund"],
   business:["invoice","paid","refund","payroll","vendor","businessFund","businessTransfer","businessCard","registration","subscription","distribution","campaign","travel","commerce"],
-  personal:["fund","send","withdraw","request","collect","convert","issue","freeze","unfreeze","limit","spend","esim","install","renew","airtime","data","electricity","cable","betting","exam","gift","router","international","roaming","tuition","call","schedule","run","cancel","market","fees","virtual","squad"]
+  personal:["abroad","sell","save","release","fund","send","withdraw","request","collect","convert","issue","freeze","unfreeze","limit","spend","esim","install","renew","airtime","data","electricity","cable","betting","exam","gift","router","international","roaming","tuition","call","schedule","run","cancel","market","fees","virtual","squad"]
 } satisfies Record<string,Action[]>;
 export type Area=keyof typeof groups;
 export const fixed:Partial<Record<Action,number>>={
@@ -32,12 +33,12 @@ export const options:Partial<Record<Action,string[]>>={
 };
 export type Pending={action:Action;amount:number;option:number};
 export type Snapshot={
-  pending?:Pending;
+  pending?:Pending;gbp?:number;eur?:number;savings?:number;banks?:{code:string;ending:string}[];
   balance:number; usd:number; card:"none"|"active"|"frozen"; limit:number; spent:number;
   esim:"none"|"ready"|"installed"; expires:number; commission:number; sales:number;
   schedule:number; request:number; payer:string; invoice:number; customer:string; lastCustomer:string; refundable:number;
 };
-export type Receipt={method?:string;status?:"confirmed"|"pending"|"failed";action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
+export type Receipt={currency?:string;method?:string;status?:"confirmed"|"pending"|"failed";action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
 export type Desk={revision:number;state:Snapshot;history:Receipt[]};
 export function price(action:Action,s:Snapshot){
   switch(action){
@@ -69,3 +70,9 @@ export function ready(a:Action,s:Snapshot,now:number){
     default:return true;
   }
 }
+
+export const choices:Partial<Record<Action,string[]>>={
+ airtime:["MTN","Airtel","Glo","9mobile"],data:["MTN","Airtel","Glo","9mobile"],electricity:["Ikeja Electric","Eko","Abuja","Ibadan","Kano","Enugu","Port Harcourt"],
+ cable:["DStv","GOtv","StarTimes"],exam:["WAEC","NECO","JAMB"],gift:["Shopping","Entertainment"],esim:["UK · 3 GB · 7 days","USA · 3 GB · 7 days","Europe · 3 GB · 7 days"],
+ abroad:["United States","United Kingdom","Euro area"],fund:["Card","Bank transfer"],tuition:["Sample College","Sample University"],sale:["Airtime","Data","Electricity"]
+};

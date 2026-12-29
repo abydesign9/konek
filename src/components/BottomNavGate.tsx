@@ -1,4 +1,6 @@
 "use client";
+import {Suspense} from "react";
+import {PaymentRoute} from "./CustomerPayments";
 
 import { usePathname } from "next/navigation";
 import { ConnectionNotice } from "./ConnectionNotice";
@@ -33,6 +35,6 @@ export function BottomNavGate({children}: {children: React.ReactNode}) {
   if (!route) return <>{children}</>;
   return <PersonalTheme screen={pathname}>
     <BottomNav/>
-    <div className="rv-content"><ConnectionNotice />{children}</div>
+    <div className="rv-content"><ConnectionNotice /><Suspense fallback={<p role="status">Loading…</p>}><PaymentRoute>{children}</PaymentRoute></Suspense></div>
   </PersonalTheme>;
 }

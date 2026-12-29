@@ -144,7 +144,7 @@ export function PreferencesClient({account,saved}:{account:string;saved?:Saved<s
               ))}
             </div>
             <p className="mt-2 text-xs text-indigo/45">
-              Your choice is saved. Translated app copy is coming soon — everything still displays in English today.
+              Your choice is saved. The app currently displays in English.
             </p>
           </div>
         </section>

@@ -304,8 +304,8 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/catalog,GET,src/app/api/catalog/route.ts,Platform,HTTP,review,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/cron/tick,GET,src/app/api/cron/tick/route.ts,Platform,scheduled,review,CRON_SECRET,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/cron/tick,POST,src/app/api/cron/tick/route.ts,Platform,scheduled,review,CRON_SECRET,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/demo,GET,src/app/api/demo/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,Idempotency-Key,checkRateLimit,unmapped,verify transitive guards and host limits
-/api/demo,POST,src/app/api/demo/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,Idempotency-Key,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/demo,GET,src/app/api/demo/route.ts,Platform,HTTP,review,getSessionUserId,parse,unverified,Idempotency-Key,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/demo,POST,src/app/api/demo/route.ts,Platform,HTTP,review,getSessionUserId,parse,unverified,Idempotency-Key,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/dollar-account/convert,POST,src/app/api/dollar-account/convert/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/dollar-account/create,POST,src/app/api/dollar-account/create/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/dollar-account/me,GET,src/app/api/dollar-account/me/route.ts,Platform,HTTP,review,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -347,8 +347,8 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/onboarding/tour,POST,src/app/api/onboarding/tour/route.ts,Platform,HTTP,review,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/pay-invoice,POST,src/app/api/pay-invoice/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,Idempotency-Key,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/payments/mock/complete,POST,src/app/api/payments/mock/complete/route.ts,Platform,HTTP,review,getSessionUserId,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
-/api/profile,GET,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,query(,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/profile,PATCH,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,query(,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/profile,GET,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
+/api/profile,PATCH,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/programs/apply,POST,src/app/api/programs/apply/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/public/homepage,GET,src/app/api/public/homepage/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/purchases/[txnId],GET,src/app/api/purchases/[txnId]/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -520,6 +520,7 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /wallet/fund,GET,src/app/wallet/fund/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/fund/success,GET,src/app/wallet/fund/success/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/global-account/[currency],GET,src/app/wallet/global-account/[currency]/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/wallet/goals,GET,src/app/wallet/goals/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/history,GET,src/app/wallet/history/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/money,GET,src/app/wallet/money/page.tsx,Platform,UI,review,unverified,parse,unverified,Idempotency-Key,unverified,unmapped,verify transitive guards and host limits
 /wallet/naira-account,GET,src/app/wallet/naira-account/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits

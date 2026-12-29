@@ -300,23 +300,6 @@ function ChangePasswordCard() {
   );
 }
 
-// 2-step verification isn't built yet — this is the config layer readers
-// see while that work is scoped, not a fake toggle. Same "honest deferral"
-// the notification scheduler and recurring top-up use.
-function ComingSoonRow({ label, sub }: { label: string; sub: string }) {
-  return (
-    <div className="flex w-full items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow opacity-70">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-indigo">{label}</span>
-        <span className="block text-xs text-indigo/50">{sub}</span>
-      </span>
-      <span className="shrink-0 rounded-full bg-hover-tint px-2.5 py-1 text-[11px] font-semibold text-indigo/50">
-        Coming soon
-      </span>
-    </div>
-  );
-}
-
 function bufToBase64Url(buf: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -520,7 +503,7 @@ export function SettingsClient() {
         <section id="protection" className="scroll-mt-20">
           <p className="mb-2 text-base font-bold text-indigo">Extra protection</p>
           <div className="flex flex-col gap-2.5">
-            <ComingSoonRow label="2-step verification" sub="Confirm sign-in with a one-time code" />
+
             <BiometricsCard />
           </div>
         </section>

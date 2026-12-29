@@ -1,3 +1,5 @@
+import {desk} from "@/lib/demo/service";
+import {Activity} from "@/components/CustomerPayments";
 import { HomeLayout } from "@/components/HomeLayout";
 import {SpendingPlan} from "@/components/SpendingPlan";
 import {Avatar} from "@/components/Avatar";
@@ -168,11 +170,12 @@ export default async function HomeDashboard() {
   const [usdMinor, gbpMinor, eurMinor] = await Promise.all(
     (["USD", "GBP", "EUR"] as const).map((c) => getUserWalletAccount(userId, c).then(getBalance))
   );
+  const simulation=process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"?await desk(userId,"personal"):null;
   const walletBalances = [
-    { currency: "NGN" as const, flag: "🇳🇬", minor: balanceMinor },
-    { currency: "USD" as const, flag: "🇺🇸", minor: usdMinor },
-    { currency: "GBP" as const, flag: "🇬🇧", minor: gbpMinor },
-    { currency: "EUR" as const, flag: "🇪🇺", minor: eurMinor },
+    { currency: "NGN" as const, flag: "🇳🇬", minor: simulation?(simulation.state.balance??0):balanceMinor },
+    { currency: "USD" as const, flag: "🇺🇸", minor: simulation?(simulation.state.usd??0):usdMinor },
+    { currency: "GBP" as const, flag: "🇬🇧", minor: simulation?(simulation.state.gbp??0):gbpMinor },
+    { currency: "EUR" as const, flag: "🇪🇺", minor: simulation?(simulation.state.eur??0):eurMinor },
   ];
 
 
@@ -347,7 +350,7 @@ export default async function HomeDashboard() {
 
       <HomeLayout saved={saved.layout} account={userId} summary={<div className="min-w-0 space-y-4">
       <section>
-        <BalanceHero preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={walletAllowed} streak={streak} />
+        <BalanceHero preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
       </section>
 
       {carousel.length > 0 && (
@@ -439,7 +442,7 @@ export default async function HomeDashboard() {
           <Link href="/wallet/money?tab=Send" className="text-sm font-semibold text-[#5144dc]">Add</Link>
         </section>,
         plan: <SpendingPlan saved={saved.budget} account={userId} spent={spend}/>,
-        recent: <section className="rv-panel">
+        recent: simulation?<Activity items={simulation.history} short/>:<section className="rv-panel">
         <div className="flex items-center justify-between"><h2>Recent activity</h2><Link href="/transactions" className="text-sm font-semibold text-raviion-green">View all →</Link></div>
         {!latest.length&&<p>Your completed transactions will appear here.</p>}
         {latest.map(t=><Link className="flex justify-between gap-3 border-t border-border-soft py-3 text-sm" key={t.id} href={"/wallet/receipt/"+t.id}>

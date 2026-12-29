@@ -1,7 +1,15 @@
+import {getFxRateConfig} from "@/lib/fx";
+import {rates as transferRates} from "@/lib/money/transfers";
+import {findBank} from "@/lib/payout/banks";
+import {exchange,type Rates,type Currency} from "./exchange";
+export async function currentRates():Promise<Rates>{
+ const cfg=await getFxRateConfig();
+ return {USD:cfg.ngnPerUsd,GBP:transferRates.GBP,EUR:transferRates.EUR,spread:cfg.usdNgnSpreadPct};
+}
 import {developmentAdapter,type TestMethod} from "@/lib/payments/development";
 import {randomUUID} from "node:crypto";
 import {query,withTransaction} from "@/lib/db";
-import {actions,groups,options,price,ready,type Action,type Area,type Desk,type Snapshot,type Receipt} from "./catalog";
+import {choices,actions,groups,options,price,ready,type Action,type Area,type Desk,type Snapshot,type Receipt} from "./catalog";
 
 export class DemoError extends Error {}
 function check(ok:unknown,message:string):asserts ok {
@@ -16,7 +24,7 @@ function areaOf(value:unknown):Area {
   check(typeof value==="string"&&Object.hasOwn(groups,value),"Choose a demo account.");
   return value as Area;
 }
-type Command={method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
+type Command={selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
 function validate(area:Area,input:unknown):Command {
   check(input&&typeof input==="object","Check the details.");
   const {action,amount,option,revision}=input as Command;
@@ -25,15 +33,38 @@ function validate(area:Area,input:unknown):Command {
   check(Number.isSafeInteger(option)&&option>=0&&option<(options[action]?.length??1),"Choose an example.");
   check(Number.isSafeInteger(amount)&&amount>=0&&amount<=100000000,"Enter up to ₦1,000,000.");
   check(Number.isSafeInteger(revision)&&revision>=0,"Refresh the demo.");
-  const {method,scenario}=input as Command;
-  if(method===undefined)return {action,amount,option,revision};
+  const {method,scenario,currency,bank,ending,quoted}=input as Command;
+  const meta:Partial<Command>={};
+  const selection=(input as Command).selection;
+  if(selection!==undefined){
+    check(typeof selection==="string"&&choices[action]?.includes(selection),"Choose a listed provider.");
+    meta.selection=selection;
+  }
+  if(currency!==undefined){
+    check(currency==="USD"||currency==="GBP"||currency==="EUR","Choose a currency.");
+    meta.currency=currency;
+  }
+  if(quoted!==undefined){
+    check(Number.isSafeInteger(quoted)&&quoted>0,"Check your quote.");
+    meta.quoted=quoted;
+  }
+  if(bank!==undefined){
+    check(typeof bank==="string"&&!!findBank(bank),"Choose a bank.");
+    meta.bank=bank;
+  }
+  if(ending!==undefined){
+    check(typeof ending==="string"&&/^\d{4}$/.test(ending),"Check the destination.");
+    meta.ending=ending;
+  }
+  if(method===undefined)return {...meta,action,amount,option,revision};
   check(method==="wallet"||method==="transfer"||method==="card","Unknown payment method.");
   check(method==="card"?scenario==="approve"||scenario==="decline":method==="transfer"?
     scenario==="pending"||scenario==="receive"||scenario==="reject":scenario==="approve","Choose a test outcome.");
-  return {action,amount,option,revision,method,scenario};
+  return {...meta,action,amount,option,revision,method,scenario};
 }
 const week=7*86400000;
-export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
+export function apply(s:Snapshot,cmd:Command,now:number){
+  const {action:a,amount:n,option}=cmd;
   check(ready(a,s,now),"This action is no longer available. Refresh the demo.");
   const required=price(a,s);
   check(required===undefined?n>0:n===required,"Check the amount and try again.");
@@ -45,10 +76,23 @@ export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
     case "agentFund":case "virtual":case "businessFund":case "fund":delta=n;break;
     case "request":next.request=n;next.payer=detail;break;
     case "collect":delta=n;detail=s.payer;next.request=0;next.payer="";break;
-    case "convert":{
-      const cents=Math.floor(n/1500);
-      check(cents>0,"Convert at least ₦15.");
-      delta=-n;next.usd+=cents;detail="Received $"+(cents/100).toFixed(2);break;
+    case "save":delta=-n;next.savings=(s.savings??0)+n;break;
+    case "release":check((s.savings??0)>=n,"Not enough savings.");next.savings=(s.savings??0)-n;delta=n;break;
+    case "convert":case "sell":case "abroad":{
+      const currency=cmd.currency??"USD",key=currency==="USD"?"usd":currency==="GBP"?"gbp":"eur";
+      check(cmd.rates,"Request a new quote.");
+      const received=exchange(n,cmd.rates,currency,a==="sell");
+      check(received>0&&(!cmd.quoted||received===cmd.quoted),"The quote changed. Refresh the rate and review again.");
+      if(a==="sell"){
+        check((s[key]??0)>=n,"Not enough "+currency+".");
+        next[key]=(s[key]??0)-n;delta=received;
+        detail="Received NGN "+(received/100).toFixed(2);
+      }else{
+        delta=-n;
+        if(a==="convert")next[key]=(s[key]??0)+received;
+        detail=(a==="convert"?"Received ":"Sent ")+currency+" "+(received/100).toFixed(2);
+      }
+      break;
     }
     case "issue":case "unfreeze":next.card="active";break;
     case "freeze":next.card="frozen";break;
@@ -78,6 +122,15 @@ export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
     case "call":case "vendor":delta=-n;break;
     default:throw new DemoError("Choose an available action.");
   }
+  if(cmd.selection)detail=cmd.selection+" · "+detail;
+  if(cmd.ending){
+    if(cmd.bank&&["send","withdraw"].includes(a)){
+      const bank=findBank(cmd.bank)!;
+      detail=bank.name;
+      next.banks=[{code:bank.code,ending:cmd.ending},...(s.banks??[]).filter(b=>b.code!==bank.code||b.ending!==cmd.ending)].slice(0,50);
+    }
+    detail+=" · •••• "+cmd.ending;
+  }
   next.balance+=delta;
   check(next.balance>=0,"Your test account balance is too low.");
   check(Number.isSafeInteger(next.balance)&&next.balance<=1000000000,"The test balance limit is ₦10,000,000.");
@@ -93,6 +146,7 @@ export async function desk(owner:string,value:unknown):Promise<Desk>{
 export async function perform(owner:string,value:unknown,requestId:string,input:unknown){
   const area=areaOf(value),command=validate(area,input);
   check(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requestId),"Check the reference.");
+  if(["convert","sell","abroad"].includes(command.action))command.rates=await currentRates();
   return withTransaction(async db=>{
     const ids=[owner,area];
     await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",[...ids,initial()]);
@@ -105,7 +159,7 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
     check(session.revision===command.revision,"Your test account has changed. Refresh and check the latest activity.");
     const now=Date.now();
     const {next,delta,detail,status}=simulate(session.snapshot,command,now);
-    const receipt:Receipt={method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
+    const receipt:Receipt={currency:command.action==="sell"?command.currency:"NGN",method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
       ref:"DEMO-"+randomUUID().slice(0,8).toUpperCase(),at:new Date(now).toISOString()};
     await db.query("UPDATE raviion_demo.sessions SET revision=revision+1,snapshot=$3 WHERE owner_id=$1 AND area=$2",[...ids,next]);
     await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,command,receipt]);
@@ -119,6 +173,7 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
 export function simulate(state:Snapshot,command:Command,now:number){
   const {method,scenario,action,amount,option}=command;
   const pending=state.pending;
+  check(method!=="transfer"||(!command.currency&&!command.bank&&!command.ending&&!command.quoted),"Use the wallet for this payment.");
   const resolving=method==="transfer"&&(scenario==="receive"||scenario==="reject");
   check(pending?resolving&&pending.action===action&&pending.amount===amount&&pending.option===option:!resolving,
     "Refresh and review the pending transfer.");
