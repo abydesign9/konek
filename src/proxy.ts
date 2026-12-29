@@ -1,3 +1,4 @@
+import {testerGate} from "./lib/security/testerGate";
 import { NextRequest, NextResponse } from "next/server";
 
 // Two Content-Security-Policy tiers, chosen per request path:
@@ -85,12 +86,18 @@ const COMMON_DIRECTIVES = (isDev: boolean) => [
 export function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
 
+  const gate=testerGate(request.headers.get("authorization"));
+  if(gate==="deny")return new NextResponse("Tester sign-in required.",{
+    status:401,headers:{"WWW-Authenticate":'Basic realm="Raviion test access"',"Cache-Control":"private, no-store"}
+  });
+
   if (shouldEnforceCsrf(request) && !isSameOriginRequest(request)) {
     return NextResponse.json({ error: "csrf validation failed" }, { status: 403 });
   }
 
   const path=request.nextUrl.pathname;
   const requestHeaders = new Headers(request.headers);
+  if(gate==="allow")requestHeaders.delete("authorization");
   // Never take the product boundary from a caller-supplied header or referrer.
   const scoped=path.startsWith("/api/business-account/");
   const business=scoped||path==="/api/workspaces"||path.startsWith("/api/business/")||
@@ -110,7 +117,7 @@ export function proxy(request: NextRequest) {
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       ...COMMON_DIRECTIVES(isDev),
     ].join("; ");
-    const res = NextResponse.next();
+    const res = gate==="allow"?NextResponse.next({request:{headers:requestHeaders}}):NextResponse.next();
     res.headers.set("Content-Security-Policy", csp);
     res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     res.headers.set("X-Content-Type-Options", "nosniff");
