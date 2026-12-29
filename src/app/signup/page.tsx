@@ -38,6 +38,7 @@ function Signup() {
   // Step 1: validate details, then email a verification code before creating anything.
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
+    if(loading)return;
     setError(null);
     if (!agreed || !adult) {
       setError("Confirm your age and accept the terms to continue.");
@@ -48,35 +49,39 @@ function Signup() {
       return;
     }
     setLoading(true);
+    try{
     const res = await fetch("/api/auth/email-otp/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ product:portal?"business":"personal", email, intake }),
     });
-    setLoading(false);
+
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error ?? "Couldn't send the code — try again");
       return;
     }
     setStep("verify");
+    }catch{setError("Connection interrupted. Check your email before requesting another code.");}finally{setLoading(false);}
   }
 
   // Step 2: verify the code + create the account.
   async function createAccount(e: React.FormEvent) {
     e.preventDefault();
+    if(loading)return;
     setError(null);
     if (!/^\d{6}$/.test(code)) {
       setError("Enter the 6-digit code from your email.");
       return;
     }
     setLoading(true);
+    try{
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ product:portal?"business":"personal", fullName, email, password, code, referralCode, intake }),
     });
-    setLoading(false);
+
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error ?? "Something went wrong");
@@ -85,6 +90,7 @@ function Signup() {
     setKey((await res.json()).key);
     setPassword("");
     setCode("");
+    }catch{setError("Connection interrupted. Try signing in before starting again.");}finally{setLoading(false);}
   }
 
   return (
@@ -110,8 +116,8 @@ function Signup() {
             <Link className="block text-center font-semibold underline" href="/business-login">Sign in to Ravion Business</Link>
           </section> : !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
           <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>{portal?"Back to eligibility":"Change country or interest"}</button>
-          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal?"Create your business login":"Create your personal account"}</h2>
-          <p className="mb-8 text-sm text-indigo/60">{portal?"Use your legal name and a dedicated work email.":"We’ll verify your email. Use a different address from your business login."}</p>
+          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal?step==="verify"?"Verify your email":"Create your business login":"Create your personal account"}</h2>
+          <p className="mb-8 text-sm text-indigo/60">{portal?step==="verify"?"Use the latest code to finish setting up your business login.":"Use your legal name and a dedicated work email.":"We’ll verify your email. Use a different address from your business login."}</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">

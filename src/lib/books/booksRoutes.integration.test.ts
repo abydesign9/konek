@@ -163,6 +163,27 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
     expect(JSON.stringify(guest)).not.toMatch(/Internal only|Handover|Synthetic client/);
     await books({action:"reverse",id:receipt,reason:"Synthetic correction"});
     expect(await buyer("invoice",token,"view")).toMatchObject({balance:20000000,receipts:[]});
+    const {createApiKey,revokeApiKey}=await import("@/lib/business/apiKeyService");
+    const {GET:list}=await import("@/app/api/v1/business/books/invoices/route");
+    const client=await createApiKey(company,actor,"Test accounting","sandbox");
+    const fetchList=(secret=client.key,path="")=>list(new Request("https://fixture.invalid/api/v1/business/books/invoices"+path,
+      {headers:{authorization:"Bearer "+secret}}));
+    expect((await fetchList()).status).toBe(403);
+    const grant={action:"sandboxPlan",version:0,credential:client.id},request=randomUUID();
+    await books(grant,200,request);
+    expect((await books(grant,200,request)).replay).toBe(true);
+    await books(grant,409);
+    const response=await fetchList();
+    expect(response.status).toBe(200);
+    const payload=await response.json();
+    expect(payload.invoices.some((i:{number:string})=>i.number===selected.number)).toBe(true);
+    expect(JSON.stringify(payload)).not.toMatch(/contact|body|Synthetic client|Internal only/);
+    expect((await fetchList(client.key,"?page=0")).status).toBe(400);
+    await books({action:"sandboxPlan",version:1,credential:null});
+    expect((await fetchList()).status).toBe(403);
+    await books({...grant,version:2});
+    await revokeApiKey(client.id,company,actor);
+    expect((await fetchList()).status).toBe(401);
     await books({action:"revokeInvoice",id:selected.id});
     await buyer("invoice",token,"view",404);
     await query("UPDATE sessions SET expires_at=now() WHERE user_id=$1",[actor]);

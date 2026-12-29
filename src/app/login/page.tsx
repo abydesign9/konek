@@ -1,4 +1,5 @@
 "use client";
+import {useRetryDelay} from "@/lib/useRetryDelay";
 
 import { Suspense, useState } from "react";
 import {businessPath} from "@/lib/business/workspaceClient";
@@ -20,18 +21,21 @@ function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const {seconds,delay}=useRetryDelay();
   const [loading, setLoading] = useState(false);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
+    if(loading||seconds)return;
     setError(null);
     setLoading(true);
+    try{
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ product:portal?"business":"personal", email, password, code }),
     });
-    setLoading(false);
+    delay(res);
     if (res.status===202) { setChallenge(true); return; }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -40,6 +44,7 @@ function Login() {
     }
     router.push(portal?(params.get("next")==="/business-account/support"?"/business-account/support?business=sales":businessPath(params.get("next"))??"/business"):(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
     router.refresh();
+    }catch{setError("Connection interrupted. Check your connection and try again.");}finally{setLoading(false);}
   }
 
   return (
@@ -56,8 +61,8 @@ function Login() {
             <span className="font-heading text-xl font-bold text-indigo">raviion</span>
           </Link></>}
 
-          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">Welcome back</h2>
-          <p className="mb-8 text-sm text-indigo/60">{portal?"Sign in to your Ravion Business workspace.":"Log in with your email and password."}</p>
+          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal&&challenge?"Confirm it’s you":"Welcome back"}</h2>
+          <p className="mb-8 text-sm text-indigo/60">{portal?challenge?"Check your email for a sign-in code.":"Sign in to your Ravion Business workspace.":"Log in with your email and password."}</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">
@@ -116,14 +121,14 @@ function Login() {
             </label>}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading||seconds>0}
               className="mt-2 w-full rounded-xl bg-indigo py-3.5 font-semibold text-white transition-colors hover:bg-indigo/90 disabled:opacity-50"
             >
-              {loading ? "Logging in…" : "Sign in"}
+              {seconds ? "Try again in "+seconds+"s" : loading ? "Signing in…" : challenge?"Verify code":"Sign in"}
             </button>
           </form>
 
-          {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
 
           <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
             <Link href={portal?"/business-recover":"/recover"}>Forgot password?</Link>

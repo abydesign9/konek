@@ -199,4 +199,36 @@ describe.skipIf(!process.env.DATABASE_URL)("payout recovery on synthetic Postgre
     expect((await query("SELECT 1 FROM payout_adjustments WHERE reference=$1",[reference])).rowCount).toBe(1);
     expect(provider.sendPayout).toHaveBeenCalledTimes(1);
   });
+  it("settles one of two ₦80,000 debits and collapses twenty ₦5,000 retries",async()=>{
+    const safe=await query("SELECT 1 WHERE current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AND current_setting('listen_addresses')=''");
+    expect(safe.rowCount).toBe(1);
+    const amount=10_000_000-await getBalance(wallet);
+    await postJournal({description:"Synthetic test funding",journalType:"funding",entries:[
+      {accountId:await getPlatformAccount("NGN","gateway"),currency:"NGN",amountMinor:-amount},
+      {accountId:wallet,currency:"NGN",amountMinor:amount}
+    ]});
+    const failedJournal=randomUUID();
+    await expect(postJournal({description:failedJournal,journalType:"reservation",entries:[
+      {accountId:wallet,currency:"NGN",amountMinor:-8_000_000},
+      {accountId:randomUUID(),currency:"NGN",amountMinor:8_000_000}
+    ]})).rejects.toMatchObject({code:"23503"});
+    expect((await query("SELECT 1 FROM journals WHERE description=$1",[failedJournal])).rowCount).toBe(0);
+    expect(await getBalance(wallet)).toBe(10_000_000);
+    const paid=()=>provider.sendPayout.mockReset().mockResolvedValue({status:"paid",vendorRef:randomUUID()});
+    paid();
+    const debits=await Promise.allSettled([1,2].map(()=>requestWithdrawal({...input,amountMinor:8_000_000,idempotencyKey:randomUUID()})));
+    expect(debits.filter(x=>x.status==="fulfilled"&&x.value.status==="delivered")).toHaveLength(1);
+    expect(provider.sendPayout).toHaveBeenCalledTimes(1);
+    expect(await getBalance(wallet)).toBe(2_000_000);
+    paid();
+    const intent={...input,amountMinor:500_000,idempotencyKey:randomUUID()};
+    const retries=await Promise.all(Array.from({length:20},()=>requestWithdrawal(intent)));
+    expect(new Set(retries.map(r=>r.txnId)).size).toBe(1);
+    expect((await requestWithdrawal(intent)).status).toBe("delivered");
+    await expect(requestWithdrawal({...intent,amountMinor:600_000})).rejects.toThrow(IdempotencyConflictError);
+    expect(provider.sendPayout).toHaveBeenCalledTimes(1);
+    expect(await getBalance(wallet)).toBe(1_500_000);
+    const journals=await query("SELECT journal_type FROM journals WHERE txn_id=$1 ORDER BY journal_type",[retries[0].txnId]);
+    expect(journals.rows.map(r=>r.journal_type)).toEqual(["reservation","settlement"]);
+  });
 });

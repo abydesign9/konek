@@ -40,6 +40,7 @@ export type Refund={document:string;payment:string;credit:string;number:string;a
 export type QuoteFile={document:string;id:string;label:string;mime:string;size_bytes:number;shared:boolean};
 export type Fulfilment={request?:string;document:string;item:string;kind:"receipt"|"dispatch"|"customer_return"|"supplier_return";quantity:number;cost:number;reference:string;created_at:string};
 export type Desk={
+  managementOnly?:boolean;
   paymentRights?:string[]|null;
   operations?:import('./workflows').Operations;
   fulfilments?:Fulfilment[];
@@ -48,7 +49,7 @@ export type Desk={
   logos:Record<string,string>;refunds:Refund[];quoteFiles:QuoteFile[];
   generationFailures:{series:string;cycle:string;reason:GenerationReason;created_at:string}[];
   assignees:{id:string;full_name:string}[];
-  attachments:{id:string;contact:string;created_at:string;size_bytes:number;mime?:string}[];reminders:{document:string;day_offset:number;late_days?:number;outcome:string;created_at:string}[];credits:CreditNote[];brand:string;name:string;role:string;actor:string;plan:string;preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
+  attachments:{id:string;contact:string;created_at:string;size_bytes:number;mime?:string}[];reminders:{document:string;day_offset:number;late_days?:number;outcome:string;created_at:string}[];credits:CreditNote[];brand:string;name:string;role:string;actor:string;plan:string;sandboxPlan?:{version:number;credential:string|null;expires_at:string|null;keys:{id:string;label:string}[]};preferences:Record<string,string>;contacts:Contact[];items:Item[];documents:Doc[];payments:Payment[];movements:Movement[];employees:{id:string;full_name:string;department:string}[];history:{operation:string;result:string;created_at:string}[]};
 export const editor=(role:string)=>["owner","finance","admin","preparer"].includes(role);
 export const reviewer=(role:string)=>["owner","finance","approver"].includes(role);
 export const cashier=(role:string)=>["owner","finance"].includes(role);

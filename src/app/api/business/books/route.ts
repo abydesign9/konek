@@ -1,20 +1,24 @@
 import {evidence} from "@/lib/books/evidence";
 import {customerRecord} from "@/lib/books/customerRecords";
 import {getSessionUserId} from "@/lib/auth/session";
-import {checkRateLimit,RateLimitExceededError} from "@/lib/rateLimit";
+import {boundedText,BodyLimit,Capacity,consume,refusal,Throttled} from "@/lib/budget";
 import {command,read} from "@/lib/books/service";
 import {BookError} from "@/lib/books/math";
 
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 async function handle(req:Request){
   if(process.env.BUSINESS_BOOKS!=="true")return reply({error:"Business records are not enabled."},404);
+  try{
+    await consume(["books-service","all",1200,60000]);
+  }catch(e){return refusal(e);}
   const actor=await getSessionUserId(),company=req.headers.get("x-konek-workspace");
   if(!actor)return reply({error:"Sign in again."},401);
   if(!company)return reply({error:"Choose a workspace."},403);
   try{
+    if(req.method==="GET")await consume(["books-read",actor,120,60000]);
     if(req.method==="GET")return reply(await read({actor,company}));
-    await checkRateLimit("books:"+actor,60,60000);
-    const body=await req.text();
+    await consume(["books-write",actor,60,60000]);
+    const body=await boundedText(req,2900000);
     if(body.length>2900000)return reply({error:"The document is too large."},413);
     const input=JSON.parse(body);
     if(body.length>(["importCustomers","importContacts"].includes(input?.action)?786432:input?.action==="payCycle"?240000:64000)&&!["addFile","addQuoteFile","addEvidence"].includes(input?.action))return reply({error:"The document is too large."},413);
@@ -23,7 +27,8 @@ async function handle(req:Request){
     return reply(await command({actor,company},input,req.headers.get("Idempotency-Key")??""));
   }catch(e){
     if(e instanceof BookError)return reply({error:e.message},e.status);
-    if(e instanceof RateLimitExceededError)return reply({error:"Please wait a minute."},429);
+    if(e instanceof Throttled||e instanceof Capacity)return refusal(e);
+    if(e instanceof BodyLimit)return reply({error:"The document is too large."},413);
     if(e instanceof SyntaxError)return reply({error:"Invalid request."},400);
     return reply({error:"Refresh and check activity before retrying."},503);
   }

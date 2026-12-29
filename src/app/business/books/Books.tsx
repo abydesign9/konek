@@ -85,7 +85,7 @@ export default function Books(){
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
-   compose("");selectLayout("");open(input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
+   compose("");selectLayout("");open(input.action==="sandboxPlan"?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    set(await request());window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
@@ -218,7 +218,23 @@ export default function Books(){
   {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>{(a.generationFailures??[]).some(f=>f.series===x.id&&f.cycle===x.next_issue)?"Review blocked cycle":"Recurring invoice due"} · {x.number}</button>)}
   {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
   {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}
-  {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div>:<>
+  {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<>
+  {a.sandboxPlan&&a.role==="owner"&&a.lab&&!a.managementOnly&&<section className="panel mb-4" aria-labelledby="api-plan">
+   <p className="text-sm font-semibold">Business Books · Sandbox</p>
+   <h2 id="api-plan">Invoice API access</h2>
+   <p>Share invoice numbers, dates, payment status and totals with one test integration. Customer details stay private.</p>
+   <p className="my-3">30 days · No charge · No automatic renewal</p>
+   {a.sandboxPlan.credential?<><p>Active until {new Date(a.sandboxPlan.expires_at!).toLocaleDateString("en-GB")} · {a.sandboxPlan.keys.find(k=>k.id===a.sandboxPlan?.credential)?.label}</p>
+    <button disabled={busy||!edit} onClick={()=>void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential:null})}>Cancel API access</button></>:
+   a.sandboxPlan.keys.length?<form onSubmit={e=>{
+     e.preventDefault();
+     const credential=new FormData(e.currentTarget).get("credential");
+     void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential});
+   }}><label>Sandbox key<select className="block w-full my-2" name="credential" required defaultValue="">
+   <option value="" disabled>Select a test key</option>{a.sandboxPlan.keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
+   <button className="primary" disabled={busy||!edit}>Start 30-day test</button></form>:<p>Create a sandbox key in the developer tools to start.</p>}
+  </section>}
+  <div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div></>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
     {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
     <details className="rv-file-tools"><summary>Import or export contacts</summary>{edit&&<Import run={run}/>}<ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></details></>}

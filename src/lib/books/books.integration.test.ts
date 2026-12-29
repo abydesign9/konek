@@ -853,6 +853,12 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
     const decision={...transfer,resolves:transfer.reference,scenario:"receive",reference:randomUUID()};
     const settled=await reviewInvoice(token,"view",null,decision);
     expect(settled.simulation?.balance).toBe(0);expect(settled.paid).toBe(0);expect(settled.receipts).toEqual([]);
+    const reversal={adapter:"transfer",reference:randomUUID(),amount:30000000,expected:0,reverses:decision.reference};
+    for(const result of await Promise.all([1,2].map(()=>reviewInvoice(token,"view",null,reversal)))){
+      expect(result.simulation?.balance).toBe(30000000);
+      expect(result.paid).toBe(0);
+      expect(result.receipts).toEqual([]);
+    }
     await send("testDispatch",{id,channel:"email"});
     const receipt=await pay(id,100);
     await send("testDispatch",{id,payment:receipt,channel:"whatsapp"});

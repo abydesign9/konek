@@ -10,7 +10,7 @@ function getPool(): Pool {
     throw new Error("Missing DATABASE_URL env var");
   }
   if (!global.__raviionPool) {
-    global.__raviionPool = new Pool({ connectionString: process.env.DATABASE_URL });
+    global.__raviionPool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2500, idleTimeoutMillis: 15000, max: 10 });
   }
   return global.__raviionPool;
 }

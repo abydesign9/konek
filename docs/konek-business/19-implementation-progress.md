@@ -380,3 +380,13 @@ The published merge `cea4a7d` incorporates the incoming GitHub eSIM fix. The Bus
 Admin risk staff can tie an enquiry to a payout case only after identifying an original transaction with an outstanding result. A case linked to the payout cannot resolve while the original transaction remains uncertain. The built-in test harness supplies synthetic VTpass replies and never reaches a provider. The test reproduces an interrupted purchase and the timeout on a status check, then recovers the original provider reference. The Admin case keeps that reference together with the enquiry evidence. The independent payroll controls are unchanged.
 
 Final targeted pass passed lint, TypeScript and 232 database integration tests. A fresh key returned the original pending purchase without a second debit. The Admin risk case instructions rendered at four widths. Cases 12, 21 and 48 passed in isolation, for 42 verified and 10 partial. Priority 4 remains open. Priority 5 remains the next phase after Priority 4. The post-push risk changes are local and the GitHub checkpoint remains `cea4a7d`.
+
+## 29 December 2026 · Protected Preview, admission controls and Business Books
+
+GitHub main and the local base commit were fc7896e at the last check. The requested c332a06 is deployed separately at https://konekapp-8thrqvdvk-konek.vercel.app. Synthetic Customer, Business owner and Super Admin authentication, role and logout checks passed. No production operations were requested by this verification. The newer product-specific account split belongs to the local base.
+
+Local work added token buckets backed by PostgreSQL, request size limits, sign-in retry guidance and the free owner-granted Books API trial. The lab now contains 125 migrations. TypeScript and lint passed. The first unit pass ran 346 tests. The latest integration run passed 244 tests including competing debits, retries and rollback. No changes to independent payroll approval. See [release evidence](34-release-checks.md), [entry points](32-entry-points.csv) and [developer guide](33-invoice-api.md).
+
+Offline captures include design entries 11, 12, 71, 82, 190 and 206 with fixture responses. The disputed and declined cases cover list status only. Do not count them as completed decision workflows. Retain the earlier 52 isolated case results separately from visual equivalence. Priority 5 is partial. The local trial and key grant do not constitute billing approval. No new code was pushed or promoted after the Preview deployment.
+
+Final local build passed at 360/360 pages with a stale Browserslist warning. Compiled checks denied 51 financial POSTs, four Admin test methods and the new sandbox API. All eight offline browser flows passed on the final bundle. See report 34 for remaining verification.

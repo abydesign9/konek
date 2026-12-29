@@ -1,4 +1,5 @@
 "use client";
+import {useRetryDelay} from "@/lib/useRetryDelay";
 import {PortalStory} from "@/components/PortalStory";
 
 import Image from "next/image";
@@ -19,6 +20,7 @@ export default function AdminLoginPage() {
   const [code,setCode]=useState("");
   const [setup,setSetup]=useState<{qr:string;secret:string}|null>(null);
   const [error,setError]=useState("");
+  const {seconds,delay}=useRetryDelay();
   const [loading,setLoading]=useState(false);
   const credentials=step==="start"||step==="login";
 
@@ -43,7 +45,7 @@ export default function AdminLoginPage() {
 
   async function submit(e:React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
+    if (loading||seconds) return;
     setLoading(true);
     setError("");
     try {
@@ -53,12 +55,13 @@ export default function AdminLoginPage() {
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify(login?{email,password,code}:step==="start"?{action:step,email,password,method:recovery?"recovery":operator?"operator":"email"}:{action:step,code}),
       });
+      delay(res);
       const data=await res.json().catch(()=>({}));
       setCode("");
       if(!res.ok) {
         if (data.restart) reset("start");
-        if(res.status===429) setError("Too many attempts. Wait 15 minutes before trying again.");
-        else if(login && res.status===401) setError("Check your staff email, password and latest authenticator code. First time here? Choose Set up authenticator.");
+        if(res.status===429) setError("Too many attempts. Wait before trying again.");
+        else if(login && res.status===401) setError("We couldn’t sign you in. Check your staff email, password and latest authenticator code. First time here? Choose Set up authenticator.");
         else setError(data.error||"Sign-in unavailable. Please try again.");
         return;
       }
@@ -128,7 +131,7 @@ export default function AdminLoginPage() {
           <input key={step} className={input+" mt-2 font-normal"} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6}" value={code} disabled={loading} onChange={e=>setCode(e.target.value.replace(/\s/g,"").slice(0,6))}/>
         </label>}
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={loading} className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50">{loading?"Checking…":step==="start"&&recovery?"Request recovery":step==="start"&&operator?"Request Supabase approval":labels[step]}</button>
+        <button type="submit" disabled={loading||seconds>0} className="w-full rounded-xl bg-indigo text-white py-3 font-semibold disabled:opacity-50">{seconds?"Try again in "+seconds+"s":loading?"Checking…":step==="start"&&recovery?"Request recovery":step==="start"&&operator?"Request Supabase approval":labels[step]}</button>
       </form>
       <button type="button" className="mt-4 w-full rounded-xl border border-indigo/15 px-2 py-3 text-sm font-semibold text-indigo" disabled={loading}
         onClick={async()=>{

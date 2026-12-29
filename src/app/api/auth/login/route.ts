@@ -5,27 +5,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyPasswordLogin, InvalidCredentialsError } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
-import { checkRateLimit, clientIp, RateLimitExceededError } from "@/lib/rateLimit";
+import {loginInput} from "@/lib/loginBudget";
+import {clientIp} from "@/lib/rateLimit";
 import { query } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
+  const input=await loginInput(req,false);
+  if(input.response)return input.response;
+  const body=input.body;
   const business=body?.product==="business";
   const email = body?.email;
   const password = body?.password;
 
   if (typeof email !== "string" || typeof password !== "string") {
     return NextResponse.json({ error: "email and password are required" }, { status: 400 });
-  }
-
-  try {
-    await checkRateLimit(`login:email:${email.trim().toLowerCase()}`, 8, 15 * 60 * 1000);
-    await checkRateLimit(`login:ip:${clientIp(req)}`, 30, 15 * 60 * 1000);
-  } catch (err) {
-    if (err instanceof RateLimitExceededError) {
-      return NextResponse.json({ error: "Too many attempts — try again shortly" }, { status: 429 });
-    }
-    throw err;
   }
 
   try {
