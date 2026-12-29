@@ -1,3 +1,4 @@
+import {developmentAdapter,type TestMethod} from "@/lib/payments/development";
 import {randomUUID} from "node:crypto";
 import {query,withTransaction} from "@/lib/db";
 import {actions,groups,options,price,ready,type Action,type Area,type Desk,type Snapshot,type Receipt} from "./catalog";
@@ -15,7 +16,7 @@ function areaOf(value:unknown):Area {
   check(typeof value==="string"&&Object.hasOwn(groups,value),"Choose a demo account.");
   return value as Area;
 }
-type Command={action:Action;amount:number;option:number;revision:number};
+type Command={method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
 function validate(area:Area,input:unknown):Command {
   check(input&&typeof input==="object","Check the details.");
   const {action,amount,option,revision}=input as Command;
@@ -24,7 +25,12 @@ function validate(area:Area,input:unknown):Command {
   check(Number.isSafeInteger(option)&&option>=0&&option<(options[action]?.length??1),"Choose an example.");
   check(Number.isSafeInteger(amount)&&amount>=0&&amount<=100000000,"Enter up to ₦1,000,000.");
   check(Number.isSafeInteger(revision)&&revision>=0,"Refresh the demo.");
-  return {action,amount,option,revision};
+  const {method,scenario}=input as Command;
+  if(method===undefined)return {action,amount,option,revision};
+  check(method==="wallet"||method==="transfer"||method==="card","Unknown payment method.");
+  check(method==="card"?scenario==="approve"||scenario==="decline":method==="transfer"?
+    scenario==="pending"||scenario==="receive"||scenario==="reject":scenario==="approve","Choose a test outcome.");
+  return {action,amount,option,revision,method,scenario};
 }
 const week=7*86400000;
 export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
@@ -35,8 +41,8 @@ export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
   let detail=options[a]?.[option]??actions[a];
   const next={...s};
   switch(a){
-    case "reset":return {next:initial(),delta:initial().balance-s.balance,detail:"Demo restarted"};
-    case "fund":delta=n;break;
+    case "reset":return {next:initial(),delta:initial().balance-s.balance,detail:"Test balance reset"};
+    case "agentFund":case "virtual":case "businessFund":case "fund":delta=n;break;
     case "request":next.request=n;next.payer=detail;break;
     case "collect":delta=n;detail=s.payer;next.request=0;next.payer="";break;
     case "convert":{
@@ -47,7 +53,7 @@ export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
     case "issue":case "unfreeze":next.card="active";break;
     case "freeze":next.card="frozen";break;
     case "limit":check(n>=s.spent,"The limit cannot be lower than what you’ve spent.");next.limit=n;break;
-    case "spend":check(s.spent+n<=s.limit,"This payment exceeds your demo card limit.");next.spent+=n;delta=-n;break;
+    case "spend":check(s.spent+n<=s.limit,"This payment exceeds your test card limit.");next.spent+=n;delta=-n;break;
     case "esim":next.esim="ready";next.expires=now+week;delta=-n;break;
     case "install":next.esim="installed";break;
     case "renew":next.expires=Math.max(now,s.expires)+week;delta=-n;break;
@@ -65,14 +71,16 @@ export function apply(s:Snapshot,{action:a,amount:n,option}:Command,now:number){
     case "refund":delta=-n;detail=s.lastCustomer;next.refundable=0;next.lastCustomer="";break;
     case "payroll":check(n>=2,"Enter at least two kobo.");delta=-n;
       detail="Ada ₦"+(Math.ceil(n/2)/100).toFixed(2)+" · Tobi ₦"+(Math.floor(n/2)/100).toFixed(2);break;
+    case "businessTransfer":case "businessCard":case "registration":case "subscription":case "distribution":
+    case "campaign":case "travel":case "commerce":case "market":case "fees":case "squad":
     case "send":case "withdraw":case "run":case "airtime":case "data":case "electricity":case "cable":
     case "betting":case "exam":case "gift":case "router":case "international":case "roaming":case "tuition":
     case "call":case "vendor":delta=-n;break;
     default:throw new DemoError("Choose an available action.");
   }
   next.balance+=delta;
-  check(next.balance>=0,"Your demo balance is too low.");
-  check(Number.isSafeInteger(next.balance)&&next.balance<=1000000000,"The demo balance limit is ₦10,000,000.");
+  check(next.balance>=0,"Your test account balance is too low.");
+  check(Number.isSafeInteger(next.balance)&&next.balance<=1000000000,"The test balance limit is ₦10,000,000.");
   return {next,delta,detail};
 }
 const read=`SELECT revision,snapshot AS state,COALESCE((SELECT jsonb_agg(x.receipt ORDER BY x.revision DESC)
@@ -94,14 +102,32 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
       check(prior.same,"This reference has already been used.");
       return prior.receipt as Receipt;
     }
-    check(session.revision===command.revision,"Your demo has changed. Refresh and check the latest activity.");
+    check(session.revision===command.revision,"Your test account has changed. Refresh and check the latest activity.");
     const now=Date.now();
-    const {next,delta,detail}=apply(session.snapshot,command,now);
-    const receipt:Receipt={action:command.action,amount:command.amount,detail,delta,balance:next.balance,
+    const {next,delta,detail,status}=simulate(session.snapshot,command,now);
+    const receipt:Receipt={method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
       ref:"DEMO-"+randomUUID().slice(0,8).toUpperCase(),at:new Date(now).toISOString()};
     await db.query("UPDATE raviion_demo.sessions SET revision=revision+1,snapshot=$3 WHERE owner_id=$1 AND area=$2",[...ids,next]);
     await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,command,receipt]);
     await db.query("DELETE FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision<=$3",[...ids,command.revision-49]);
     return receipt;
   });
+}
+
+// Only the isolated snapshot changes. A pending transfer locks its exact terms
+// until the tester accepts or rejects it against the current revision.
+export function simulate(state:Snapshot,command:Command,now:number){
+  const {method,scenario,action,amount,option}=command;
+  const pending=state.pending;
+  const resolving=method==="transfer"&&(scenario==="receive"||scenario==="reject");
+  check(pending?resolving&&pending.action===action&&pending.amount===amount&&pending.option===option:!resolving,
+    "Refresh and review the pending transfer.");
+  const clean={...state};
+  delete clean.pending;
+  const result=apply(clean,command,now);
+  const adapter=developmentAdapter(method??"wallet");
+  const status=resolving?adapter.resolve!(scenario):adapter.start(scenario);
+  if(status==="confirmed")return {...result,status};
+  if(status==="pending")clean.pending={action,amount,option};
+  return {next:clean,delta:0,detail:result.detail,status};
 }

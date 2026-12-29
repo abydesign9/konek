@@ -8,6 +8,7 @@ out=io.StringIO()
 writer=csv.writer(out,lineterminator='\n')
 writer.writerow('route method source owner class boundary authority validation write retry budget proof dependency'.split())
 details={
+'/api/business/payment-tests':('40 writes/min','typed action, revision and test method','Business session, isolated test snapshot','demo/workflows.integration'),
 '/api/auth/login':('network 30/15m and account 8/15m','8 KiB','password and product verification','auth/personal.integration'),
 '/api/admin/login':('network 15/15m and account 5/15m','8 KiB','staff login with factor','admin/enrollment.integration plus earlier Preview'),
 '/api/business/books':('1200/min service and actor 120 reads or 60 writes/min','2.9 MB streaming cap','session and Books role','books/booksRoutes.integration'),

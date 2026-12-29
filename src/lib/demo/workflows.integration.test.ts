@@ -57,6 +57,9 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     await run("sale",10000,"agent");await run("commission",200,"agent");
     await run("invoice",30000,"business");await run("paid",30000,"business");
     await run("refund",30000,"business");await run("vendor",5000,"business");await run("payroll",10001,"business");
+    for(const a of ["market","fees","virtual","squad"] as const)await run(a,500);
+    for(const a of ["businessFund","businessTransfer","businessCard","registration","subscription","distribution","campaign","travel","commerce"] as const)await run(a,500,"business");
+    await run("agentFund",500,"agent");
     for(const area of ["personal","business","agent"] as const){
       const {state,history}=await desk(owner,area);
       expect(history.map(x=>x.action)).toEqual(expect.arrayContaining(groups[area]));
@@ -64,5 +67,25 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     }
     expect((await query("SELECT id FROM transactions WHERE user_id=$1",[owner])).rowCount).toBe(0);
     expect((await query("SELECT id FROM ledger_accounts WHERE owner_id=$1",[owner])).rowCount).toBe(0);
+  });
+  it("isolates declined and pending payments, then resolves exactly once",async()=>{
+    const charge=async(method:string,scenario:string,amount=100)=>{
+      const {revision}=await desk(other,"business");
+      return perform(other,"business",randomUUID(),{action:"vendor",option:0,method,scenario,amount,revision});
+    };
+    expect((await charge("card","decline")).delta).toBe(0);
+    expect((await charge("transfer","pending")).delta).toBe(0);
+    await expect(charge("transfer","receive",200)).rejects.toThrow();
+    await expect(charge("wallet","approve")).rejects.toThrow();
+    expect((await charge("transfer","reject")).status).toBe("failed");
+    await charge("transfer","pending");
+    expect((await charge("transfer","receive")).delta).toBe(-100);
+    await expect(charge("transfer","receive")).rejects.toThrow();
+    await charge("card","approve");
+    await charge("wallet","approve");
+    expect((await desk(other,"business")).state.balance).toBe(24864700);
+    expect((await query("SELECT id FROM transactions WHERE user_id=$1",[other])).rowCount).toBe(0);
+    expect((await GET(new Request("http://localhost/api/demo?area=business"))).status).toBe(403);
+    expect((await GET(new Request("http://localhost/api/business/payment-tests?area=personal"))).status).toBe(403);
   });
 });

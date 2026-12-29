@@ -1,7 +1,7 @@
 import {check} from "@/lib/books/math";
 
-// Pure test instruments only. Both callers must pass the existing synthetic
-// database or protected preview access check before recording any event.
+// Pure test instruments only. Use only with isolated simulation records.
+// Never post these outcomes to a financial ledger or a provider.
 export type TestMethod="card"|"transfer"|"wallet";
 export type TestResult="pending"|"confirmed"|"failed";
 interface DevelopmentAdapter {
