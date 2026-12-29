@@ -127,7 +127,6 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
   }
   function loadTickets(){
     const version=++listVersion.current;
-    setLoading(true);setNext(false);setTickets([]);
     const params=new URLSearchParams({status:bucket,priority:level,page:String(page)});
     void read("/api/admin/support?"+params).then(d=>{
       if(version===listVersion.current){setTickets(d.messages);setNext(d.hasNext);}
@@ -145,12 +144,14 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
     if(saving.current||id===selectedId)return;
     if((replyText.trim()||noteText.trim())&&!window.confirm("Discard the unsent ticket draft?"))return;
     ++threadVersion.current;setThread(null);setSelectedId(id);setReplyText("");setNoteText("");warn("");
+    if(id)loadThread(id);
   }
   function changeQueue(status:string,priority:string,number=1){
-    if(saving.current)return;
+    if(saving.current || (status===bucket && priority===level && number===page))return;
     if((replyText.trim()||noteText.trim())&&!window.confirm("Discard the unsent ticket draft?"))return;
     ++threadVersion.current;++listVersion.current;
     setSelectedId(null);setThread(null);setReplyText("");setNoteText("");warn("");
+    setLoading(true);setNext(false);setTickets([]);
     setBucket(status);setLevel(priority);setPage(number);
   }
   async function submit(action:string,body?:object){
@@ -171,12 +172,9 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
   useEffect(loadStats, []);
   useEffect(loadTickets, [bucket,level,page]);
   useEffect(loadFaqs, []);
-  useEffect(() => {
-    if (selectedId) loadThread(selectedId);
-  }, [selectedId]);
-
   function refreshAll() {
     loadStats();
+    setLoading(true);setNext(false);setTickets([]);
     loadTickets();
     if (selectedId) loadThread(selectedId);
   }
