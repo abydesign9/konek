@@ -1429,11 +1429,17 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    expect(await amount()).toBe(28500000);
    const stop={id:invoice,expected:3,reason:"Customer cancelled the balance"};
    await expect(send("cancelRemainder",{...stop,expected:1})).rejects.toThrow("changed");
+   const back={...delivery,kind:"customer_return",reference:"RET-101",quantity:1};
+   await expect(send("fulfil",back)).rejects.toThrow("Finish fulfilment");
    await send("cancelRemainder",stop);
    await expect(send("cancelRemainder",stop)).rejects.toThrow();
    await expect(send("fulfil",{...delivery,expected:3,reference:"S-101-2"})).rejects.toThrow("cancelled");
    expect(await stock()).toMatchObject({quantity:41,reserved:0});
    expect(await amount()).toBe(28500000);
+   await expect(send("fulfil",{...back,quantity:4})).rejects.toThrow("remaining units");
+   await send("fulfil",back);
+   expect(await stock()).toMatchObject({quantity:42,reserved:0});
+   await expect(send("fulfil",{...back,expected:1,quantity:3,reference:"RET-102"})).rejects.toThrow("remaining units");
    expect((await read(scope)).payments.filter(p=>p.document===invoice)).toHaveLength(0);
  });
  it("links reminders to one invoice, keeps read history private and blocks early archival",async()=>{

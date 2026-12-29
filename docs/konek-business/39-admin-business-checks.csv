@@ -1,0 +1,89 @@
+Local route,Status,Final URL path,First heading,Width at 390,Width at 1440,Scope
+/admin,200,/admin,Operations centre,390,1440,Route and viewport only
+/admin/agent-program,200,/admin/agent-program,Agent programme,390,1440,Route and viewport only
+/admin/agents,200,/admin/agents,Agent network,390,1440,Route and viewport only
+/admin/approvals,200,/admin/approvals,Approvals,390,1440,Route and viewport only
+/admin/approvals?scope=Business,200,/admin/approvals?scope=Business,Approvals,390,1440,Route and viewport only
+/admin/approvals?scope=Personal,200,/admin/approvals?scope=Personal,Approvals,390,1440,Route and viewport only
+/admin/audit,200,/admin/audit,Audit trail,390,1440,Route and viewport only
+/admin/card-issue-exceptions,200,/admin/card-issue-exceptions,Additional expense cards,390,1440,Route and viewport only
+/admin/card-products,200,/admin/card-products,Card products,390,1440,Route and viewport only
+/admin/customers,200,/admin/customers,Customers,390,1440,Route and viewport only
+/admin/dashboard,200,/admin/dashboard,Sales overview,390,1440,Route and viewport only
+/admin/dashboard/agents,200,/admin/dashboard/agents,Agent performance,390,1440,Route and viewport only
+/admin/dashboard/business,200,/admin/dashboard/business,Businesses,390,1440,Route and viewport only
+/admin/dashboard/finance,200,/admin/dashboard/finance,Finance review,390,1440,Route and viewport only
+/admin/dashboard/gmv,200,/admin/dashboard/gmv,Product sales,390,1440,Route and viewport only
+/admin/dashboard/gmv/airtime,200,/admin/dashboard/gmv/airtime,Airtime by network,390,1440,Route and viewport only
+/admin/dashboard/growth,200,/admin/dashboard/growth,Growth,390,1440,Route and viewport only
+/admin/dashboard/ops,200,/admin/dashboard/ops,Risk,390,1440,Route and viewport only
+/admin/dashboard/revenue,200,/admin/dashboard/revenue,Fee revenue,390,1440,Route and viewport only
+/admin/dashboard/support,200,/admin/dashboard/support,Support performance,390,1440,Route and viewport only
+/admin/dashboard/transactions,200,/admin/dashboard/transactions,Transactions,390,1440,Route and viewport only
+/admin/financial-config,200,/admin/financial-config,Financial config,390,1440,Route and viewport only
+/admin/funding,200,/admin/funding,Funding,390,1440,Route and viewport only
+/admin/kyc,200,/admin/kyc,Identity checks,390,1440,Route and viewport only
+/admin/kyc-config,200,/admin/kyc-config,KYC config,390,1440,Route and viewport only
+/admin/login,200,/admin/login,Staff sign in,390,1440,Public sign-in form
+/admin/marketplace,200,/admin/marketplace,Marketplace,390,1440,Route and viewport only
+/admin/notifications,200,/admin/notifications,Notifications,390,1440,Route and viewport only
+/admin/onboarding,200,/admin/onboarding,Onboarding tour,390,1440,Route and viewport only
+/admin/operations,200,/admin/operations,Case management,390,1440,Route and viewport only
+/admin/pages,200,/admin/pages,Public pages,390,1440,Route and viewport only
+/admin/program-applications,200,/admin/program-applications,Applications,390,1440,Route and viewport only
+/admin/promotions,200,/admin/promotions,Promotions,390,1440,Route and viewport only
+/admin/providers,200,/admin/providers,Providers,390,1440,Route and viewport only
+/admin/rates,200,/admin/rates,Rates,390,1440,Route and viewport only
+/admin/referrals,200,/admin/referrals,Referrals,390,1440,Route and viewport only
+/admin/registration,200,/admin/registration,CAC applications,390,1440,Route and viewport only
+/admin/releases,200,/admin/releases,Release controls,390,1440,Route and viewport only
+/admin/settings,200,/admin/settings,Settings,390,1440,Route and viewport only
+/admin/support,200,/admin/support,Support,390,1440,Route and viewport only
+/admin/users,200,/admin/users,Access & roles,390,1440,Route and viewport only
+/business,200,/business,Dashboard,390,1440,Route and viewport only
+/business/api,200,/business/api,Developer tools,390,1440,Route and viewport only
+/business/billing,200,/business/billing,Billing & fees,390,1440,Route and viewport only
+/business/books,200,/business/books,Business books,390,1440,Route and viewport only
+/business/books?view=Activity,200,/business/books?view=Activity,Activity,390,1440,Route and viewport only
+/business/books?view=Analytics,200,/business/books?view=Analytics,Analytics,390,1440,Route and viewport only
+/business/books?view=Approvals,200,/business/books?view=Approvals,Approvals,390,1440,Route and viewport only
+/business/books?view=Bulk%20payments,200,/business/books?view=Bulk%20payments,Bulk payments,390,1440,Route and viewport only
+/business/books?view=Commissions,200,/business/books?view=Commissions,Commissions,390,1440,Route and viewport only
+/business/books?view=Contacts,200,/business/books?view=Contacts,Customers,390,1440,Route and viewport only
+/business/books?view=Contacts&kind=supplier,200,/business/books?view=Contacts&kind=supplier,Suppliers,390,1440,Route and viewport only
+/business/books?view=Contacts&new=customer,200,/business/books?view=Contacts&new=customer,New customer,390,1440,Route and viewport only
+/business/books?view=Contacts&new=supplier,200,/business/books?view=Contacts&new=supplier,New supplier,390,1440,Route and viewport only
+/business/books?view=Expenses,200,/business/books?view=Expenses,Expenses,390,1440,Route and viewport only
+/business/books?view=Expenses&new=expense,200,/business/books?view=Expenses&new=expense,New expense,390,1440,Route and viewport only
+/business/books?view=Inventory,200,/business/books?view=Inventory,Inventory,390,1440,Route and viewport only
+/business/books?view=Inventory&new=item,200,/business/books?view=Inventory&new=item,New product or service,390,1440,Route and viewport only
+/business/books?view=Notifications,200,/business/books?view=Notifications,Notifications,390,1440,Route and viewport only
+/business/books?view=Organisation,200,/business/books?view=Organisation,Organisation,390,1440,Route and viewport only
+/business/books?view=Payroll,200,/business/books?view=Payroll,Payroll,390,1440,Route and viewport only
+/business/books?view=Payroll&new=payroll,200,/business/books?view=Payroll&new=payroll,New payroll entry,390,1440,Route and viewport only
+/business/books?view=Preferences,200,/business/books?view=Preferences,Preferences,390,1440,Route and viewport only
+/business/books?view=Preferences&new=settings,200,/business/books?view=Preferences&new=settings,Document preferences,390,1440,Route and viewport only
+/business/books?view=Purchases,200,/business/books?view=Purchases,Purchases,390,1440,Route and viewport only
+/business/books?view=Purchases&new=purchase,200,/business/books?view=Purchases&new=purchase,New purchase order,390,1440,Route and viewport only
+/business/books?view=Reconciliation,200,/business/books?view=Reconciliation,Reconciliation,390,1440,Route and viewport only
+/business/books?view=Reports,200,/business/books?view=Reports,Reports,390,1440,Route and viewport only
+/business/books?view=Sales,200,/business/books?view=Sales,Sales,390,1440,Route and viewport only
+/business/books?view=Sales&kind=invoice,200,/business/books?view=Sales&kind=invoice,Invoices,390,1440,Route and viewport only
+/business/books?view=Sales&kind=invoice&layouts=1,200,/business/books?view=Sales&kind=invoice&layouts=1,Choose a layout,390,1440,Route and viewport only
+/business/books?view=Sales&kind=order,200,/business/books?view=Sales&kind=order,Sales orders,390,1440,Route and viewport only
+/business/books?view=Sales&kind=quote,200,/business/books?view=Sales&kind=quote,Quotations,390,1440,Route and viewport only
+/business/books?view=Sales&new=invoice,200,/business/books?view=Sales&new=invoice,New invoice,390,1440,Route and viewport only
+/business/books?view=Sales&new=invoice&currency=USD,200,/business/books?view=Sales&new=invoice&currency=USD,New invoice,390,1440,Route and viewport only
+/business/books?view=Sales&new=order,200,/business/books?view=Sales&new=order,New sales order,390,1440,Route and viewport only
+/business/books?view=Sales&new=quote,200,/business/books?view=Sales&new=quote,New quotation,390,1440,Route and viewport only
+/business/campaigns,200,/business/campaigns,Campaigns,390,1440,Route and viewport only
+/business/cards,200,/business/cards,Expense cards,390,1440,Route and viewport only
+/business/commerce,200,/business/commerce,Invoices & payroll,390,1440,Route and viewport only
+/business/distributions,200,/business/distributions,Staff benefits,390,1440,Route and viewport only
+/business/employees,200,/business/employees,People,390,1440,Route and viewport only
+/business/recurring,200,/business/recurring,Recurring benefits,390,1440,Route and viewport only
+/business/registration,200,/business/registration,Application centre,390,1440,Route and viewport only
+/business/reports,200,/business/reports,Reports,390,1440,Route and viewport only
+/business/security,200,/business/security,Security,390,1440,Route and viewport only
+/business/settings,200,/business/settings,Settings,390,1440,Route and viewport only
+/business/vendors,200,/business/vendors,Suppliers & vendors,390,1440,Route and viewport only

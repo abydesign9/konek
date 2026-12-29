@@ -73,7 +73,8 @@ export function FulfilmentPanel({data,d,run,open}:Props){
  const purchase=d.kind==="purchase",edit=data.plan==="standard"&&editor(data.role),cash=edit&&cashier(data.role);
  const order=data.documents.find(x=>x.kind==="order"&&x.id===(purchase?d.order_id:d.source));
  const events=(data.fulfilments??[]).filter(x=>x.document===d.id);
- const isDone=d.delivery===(purchase?"received":"delivered");
+ const isDone=d.delivery===(purchase?"received":"delivered")||
+   (!purchase&&d.delivery==="partial"&&!!data.operations?.oversight?.closures?.some(x=>x.document===d.id));
  const needsStock=!purchase&&d.delivery==="open"&&d.body.lines.some(l=>data.items.some(i=>i.id===l.item&&i.kind==="stock"));
  const canMove=purchase||!order||order.state==="ready";
  const invoice=data.documents.find(x=>x.kind==="bill"&&x.state!=="rejected"&&x.source===d.id);

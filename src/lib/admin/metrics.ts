@@ -211,7 +211,7 @@ export async function executiveMetrics(): Promise<ExecutiveMetrics> {
     },
     providers,
     ops: {
-      supportOpen: support.open + support.assigned,
+      supportOpen: support.open + support.assigned + support.waitingOnCustomer,
       fraudOpen: Number(o?.fraud_open ?? 0),
       kycPending: Number(o?.kyc_pending ?? 0),
       businessPending: Number(o?.business_pending ?? 0),
@@ -222,60 +222,34 @@ export async function executiveMetrics(): Promise<ExecutiveMetrics> {
 
 // ---------------- Finance ----------------
 
-export interface FinanceMetrics {
-  walletLiabilities: { currency: string; totalMinor: number; wallets: number }[];
-  reservationsHeldMinor: number;
-  reservationsHeld: number;
-  refundsMtd: { count: number; totalMinor: number };
-  fxConversionsMtd: { count: number; usdMinor: number };
-  withdrawalsMtd: { count: number; totalMinor: number };
-  fundingMtd: { count: number; totalMinor: number };
+// Never net different currencies, or use one customer's surplus to hide
+// another customer's shortfall. Compare ledger and cache per wallet first.
+export async function financeMetrics(){
+ const [wallets,held,activity]=await Promise.all([
+  query<{owner:string;currency:string;total:string;wallets:string;discrepancies:string;variance:string}>(`
+    WITH posted AS (
+      SELECT account_id,sum(amount_minor) AS amount FROM ledger_entries GROUP BY account_id
+    )
+    SELECT a.owner_type AS owner,a.currency,count(*) wallets,
+      sum(coalesce(p.amount,0))::text total,
+      count(*) FILTER(WHERE coalesce(p.amount,0)<>coalesce(b.balance_minor,0)) discrepancies,
+      sum(abs(coalesce(p.amount,0)-coalesce(b.balance_minor,0)))::text variance
+    FROM ledger_accounts a LEFT JOIN posted p ON p.account_id=a.id
+    LEFT JOIN account_balances b ON b.account_id=a.id
+    WHERE a.owner_type IN ('user','business') AND a.kind='wallet'
+    GROUP BY a.owner_type,a.currency ORDER BY 1,2`),
+  query<{owner:string;currency:string;count:string;total:string;oldest:Date}>(`
+    SELECT a.owner_type AS owner,r.currency,count(*) AS count,sum(r.amount_minor)::text AS total,min(r.created_at) oldest
+    FROM reservations r JOIN ledger_accounts a ON a.id=r.wallet_account_id
+    WHERE r.status='held' GROUP BY a.owner_type,r.currency ORDER BY 1,2`),
+  query<{type:string;currency:string;status:string;count:string;total:string}>(`
+    SELECT type,currency,status,count(*) AS count,sum(amount_minor)::text AS total FROM transactions
+    WHERE type IN ('withdrawal','fund_wallet','fx_convert','refund') AND created_at>=date_trunc('month',now()) AND created_at<=now()
+    GROUP BY type,currency,status ORDER BY 1,2,3`)
+ ]);
+ return {wallets:wallets.rows,held:held.rows,activity:activity.rows};
 }
-
-export async function financeMetrics(): Promise<FinanceMetrics> {
-  const [liab, resv, refunds, fx, withdrawals, funding] = await Promise.all([
-    query<{ currency: string; total: string; wallets: string }>(
-      `SELECT la.currency, SUM(ab.balance_minor) AS total, COUNT(*) AS wallets
-       FROM account_balances ab
-       JOIN ledger_accounts la ON la.id = ab.account_id
-       WHERE la.owner_type = 'user' AND la.kind = 'wallet'
-       GROUP BY la.currency`
-    ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(amount_minor) AS total FROM reservations WHERE status = 'held'`
-    ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(amount_minor) AS total FROM transactions
-       WHERE type = 'refund' AND created_at >= date_trunc('month', now())`
-    ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(amount_minor) AS total FROM transactions
-       WHERE type = 'fx_convert' AND status = 'delivered' AND created_at >= date_trunc('month', now())`
-    ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(amount_minor) AS total FROM transactions
-       WHERE type = 'withdrawal' AND status = 'delivered' AND created_at >= date_trunc('month', now())`
-    ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(amount_minor) AS total FROM transactions
-       WHERE type = 'fund_wallet' AND status = 'delivered' AND created_at >= date_trunc('month', now())`
-    ),
-  ]);
-
-  return {
-    walletLiabilities: liab.rows.map((r) => ({
-      currency: r.currency,
-      totalMinor: Number(r.total),
-      wallets: Number(r.wallets),
-    })),
-    reservationsHeldMinor: Number(resv.rows[0]?.total ?? 0),
-    reservationsHeld: Number(resv.rows[0]?.count ?? 0),
-    refundsMtd: { count: Number(refunds.rows[0]?.count ?? 0), totalMinor: Number(refunds.rows[0]?.total ?? 0) },
-    fxConversionsMtd: { count: Number(fx.rows[0]?.count ?? 0), usdMinor: Number(fx.rows[0]?.total ?? 0) },
-    withdrawalsMtd: { count: Number(withdrawals.rows[0]?.count ?? 0), totalMinor: Number(withdrawals.rows[0]?.total ?? 0) },
-    fundingMtd: { count: Number(funding.rows[0]?.count ?? 0), totalMinor: Number(funding.rows[0]?.total ?? 0) },
-  };
-}
+export type FinanceMetrics=Awaited<ReturnType<typeof financeMetrics>>;
 
 // ---------------- Growth ----------------
 
@@ -340,28 +314,42 @@ export interface BusinessMetrics {
   newMtd: number;
   bulkVolumeMtdMinor: number;
   bulkBatchesMtd: number;
+  failedItems:number;
+  unmatchedItems:number;
+  pendingItems:number;
   employeesServed: number;
   topBusinesses: { legalName: string; volumeMinor: number }[];
 }
 
 export async function businessMetrics(): Promise<BusinessMetrics> {
-  const [status, bulk, employees, top] = await Promise.all([
+  const [status, bulk, employees] = await Promise.all([
     query<{ kyb_status: string; count: string; new_mtd: string }>(
       `SELECT kyb_status, COUNT(*) AS count,
               COUNT(*) FILTER (WHERE created_at >= date_trunc('month', now())) AS new_mtd
        FROM business_accounts GROUP BY kyb_status`
     ),
-    query<{ count: string; total: string | null }>(
-      `SELECT COUNT(*) AS count, SUM(total_amount_minor) AS total FROM bulk_batches
-       WHERE created_at >= date_trunc('month', now())`
-    ),
+    query<{count:string;total:string;failed:string;unmatched:string;pending:string;ranking:{legalName:string;volumeMinor:number}[]}>(`WITH batches AS (
+      SELECT id,business_account_id FROM bulk_batches
+      WHERE currency='NGN' AND created_at>=date_trunc('month',now()) AND created_at<=now()
+    ), items AS (
+      SELECT b.business_account_id AS company,i.status,t.amount_minor
+      FROM batches b JOIN bulk_batch_items i ON i.batch_id=b.id
+      LEFT JOIN transactions t ON t.id=i.txn_id AND t.status='delivered' AND t.currency='NGN'
+        AND t.idempotency_key='bulk:'||b.id||':'||i.id
+        AND t.recipient->>'businessAccountId'=b.business_account_id::text
+    ), ranked AS (
+      SELECT a.legal_name AS "legalName",sum(i.amount_minor) AS "volumeMinor"
+      FROM items i JOIN business_accounts a ON a.id=i.company
+      WHERE i.status='delivered' AND i.amount_minor IS NOT NULL
+      GROUP BY a.id,a.legal_name ORDER BY "volumeMinor" DESC,a.id LIMIT 5
+    )
+    SELECT (SELECT count(*) FROM batches) AS count,
+      sum(amount_minor) FILTER(WHERE status='delivered') AS total,
+      count(*) FILTER(WHERE status='delivered' AND amount_minor IS NULL) AS unmatched,
+      count(*) FILTER(WHERE status='failed') AS failed,
+      count(*) FILTER(WHERE status NOT IN ('failed','delivered')) AS pending,
+      ARRAY(SELECT row_to_json(r) FROM ranked r) AS ranking FROM items`),
     query<{ count: string }>(`SELECT COUNT(*) AS count FROM business_employees`),
-    query<{ legal_name: string; volume: string }>(
-      `SELECT b.legal_name, SUM(bb.total_amount_minor) AS volume
-       FROM bulk_batches bb JOIN business_accounts b ON b.id = bb.business_account_id
-       WHERE bb.created_at >= date_trunc('month', now())
-       GROUP BY b.legal_name ORDER BY volume DESC LIMIT 5`
-    ),
   ]);
 
   const byStatus: Record<string, number> = {};
@@ -377,7 +365,10 @@ export async function businessMetrics(): Promise<BusinessMetrics> {
     bulkVolumeMtdMinor: Number(bulk.rows[0]?.total ?? 0),
     bulkBatchesMtd: Number(bulk.rows[0]?.count ?? 0),
     employeesServed: Number(employees.rows[0]?.count ?? 0),
-    topBusinesses: top.rows.map((r) => ({ legalName: r.legal_name, volumeMinor: Number(r.volume) })),
+    topBusinesses: bulk.rows[0].ranking,
+    failedItems:Number(bulk.rows[0].failed),
+    pendingItems:Number(bulk.rows[0].pending),
+    unmatchedItems:Number(bulk.rows[0].unmatched),
   };
 }
 
@@ -397,20 +388,20 @@ export async function agentMetrics(): Promise<AgentMetrics> {
     query<{ unpaid: string; mtd: string }>(
       `SELECT COALESCE(SUM(amount_minor) FILTER (WHERE NOT paid), 0) AS unpaid,
               COALESCE(SUM(amount_minor) FILTER (WHERE created_at >= date_trunc('month', now())), 0) AS mtd
-       FROM agent_commissions`
+       FROM agent_commissions WHERE currency='NGN'`
     ),
     query<{ total: string | null }>(
       `SELECT SUM(ab.balance_minor) AS total FROM account_balances ab
        JOIN ledger_accounts la ON la.id = ab.account_id
-       WHERE la.kind = 'agent_float'`
+       WHERE la.kind = 'agent_float' AND la.currency='NGN'`
     ),
     query<{ phone: string | null; email: string | null; earned: string; sales: string }>(
       `SELECT u.phone, u.email, SUM(c.amount_minor) AS earned, COUNT(*) AS sales
        FROM agent_commissions c
        JOIN agents a ON a.id = c.agent_id
        JOIN users u ON u.id = a.user_id
-       WHERE c.created_at >= date_trunc('month', now())
-       GROUP BY u.phone, u.email ORDER BY earned DESC LIMIT 5`
+       WHERE c.currency='NGN' AND c.created_at >= date_trunc('month', now())
+       GROUP BY a.id,u.phone,u.email ORDER BY earned DESC,a.id LIMIT 5`
     ),
   ]);
 

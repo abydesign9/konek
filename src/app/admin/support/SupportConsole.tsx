@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Badge, Card, EmptyState, Grid, PageHeader } from "@/components/adminUi";
 
 interface Stats {
@@ -61,7 +61,9 @@ interface Faq {
 }
 
 const BUCKET_TABS = [
-  { id: "open_bucket", label: "Open" },
+  { id: "open_bucket", label: "Unresolved" },
+  { id:"open",label:"Open" },{ id:"assigned",label:"Assigned" },{ id:"waiting_on_customer",label:"Waiting on customer" },
+  { id:"breached",label:"SLA breached" },{ id:"resolved",label:"Resolved" },{ id:"closed",label:"Closed" },
   { id: "closed_bucket", label: "Resolved/Closed" },
   { id: "", label: "All" },
 ];
@@ -94,10 +96,14 @@ function StatBox({ label, value, danger }: { label: string; value: number | stri
   );
 }
 
-export function SupportConsole() {
+export function SupportConsole({initial,filter}:{initial?:string;filter?:string}) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
-  const [bucket, setBucket] = useState("open_bucket");
+  const [bucket,setBucket]=useState(initial==="all"?"":BUCKET_TABS.find(t=>t.id===initial)?.id??"open_bucket");
+  const [level,setLevel]=useState(filter&&Object.hasOwn(PRIORITY_TONE,filter)?filter:"");
+  const [page,setPage]=useState(1),[next,setNext]=useState(false),[loading,setLoading]=useState(true);
+  const [problem,warn]=useState(""),[busy,lock]=useState(false);
+  const listVersion=useRef(0),threadVersion=useRef(0),saving=useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
   const [replyText, setReplyText] = useState("");
@@ -111,29 +117,59 @@ export function SupportConsole() {
   const [faqAnswer, setFaqAnswer] = useState("");
   const [faqNotice, setFaqNotice] = useState("");
 
-  function loadStats() {
-    fetch("/api/admin/support/stats").then((r) => r.json()).then(setStats);
+  async function read(url:string){
+    const result=await fetch(url,{cache:"no-store"});
+    if(!result.ok)throw Error();
+    return result.json();
   }
-  function loadTickets() {
-    fetch(`/api/admin/support?status=${bucket}`)
-      .then((r) => r.json())
-      .then((d) => setTickets(d.messages ?? []));
+  function loadStats(){
+    void read("/api/admin/support/stats").then(setStats).catch(()=>{setStats(null);warn("Ticket totals unavailable.");});
   }
-  function loadThread(id: string) {
-    fetch(`/api/admin/support/${id}`)
-      .then((r) => r.json())
-      .then((d: Thread) => {
-        setThread(d);
-        setCategory(d.message.category ?? "other");
-        setPriority(d.message.priority);
-      });
+  function loadTickets(){
+    const version=++listVersion.current;
+    setLoading(true);setNext(false);setTickets([]);
+    const params=new URLSearchParams({status:bucket,priority:level,page:String(page)});
+    void read("/api/admin/support?"+params).then(d=>{
+      if(version===listVersion.current){setTickets(d.messages);setNext(d.hasNext);}
+    }).catch(()=>{if(version===listVersion.current)warn("Could not load this queue.");})
+      .finally(()=>{if(version===listVersion.current)setLoading(false);});
+  }
+  function loadThread(id:string){
+    const version=++threadVersion.current;
+    void read("/api/admin/support/"+id).then((d:Thread)=>{
+      if(version!==threadVersion.current||d.message.id!==id)return;
+      setThread(d);setCategory(d.message.category??"other");setPriority(d.message.priority);
+    }).catch(()=>{if(version===threadVersion.current)warn("Could not load this conversation.");});
+  }
+  function select(id:string|null){
+    if(saving.current||id===selectedId)return;
+    if((replyText.trim()||noteText.trim())&&!window.confirm("Discard the unsent ticket draft?"))return;
+    ++threadVersion.current;setThread(null);setSelectedId(id);setReplyText("");setNoteText("");warn("");
+  }
+  function changeQueue(status:string,priority:string,number=1){
+    if(saving.current)return;
+    if((replyText.trim()||noteText.trim())&&!window.confirm("Discard the unsent ticket draft?"))return;
+    ++threadVersion.current;++listVersion.current;
+    setSelectedId(null);setThread(null);setReplyText("");setNoteText("");warn("");
+    setBucket(status);setLevel(priority);setPage(number);
+  }
+  async function submit(action:string,body?:object){
+    if(!selectedId||saving.current||thread?.message.id!==selectedId)return false;
+    saving.current=true;lock(true);warn("");
+    try{
+      const res=await fetch("/api/admin/support/"+selectedId+"/"+action,{method:"POST",
+        headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+      if(!res.ok){warn(res.status===403?"You no longer have access to this action.":"Action not confirmed. Check the conversation before retrying.");return false;}
+      refreshAll();return true;
+    }catch{warn("Connection interrupted. Check the conversation before retrying.");return false;}
+    finally{saving.current=false;lock(false);}
   }
   function loadFaqs() {
     fetch("/api/admin/faqs").then((r) => r.json()).then((d) => setFaqs(d.faqs ?? []));
   }
 
   useEffect(loadStats, []);
-  useEffect(loadTickets, [bucket]);
+  useEffect(loadTickets, [bucket,level,page]);
   useEffect(loadFaqs, []);
   useEffect(() => {
     if (selectedId) loadThread(selectedId);
@@ -145,56 +181,14 @@ export function SupportConsole() {
     if (selectedId) loadThread(selectedId);
   }
 
-  async function assignToMe() {
-    if (!selectedId) return;
-    await fetch(`/api/admin/support/${selectedId}/assign`, { method: "POST" });
-    refreshAll();
+  async function assignToMe(){await submit("assign");}
+  async function saveCategoryPriority(){await submit("category",{category,priority});}
+  async function sendReply(resolve:boolean){
+    if(replyText.trim()&&await submit("reply",{body:replyText,resolve}))setReplyText("");
   }
-  async function saveCategoryPriority() {
-    if (!selectedId) return;
-    await fetch(`/api/admin/support/${selectedId}/category`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ category, priority }),
-    });
-    refreshAll();
-  }
-  async function sendReply(resolve: boolean) {
-    if (!selectedId || !replyText.trim()) return;
-    await fetch(`/api/admin/support/${selectedId}/reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: replyText, resolve }),
-    });
-    setReplyText("");
-    refreshAll();
-  }
-  // Resolve directly. If the agent typed a reply, send it and resolve in one go;
-  // otherwise just mark the ticket resolved (never leaves it awaiting customer).
-  async function resolveTicket() {
-    if (!selectedId) return;
-    if (replyText.trim()) {
-      await sendReply(true);
-      return;
-    }
-    await fetch(`/api/admin/support/${selectedId}/resolve`, { method: "POST" });
-    refreshAll();
-  }
-  async function addNote() {
-    if (!selectedId || !noteText.trim()) return;
-    await fetch(`/api/admin/support/${selectedId}/notes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: noteText }),
-    });
-    setNoteText("");
-    refreshAll();
-  }
-  async function closeTicket() {
-    if (!selectedId) return;
-    await fetch(`/api/admin/support/${selectedId}/close`, { method: "POST" });
-    refreshAll();
-  }
+  async function resolveTicket(){if(replyText.trim())await sendReply(true);else await submit("resolve");}
+  async function addNote(){if(noteText.trim()&&await submit("notes",{body:noteText}))setNoteText("");}
+  async function closeTicket(){await submit("close");}
 
   async function createFaq() {
     if (!faqQuestion.trim() || !faqAnswer.trim()) return;
@@ -245,38 +239,31 @@ export function SupportConsole() {
         </div>
       )}
 
+      <div className="rv-actions mb-4">
+        <label>Queue <select className="rv-ctl" disabled={busy} value={bucket} onChange={e=>changeQueue(e.target.value,level)}>
+          {BUCKET_TABS.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+        <label>Priority <select className="rv-ctl" disabled={busy} value={level} onChange={e=>changeQueue(bucket,e.target.value)}>
+          <option value="">Any priority</option>{Object.keys(PRIORITY_TONE).map(k=><option key={k}>{k}</option>)}</select></label>
+        <button className="rv-ctl" disabled={busy||loading} onClick={()=>{warn("");refreshAll();}}>Refresh</button>
+        {page>1&&<button className="rv-ctl" disabled={busy||loading} onClick={()=>changeQueue(bucket,level,page-1)}>Previous</button>}
+        <span>Page {page}</span>
+        {next&&<button className="rv-ctl" disabled={busy||loading} onClick={()=>changeQueue(bucket,level,page+1)}>Next</button>}
+      </div>
+      {problem&&<p className="mb-3 text-red-700" role="alert">{problem}</p>}
+      {busy&&<p role="status">Saving…</p>}
       <Grid className="mb-8">
         {/* Ticket list — left column */}
         <div className="col-span-1 lg:col-span-5">
           <Card
             title="Tickets"
             padding={false}
-            action={
-              <div className="flex gap-1.5 p-1">
-                {BUCKET_TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => {
-                      setBucket(t.id);
-                      setSelectedId(null);
-                      setThread(null);
-                    }}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      bucket === t.id ? "bg-indigo text-white" : "bg-indigo/10 text-indigo/70"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            }
             className="flex h-full flex-col"
           >
             <div className="flex max-h-[720px] flex-col gap-2 overflow-y-auto p-6 pt-0">
               {tickets.map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setSelectedId(t.id)}
+                  disabled={busy} onClick={() => select(t.id)}
                   className={`rounded-xl border px-4 py-3 text-left ${
                     selectedId === t.id ? "border-indigo/40 bg-indigo/5" : "border-border-soft bg-white"
                   }`}
@@ -300,7 +287,8 @@ export function SupportConsole() {
                   </div>
                 </button>
               ))}
-              {tickets.length === 0 && <EmptyState message="No tickets in this view." />}
+              {loading&&<p role="status">Loading tickets…</p>}
+              {!loading&&!problem&&tickets.length === 0 && <EmptyState message="No tickets in this view." />}
             </div>
           </Card>
         </div>

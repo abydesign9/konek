@@ -26,13 +26,13 @@ export default async function SupportDashboardPage() {
         <DashboardTabs active="support" />
 
         <Section title="Queue">
-          <StatCard label="Open" value={s.open.toLocaleString()} tone={s.open > 0 ? "warn" : "default"} href="/admin/support" />
-          <StatCard label="Assigned" value={s.assigned.toLocaleString()} href="/admin/support" />
-          <StatCard label="Waiting on customer" value={s.waitingOnCustomer.toLocaleString()} href="/admin/support" />
-          <StatCard label="SLA breached" value={s.slaBreached.toLocaleString()} tone={s.slaBreached > 0 ? "bad" : "good"} href="/admin/support" />
-          <StatCard label="Resolved" value={s.resolved.toLocaleString()} tone="good" />
-          <StatCard label="Closed" value={s.closed.toLocaleString()} />
-          <StatCard label="Total tickets" value={s.total.toLocaleString()} />
+          <StatCard label="Open" value={s.open.toLocaleString()} tone={s.open > 0 ? "warn" : "default"} href="/admin/support?status=open" />
+          <StatCard label="Assigned" value={s.assigned.toLocaleString()} href="/admin/support?status=assigned" />
+          <StatCard label="Waiting on customer" value={s.waitingOnCustomer.toLocaleString()} href="/admin/support?status=waiting_on_customer" />
+          <StatCard label="SLA breached" value={s.slaBreached.toLocaleString()} tone={s.slaBreached > 0 ? "bad" : "good"} href="/admin/support?status=breached" />
+          <StatCard label="Resolved" value={s.resolved.toLocaleString()} tone="good" href="/admin/support?status=resolved" />
+          <StatCard label="Closed" value={s.closed.toLocaleString()} href="/admin/support?status=closed" />
+          <StatCard label="Total tickets" value={s.total.toLocaleString()} href="/admin/support?status=all" />
         </Section>
 
         <Section title="By priority">
@@ -40,7 +40,7 @@ export default async function SupportDashboardPage() {
             title="Open tickets by priority"
             href="/admin/support"
             rows={Object.entries(s.byPriority).map(([priority, count]) => ({
-              label: priority,
+              label: priority, href:"/admin/support?status=open_bucket&priority="+encodeURIComponent(priority),
               value: count.toLocaleString(),
             }))}
           />

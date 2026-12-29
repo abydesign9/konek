@@ -195,7 +195,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
    <details className="entry"><summary>Cancel remaining dispatch</summary><p>{dispatched} units already sent. Only undelivered reservations will be released. The invoice amount and any receipts stay unchanged.</p>
     <form onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);if(confirm("Release the undelivered units?"))void run({action:"cancelRemainder",id:d.id,expected:dispatched,reason:f.get("reason")});}}>
     <Field label="Cancellation reason" name="reason" required/><button>Release remaining units</button></form></details>}
- {((sale&&!closure&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"&&!d.closed_at))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
+ {((sale&&issued&&!d.series&&!b.stage)||(po&&d.state==="approved"&&!d.closed_at))&&<FulfilmentPanel data={data} d={d} run={run} open={open}/>}
  {accepted&&activeBuyer&&<form className="panel no-print" onSubmit={e=>{
     e.preventDefault();if(confirm("Convert this quotation to one internal sales order? No amount will be invoiced yet."))void run({action:"createOrder",id:d.id,due:new FormData(e.currentTarget).get("due")});
   }}>
