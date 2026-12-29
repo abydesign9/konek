@@ -1,3 +1,4 @@
+import {sampleAccount} from "@/lib/demo/receiving";
 import {SampleWallet} from "@/components/CustomerPayments";
 import {desk} from "@/lib/demo/service";
 import { formatMoney, txnTypeLabel, TXN_STATUS_LABEL } from "@/lib/format";
@@ -56,7 +57,7 @@ export default async function WalletPage() {
   const saved=await personal(userId);
   if(process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"){
     const initial=await desk(userId,"personal");
-    return <SampleWallet initial={initial}><WalletInsights saved={saved.goal} account={userId} funds={initial.state.savings??0}/></SampleWallet>;
+    return <SampleWallet initial={initial} account={sampleAccount(userId)}><WalletInsights saved={saved.goal} account={userId} funds={initial.state.savings??0}/></SampleWallet>;
   }
 
 

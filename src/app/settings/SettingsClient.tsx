@@ -11,9 +11,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
 import { IconChevronRight } from "@/components/icons";
 
-type PinStep = "closed" | "current" | "new" | "confirm" | "otp";
+type PinStep = "closed" | "current" | "new" | "confirm" | "password";
 
-async function requestChangeOtp(purpose: "change_pin" | "change_password"): Promise<void> {
+async function requestChangeOtp(purpose: "change_password"): Promise<void> {
   const res = await accountFetch("/api/auth/email-otp/request", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -23,27 +23,27 @@ async function requestChangeOtp(purpose: "change_pin" | "change_password"): Prom
   if (!res.ok) throw new Error(data.error ?? "Could not send a verification code");
 }
 
-function ChangePinCard() {
+export function ChangePinCard({open=false}:{open?:boolean}) {
   const [hasPin, setHasPin] = useState<boolean | null>(null);
-  const [step, setStep] = useState<PinStep>("closed");
+  const [step, setStep] = useState<PinStep>(open?"current":"closed");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
 
   function reset() {
-    setStep("closed");
+    setSuccess(false);setStep("closed");
     setCurrent("");
     setNext("");
     setConfirm("");
-    setOtp("");
+    setPassword("");
     setError(null);
   }
 
-  // After the new PIN is confirmed, email a code and move to the OTP step.
+
   async function confirmed(finalConfirm: string) {
     if (finalConfirm !== next) {
       setError("New PINs didn't match — start again");
@@ -53,43 +53,32 @@ function ChangePinCard() {
       setStep("current");
       return;
     }
-    setSaving(true);
     setError(null);
-    try {
-      await requestChangeOtp("change_pin");
-      setStep("otp");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send a verification code");
-    } finally {
-      setSaving(false);
-    }
+    setStep("password");
   }
 
-  async function submit() {
-    setSaving(true);
-    setError(null);
-    const res = await accountFetch("/api/auth/pin", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currentPin: current, newPin: next, otp }),
-    });
-    setSaving(false);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(body.error ?? "Failed to change PIN");
-      setOtp("");
-      return;
-    }
-    setSuccess(true);
-    setTimeout(reset, 1500);
+  async function submit(){
+    if(saving)return;
+    setSaving(true);setError(null);
+    try{
+      const res=await accountFetch("/api/auth/pin",{method:"PATCH",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({currentPin:current,newPin:next,currentPassword:password})});
+      if(!res.ok){
+        const data=await res.json().catch(()=>({}));
+        setError(data.error??"Could not change PIN.");setStep("current");return;
+      }
+      setSuccess(true);setTimeout(reset,1500);
+    }catch{setError("Check your connection and PIN before retrying.");setStep("current");}
+    finally{setCurrent("");setNext("");setConfirm("");setPassword("");setSaving(false);}
   }
 
   useEffect(() => {
     accountFetch("/api/auth/pin")
       .then((r) => r.json())
-      .then((d) => setHasPin(Boolean(d.hasPin)));
+      .then(d=>{if(typeof d.hasPin==="boolean")setHasPin(d.hasPin);else setError("Reload to check PIN status.");}).catch(()=>setError("Reload to check PIN status."));
   }, []);
 
+  if(hasPin===null)return <p role="status">{error||"Checking PIN status…"}</p>;
   if (hasPin === false) {
     return (
       <Link
@@ -125,7 +114,7 @@ function ChangePinCard() {
             {step === "current" && "Enter your current PIN"}
             {step === "new" && "Choose a new PIN"}
             {step === "confirm" && "Confirm your new PIN"}
-            {step === "otp" && "Enter the code we emailed you"}
+            {step === "password" && "Confirm your account password"}
           </p>
           {step === "current" && (
             <PinPad value={current} onChange={setCurrent} onComplete={() => setStep("new")} />
@@ -134,17 +123,15 @@ function ChangePinCard() {
             <PinPad value={next} onChange={setNext} onComplete={() => setStep("confirm")} />
           )}
           {step === "confirm" && <PinPad value={confirm} onChange={setConfirm} onComplete={confirmed} />}
-          {step === "otp" && (
-            <OtpEntry
-              value={otp}
-              onChange={setOtp}
-              onSubmit={submit}
-              submitting={saving}
-            />
+          {step === "password" && (
+            <form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit();}}>
+             <input type="password" aria-label="Account password" autoComplete="current-password" className="rounded-xl border p-3" required value={password} onChange={e=>setPassword(e.target.value)}/>
+             <button className="rounded-xl bg-indigo p-3 text-white" disabled={saving}>{saving?"Saving…":"Change PIN"}</button>
+            </form>
           )}
           {error && <p className="mt-3 text-center text-xs text-red-600">{error}</p>}
-          {saving && step !== "otp" && <p className="mt-3 text-center text-xs text-indigo/50">Saving…</p>}
-          <button onClick={reset} className="mt-4 w-full text-center text-xs text-indigo/50">
+          {saving && step !== "password" && <p className="mt-3 text-center text-xs text-indigo/50">Saving…</p>}
+          <button disabled={saving} onClick={reset} className="mt-4 w-full text-center text-xs text-indigo/50">
             Cancel
           </button>
         </>

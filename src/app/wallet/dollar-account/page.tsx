@@ -55,7 +55,7 @@ Receiving options
 
 
 <p className="text-sm text-white/70 mt-3">
-Receiving money · Coming soon. Review account options and fees.
+Receiving money · Live service disabled. Review account options and fees.
 </p>
 
 

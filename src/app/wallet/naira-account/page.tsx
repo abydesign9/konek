@@ -64,7 +64,7 @@ export default function NairaAccountPage() {
           <p className="text-sm text-white/60">Your raviion Naira account</p>
           <h1 className="mt-1 text-xl font-bold">Get paid directly to your wallet</h1>
           <p className="mt-2 text-sm text-white/70">
-            {preview?"New receiving accounts · Coming soon":"Review your receiving details before sharing."}
+            {preview?"New receiving accounts · Live service disabled":"Review your receiving details before sharing."}
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export default function NairaAccountPage() {
               disabled={preview||busy}
               className="mt-5 rounded-xl bg-indigo px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {preview?"Coming soon":busy ? "Creating…" : "Create account"}
+              {preview?"Live service disabled":busy ? "Creating…" : "Create account"}
             </button>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           </div>

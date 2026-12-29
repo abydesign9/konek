@@ -30,7 +30,7 @@ const label=(a:Action)=>labels[a]??actions[a];
 const money=(n:number,currency="NGN")=>new Intl.NumberFormat("en-NG",{style:"currency",currency}).format(n/100);
 const field="mt-1 w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-base text-indigo";
 const button="w-full rounded-xl bg-indigo px-4 py-3 font-bold text-white disabled:opacity-50";
-type Data=Desk&{rates:Rates;hasPin:boolean};
+type Data=Desk&{rates:Rates;hasPin:boolean;account?:string};
 type Bank={bank_code:string;bank_name:string;account_number_last4:string;account_name:string};
 export function balances(s:Snapshot){
  return [{currency:"NGN" as const,flag:"🇳🇬",minor:s.balance},{currency:"USD" as const,flag:"🇺🇸",minor:s.usd},
@@ -65,9 +65,25 @@ export function BusinessPayment(){
  if(!sample||!routes[path])return null;
  return <Flow key={path} path={path} list={routes[path]} business/>;
 }
-export function SampleWallet({initial,children}:{initial:Desk;children:React.ReactNode}){
+function ReceivingAccount({account,link=false}:{account:string;link?:boolean}){
+ const [note,notify]=useState("");
+ async function copy(){
+  try{await navigator.clipboard.writeText(account);notify("Account number copied.");}
+  catch{notify("Select the number above to copy it.");}
+ }
+ return <section className="rounded-2xl border border-indigo/10 bg-white p-4 text-indigo">
+  <div className="v7-between"><h2 className="font-semibold">Naira virtual account</h2><span className="rounded-full bg-indigo/5 px-2 py-1 text-xs font-bold">Simulation</span></div>
+  <p className="mt-2 text-sm">Raviion Test Bank · NGN</p>
+  <div className="v7-between my-2"><strong className="select-all text-2xl tracking-wide tabular-nums">{account}</strong>
+  <button type="button" onClick={copy} className="rounded-xl border border-indigo/20 px-3 py-2 text-sm font-bold">Copy</button></div>
+  <p className="text-xs" role="status">{note||"For simulated deposits only. Never send real money."}</p>
+  {link&&<Link className="mt-3 block rounded-xl bg-indigo py-3 text-center font-bold text-white" href="/wallet/naira-account">Receive by bank transfer</Link>}
+ </section>;
+}
+export function SampleWallet({initial,children,account}:{account:string;initial:Desk;children:React.ReactNode}){
  return <main><PageHeader title="Wallets" backHref="/home"/><div className="v7-stack">
  <BalanceHero balances={balances(initial.state)} walletAllowed streak={0}/>
+ <ReceivingAccount account={account} link/>
  <section className="rv-panel"><Tiles items={[
  ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
  ["Activity","/transactions","history"],["Goals","#goals","target"],["Local transfer","/wallet/money?tab=Send","landmark"],
@@ -114,7 +130,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
  const title=path.startsWith("/cards")?"My cards":path==="/wallet/money"?"Send & convert":list.length?label(action):"Activity";
  const saved=[...banks.map(b=>({code:b.bank_code,name:b.bank_name,ending:b.account_number_last4})),...(s.banks??[]).map(b=>({...b,name:BANKS.find(x=>x.code===b.code)?.name??"Bank"}))];
  const bankList=BANKS.filter(b=>matchesBank(b,search));
- const method=pending?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
+ const method=pending||action==="virtual"?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
  function reset(a:Action){
   choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad")setCurrency("USD");
  }
@@ -155,9 +171,10 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
   {list.length>0&&(!receipt||pending)&&<section className="rv-panel grid gap-4">
     <div className="v7-between"><b>{area==="agent"?"Float":"Available balance"}</b><strong>{money(s.balance)}</strong></div>
     {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
-    {path==="/wallet/naira-account"&&<p>Example Bank · 0000000011 · Simulation only</p>}
+    {data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
     {path==="/esim"&&s.esim!=="none"&&<p>3 GB · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
     {action==="spend"&&<p>Sample supermarket · Visa ending 4242</p>}
+    {action==="virtual"&&!pending&&<p>Enter the amount to receive. Review it, then confirm the incoming transfer to credit your test balance.</p>}
     {action==="issue"&&<p>NGN virtual Visa · No issuance fee · ₦50,000 starting limit</p>}
     {action==="release"&&<p>Available savings {money(s.savings??0)}</p>}
     {action==="request"&&<p>Request funds from a sample contact. You can receive the request under Send & convert.</p>}
@@ -183,7 +200,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
           <label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">{bankList.length?"Choose bank ("+bankList.length+")":"No matching banks"}</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label></>}
        </>}
        {choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
-       {action==="fund"&&<p>{option?"Example Bank · 0000000011":"Visa •••• 4242 · 12/34"}</p>}
+       {action==="fund"&&!option&&<p>Visa •••• 4242 · 12/34</p>}
        {inputs[action]&&!savedIndex&&<label>{inputs[action]}<input inputMode="numeric" autoComplete="off" className={field} maxLength={20} value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,""))}/><small>Use a fictional number. Only the last four digits are saved.</small></label>}
        {fx&&<>{action!=="abroad"&&<label>Currency<select className={field} value={currency} onChange={e=>setCurrency(e.target.value as Currency)}>{["USD","GBP","EUR"].map(c=><option key={c}>{c}</option>)}</select></label>}
          <p>1 {currency} = {money(rates[currency]*100)} · Spread {Number((rates.spread*100).toFixed(4))}%</p>
@@ -191,7 +208,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
        {fixed===undefined?<label>Amount ({code})<input className={field} inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>enter(e.target.value)}/></label>:fixed>0?<strong>{money(fixed)}</strong>:null}
        {fx&&<strong>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</strong>}
       </>}
-      <button className={button} onClick={proceed}>Review {fx?action==="abroad"?"transfer":"conversion":action==="issue"?"card order":action==="fund"?"deposit":action==="send"?"transfer":label(action).toLowerCase()}</button>
+      <button className={button} onClick={proceed}>Review {fx?action==="abroad"?"transfer":"conversion":action==="issue"?"card order":action==="fund"||action==="virtual"?"deposit":domestic?"transfer":label(action).toLowerCase()}</button>
      </>}
     {error&&<p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>window.location.reload()}>Refresh</button></p>}
   </section>}

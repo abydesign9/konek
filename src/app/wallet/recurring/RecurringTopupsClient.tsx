@@ -160,7 +160,7 @@ export function RecurringTopupsClient() {
                 disabled={preview||saving}
                 className="flex-1 rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {preview ? "Coming soon" : saving ? "Saving…" : "Schedule top-up"}
+                {preview ? "Live service disabled" : saving ? "Saving…" : "Schedule top-up"}
               </button>
               <button onClick={() => setShowForm(false)} className="text-sm text-indigo/50">
                 Cancel

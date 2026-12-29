@@ -20,6 +20,7 @@ interface ProfileData {
 
 export function AccountClient() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [currentPin,setPin]=useState(""),[currentPassword,setPassword]=useState("");
   const [phone,setPhone]=useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,6 +56,7 @@ export function AccountClient() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(phone.trim()!==(profile?.phone??"")?{currentPin,currentPassword}:{}),
         contactPhone:phone.trim()!==(profile?.phone??"")?phone.trim():undefined,
         fullName: fullName.trim()||undefined,
 
@@ -63,8 +65,9 @@ export function AccountClient() {
         dob: dob===profile?.date_of_birth?.slice(0,10)?undefined:dob || null,
         address: address.trim()===profile?.address?undefined:address.trim() || null,
       }),
-    });
-    setSaving(false);
+    }).catch(()=>null);
+    setPin("");setPassword("");setSaving(false);
+    if(!res){setMessage("Check your connection and retry.");return;}
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       setMessage(body.error ?? "Failed to save");
@@ -163,6 +166,10 @@ export function AccountClient() {
               <input type="tel" autoComplete="tel" maxLength={32} value={phone} onChange={e=>setPhone(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-indigo/20 px-4 py-3" placeholder="+234 800 000 0000"/>
             </label>
+            {phone.trim()!==(profile.phone??"")&&<div className="my-3 grid gap-3">
+             <label>Current PIN<input className="mt-1 w-full rounded-xl border p-3" type="password" autoComplete="off" inputMode="numeric" maxLength={4} value={currentPin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
+             <label>Account password<input className="mt-1 w-full rounded-xl border p-3" type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setPassword(e.target.value)}/></label>
+            </div>}
             <small>For contact only. Your sign-in and recovery details stay the same.</small>
           </div>
           {message && <p className="text-xs text-red-600">{message}</p>}

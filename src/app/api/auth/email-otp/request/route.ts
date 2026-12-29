@@ -11,18 +11,18 @@ import { query } from "@/lib/db";
 
 // Sends an email verification code. Two modes:
 //   - signup (default, unauthenticated): to the supplied email, enumeration-safe.
-//   - change_pin / change_password (authenticated): to the logged-in user's own
+//   - change_password (authenticated): to the logged-in user's own
 //     email, ignoring any client-supplied address.
 export async function POST(req: NextRequest) {
   const input=await challengeInput(req);
   if(input.response)return input.response;
   const body=input.body;
   if(!emailAccess())return unavailable();
-  if(body.purpose!==undefined&&!["signup","change_pin","change_password"].includes(body.purpose)){
+  if(body.purpose!==undefined&&!["signup","change_password"].includes(body.purpose)){
     return NextResponse.json({error:"Unknown verification purpose."},{status:400});
   }
   const business=body?.product==="business";
-  const purpose = body?.purpose === "change_pin" || body?.purpose === "change_password" ? body.purpose : "signup";
+  const purpose = body?.purpose === "change_password" ? body.purpose : "signup";
 
   try {
     if (purpose === "signup") {

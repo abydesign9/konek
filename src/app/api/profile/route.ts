@@ -1,3 +1,4 @@
+import {confirmChange} from "@/lib/auth/confirmChange";
 import {contactPhone} from "@/lib/profile/contact";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
@@ -90,12 +91,18 @@ export async function PATCH(req: NextRequest) {
     const {rows}=await query("SELECT 1 FROM users WHERE id=$1 AND lower(email)=lower($2)",[userId,email]);
     if(!rows.length)return NextResponse.json({error:"Your sign-in email cannot be changed here."},{status:403});
   }
+  const proof=phone?await confirmChange(userId,body?.currentPin,body?.currentPassword):null;
+  if(proof instanceof Response)return proof;
   const aad = profileAad(userId);
   const dobEnc = typeof dob === "string" && dob !== "" ? JSON.stringify(encryptPii(dob, aad)) : null;
   const addrEnc = typeof address === "string" && address !== "" ? JSON.stringify(encryptPii(address, aad)) : null;
 
   try {
-    await withTransaction(async db=>{
+    const saved=await withTransaction(async db=>{
+    if(proof){
+      const check=await db.query("SELECT 1 FROM users WHERE id=$1 AND pin_hash=$2 AND password_hash=$3 AND (pin_locked_until IS NULL OR pin_locked_until<=now()) FOR UPDATE",[userId,proof.pinHash,proof.passwordHash]);
+      if(!check.rowCount)return false;
+    }
     await db.query(
       `UPDATE users SET
          full_name  = COALESCE($2, full_name),
@@ -110,7 +117,9 @@ export async function PATCH(req: NextRequest) {
     );
     if(phone)await db.query(`INSERT INTO raviion_personal.contact(owner_id,phone) VALUES($1,$2)
       ON CONFLICT(owner_id) DO UPDATE SET phone=excluded.phone`,[userId,phone]);
+    return true;
     });
+    if(!saved)return NextResponse.json({error:"Your credentials changed. Start again."},{status:409});
   } catch (err) {
     // users.email and username are UNIQUE — surface the real cause.
     if (err instanceof Error && "code" in err && (err as { code?: string }).code === "23505") {

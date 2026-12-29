@@ -117,13 +117,15 @@ export async function verifyPin(userId: string, pin: string): Promise<void> {
 // Self-service PIN change — requires the current PIN, unlike resetPin()
 // below which is an admin/support action that clears it outright. This is
 // the "I know my PIN and want a new one" path; that one is "I forgot it."
-export async function changePin(userId: string, currentPin: string, newPin: string): Promise<void> {
-  await verifyPin(userId, currentPin); // throws PinNotSetError / IncorrectPinError / InvalidPinFormatError
+export async function changePin(userId:string,proof:{pinHash:string;passwordHash:string},newPin:string) {
   if (!PIN_PATTERN.test(newPin)) throw new InvalidPinFormatError();
-
-  const hash = await bcrypt.hash(newPin, 10);
-  await query(`UPDATE users SET pin_hash = $2, updated_at = now() WHERE id = $1`, [userId, hash]);
-  await logAudit(userId, "pin_changed", "user", userId);
+  const hash=await bcrypt.hash(newPin,10);
+  const result=await query(`UPDATE users SET pin_hash=$2,updated_at=now()
+    WHERE id=$1 AND pin_hash=$3 AND password_hash=$4
+    AND (pin_locked_until IS NULL OR pin_locked_until<=now())`,[userId,hash,proof.pinHash,proof.passwordHash]);
+  if(result.rowCount!==1)return false;
+  await logAudit(userId,"pin_changed","user",userId);
+  return true;
 }
 
 // Admin/support action: clears a customer's transaction PIN (e.g. they

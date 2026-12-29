@@ -1,3 +1,4 @@
+import {sampleAccount} from "@/lib/demo/receiving";
 import {hasPinSet,verifyPin,PinNotSetError,IncorrectPinError,PinLockedError,InvalidPinFormatError} from "@/lib/auth/pin";
 import {currentRates} from "@/lib/demo/service";
 import {boundedText,BodyLimit} from "@/lib/budget";
@@ -18,7 +19,7 @@ async function handle(req:Request){
   const area=new URL(req.url).searchParams.get("area");
   if((area==="business")!==business)return reply({error:"Choose the correct portal."},403);
   try{
-    if(req.method==="GET")return reply({...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
+    if(req.method==="GET")return reply({account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
     await checkRateLimit("demo:"+owner,40,60000);
     const data=JSON.parse(await boundedText(req,2048));
     if(typeof data?.pin!=="string")return reply({error:"Enter your transaction PIN."},400);

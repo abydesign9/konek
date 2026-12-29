@@ -1,7 +1,8 @@
 "use client";
 import {accountFetch} from "@/components/AccountLink";
 
-import { useState } from "react";
+import {ChangePinCard} from "../SettingsClient";
+import { useEffect,useState } from "react";
 import { useRouter, useSearchParams,usePathname } from "next/navigation";
 import { Suspense } from "react";
 import {PageHeader} from "@/components/PageHeader";
@@ -13,6 +14,16 @@ function SetPin() {
   const target=params.get("next")||"";
   const next=usePathname().startsWith("/business-account/")?"/business":/^\/(?:home|wallet|settings|profile|buy|cards|kyc|connect)(?:[/?]|$)/.test(target)&&!target.includes("\\")?target:"/settings";
 
+  const [status,statusOf]=useState<"loading"|"create"|"existing"|"failed">("loading");
+  useEffect(()=>{
+    const controller=new AbortController();
+    accountFetch("/api/auth/pin",{signal:controller.signal,cache:"no-store"}).then(async r=>{
+      const data=await r.json();
+      if(!r.ok||typeof data.hasPin!=="boolean")throw Error();
+      statusOf(data.hasPin?"existing":"create");
+    }).catch(()=>{if(!controller.signal.aborted)statusOf("failed");});
+    return ()=>controller.abort();
+  },[]);
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -45,6 +56,10 @@ function SetPin() {
     }catch{setLoading(false);setConfirmPin("");setError("Could not save the PIN. Check your connection.");}
   }
 
+  if(status!=="create")return <main className="min-h-screen bg-background">
+    <PageHeader title="Transaction PIN" backHref="/settings"/>
+    <div className="mx-auto mt-5 max-w-sm px-4">{status==="existing"?<ChangePinCard open/>:<p role="status">{status==="loading"?"Checking PIN status…":"Could not check PIN status. Reload to retry."}</p>}</div>
+  </main>;
   return (
     <main className="min-h-screen bg-background">
       <PageHeader title="Transaction PIN" backHref="/settings"/>

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
-import { query } from "@/lib/db";
-import { verifyEmailOtp } from "@/lib/auth/emailOtp";
+import { confirmChange } from "@/lib/auth/confirmChange";
 import {
   changePin,
   hasPinSet,
@@ -53,22 +52,12 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const currentPin = body?.currentPin;
   const newPin = body?.newPin;
-  const otp = body?.otp;
-  if (typeof currentPin !== "string" || typeof newPin !== "string") {
-    return NextResponse.json({ error: "currentPin and newPin are required" }, { status: 400 });
-  }
-  if (typeof otp !== "string" || otp.length < 4) {
-    return NextResponse.json({ error: "An email verification code is required", code: "otp_required" }, { status: 400 });
-  }
-
-  const { rows } = await query<{ email: string | null }>(`SELECT email FROM users WHERE id = $1`, [userId]);
-  const email = rows[0]?.email;
-  if (!email || !(await verifyEmailOtp(email, otp, "change_pin"))) {
-    return NextResponse.json({ error: "That code is invalid or expired", code: "otp_invalid" }, { status: 401 });
-  }
-
+  if(typeof newPin!=="string"||!/^\d{4}$/.test(newPin)||currentPin===newPin)
+    return NextResponse.json({error:"Choose a different four-digit PIN."},{status:400});
+  const proof=await confirmChange(userId,currentPin,body?.currentPassword);
+  if(proof instanceof Response)return proof;
   try {
-    await changePin(userId, currentPin, newPin);
+    if(!await changePin(userId,proof,newPin))return NextResponse.json({error:"Your credentials changed. Start again."},{status:409});
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof InvalidPinFormatError) {

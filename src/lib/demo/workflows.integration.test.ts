@@ -1,3 +1,6 @@
+import bcrypt from "bcryptjs";
+import {PATCH as replacePin,POST as createPin} from "@/app/api/auth/pin/route";
+import {sampleAccount} from "./receiving";
 import {GET as readProfile,PATCH as saveProfile} from "@/app/api/profile/route";
 import {NextRequest} from "next/server";
 import {setPin} from "@/lib/auth/pin";
@@ -99,12 +102,34 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
   it("persists contact phone without changing login identity or another user's profile",async()=>{
     user=owner;
     expect((await saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({email:"other@example.invalid"})}))).status).toBe(403);
-    const patch=(contactPhone:string)=>saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({contactPhone})}));
+    const password=randomUUID();
+    await query("UPDATE users SET password_hash=$2 WHERE id=$1",[owner,await bcrypt.hash(password,10)]);
+    const patch=(contactPhone:string,currentPassword:string=password)=>saveProfile(new NextRequest("https://fixture.invalid/api/profile",{method:"PATCH",body:JSON.stringify({contactPhone,currentPassword,currentPin:"3826"})}));
     expect((await patch("123")).status).toBe(400);
+    expect((await patch("08011234567","wrong")).status).toBe(403);
     expect((await patch("0801 123 4567")).status).toBe(200);
     expect((await (await readProfile()).json()).phone).toBe("+2348011234567");
     expect((await query("SELECT phone FROM users WHERE id=$1",[owner])).rows[0].phone).toBeNull();
+    const req=(body:object)=>new NextRequest("https://fixture.invalid/api/auth/pin",{method:"PATCH",body:JSON.stringify(body)});
+    expect((await createPin(req({pin:"1298"}))).status).toBe(409);
+    const change={currentPassword:password,currentPin:"3826",newPin:"6071"};
+    expect((await replacePin(req({...change,currentPassword:"wrong"}))).status).toBe(403);
+    expect((await replacePin(req({...change,currentPin:"6985"}))).status).toBe(403);
+    expect((await replacePin(req(change))).status).toBe(200);
     user=other;
     expect((await (await readProfile()).json()).phone).toBeNull();
+  });
+  it("keeps a stable test account and credits a confirmed incoming deposit only once",async()=>{
+    expect(sampleAccount(owner)).toMatch(/^00[0-9]{8}$/);
+    expect(sampleAccount(owner)).not.toBe(sampleAccount(other));
+    const initial=await desk(other,"personal");
+    const data={action:"virtual",amount:30000,option:0,method:"transfer",revision:initial.revision,scenario:"pending"};
+    await perform(other,"personal",randomUUID(),data);
+    const pending=await desk(other,"personal");
+    expect(pending.state.balance).toBe(initial.state.balance);
+    const key=randomUUID(),confirmation={...data,revision:pending.revision,scenario:"receive"};
+    await perform(other,"personal",key,confirmation);
+    await perform(other,"personal",key,confirmation);
+    expect((await desk(other,"personal")).state.balance).toBe(initial.state.balance+30000);
   });
 });

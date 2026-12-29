@@ -77,7 +77,7 @@ export default function Money({searchParams: searchParamsPromise}:{searchParams:
  };
  return <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 pb-32 text-sm text-indigo">
   <PageHeader title="Send & convert" backHref="/wallet"/>
-  <p className="rounded-xl bg-amber-50 p-3">{data?.enabled?"Simulation only. Use test details and test balances. No real money moves.":"Money transfers · Coming soon. Explore the options or view past activity."}</p>
+  <p className="rounded-xl bg-amber-50 p-3">{data?.enabled?"Simulation only. Use test details and test balances. No real money moves.":"Money transfers · Live service disabled. Explore the options or view past activity."}</p>
   <nav aria-label="International money" className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 raviion-card-shadow min-[440px]:grid-cols-5">{tabs.map(t=><button key={t} disabled={busy} aria-pressed={t===tab} className={"min-h-11 rounded-xl px-1 text-xs font-semibold "+(tab===t?"bg-indigo text-white":"bg-white")} onClick={()=>navigate(t)}>{t}</button>)}</nav>
   {notice&&<p role="status" className="rounded-xl bg-white p-4 font-semibold">{notice}</p>}
   {data&&<><div className="rounded-2xl bg-white px-4 py-2">
