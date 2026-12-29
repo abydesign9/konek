@@ -4,10 +4,11 @@ import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 
 export default async function FundSuccessPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { reference?: string };
+  searchParams: Promise<{ reference?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
 

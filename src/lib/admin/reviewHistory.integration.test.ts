@@ -35,8 +35,8 @@ test("reviews a page, rejects a stale save and restores v13 as a new v15 without
   const slug="review-"+randomUUID(),params={slug};
   await query("INSERT INTO content_pages(slug,title,published) VALUES($1,'Open an account',false)",[slug]);
   for(let i=2;i<=13;i++)await query("UPDATE content_pages SET updated_at=now() WHERE slug=$1",[slug]);
-  const inspect=(v?:number)=>read(req("pages"+(v?"?revision="+v:"")),{params});
-  const put=(body:object)=>update(req("pages",body,"PUT"),{params});
+  const inspect=(v?:number)=>read(req("pages"+(v?"?revision="+v:"")),{params:Promise.resolve(params)});
+  const put=(body:object)=>update(req("pages",body,"PUT"),{params:Promise.resolve(params)});
   staff.role="support";
   expect((await inspect()).status).toBe(403);
   expect((await put({})).status).toBe(403);
@@ -100,7 +100,7 @@ test("keeps accrued commissions separate from float and rejects a stale settleme
   await add();
   await query("UPDATE agent_commissions SET created_at='2026-11-26 10:00:00+01',paid=true WHERE agent_id=$1",[id]);
   await query("UPDATE agents SET commission_rate=0.035 WHERE id=$1",[id]);
-  const inspect=()=>review(req("commissions"),{params});
+  const inspect=()=>review(req("commissions"),{params:Promise.resolve(params)});
   staff.role="support";expect((await inspect()).status).toBe(403);
   staff.role="super_admin";
   for(let i=0;i<11;i++)await add();
@@ -109,7 +109,7 @@ test("keeps accrued commissions separate from float and rejects a stale settleme
   await add();
   await query("UPDATE agent_commissions SET created_at='2026-12-28 10:00:00+01' WHERE agent_id=$1 AND NOT paid",[id]);
   expect(stale.periods[0].orders).toBe(11);
-  const pay=(key:string)=>release(req("commissions",{review:key}),{params});
+  const pay=(key:string)=>release(req("commissions",{review:key}),{params:Promise.resolve(params)});
   expect((await pay(stale.review)).status).toBe(409);
   await query("UPDATE agents SET status='suspended' WHERE id=$1",[id]);
   expect(await isActiveAgent(user)).toBe(false);
@@ -140,7 +140,7 @@ test("moves a support reply to waiting and reviews FAQ publication separately",a
     const draft=await createFaq(req("api/admin/faqs",{category:"general",question:"Find a transfer reference",answer:"Open the test receipt."}));
     expect(draft.status).toBe(200);
     const params=await draft.json() as {id:string};
-    const publish=()=>reviewFaq(req("api/admin/faqs/"+params.id,{published:true},"PATCH"),{params});
+    const publish=()=>reviewFaq(req("api/admin/faqs/"+params.id,{published:true},"PATCH"),{params:Promise.resolve(params)});
     expect((await publish()).status).toBe(409);
     expect((await listPublishedFaqs()).some(row=>row.id===params.id)).toBe(false);
     staff.adminUserId=reviewer;staff.role="support";
@@ -157,7 +157,7 @@ test("publishes the homepage and restores its earlier content as a new revision"
  const {GET}=await import("@/app/api/public/homepage/route");
  const params={slug:"homepage"};
  staff.role="super_admin";
- const put=(body:object)=>update(req("pages",body,"PUT"),{params});
+ const put=(body:object)=>update(req("pages",body,"PUT"),{params:Promise.resolve(params)});
  const initial={title:"Open an account",subtitle:null,published:true,sections:[]};
  expect((await put({...initial,currentRevision:0})).status).toBe(200);
  for(let n=1;n<13;n++)expect((await put({...initial,currentRevision:n})).status).toBe(200);

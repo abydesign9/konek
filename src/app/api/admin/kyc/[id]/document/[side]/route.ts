@@ -21,15 +21,12 @@ interface DocumentFileRow {
 
 export async function GET(
   _request: Request,
-  {
-    params,
-  }: {
-    params: {
+  { params: pending }: { params: Promise<{
       id: string;
       side: string;
-    };
-  }
+    }> }
 ) {
+  const params = await pending;
   const admin = (await getAdminSession());
 
   if (!admin) {

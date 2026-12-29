@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EsimServicePanel } from "@/components/EsimServicePanel";
 import { DeliveryAccess } from "@/components/DeliveryAccess";
@@ -11,13 +12,19 @@ export function OrderDetails({id,place,status,initialUsage}:{id:string;place:str
   const [refresh,setRefresh]=useState(0);
   const [stage,setStage]=useState("");
   const cancelling=["requested","cancelled","credited","refunded"].includes(stage);
-  const [busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(status==="delivered");
   const [error,setError]=useState(false);
   const delivered=status==="delivered";
+  const resource=JSON.stringify([id,delivered,refresh]);
+  const [lastResource,rememberResource]=useState(resource);
+  if(lastResource!==resource){
+    rememberResource(resource);
+    setBusy(delivered);setUsage(undefined);setError(false);
+  }
   useEffect(()=>{
     if(!delivered) return;
     const controller=new AbortController();
-    setBusy(true);
+
     fetch("/api/esim/"+id+"/usage",{cache:"no-store",signal:controller.signal})
       .then(res=>{if(!res.ok) throw new Error();return res.json();})
       .then(data=>{if(!controller.signal.aborted){setUsage(data);setError(false);}})
@@ -49,7 +56,7 @@ export function OrderDetails({id,place,status,initialUsage}:{id:string;place:str
     {delivered && !cancelling && usable && !error && !busy ? <>
       <p className="mb-4 text-sm">Connect to Wi-Fi. In mobile settings, choose Add eSIM and scan the QR from another screen or enter the details manually. Keep your installed profile until support confirms it can be reinstalled.</p>
       <DeliveryAccess key={id} id={id} kind="esim"/>
-    </>:<a className="mb-4 block underline" href="/support">Get help with this order</a>}
+    </>:<Link className="mb-4 block underline" href="/support">Get help with this order</Link>}
     <a className="mb-4 block text-sm underline" href={"/wallet/receipt/"+id}>Order receipt · {id.slice(0,8)}</a>
   </>;
 }

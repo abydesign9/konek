@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import type {Saved} from "@/lib/profile/personal";
 import {usePersonal} from "@/components/usePersonal";
 import {useEffect,useState} from "react";
@@ -11,7 +12,7 @@ export function SpendingPlan({account,spent,saved}:{account:string;spent:number;
  const [limit,setLimit]=useState(saved?.value??0);
  const [editing,setEditing]=useState(false);
  const [error,setError]=useState("");
- useEffect(()=>{if(saved){setLimit(saved.value);return;}try{setLimit(Number(localStorage.getItem(key))||0)}catch{}},[key,saved]);
+ useEffect(()=>scheduleRead(()=>{if(saved){setLimit(saved.value);return;}try{setLimit(Number(localStorage.getItem(key))||0)}catch{}}),[key,saved]);
  return <section className="rv-panel">
  <div className="flex justify-between gap-3"><h2>Spending plan</h2>
  <button type="button" className="mb-3 text-sm font-semibold text-raviion-green" onClick={()=>setEditing(!editing)}>{editing?"Cancel":limit?"Edit":"Set budget"}</button></div>

@@ -3,7 +3,8 @@ import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError, setRolePermissions } from "@/lib/admin/permissions";
 import { logAudit } from "@/lib/audit";
 
-export async function PATCH(req: NextRequest, { params }: { params: { name: string } }) {
+export async function PATCH(req: NextRequest, { params: paramsPromise }: { params: Promise<{ name: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 

@@ -4,7 +4,8 @@ import {withTransaction} from "@/lib/db";
 import {newOrdersAllowed,unavailable} from "@/lib/security/programmes";
 
 const conflict=(error:string)=>Response.json({error},{status:409});
-export async function POST(req:Request,{params}:{params:{id:string}}){
+export async function POST(req:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const params = await paramsPromise;
   if(!newOrdersAllowed())return unavailable();
   const staff=await getAdminSession();
   if(!staff||!await roleHasPermission(staff.role,"agents.manage"))return Response.json({error:"Access denied."},{status:403});

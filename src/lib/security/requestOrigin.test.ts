@@ -1,6 +1,6 @@
 import { expect,it } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware, config } from "@/middleware";
+import { proxy as middleware, config } from "@/proxy";
 
 it("checks the exact origin for cookie-based API writes",()=>{
   expect(config.matcher).toContain("/api/:path*");

@@ -35,7 +35,7 @@ function download(rows:(string|number)[][]){
 }
 export default function Books(){
  const route=useSearchParams().toString(),router=useRouter();
- const applied=useRef<string>();
+ const applied=useRef<string | undefined>(undefined);
  function updateRoute(view:string,kind="",layouts=false){
    const params=new URLSearchParams({view});
    if(kind)params.set("kind",kind);
@@ -43,6 +43,7 @@ export default function Books(){
    if(view==="Sales"||view==="Reports")params.set("currency",currency);
    router.replace("/business/books?"+params,{scroll:false});
  }
+ const [period,pickPeriod]=useState(""),[offerId,pickOffer]=useState("");
  const [docStatus,matchStatus]=useState("");
  const toPayment=useRef(false);
  const [category,restrict]=useState(""),[gallery,display]=useState(false),[layout,selectLayout]=useState("");
@@ -52,7 +53,7 @@ export default function Books(){
  const [link,share]=useState("");
  const [filter,filterBy]=useState("All");
  const retry=useRef({body:"",key:""}),pending=useRef(false);
- useEffect(()=>{let alive=true;warn("");request().then(x=>{if(alive)set(x);}).catch(e=>{if(alive)warn(e.status?e.message:"Could not load your records.");});return ()=>{alive=false;};},[refresh]);
+ useEffect(()=>{let alive=true;request().then(x=>{if(alive){warn("");set(x);}}).catch(e=>{if(alive)warn(e.status?e.message:"Could not load your records.");});return ()=>{alive=false;};},[refresh]);
  useEffect(()=>{
    if(toPayment.current&&id&&data){
      toPayment.current=false;
@@ -85,7 +86,7 @@ export default function Books(){
   try{
    const result=await request({method:"POST",body,headers:{"Content-Type":"application/json","Idempotency-Key":retry.current.key}});
    share(result.token?location.origin+(input.action==="requestInvoice"?"/review-invoice#":"/review-quote#")+result.token:"");
-   compose("");selectLayout("");open(input.action==="sandboxPlan"?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
+   compose("");selectLayout("");open(["testDelivery","testSubscription","sandboxPlan"].includes(String(input.action))?"":input.action==="addEvidence"&&["project","employee"].includes(String(input.kind))?"":result.id);set(undefined);retry.current.body="";
    set(await request());window.scrollTo(0,0);
   }catch(e){
    const err=e as {status:number;message:string};
@@ -102,7 +103,9 @@ export default function Books(){
  }
  function content(a:Desk){
   const p=a.payments.find(x=>x.id===id),d=a.documents.find(x=>x.id===(p?.document||id)),c=a.contacts.find(x=>x.id===id),item=a.items.find(x=>x.id===id);
-  const plans=a.sandboxPlan?.catalogue;
+  const plans=a.sandboxPlan?.catalogue,inbox=a.sandboxPlan?.inbox;
+  const selectedOffer=plans?.offers.find(o=>o.revision===Number(offerId));
+  const charge=selectedOffer&&(period==="monthly"||period==="annual")?selectedOffer.terms[period]:undefined;
   const edit=a.plan==="standard"&&editor(a.role),summary=tab==="Summary",reports=tab==="Reports",details=d||c||item;
   const match=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
   const aliases=new Set(c?a.contacts.filter(x=>x.merged_into===c.id).map(x=>x.id):[]);
@@ -228,34 +231,85 @@ export default function Books(){
    {!!plans?.offers.length&&<div className="grid gap-3 my-3 md:grid-cols-2">
     {plans.offers.map(({revision,terms:t})=><article key={revision} className="rounded-xl border p-4">
       <h3>{t.name}</h3>
-      <p><strong>₦{(t.monthly/100).toLocaleString("en-NG")}</strong> per month · ₦{(t.annual/100).toLocaleString("en-NG")} per year</p>
+      <p><strong>{money(t.monthly,t.currency??"NGN")}</strong> per month · {money(t.annual,t.currency??"NGN")} per year</p>
       <p>{t.requests.toLocaleString()} requests per period</p>
+      {Object.entries(t.limits??{}).map(([key,n])=><p key={key}>{n} {key}</p>)}
       <small>{t.trialDays} days to try · {t.graceDays} days of grace</small>
     </article>)}
    </div>}
+   {!!plans?.usage&&Object.keys(plans.usage).length>0&&<section aria-label="Plan usage" className="my-4">
+    <h3>Current usage</h3>
+    {Object.entries(plans.usage).map(([metric,used])=>{
+      const cap=plans.history[0]?.terms.limits?.[metric as keyof typeof plans.usage];
+      return cap?<label className="block capitalize" key={metric}>{metric} · {used} of {cap}
+       <progress className="block w-full" value={Math.min(used??0,cap)} max={cap}/></label>:null;
+    })}
+   </section>}
    {!!plans?.history.length&&<details className="my-3"><summary>Test plan history and usage</summary>
     {plans.history.map(h=><div key={h.version} className="py-3 border-b">
      <strong>{h.terms.name} · {h.state}</strong>
-     <p>{h.cadence} · {h.requests} of {h.terms.requests} requests · ₦0 charged</p>
+     <p>{h.cadence} · {h.requests} of {h.terms.requests} requests · No funds moved</p>
      <p>Period end {new Date(h.expires_at).toLocaleDateString("en-GB")}</p>
     </div>)}
    </details>}
-   {a.sandboxPlan.credential?<><p>{plans?.history[0]?.state==="grace"?"In grace period · Original end":"Active until"} {new Date(a.sandboxPlan.expires_at!).toLocaleDateString("en-GB")} · {a.sandboxPlan.keys.find(k=>k.id===a.sandboxPlan?.credential)?.label}</p>
-    <button disabled={busy||!edit} onClick={()=>void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential:null})}>Cancel API access</button></>:
-   a.sandboxPlan.keys.length?<form onSubmit={e=>{
+   {inbox&&<section className="my-4 rounded-xl border p-4" aria-label="Test webhook deliveries">
+    <h3>Payment webhooks</h3>
+    <p>Send new test invoice results to a private simulator. No external requests.</p>
+    <button disabled={busy||!edit} onClick={()=>void run({action:"testSubscription",version:inbox.version,enabled:!inbox.enabled})}>{inbox.enabled?"Pause test deliveries":"Subscribe to test results"}</button>
+    <details className="mt-3"><summary>Delivery history ({inbox.events.length})</summary>
+     {inbox.events.map((entry,i)=>{
+      const latest=inbox.events.findIndex(x=>x.event===entry.event)===i;
+      const available=latest&&inbox.enabled&&entry.subscription===inbox.version&&entry.attempt<3&&entry.outcome!=="received";
+      const send=(scenario:string)=>run({action:"testDelivery",attempt:entry.attempt,event:entry.event,version:inbox.version,scenario});
+      return <article key={entry.event+entry.attempt} className="border-b py-3">
+       <strong>TEST-{entry.event.slice(0,8)} · {entry.outcome}</strong>
+       <p>{new Date(entry.created_at).toLocaleString("en-GB")}</p>
+       {available&&<div className="flex flex-wrap gap-2">
+        <button disabled={busy||!edit} onClick={()=>void send("receive")}>{entry.attempt===1?"Simulate delivery":"Retry delivery"}</button>
+        <button disabled={busy||!edit} onClick={()=>void send("fail")}>Simulate failure</button>
+       </div>}
+      </article>;
+     })}
+    </details>
+   </section>}
+   {!!plans?.invoices?.length&&<section aria-label="Test billing history" className="my-4 rounded-xl border p-4">
+    <h3>Test invoices and payments</h3>
+    <p role="status">{plans.invoices[0].outcome==="failed"?"Test payment declined. Access is unchanged.":"Test payment confirmed. No money moved."}</p>
+    {plans.invoices.map(i=><details key={i.request} className="py-2 border-b">
+     <summary>{i.name} · {money(i.amount,i.currency??"NGN")} · {i.outcome}</summary>
+     <p>{new Date(i.created_at).toLocaleDateString("en-GB")} · {i.cadence} · Test {i.method}</p>
+     <p className="break-all">Invoice TEST-{i.request}</p>
+     <p>Simulation only · No funds moved</p>
+    </details>)}
+   </section>}
+   {a.sandboxPlan.credential&&<><p>{plans?.history[0]?.state==="grace"?"In grace period · Original end":"Active until"} {new Date(a.sandboxPlan.expires_at!).toLocaleDateString("en-GB")} · {a.sandboxPlan.keys.find(k=>k.id===a.sandboxPlan?.credential)?.label}</p>
+    <button disabled={busy||!edit} onClick={()=>void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential:null})}>Cancel API access</button></>}
+   {(!a.sandboxPlan.credential||!!plans?.offers.length)&&(a.sandboxPlan.keys.length?<form onSubmit={e=>{
      e.preventDefault();
      const form=new FormData(e.currentTarget),credential=form.get("credential");
-     void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential,...(plans?.offers.length?{revision:Number(form.get("revision")),cadence:form.get("cadence")}:{})});
+     const method=form.get("method");
+     void run({action:"sandboxPlan",version:a.sandboxPlan?.version,credential,
+       ...(plans?.offers.length?{revision:Number(offerId),cadence:period}:{}),
+       ...(charge===undefined?{}:{payment:{expected:charge,currency:selectedOffer?.terms.currency??"NGN",method:method==="wallet"?"wallet":"card",scenario:method==="decline"?"decline":"approve"}})});
    }}>
    {!!plans?.offers.length&&<div className="grid gap-3 sm:grid-cols-2">
-     <label>Plan<select className="block w-full my-2" name="revision" required defaultValue=""><option value="" disabled>Choose a plan</option>
+     <label>Plan<select className="block w-full my-2" name="revision" required value={offerId} onChange={e=>pickOffer(e.target.value)}><option value="" disabled>Choose a plan</option>
       {plans.offers.map(x=><option key={x.revision} value={x.revision}>{x.terms.name}</option>)}</select></label>
-     <label>Test period<select className="block w-full my-2" name="cadence">
-      {!plans.usedTrial&&<option value="trial">Trial</option>}<option value="monthly">30 days</option><option value="annual">365 days</option></select></label>
+     <label>Test period<select className="block w-full my-2" name="cadence" required value={period} onChange={e=>pickPeriod(e.target.value)}>
+      <option value="" disabled>Choose a period</option>
+      {!a.sandboxPlan.credential&&!plans.usedTrial&&<option value="trial">Trial</option>}<option value="monthly">30 days</option><option value="annual">365 days</option></select></label>
    </div>}
-   <label>Sandbox key<select className="block w-full my-2" name="credential" required defaultValue="">
-   <option value="" disabled>Select a test key</option>{a.sandboxPlan.keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
-   <button className="primary" disabled={busy||!edit}>{plans?.offers.length?"Activate test plan":"Start 30-day test"}</button></form>:<p>Create a sandbox key in the developer tools to start.</p>}
+   {charge!==undefined&&<div className="my-3 rounded-xl border p-3">
+    <strong>Test total · {money(charge,selectedOffer?.terms.currency??"NGN")}</strong>
+    <label className="block">Simulate payment<select className="block w-full my-2" name="method" required defaultValue="">
+     <option value="" disabled>Choose a test method</option>
+     <option value="approve">Test card · approved</option><option value="decline">Test card · declined</option><option value="wallet">Test wallet</option>
+    </select></label>
+    {a.sandboxPlan.credential&&<label><input type="checkbox" required/> Start the new period today. This replaces the current period and its unused requests.</label>}
+   </div>}
+   {a.sandboxPlan.credential?<input type="hidden" name="credential" value={a.sandboxPlan.credential}/>:<label>Sandbox key<select className="block w-full my-2" name="credential" required defaultValue="">
+   <option value="" disabled>Select a test key</option>{a.sandboxPlan.keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
+   <button className="primary" disabled={busy||!edit}>{a.sandboxPlan.credential?"Renew or change test plan":plans?.offers.length?"Activate test plan":"Start 30-day test"}</button></form>:<p>Create a sandbox key in the developer tools to start.</p>)}
   </section>}
   <div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div></>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>

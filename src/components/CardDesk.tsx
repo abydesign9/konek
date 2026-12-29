@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {FeaturePreview} from "@/components/ComingSoon";
 import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export function CardDesk({company=false,initialProduct=""}:{company?:boolean;ini
   if(!response.ok){setData(undefined);throw Error(d.error||"Sign in to your workspace.");}
   setData(d);
  },[send]);
- useEffect(()=>{refresh().catch(()=>say("Could not retrieve cards. Refresh or contact support."));},[refresh]);
+ useEffect(()=>scheduleRead(()=>{refresh().catch(()=>say("Could not retrieve cards. Refresh or contact support."));}), [refresh]);
  useEffect(()=>{
   if(!company)return;
   const reset=()=>{setPin("");setMode("");confirm(false);setPurchase("");say("");};

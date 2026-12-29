@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {CSSProperties} from "react";
 import type {Fees} from "@/lib/cards/programme";
 export function cash(code:string,n:number|string){
@@ -52,5 +53,5 @@ export function ServiceNote({kind}:{kind:string}){
   declines:["Repeated declines","Review your recent purchases. Freeze the card if you don’t recognise them."]};
  const [title,detail]=text[kind]??["Checking "+kind,"Check the original instruction. Do not submit it again."];
  return <section style={panel}><span style={kicker}>Card service</span><strong style={heading}>{title}</strong><div style={note}>{detail}</div>
- <a href="/support" style={{display:"flex",justifyContent:"center",alignItems:"center",minHeight:48,marginTop:14,backgroundColor:"#e0f6ec",borderRadius:12,color:"#075f48"}}>Contact support</a></section>;
+ <Link href="/support" style={{display:"flex",justifyContent:"center",alignItems:"center",minHeight:48,marginTop:14,backgroundColor:"#e0f6ec",borderRadius:12,color:"#075f48"}}>Contact support</Link></section>;
 }

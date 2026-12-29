@@ -8,7 +8,8 @@ export function generateStaticParams() {
   return BLOG_POSTS.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await paramsPromise;
   const post = getPost(params.slug);
   if (!post) return { title: "Article not found — raviion" };
   return {
@@ -74,7 +75,8 @@ function Article({ text }: { text: string }) {
   );
 }
 
-export default function BlogPostPage({ params }: { params: { slug: string } }) {
+export default async function BlogPostPage({ params: paramsPromise }: { params: Promise<{ slug: string }> }) {
+  const params = await paramsPromise;
   const post = getPost(params.slug);
   if (!post) notFound();
 

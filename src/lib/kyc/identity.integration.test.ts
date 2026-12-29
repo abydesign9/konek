@@ -86,7 +86,7 @@ describe.skipIf(!process.env.DATABASE_URL)("identity decisions",()=>{
     await query(`INSERT INTO kyc_documents(id,user_id,document_type,front_storage_key,front_original_name,front_mime_type,status)
      VALUES($1,$3,'passport','v1','old.png','image/png','superseded'),($2,$3,'passport','v2','blurred.png','image/png','uploaded')`,[old,id,sessionUser]);
     expect((await submit()).status).toBe(200);
-    const fix=()=>reject(post({reason:"Upload a clearer photo",decision:"replace"}),{params:{id}});
+    const fix=()=>reject(post({reason:"Upload a clearer photo",decision:"replace"}),{params:Promise.resolve({id})});
     expect((await fix()).status).toBe(200);
     expect((await fix()).status).toBe(409);
     expect((await query("SELECT id FROM notifications WHERE user_id=$1 AND kind='kyc_replacement'",[sessionUser])).rowCount).toBe(1);
@@ -134,7 +134,7 @@ describe.skipIf(!process.env.DATABASE_URL)("identity decisions",()=>{
     await query(`INSERT INTO kyc_documents(id,user_id,document_type,front_storage_key,front_original_name,front_mime_type)
        VALUES($1,$2,'passport','synthetic','fixture.png','image/png')`,[id,userId]);
     expect((await submit()).status).toBe(200);
-    const params={params:{id}};
+    const params={params:Promise.resolve({id})};
     if (outcome==="expired") {
       await query("UPDATE users SET identity_valid_until=now() WHERE id=$1",[userId]);
       expect((await approve(post({}),params)).status).toBe(409);

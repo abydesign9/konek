@@ -13,12 +13,14 @@ export const dynamic = "force-dynamic";
 // Drill-down level 2: one product's GMV split by network/provider
 // (e.g. Airtime -> MTN / Airtel / Glo / 9mobile).
 export default async function GmvByNetworkPage({
-  params,
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { product: string };
-  searchParams: { range?: string };
+  params: Promise<{ product: string }>;
+  searchParams: Promise<{ range?: string }>;
 }) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
   if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");

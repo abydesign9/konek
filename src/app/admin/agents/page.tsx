@@ -6,13 +6,14 @@ import { AgentsConsole } from "./AgentsConsole";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminAgentsPage() {
+export default async function AdminAgentsPage({searchParams}:{searchParams:Promise<{review?:string;program?:string}>}) {
+  const {review}=await searchParams;
   const session = (await getAdminSession());
   if (!session) redirect("/admin/login");
   await requireAdminTool(session.role,"/admin/agents");
   return (
     <AdminShell adminEmail={session.email}>
-      <AgentsConsole />
+      <AgentsConsole review={typeof review==="string"?review:""} />
     </AdminShell>
   );
 }

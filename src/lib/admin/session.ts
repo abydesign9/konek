@@ -48,7 +48,7 @@ export async function createAdminSession(email: string, password: string, code: 
 
   const pending = prepareStaffSession(admin);
   if (!await issueStaffSession(admin.id,userId,code,pending.id,pending.expires)) return false;
-  pending.publish();
+  await pending.publish();
   return true;
 }
 
@@ -60,7 +60,7 @@ export function prepareStaffSession(admin: {id:string;email:string;role:string})
   const signature = sign(payloadB64);
   return {
     id:payload.sessionId, expires:new Date(exp),
-    publish: () => cookies().set(ADMIN_COOKIE, `${payloadB64}.${signature}`, {
+    publish: async () => (await cookies()).set(ADMIN_COOKIE, `${payloadB64}.${signature}`, {
       httpOnly:true, secure:process.env.NODE_ENV==="production",
       sameSite:"strict", maxAge:ADMIN_TTL_HOURS*60*60, path:"/",
     }),
@@ -68,7 +68,7 @@ export function prepareStaffSession(admin: {id:string;email:string;role:string})
 }
 
 export async function getAdminSession(): Promise<AdminSessionPayload | null> {
-  const token = cookies().get(ADMIN_COOKIE)?.value;
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!token) return null;
 
   const [payloadB64, signature] = token.split(".");
@@ -105,5 +105,5 @@ export async function isAdminSession(): Promise<boolean> {
 export async function clearAdminSession() {
   const admin=await getAdminSession();
   if (admin) await query("UPDATE admin_sessions SET revoked_at=now() WHERE id=$1",[admin.sessionId]);
-  cookies().delete(ADMIN_COOKIE);
+  (await cookies()).delete(ADMIN_COOKIE);
 }

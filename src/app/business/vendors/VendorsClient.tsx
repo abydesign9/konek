@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {RosterUpload} from "@/components/RosterUpload";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -66,7 +67,7 @@ export function VendorsClient() {
     businessFetch("/api/business/vendors").then((r) => r.json()).then(d=>{if(!Array.isArray(d.vendors))throw Error();setVendors(d.vendors);}).catch(()=>{setVendors(null);setFailed(true);});
     businessFetch("/api/business/vendors/transfers").then((r) => r.json()).then(d=>{if(!Array.isArray(d.transfers))throw Error();setTransfers(d.transfers);}).catch(()=>{setTransfers(null);setFailed(true);});
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   async function addVendor() {
     if (!name.trim()) return setAddError("Vendor name is required");

@@ -1,4 +1,9 @@
 route,method,source,owner,class,boundary,authority,validation,write,retry,budget,proof,dependency
+PWA,install,public/sw.js,Platform,worker,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+PWA,activate,public/sw.js,Platform,worker,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+PWA,fetch,public/sw.js,Platform,worker,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+PWA,push,public/sw.js,Platform,worker,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /about,GET,src/app/about/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /admin/agent-program,GET,src/app/admin/agent-program/page.tsx,Admin,UI,staff,requireAdmin,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /admin/agents,GET,src/app/admin/agents/page.tsx,Admin,UI,staff,requireAdmin,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -520,6 +525,3 @@ route,method,source,owner,class,boundary,authority,validation,write,retry,budget
 /wallet/recovery,GET,src/app/wallet/recovery/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/recurring,GET,src/app/wallet/recurring/page.tsx,Platform,UI,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /wallet/withdraw,GET,src/app/wallet/withdraw/page.tsx,Platform,UI,review,unverified,parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-PWA,activate,worker/index.ts,Platform,worker,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-PWA,push,worker/index.ts,Platform,worker,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-PWA,notificationclick,worker/index.ts,Platform,worker,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits

@@ -11,7 +11,8 @@ import {txnTypeLabel} from "@/lib/format";
 import {cash,period,ranges} from "../Performance";
 
 export const dynamic="force-dynamic";
-export default async function Transactions({searchParams:s}:{searchParams:Record<string,string|undefined>}){
+export default async function Transactions({searchParams: searchParamsPromise}:{searchParams: Promise<Record<string,string|undefined>>}){
+  const s = await searchParamsPromise;
  const session=await getAdminSession();
  if(!session)redirect("/admin/login");
  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");

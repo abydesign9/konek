@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 
 type View={stage:string;mb?:number;price?:number;beforeMb?:number;expiresAt?:string;receipt?:string};
@@ -11,9 +12,15 @@ export function EsimServicePanel({id,initial,refresh=0,onStage}:{id:string;initi
   const [reload,setReload]=useState(0);
   const key=useRef("");
   const endpoint="/api/esim/"+id+"/service";
+  const resource=JSON.stringify([endpoint,reload,refresh]);
+  const [lastResource,rememberResource]=useState(resource);
+  if(lastResource!==resource){
+    rememberResource(resource);
+    setConfirm(false);setView(undefined);
+  }
   useEffect(()=>{
     const controller=new AbortController();
-    setConfirm(false);setView(undefined);
+
     fetch(endpoint,{cache:"no-store",signal:controller.signal}).then(async r=>{
       if(!r.ok) throw new Error();
       const data=await r.json();
@@ -33,7 +40,7 @@ export function EsimServicePanel({id,initial,refresh=0,onStage}:{id:string;initi
         <li key={label} className={"flex items-center gap-3 "+(i>index?"text-indigo/60":"font-semibold")}><span className={"grid h-6 w-6 place-items-center rounded-full "+(i<=index?"bg-green-100 text-green-800":"bg-indigo/5")}>{i<=index?"✓":i+1}</span>{label}</li>)}</ol>
       {index<3 && <p>Wallet repayment requires independent finance approval. Keep your order receipt.</p>}
     </>:view.stage==="added"?<a className="block underline" href={"/wallet/receipt/"+view.receipt}>Data added · View receipt</a>:view.stage==="unavailable"?
-      <p>No confirmed offer or cancellation is available. <a className="underline" href="/support">Contact support</a></p>:<>
+      <p>No confirmed offer or cancellation is available. <Link className="underline" href="/support">Contact support</Link></p>:<>
       {cancel?<p>Request cancellation before revealing installation details. Installation will be paused. A refund requires supplier confirmation and finance review.</p>:<>
         <div className="flex justify-between rounded-2xl bg-indigo/5 p-4 font-semibold"><span>+{view.mb} MB</span><span>₦{((view.price||0)/100).toFixed(2)}</span></div>
         <p>Same eSIM and provider. Expiry stays {new Date(view.expiresAt!).toUTCString()}. Paid from your NGN wallet.</p>

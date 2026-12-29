@@ -10,7 +10,8 @@ import {randomUUID} from "node:crypto";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 // Never infer a qualifying purchase from dates or spend. Legacy awards that
 // recorded cumulative spend alone have no uniquely attributable source sale.
-export async function POST(req:Request,{params}:{params:{id:string}}){
+export async function POST(req:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const params = await paramsPromise;
  if(!newOrdersAllowed())return unavailable();
  const staff=await getAdminSession();
  if(!staff||!await roleHasPermission(staff.role,"referrals.manage"))return reply({error:"Access denied."},403);

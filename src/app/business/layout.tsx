@@ -15,6 +15,6 @@ export const metadata={title:{absolute:"Ravion Business"}};
 export const dynamic = "force-dynamic";
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  if(!await getSessionUserId())redirect(businessLogin(headers().get("x-konek-path")));
+  if(!await getSessionUserId())redirect(businessLogin((await headers()).get("x-konek-path")));
   return <BooksFlag assisted={process.env.ASSISTED_REGISTRATION==="true"} enabled={process.env.BUSINESS_BOOKS==="true"}><WorkspaceSwitcher>{children}</WorkspaceSwitcher></BooksFlag>;
 }

@@ -14,11 +14,11 @@ details={
 '/api/v1/business/books/invoices':('network 120/min key 60/min tenant 300/min','page 1–9999','sandbox key plus active owner grant','books/booksRoutes.integration'),
 '/api/review-invoice':('network 30/min and link 60/min','512 bytes','link and optional session','books/booksRoutes.integration'),
 '/api/review-quote':('network 30/min and link 60/min','512 bytes','quote link','books/booksRoutes.integration')}
-for file in sorted([*base.rglob('route.ts'),*base.rglob('page.tsx'),root/'worker/index.ts']):
+for file in sorted([*base.rglob('route.ts'),*base.rglob('page.tsx'),root/'public/sw.js']):
  s=file.read_text()
  page=file.name=='page.tsx'
  route='/'+str(file.parent.relative_to(base)).replace('.','') if file.is_relative_to(base) else 'PWA'
- methods=['GET'] if page else ['activate','push','notificationclick'] if route=='PWA' else sorted(set(re.findall(r'\b(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\b', '\n'.join(l for l in s.splitlines() if 'export ' in l)))) or ['REVIEW']
+ methods=['GET'] if page else ['install','activate','fetch','push','notificationclick'] if route=='PWA' else sorted(set(re.findall(r'\b(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\b', '\n'.join(l for l in s.splitlines() if 'export ' in l)))) or ['REVIEW']
  owner='Admin' if '/admin' in route else 'Business' if '/business' in route else 'Platform'
  category='UI' if page else 'callback' if '/webhooks/' in route else 'scheduled' if '/cron/' in route or route=='/api/keepalive' else 'partner' if '/v1/' in route else 'worker' if route=='PWA' else 'HTTP'
  signals=lambda terms:', '.join(x for x in terms if x in s) or 'unverified'

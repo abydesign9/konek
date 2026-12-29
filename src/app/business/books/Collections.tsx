@@ -1,9 +1,11 @@
+import {useClock} from "@/lib/useClock";
 import {type Desk,type Doc,reminderDays} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
 import type {Run} from "./Compose";
 
 const when=(n:number)=>n<0?(-n)+" days before":n?n+" days overdue":"On the due date";
 export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:Run}){
+ const clock=useClock();
  const events=(data.reminders??[]).filter(x=>x.document===d.id);
  const active=outstanding(d)>0&&!d.disputed&&!data.contacts.find(c=>c.id===d.contact)?.archived;
  const days=d.reminder_days??[];
@@ -11,7 +13,7 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
  if(!d.shared&&!days.length&&!events.length&&(!cash||(!active&&!receipts)))return null;
  return <section className="panel no-print">
    <h3>{receipts?"Share confirmed receipts":"Request payment"}</h3>
-   {d.shared&&d.request_expires_at&&<p>Private link · {Date.parse(d.request_expires_at)<=Date.now()?"Expired":"Expires"} {new Date(d.request_expires_at).toLocaleString()}</p>}
+   {d.shared&&d.request_expires_at&&<p>Private link · {Date.parse(d.request_expires_at)<=clock?"Expired":"Expires"} {new Date(d.request_expires_at).toLocaleString()}</p>}
    <p>Customers can review this invoice and print confirmed receipts. Authorised testers can try checkout without moving money. Live payments are off.</p>
    <div className="bar">
      {cash&&(active||receipts)&&<form className="bar" onSubmit={e=>{

@@ -91,7 +91,8 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
   );
 }
 
-export default async function ReceiptPage({ params }: { params: { id: string } }) {
+export default async function ReceiptPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
 

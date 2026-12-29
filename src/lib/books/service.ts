@@ -1,4 +1,5 @@
 import {encryptPii,decryptPii} from "@/lib/crypto/pii";
+import {deliverTest} from "./testDelivery";
 import {changeAccess,planView} from "./sandboxAccess";
 import {paymentRights,permits} from "./routing";
 import {alerts} from "./intelligence";
@@ -92,7 +93,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     const a=await access(db,scope,true);
     const role=a.role,settings=a.preferences;
     if(op==="dispute"||op==="resolve")check(cashier(role),"Access denied.",403);
-    if(op==="sandboxPlan")check(role==="owner"&&!a.managementOnly,"Access denied.",403);
+    if(["sandboxPlan","testSubscription","testDelivery"].includes(op))check(role==="owner"&&!a.managementOnly,"Access denied.",403);
     const permission=op==="cycleStep"&&b.next==="review"?"payCycle":op==="batchCancel"?"batchReview":op;
     if(Object.hasOwn(paymentRights,permission))check(permits(a,permission as keyof typeof paymentRights),"Your payment profile does not allow this action.",403);
     const one=async(sql:string,...args:unknown[])=>(await db.query(sql,[company,...args])).rows[0];
@@ -118,9 +119,13 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       if(d.kind==="payroll")allow(cashier(role)||role==="approver");
       return d;
     };
+    if(op==="testSubscription"||op==="testDelivery"){
+      await deliverTest(db,company,actor,b);
+      return record(company);
+    }
     if(op==="sandboxPlan"){
       allow(role==="owner"&&!a.managementOnly);
-      await changeAccess(db,company,actor,b.version,b.credential,b.revision,b.cadence);
+      await changeAccess(db,company,actor,b.version,b.credential,b.revision,b.cadence,key,b.payment);
       return record(company);
     }
     if(op==="inbox"&&Array.isArray(b.seen)&&b.seen.length<=1000){
@@ -1006,6 +1011,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     if(outcome instanceof BookError)throw outcome;
     return outcome;
   }catch(e){
+    if((e as {code?:string}).code==="P5001")throw new BookError("Test plan limit reached. Review usage in Preferences.",409);
     if((e as {code?:string}).code==="23505")throw new BookError("This record or reference already exists.",409);
     throw e;
   }

@@ -5,8 +5,9 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { privateResponse } from "@/lib/purchases/protectedDelivery";
 import { serviceOrder } from "@/lib/esim/service";
 
-type Context={params:{txnId:string}};
-async function handle(req:Request,{params:{txnId}}:Context,read:boolean) {
+type Context={params:Promise<{txnId:string}>};
+async function handle(req:Request,{params}:Context,read:boolean) {
+  const {txnId}=await params;
   if(!simulationAllowed() || (!read && !newOrdersAllowed())) return unavailable();
   const user=await getSessionUserId();
   if(!user) return privateResponse({error:"Sign in again."},401);

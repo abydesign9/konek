@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import {useEffect,useState} from "react";
 import {Card} from "@/components/adminUi";
 
@@ -21,7 +22,7 @@ export function EmailRehearsal(){
      setAudience(res.ok?await res.json():null);
    }catch{setAudience(null);}
  }
- useEffect(()=>{void refresh();},[]);
+ useEffect(()=>scheduleRead(()=>{void refresh();}), []);
  if(!audience)return null;
  const cost=minor(price)*audience.recipients;
  const budget=minor(cap);

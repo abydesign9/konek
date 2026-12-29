@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import { useEffect, useState } from "react";
 import { OnboardingTour } from "@/components/OnboardingTour";
 
@@ -12,7 +13,7 @@ const [show,setShow] = useState(false);
 
 
 
-useEffect(()=>{
+useEffect(()=>scheduleRead(()=>{
 
 setMounted(true);
 
@@ -30,7 +31,7 @@ setShow(true);
 }
 
 
-},[]);
+}),[]);
 
 
 

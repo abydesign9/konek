@@ -5,7 +5,8 @@ import {checkRateLimit,RateLimitExceededError} from "@/lib/rateLimit";
 import {requeryAirtime} from "@/vendors/vtpass";
 import {releaseReservation,settleReservation} from "@/lib/ledger/reservations";
 
-export async function POST(_:Request,{params:{id}}:{params:{id:string}}){
+export async function POST(_:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const {id} = await paramsPromise;
   const user=await getSessionUserId();
   if(!user)return privateResponse({error:"Sign in again."},401);
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return privateResponse({error:"Not found."},404);

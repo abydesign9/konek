@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 
-export async function GET(_req: NextRequest, { params }: { params: { txnId: string } }) {
+export async function GET(_req: NextRequest, { params: paramsPromise }: { params: Promise<{ txnId: string }> }) {
+  const params = await paramsPromise;
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(params.txnId))
     return NextResponse.json({error:"Not found"},{status:404});
   const userId = await getSessionUserId();

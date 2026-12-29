@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {FeaturePreview} from "@/components/ComingSoon";
 export default function StoreStatus({state}:{state:"paused"|"error"|"available"|"loading"}) {
   if (state==="loading") return <p role="status" className="mb-4 text-sm text-indigo">Checking plan availability…</p>;
@@ -16,7 +17,7 @@ export default function StoreStatus({state}:{state:"paused"|"error"|"available"|
         <FeaturePreview kind="plan" open soon={false}/>
         <details className="rv-panel"><summary className="cursor-pointer font-semibold">Check your device</summary><p className="mt-3 text-sm">Look for Add eSIM under your mobile network settings. Check with your carrier that the phone is unlocked before choosing a plan.</p></details>
       </>}
-      <a className="flex items-center justify-between rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" href="/esim">View my eSIMs <span aria-hidden="true">→</span></a>
+      <Link className="flex items-center justify-between rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white" href="/esim">View my eSIMs <span aria-hidden="true">→</span></Link>
       {state==="error" && <button className="w-full text-sm font-semibold underline" onClick={()=>window.location.reload()}>Try again</button>}
       {state==="error"&&<p className="text-center text-xs leading-5 text-indigo/70">Waiting for an activation? Keep your order reference handy and avoid placing a second order.</p>}
     </div>

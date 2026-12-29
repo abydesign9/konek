@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import Link from "next/link";
@@ -76,7 +77,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
       })
       .catch(() => {failLoad(true);setBalances(null);setIsOwner(false);});
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   const balance=balances?.find(b=>b.currency===currency);
   return (
@@ -152,7 +153,7 @@ function BusinessReceivingAccounts({ isOwner }: { isOwner: boolean }) {
       })
       .catch(() => setError("Receiving accounts are unavailable."));
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   async function provision(currency: "NGN" | "USD") {
     setError(null);

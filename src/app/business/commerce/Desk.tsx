@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {useEffect,useState,useRef} from "react";
 import {Evidence} from "@/components/Assurance";
 import {BusinessShell} from "@/components/BusinessShell";
@@ -27,12 +28,12 @@ export default function Desk(){
  const [excluded,exclude]=useState<number[]>([]);
  const [csv,file]=useState(""),[pin,secret]=useState(""),[reason,why]=useState(""),[count,lines]=useState(1),[busy,lock]=useState(false);
  const [memo,showMemo]=useState<{id:string;body:string}>();
- const retry=useRef<{key:string;body:string}>();
+ const retry=useRef<{key:string;body:string} | undefined>(undefined);
  async function load(){
   const r=await businessFetch(path);if(!r.ok){set(undefined);throw Error("Check your workspace and finance permissions.");}
   set(await r.json());
  }
- useEffect(()=>{load().then(()=>say("")).catch(e=>say(e.message));},[]);
+ useEffect(()=>scheduleRead(()=>{load().then(()=>say("")).catch(e=>say(e.message));}), []);
  async function act(action:string,fields:Record<string,unknown>={}){
   if(busy)return;lock(true);link("");say("Checking…");
   try{

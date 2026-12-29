@@ -9,7 +9,8 @@ import { usePathname } from "next/navigation";
 // closes that gap so every tap acknowledges immediately.
 export function NavProgress() {
   const pathname = usePathname();
-  const [active, setActive] = useState(false);
+  const [source, setSource] = useState<string|null>(null);
+  const active=source===pathname;
 
   // Show the bar on any in-app link tap (captured before navigation starts).
   useEffect(() => {
@@ -22,16 +23,14 @@ export function NavProgress() {
         return;
       }
       if (a.getAttribute("href") === pathname) return; // same page
-      setActive(true);
+      setSource(pathname);
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, [pathname]);
 
   // The destination has rendered — clear the bar.
-  useEffect(() => {
-    setActive(false);
-  }, [pathname]);
+  if(source!==null&&source!==pathname)setSource(null);
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[200] h-0.5">

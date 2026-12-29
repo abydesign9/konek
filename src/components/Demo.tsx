@@ -1,5 +1,6 @@
 "use client";
 
+import {useClock} from "@/lib/useClock";
 import {useRef,useState} from "react";
 import {actions,groups,options,price,ready,type Area,type Action,type Desk,type Receipt} from "@/lib/demo/catalog";
 import {parseNaira} from "@/lib/wallet/parseNaira";
@@ -34,6 +35,7 @@ export function Demo({path,initialAmount}:{path:string;initialAmount?:number}){
   return <DemoDialog initialAmount={initialAmount} key={path} area={area} start={start} activity={path==="/transactions"}/>;
 }
 function DemoDialog({area,start,activity,initialAmount}:{initialAmount?:number;area:Area;start:Action;activity:boolean}){
+ const clock=useClock();
   const modal=useRef<HTMLDialogElement>(null);
   const [data,set]=useState<Desk>();
   const [step,show]=useState<"entry"|"review"|"receipt"|"history">(activity?"history":"entry");
@@ -91,7 +93,7 @@ function DemoDialog({area,start,activity,initialAmount}:{initialAmount?:number;a
           {state.usd>0&&<div>${(state.usd/100).toFixed(2)} USD</div>}
           {area==="agent"&&<div>Sales {money(state.sales)} · Commission {money(state.commission)}</div>}
           {state.card!=="none"&&<div>Card {state.card} · {money(state.spent)} of {money(state.limit)}</div>}
-          {state.esim!=="none"&&<div>eSIM {state.expires<Date.now()?"expired":state.esim} · {new Date(state.expires).toLocaleDateString("en-GB")}</div>}
+          {state.esim!=="none"&&<div>eSIM {state.expires<clock?"expired":state.esim} · {new Date(state.expires).toLocaleDateString("en-GB")}</div>}
           {!!state.request&&<div>Requested from {state.payer} · {money(state.request)}</div>}
           {!!state.schedule&&<div>Scheduled top-up · {money(state.schedule)}</div>}
           {!!state.invoice&&<div>{state.customer} owes {money(state.invoice)}</div>}
@@ -99,7 +101,7 @@ function DemoDialog({area,start,activity,initialAmount}:{initialAmount?:number;a
         {step==="entry"&&<div className="grid min-w-0 gap-3">
           <label className="min-w-0">What would you like to try?
             <select className={field} value={action} onChange={e=>select(e.target.value as Action)}>
-              {choices.filter(a=>ready(a,state,Date.now())).map(a=><option key={a} value={a}>{actions[a]}</option>)}
+              {choices.filter(a=>ready(a,state,clock)).map(a=><option key={a} value={a}>{actions[a]}</option>)}
             </select></label>
           {options[action]&&<label className="min-w-0">Example<select className={field} value={option} onChange={e=>pick(Number(e.target.value))}>
             {options[action]?.map((label,i)=><option key={label} value={i}>{label}</option>)}</select></label>}

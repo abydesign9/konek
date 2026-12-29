@@ -5,7 +5,7 @@ import {useEffect,useRef,type ReactNode} from "react";
 export function PortalDrawer({children,close,label}:{children:ReactNode;close:()=>void;label:string}){
  const ref=useRef<HTMLDialogElement>(null);
  const latest=useRef(close);
- latest.current=close;
+ useEffect(()=>{latest.current=close;},[close]);
  useEffect(()=>{
    const dialog=ref.current!;
    const desktop=matchMedia("(min-width: 1024px)");

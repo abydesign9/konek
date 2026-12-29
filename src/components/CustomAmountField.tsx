@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 // A "type any amount" naira field that sits alongside preset chips. Selecting a
 // preset elsewhere clears this field; typing here deselects the presets (both
@@ -27,12 +27,12 @@ export function CustomAmountField({
 
   // When a preset chip is picked (or the amount is cleared) elsewhere, empty the
   // custom field so the two inputs never look simultaneously active.
-  useEffect(() => {
-    if (value === null || presets.includes(value)) {
-      setText("");
-      setError(null);
-    }
-  }, [value, presets]);
+  const preset=value===null||presets.includes(value);
+  const [previous,remember]=useState({value,preset});
+  if(previous.value!==value||previous.preset!==preset){
+    remember({value,preset});
+    if(preset){setText("");setError(null);}
+  }
 
   function handle(raw: string) {
     // Digits only — no floats, no separators.

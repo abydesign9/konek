@@ -21,7 +21,8 @@ interface Transaction {
 const filters = ["All", "Money", "Mobile", "Bills", "Completed", "Money In", "Money Out"] as const;
 const bills = new Set(["airtime", "data", "cable", "electricity", "exam_pin", "betting", "gift_card", "intl_topup", "intl_data", "esim", "esim_topup", "router_mifi"]);
 
-export default async function TransactionsPage({searchParams}: {searchParams: {filter?: string; q?: string}}) {
+export default async function TransactionsPage({searchParams: searchParamsPromise}: {searchParams: Promise<{filter?: string; q?: string}>}) {
+  const searchParams = await searchParamsPromise;
 
   const userId = await getSessionUserId();
 

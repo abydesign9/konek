@@ -3,7 +3,8 @@ import {manageBooks} from "@/lib/books/admin";
 import {BookError} from "@/lib/books/math";
 import {boundedText,consume,refusal,Throttled,Capacity,BodyLimit} from "@/lib/budget";
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-async function handle(req:Request,{params}:{params:{id:string}}){
+async function handle(req:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const params = await paramsPromise;
   if(process.env.BUSINESS_BOOKS!=="true")return reply({error:"Disabled."},404);
   const staff=await getAdminSession();
   if(!staff)return reply({error:"Sign in required."},401);

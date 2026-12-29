@@ -5,7 +5,8 @@ import { ShareReceiptButton } from "@/components/ShareReceiptButton";
 import { PageHeader } from "@/components/PageHeader";
 import { OrderDetails } from "./OrderDetails";
 
-export default async function EsimUsagePage({params:{txnId}}:{params:{txnId:string}}) {
+export default async function EsimUsagePage({params: paramsPromise}:{params: Promise<{txnId:string}>}) {
+  const {txnId} = await paramsPromise;
   const userId=await getSessionUserId();
   if(!userId) redirect("/login");
   if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(txnId)) notFound();

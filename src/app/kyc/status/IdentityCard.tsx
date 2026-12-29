@@ -31,9 +31,15 @@ export function IdentityCard({data}:{data:Identity}) {
   const [error,setError] = useState("");
   const status = Object.hasOwn(states,data.status) ? data.status as keyof typeof states : "manual_review";
   const [fix,setFix]=useState<{document_type:string;rejection_reason:string;enabled:boolean}>();
+  const resource=JSON.stringify([status]);
+  const [lastResource,rememberResource]=useState(resource);
+  if(lastResource!==resource){
+    rememberResource(resource);
+    setFix(undefined);
+  }
   useEffect(()=>{
     const c=new AbortController();
-    setFix(undefined);
+
     if(status==="pending")accountFetch("/api/kyc/documents",{cache:"no-store",signal:c.signal}).then(r=>r.json()).then(d=>{
       if(d.replacement&&!c.signal.aborted)setFix({...d.replacement,enabled:d.uploadEnabled});
     }).catch(()=>{});

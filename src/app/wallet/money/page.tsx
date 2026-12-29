@@ -1,4 +1,5 @@
 "use client";
+import {use as useRequestValue} from "react";
 import { MoneyPreview } from "@/components/MoneyPreview";
 import {useEffect,useState,useRef} from "react";
 import {PageHeader} from "@/components/PageHeader";
@@ -31,7 +32,8 @@ async function call(body:Record<string,unknown>){
  if(!res.ok)throw Error(data.error||"Check Activity before retrying.");
  return data;
 }
-export default function Money({searchParams}:{searchParams:{tab?:string}}){
+export default function Money({searchParams: searchParamsPromise}:{searchParams: Promise<{tab?:string}>}){
+  const searchParams = useRequestValue(searchParamsPromise);
  const initialTab=tabs.find(t=>t===searchParams.tab)??"Receive";
  const [data,setData]=useState<Data>(),[tab,setTab]=useState(initialTab),[code,setCode]=useState(initialTab==="Send"?"GBP":"USD");
  const [notice,say]=useState(""),[busy,setBusy]=useState(false),[pin,setPin]=useState(""),[value,setValue]=useState("500");
@@ -39,7 +41,7 @@ export default function Money({searchParams}:{searchParams:{tab?:string}}){
  const [target,setTarget]=useState(""),[edit,setEdit]=useState(""),[bank,setBank]=useState(0),[save,setSave]=useState(false);
  const [confirmedQuote,confirmQuote]=useState("");
  const [selection,select]=useState(""),[incoming,setIncoming]=useState<RequestInfo>(),[token,setToken]=useState("");
- const [now,setNow]=useState(Date.now());
+ const [now,setNow]=useState(Date.now);
  const lock=useRef(false);
  useEffect(()=>{
   const t=setInterval(()=>setNow(Date.now()),1000);

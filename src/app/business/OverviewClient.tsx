@@ -39,7 +39,7 @@ function naira(minor: number | string) {
   return `₦${(Number(minor) / 100).toLocaleString()}`;
 }
 
-function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (p: { className?: string }) => JSX.Element }) {
+function KpiCard({ label, value, Icon }: { label: string; value: string; Icon: (p: { className?: string }) => React.JSX.Element }) {
   return (
     <div className="raviion-card-shadow min-w-0 rounded-2xl bg-white p-4 sm:p-5 xl:relative">
       <div className="xl:absolute xl:right-4 xl:top-4 mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-indigo/10">
@@ -180,7 +180,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
 
         </>}
         <div className="mt-8 flex items-center justify-between xl:mt-6">
-          <h2 className="font-heading text-base font-bold text-indigo">Recent activity</h2>
+          <h2 id="activity" className="scroll-mt-24 font-heading text-base font-bold text-indigo">Recent activity</h2>
           <Link href="/business/distributions" className="text-sm font-semibold text-indigo hover:underline">
             View all →
           </Link>

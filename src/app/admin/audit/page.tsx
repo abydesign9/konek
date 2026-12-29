@@ -11,7 +11,8 @@ import {ExportHistory} from "./ExportHistory";
 export const dynamic="force-dynamic";
 const scopes=["All","Personal","Business","Staff","Other"];
 const titles=["When (UTC)","Scope","Actor","Reference","Action","Reason"];
-export default async function Audit({searchParams}:{searchParams:{q?:string;before?:string;scope?:string}}){
+export default async function Audit({searchParams: searchParamsPromise}:{searchParams: Promise<{q?:string;before?:string;scope?:string}>}){
+  const searchParams = await searchParamsPromise;
  const session=await getAdminSession();
  if(!session)redirect("/admin/login");
  if(session.role!=="super_admin"||!await roleHasPermission(session.role,"roles.manage"))notFound();

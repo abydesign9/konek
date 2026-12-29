@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {QrCode} from "./QrCode";
 
@@ -60,6 +61,6 @@ export function DeliveryAccess({id,kind}:{id:string;kind:"esim"|"electricity"}) 
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-indigo p-3 font-semibold text-white">{busy?"Checking…":esim?"Show installation details":"Show my token"}</button>
     </form>}
-    <a className="block text-center text-sm underline" href="/support">Get help with this order</a>
+    <Link className="block text-center text-sm underline" href="/support">Get help with this order</Link>
   </section>;
 }

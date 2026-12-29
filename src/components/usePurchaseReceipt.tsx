@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { receiptOutcome } from "@/lib/purchases/receiptOutcome";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ type Previous={txnId:string;canRepeat:boolean};
 export function usePurchaseReceipt() {
   const router=useRouter();
   const [previous,setPrevious]=useState<Previous>();
-  const repeatOf=useRef<string>();
+  const repeatOf=useRef<string | undefined>(undefined);
   function repeat(){repeatOf.current=previous?.txnId;setPrevious(undefined);setUncertain(false);submitting.current=false;}
   const submitting=useRef(false);
   const [loading,setLoading]=useState(false);
@@ -52,7 +53,7 @@ export function CheckPurchase({previous,repeat}:{previous?:Previous;repeat?:()=>
       <p role="status">{previous?(previous.canRepeat?"A similar payment was delivered recently. Review it before paying again.":"An earlier order is still open. We haven’t sent another payment."):"We couldn’t confirm this order. Check your payments across devices before paying again."}</p>
       <a className="block rounded-xl bg-indigo p-3 text-center font-semibold text-white" href={previous?"/wallet/receipt/"+previous.txnId:"/wallet/recovery"}>{previous?"View earlier receipt":"Find a payment"}</a>
       {previous?.canRepeat && <button className="min-h-12 w-full underline" onClick={repeat}>Review a separate payment</button>}
-      <a className="block text-center underline" href="/support">Contact support</a>
+      <Link className="block text-center underline" href="/support">Contact support</Link>
     </section>
   </main>;
 }

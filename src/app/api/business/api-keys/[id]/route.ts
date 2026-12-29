@@ -3,7 +3,8 @@ import { getSessionUserId } from "@/lib/auth/session";
 import { requireVerifiedBusiness, assertCanManageTeam, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { revokeApiKey } from "@/lib/business/apiKeyService";
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

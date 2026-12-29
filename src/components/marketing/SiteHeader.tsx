@@ -88,7 +88,8 @@ export function SiteHeader() {
   const [authed, setAuthed] = useState(false);
   const pathname = usePathname();
   const businessPage=pathname==="/business-solutions";
-  useEffect(() => setOpen(false), [pathname]);
+  const [previousPath,remember]=useState(pathname);
+  if(previousPath!==pathname){remember(pathname);setOpen(false);}
 
   // Detect an existing session so we don't show "Log in / Get started" to a
   // signed-in user browsing public pages — show "Go to app" instead.

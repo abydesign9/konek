@@ -6,7 +6,8 @@ import { setBusinessKybStatus, isKybStatus } from "@/lib/business/businessServic
 
 // Moderate a business account: set kyb_status to suspended / rejected / verified
 // / pending. (Approval also has its own POST /approve endpoint.)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {

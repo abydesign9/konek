@@ -105,7 +105,8 @@ export function NotificationsConsole({rehearsalEnabled}:{rehearsalEnabled:boolea
   const [cScheduledAt, setCScheduledAt] = useState("");
   const [cRecurringHours, setCRecurringHours] = useState("24");
   const [cTimezone, setCTimezone] = useState("Africa/Lagos");
-  const [audiencePreview, setAudiencePreview] = useState<number | null>(null);
+  const [estimate, setEstimate] = useState<{audience:string;size:number}|null>(null);
+  const audiencePreview=cAudience==="custom"?cAudiencePhones.split(",").filter(p=>p.trim()).length:estimate?.audience===cAudience?estimate.size:null;
   const [selectedCampaign, setSelectedCampaign] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -139,19 +140,19 @@ export function NotificationsConsole({rehearsalEnabled}:{rehearsalEnabled:boolea
   }, []);
 
   useEffect(() => {
+    const controller=new AbortController();
     if (cAudience !== "custom") {
       fetch("/api/admin/notifications/campaigns/audience-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audience: cAudience }),
+        body: JSON.stringify({ audience: cAudience }),signal:controller.signal,
       })
         .then((r) => r.json())
-        .then((d) => setAudiencePreview(d.size ?? null));
-    } else {
-      const phones = cAudiencePhones.split(",").map((p) => p.trim()).filter(Boolean);
-      setAudiencePreview(phones.length);
+        .then((d) => {if(!controller.signal.aborted)setEstimate({audience:cAudience,size:d.size??0});})
+        .catch(()=>{if(!controller.signal.aborted)setEstimate(null);});
     }
-  }, [cAudience, cAudiencePhones]);
+    return ()=>controller.abort();
+  }, [cAudience]);
 
   // ---- Templates ----
   async function saveTemplate() {

@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
@@ -51,6 +52,12 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt() {
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js", {scope:"/", updateViaCache:"none"})
+        .catch(() => console.warn("Offline assets and notifications unavailable."));
+    }
+  }, []);
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [deferredEvent, setDeferredEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -63,18 +70,14 @@ export function InstallPrompt() {
     if (dismissedRecently) return;
 
     const detected = detectPlatform();
-    setPlatform(detected);
-
-    if (detected === "ios") {
-      setVisible(true);
-      return;
-    }
+    if (detected === "ios") return scheduleRead(()=>{setPlatform(detected);setVisible(true);});
 
     // Android/desktop Chrome: wait for the real event before showing anything
     // — if it never fires (criteria not met, or unsupported browser), we
     // simply never show a banner rather than offering a broken button.
     function onBeforeInstallPrompt(e: Event) {
       e.preventDefault();
+      setPlatform(detected);
       setDeferredEvent(e as BeforeInstallPromptEvent);
       setVisible(true);
     }

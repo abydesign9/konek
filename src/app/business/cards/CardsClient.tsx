@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {CardDesk} from "@/components/CardDesk";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -57,11 +58,11 @@ export function CardsClient() {
       setBusy(false);
     }
   }
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     void refresh();
     businessFetch("/api/business/me").then(r => r.ok ? r.json() : null)
       .then(d => setBusinessName(d?.business?.legal_name)).catch(() => {});
-  }, []);
+  }), []);
 
   return (
     <BusinessShell businessName={businessName}>

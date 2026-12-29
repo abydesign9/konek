@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useEffect,useState} from "react";
 import {OrderCard,CaseCard,type Case,type Order} from "./RecoveryCards";
 
@@ -6,10 +7,9 @@ function useQueue<T>(path:string){
   const [items,setItems]=useState<T[]>([]);
   const [version,setVersion]=useState(0);
   const [state,setState]=useState("loading");
-  const refresh=()=>setVersion(v=>v+1);
+  const refresh=()=>{setState("loading");setVersion(v=>v+1);};
   useEffect(()=>{
     const controller=new AbortController();
-    setState("loading");
     const load=async()=>{
       try {
         const res=await fetch(path,{cache:"no-store",signal:controller.signal});
@@ -39,7 +39,7 @@ export function PaymentRecovery(){
     <Controls {...list}/>
     {list.state==="ready" && !list.items.length && <p>No recent orders. If a payment is missing, contact support before paying again.</p>}
     <div className="space-y-4">{list.items.map(item=><OrderCard key={item.id} item={item}/>)}</div>
-    <a className="block py-4 font-semibold underline" href="/support">Get help with a payment</a>
+    <Link className="block py-4 font-semibold underline" href="/support">Get help with a payment</Link>
   </>;
 }
 export function SupplierQueue(){

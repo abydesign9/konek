@@ -53,22 +53,20 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   const lines=rows.map(r=>({...r,name:"",unit:"",quantity:Number(r.quantity),price:minor(r.price),discount:minor(r.discount)}));
   const charges={discount:value("discount"),delivery:value("delivery"),extra:value("extra"),taxRate:value("taxRate"),depositRate:value("depositRate"),depositFixed:value("depositFixed"),commission:value("commission")};
   const pay={base:value("base"),bonus:value("bonus"),incentive:value("incentive"),allowances:value("allowances"),deductions:value("deductions")};
-  let previewTotal:number|undefined;
-  let summary:ReturnType<typeof totals>|undefined;
-  function calculation(){
+  function calculation():{label:string;summary?:ReturnType<typeof totals>}{
     try{
-      if(kind==="payroll")return "Net pay · "+money(salary(pay.base,pay.allowances,pay.bonus,pay.incentive,pay.deductions).net,currency);
+      if(kind==="payroll")return {label:"Net pay · "+money(salary(pay.base,pay.allowances,pay.bonus,pay.incentive,pay.deductions).net,currency)};
       if(document){
         const t=totals(lines,charges.discount,charges.taxRate,charges.delivery,charges.extra,charges.depositRate,charges.depositFixed);
-        previewTotal=t.total;summary=t;
-        return "Total "+money(t.total,currency)+" · Tax "+money(t.tax,currency)+" · Deposit "+money(t.deposit,currency);
+        return {summary:t,label:"Total "+money(t.total,currency)+" · Tax "+money(t.tax,currency)+" · Deposit "+money(t.deposit,currency)};
       }
-      return "";
-    }catch{return "Check amounts, percentages and discounts.";}
+      return {label:""};
+    }catch{return {label:"Check amounts, percentages and discounts."};}
   }
   const allocations=(values:Record<string,string>)=>splitUnits.map((name,i)=>({name,amount:minor(values["split"+i]||"")})).filter(x=>x.amount!==0);
   const remaining=value("amount")-allocations(fields).reduce((n,x)=>n+x.amount,0);
-  const calc=calculation();
+  const {label:calc,summary}=calculation();
+  const previewTotal=summary?.total;
   const customer=data.contacts.find(c=>c.id===(fields.contact??original?.contact??selected?.id));
   const logo=data.logos?.[prefs.logo];
   const showPreview=document&&kind!=="purchase";

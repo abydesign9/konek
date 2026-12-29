@@ -32,10 +32,11 @@ function recipientLine(t: TxnRow): string | null {
 }
 
 export default async function HistoryPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { currency?: string };
+  searchParams: Promise<{ currency?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
 

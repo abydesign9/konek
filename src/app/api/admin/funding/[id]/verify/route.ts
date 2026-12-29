@@ -9,7 +9,8 @@ import { creditFromPayment } from "@/lib/wallet/creditFromPayment";
 // Paystack (never trusts the admin's word on whether it succeeded) and credits
 // the wallet exactly once — the same trusted, idempotent path the webhook uses.
 // If Paystack still reports the payment as unsuccessful, nothing is credited.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {

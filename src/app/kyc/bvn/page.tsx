@@ -1,7 +1,8 @@
 "use client";
+import {use as useRequestValue} from "react";
 import {accountFetch} from "@/components/AccountLink";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckConsent } from "../CheckConsent";
 import Link from "@/components/AccountLink";
 import { PageHeader } from "@/components/PageHeader";
@@ -14,8 +15,12 @@ interface IdentityResponse {
   error?: string;
 }
 
-export default function BvnVerificationPage({searchParams}:{searchParams:{method?:string}}) {
+export default function BvnVerificationPage({searchParams: searchParamsPromise}:{searchParams: Promise<{method?:string}>}) {
+  const searchParams = useRequestValue(searchParamsPromise);
   const method=searchParams.method==="nin"?"nin":"bvn";
+  return <IdentityNumber key={method} method={method}/>;
+}
+function IdentityNumber({method}:{method:"nin"|"bvn"}){
   const label=method.toUpperCase();
   const [consent,setConsent] = useState(false);
   const [bvn, setBvn] = useState("");
@@ -23,7 +28,7 @@ export default function BvnVerificationPage({searchParams}:{searchParams:{method
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(()=>{setBvn("");setConsent(false);setVerified(false);setError("")},[method]);
+
   async function verifyBvn() {
     setError("");
 

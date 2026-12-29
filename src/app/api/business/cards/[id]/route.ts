@@ -3,7 +3,8 @@ import { getSessionUserId } from "@/lib/auth/session";
 import { requireVerifiedBusiness, assertCanManageMoney, ForbiddenRoleError } from "@/lib/business/requestTeam";
 import { setBusinessCardFrozen } from "@/lib/business/businessCardService";
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

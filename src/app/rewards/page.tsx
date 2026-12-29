@@ -18,7 +18,6 @@ export default function Rewards(){
   const [attempt,retry]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
-    setFailed(false);
     fetch("/api/rewards",{signal:controller.signal,cache:"no-store"})
       .then(async r=>{
         if(!r.ok)throw Error();
@@ -33,7 +32,7 @@ export default function Rewards(){
     <div className="mx-auto grid max-w-5xl items-start gap-5 px-4 py-5 lg:grid-cols-2">
       {failed?<div className="rv-panel" role="alert">
         <p>We couldn’t load your rewards.</p>
-        <button className="rv-action mt-4" onClick={()=>retry(n=>n+1)}>Try again</button>
+        <button className="rv-action mt-4" onClick={()=>{setFailed(false);retry(n=>n+1);}}>Try again</button>
       </div>:!data?<p role="status">Loading rewards…</p>:<>
         <div className="grid min-w-0 gap-5">
           <section className="rounded-3xl bg-gradient-to-br from-[#18143e] to-[#5144dc] p-6 text-white">

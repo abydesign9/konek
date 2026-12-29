@@ -1,4 +1,5 @@
 "use client";
+import {use as useRequestValue} from "react";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -33,10 +34,11 @@ interface GlobalAccountData {
 
 
 export default function GlobalAccountPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { currency: Currency };
+  params: Promise<{ currency: Currency }>;
 }) {
+  const params = useRequestValue(paramsPromise);
 
 return (
 

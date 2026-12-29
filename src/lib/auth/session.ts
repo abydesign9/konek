@@ -3,10 +3,10 @@ import { cookies, headers } from "next/headers";
 import { query, withTransaction } from "@/lib/db";
 
 const cookieName=(business:boolean)=>business?"ravion_business_session":"raviion_session";
-function businessRequest(){return headers().get("x-ravion-portal")==="business";}
+async function businessRequest(){return (await headers()).get("x-ravion-portal")==="business";}
 const SESSION_TTL_DAYS = 30;
 
-function hashToken(token: string,business=businessRequest()) {
+function hashToken(token: string,business:boolean) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("Missing SESSION_SECRET env var");
   return crypto.createHmac("sha256", secret).update(business?"business:"+token:token).digest("hex");
@@ -29,7 +29,7 @@ export async function createSession(userId: string, meta?: { userAgent?: string 
   );
   });
 
-  cookies().set(cookieName(business), token, {
+  (await cookies()).set(cookieName(business), token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -39,10 +39,11 @@ export async function createSession(userId: string, meta?: { userAgent?: string 
 }
 
 export async function getSessionUserId(): Promise<string | null> {
-  const token = cookies().get(cookieName(businessRequest()))?.value;
+  const business = await businessRequest();
+  const token = (await cookies()).get(cookieName(business))?.value;
   if (!token||!/^[a-f0-9]{64}$/.test(token)) return null;
 
-  const tokenHash = hashToken(token);
+  const tokenHash = hashToken(token,business);
   const { rows } = await query<{ user_id: string }>(
     `SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active'`,
     [tokenHash]
@@ -53,9 +54,10 @@ export async function getSessionUserId(): Promise<string | null> {
 // The session id for the *current* browser, so the sessions-management
 // screen can mark it "This device" and refuse to let it revoke itself.
 export async function getCurrentSessionId(): Promise<string | null> {
-  const token = cookies().get(cookieName(businessRequest()))?.value;
+  const business = await businessRequest();
+  const token = (await cookies()).get(cookieName(business))?.value;
   if (!token||!/^[a-f0-9]{64}$/.test(token)) return null;
-  const tokenHash = hashToken(token);
+  const tokenHash = hashToken(token,business);
   const { rows } = await query<{ id: string }>(
     `SELECT id FROM sessions WHERE token_hash = $1 AND expires_at > now()`,
     [tokenHash]
@@ -67,14 +69,16 @@ export async function getCurrentSessionId(): Promise<string | null> {
 // (not every request) so "last seen" is meaningful without adding a write
 // to every authenticated page load.
 export async function touchCurrentSession(): Promise<void> {
-  const token = cookies().get(cookieName(businessRequest()))?.value;
+  const business = await businessRequest();
+  const token = (await cookies()).get(cookieName(business))?.value;
   if (!token||!/^[a-f0-9]{64}$/.test(token)) return;
-  const tokenHash = hashToken(token);
+  const tokenHash = hashToken(token,business);
   await query(`UPDATE sessions SET last_seen_at = now() WHERE token_hash = $1`, [tokenHash]);
 }
 
 export async function clearSession() {
-  const token = cookies().get(cookieName(businessRequest()))?.value;
-  if (token&&/^[a-f0-9]{64}$/.test(token)) await query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(token)]);
-  cookies().delete(cookieName(businessRequest()));
+  const business = await businessRequest();
+  const token = (await cookies()).get(cookieName(business))?.value;
+  if (token&&/^[a-f0-9]{64}$/.test(token)) await query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(token,business)]);
+  (await cookies()).delete(cookieName(business));
 }

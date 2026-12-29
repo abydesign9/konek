@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import type {Saved} from "@/lib/profile/personal";
 import {usePersonal} from "@/components/usePersonal";
 
@@ -29,7 +30,7 @@ export function PreferencesClient({account,saved}:{account:string;saved?:Saved<s
   const [language, setLanguage] = useState<string | null>(null);
   const [saving, setSaving] = useState<"theme" | "language" | null>(null);
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     if(!saved)try{chooseCurrency(localStorage.getItem("raviion.home.currency")||"NGN");}catch{}
     fetch("/api/settings/me")
       .then(r=>{if(!r.ok)throw Error();return r.json();})
@@ -37,7 +38,7 @@ export function PreferencesClient({account,saved}:{account:string;saved?:Saved<s
         setTheme(d.theme ?? "system");
         setLanguage(d.language ?? "en");
       }).catch(()=>warn("Preferences could not be loaded."));
-  }, [saved]);
+  }), [saved]);
 
   async function updateTheme(next: string) {
     warn("");

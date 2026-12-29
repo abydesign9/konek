@@ -1,5 +1,7 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
@@ -49,9 +51,9 @@ export default function CardSettingsPage() {
     setMerchantLock(found.merchant_lock ?? "");
   }, [id]);
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     loadCard();
-  }, [loadCard]);
+  }), [loadCard]);
 
 
 
@@ -107,9 +109,9 @@ export default function CardSettingsPage() {
           <p className="text-sm text-indigo/60">
             This card doesn&apos;t exist or belongs to another account.
           </p>
-          <a href="/cards" className="mt-6 inline-block rounded-xl bg-indigo px-6 py-3 text-sm font-semibold text-white">
+          <Link href="/cards" className="mt-6 inline-block rounded-xl bg-indigo px-6 py-3 text-sm font-semibold text-white">
             Back to cards
-          </a>
+          </Link>
         </div>
       </main>
     );

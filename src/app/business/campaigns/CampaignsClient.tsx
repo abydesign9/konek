@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -52,7 +53,7 @@ export function CampaignsClient() {
     });
     businessFetch("/api/business/campaigns").then((r) => r.json()).then((d) => {if(!Array.isArray(d.campaigns))throw Error();setCampaigns(d.campaigns);}).catch(()=>failed(true));
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   const canManage = role === "owner" || role === "admin" || role === "finance" || role === "hr";
 

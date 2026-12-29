@@ -6,7 +6,8 @@ import {AdminShell} from "@/components/AdminShell";
 import {ExportForm,RangePicker,Metrics,Trend,Contributions,period,report} from "../Performance";
 
 export const dynamic="force-dynamic";
-export default async function Revenue({searchParams}:{searchParams:{range?:string;group?:string}}){
+export default async function Revenue({searchParams: searchParamsPromise}:{searchParams: Promise<{range?:string;group?:string}>}){
+  const searchParams = await searchParamsPromise;
  const session=await getAdminSession();
  if(!session)redirect("/admin/login");
  if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");

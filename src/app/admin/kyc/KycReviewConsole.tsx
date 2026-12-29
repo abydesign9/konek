@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import {
   useCallback,
   useEffect,
@@ -162,9 +163,9 @@ export function KycReviewConsole() {
       }
     }, []);
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     loadApplications();
-  }, [loadApplications]);
+  }), [loadApplications]);
 
   async function approve() {
     if (!selected) return;

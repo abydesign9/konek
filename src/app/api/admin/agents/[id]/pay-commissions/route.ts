@@ -4,7 +4,8 @@ import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 import { payAgentCommissions,previewCommissions,CommissionReviewChanged } from "@/lib/agents/agentService";
 
-export async function GET(_req:Request,{params}:{params:{id:string}}){
+export async function GET(_req:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const params = await paramsPromise;
   const staff=await getAdminSession();
   if(!staff)return NextResponse.json({error:"Sign in required."},{status:401});
   try{
@@ -18,7 +19,8 @@ export async function GET(_req:Request,{params}:{params:{id:string}}){
   }
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   if (!newOrdersAllowed()) return unavailable();
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

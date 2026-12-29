@@ -45,7 +45,7 @@ function BuyDataTopup() {
 
   const [phone, setPhone] = useState(params.get("phone") ?? "");
   const [manualCountry, setManualCountry] = useState(false);
-  const [countryCode, setCountryCode] = useState<string>(
+  const [chosenCountry, setCountryCode] = useState<string>(
     () => detectCountry(params.get("phone") ?? "")?.code ?? "NG"
   );
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -58,6 +58,7 @@ function BuyDataTopup() {
   const [success, setSuccess] = useState<string | null>(null);
 
   const detected = useMemo(() => detectCountry(phone), [phone]);
+  const countryCode = !manualCountry && detected ? detected.code : chosenCountry;
   const country: Country = findCountry(countryCode) ?? COUNTRIES[0];
 
   useEffect(() => {
@@ -74,10 +75,7 @@ function BuyDataTopup() {
       .catch(() => setBeneficiaries([]));
   }, []);
 
-  // A detected country auto-selects unless the user overrode it manually.
-  useEffect(() => {
-    if (!manualCountry && detected) setCountryCode(detected.code);
-  }, [detected, manualCountry]);
+
 
   const visiblePlans = useMemo(
     () => plans.filter((p) => p.network === countryCode),

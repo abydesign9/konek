@@ -1,3 +1,4 @@
+import {useClock} from "@/lib/useClock";
 import {businessFetch} from "@/lib/business/scopedFetch";
 import {OrderPanel,FulfilmentPanel} from "./Orders";
 import {QuoteFiles} from "./QuoteFiles";
@@ -15,6 +16,7 @@ import {Procurement,Expense,TestPlan} from "./Operations";
 import {Field,Select,names,type Run} from "./Compose";
 
 export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment;run:Run;open:(id:string)=>void}){
+ const clock=useClock();
  const [copy,showCopy]=useState("");
  const [channel,setChannel]=useState("email");
  const [billing,selectBilling]=useState("Single invoice");
@@ -133,7 +135,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
  {!p&&d.kind==="expense"&&<Expense data={data} run={run} d={d}/>}
  {!p&&(d.kind==="bill"||pay)&&<TestPlan data={data} run={run} d={d}/>}
  {d.kind==="expense"&&d.order_id&&<p className="panel no-print">Sales order · {b.salesOrder} · {d.project||"No project"}</p>}
- {data.lab&&edit&&d.shared&&activeBuyer&&!d.disputed&&(sale&&issued&&d.request_expires_at&&Date.parse(d.request_expires_at)>Date.now()||d.kind==="quote"&&d.state==="sent"&&d.due>=today())&&
+ {data.lab&&edit&&d.shared&&activeBuyer&&!d.disputed&&(sale&&issued&&d.request_expires_at&&Date.parse(d.request_expires_at)>clock||d.kind==="quote"&&d.state==="sent"&&d.due>=today())&&
    (!p||cash&&!p.reversed_at)&&<section className="panel no-print">
    <h3>Test delivery</h3>
    <p className="muted">Preview a message for the current customer. Nothing leaves this workspace.</p>

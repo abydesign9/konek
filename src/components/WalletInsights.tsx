@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import type {Saved} from "@/lib/profile/personal";
 import {usePersonal} from "@/components/usePersonal";
 
@@ -14,14 +15,14 @@ export default function WalletInsights({ account,saved }: { account: string;save
   const [goal, setGoal] = useState<Goal | null>(saved?.value??null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     if(saved){setGoal(saved.value);return;}
     try {
       const g = JSON.parse(localStorage.getItem(key) || "null");
       if (typeof g?.name === "string" && Number.isSafeInteger(g.target) && g.target > 0 &&
         Number.isSafeInteger(g.saved) && g.saved >= 0) setGoal(g);
     } catch { setError("This browser could not load a saved goal."); }
-  }, [key,saved]);
+  }), [key,saved]);
   async function update(value:Goal|null){
     if(!await sync.save(value))return;
     try{localStorage.removeItem(key);}catch{}

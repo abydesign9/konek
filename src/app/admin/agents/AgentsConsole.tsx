@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import { useEffect, useMemo, useState } from "react";
 import { Card, Grid, PageHeader } from "@/components/adminUi";
 
@@ -39,12 +40,11 @@ const STATUS_CLASS: Record<string, string> = {
   closed: "bg-slate-100 text-slate-500",
 };
 
-export function AgentsConsole() {
+export function AgentsConsole({review=""}:{review?:string}) {
   const [preview,setPreview]=useState<Preview|null>(null);
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [status, setStatus] = useState("all");
-  const [search, setSearch] = useState("");
-  useEffect(()=>{const ref=new URLSearchParams(location.search).get("review");if(ref)setSearch(ref);},[]);
+  const [search, setSearch] = useState(review);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -54,7 +54,7 @@ export function AgentsConsole() {
       .then((d) => setAgents(d.agents ?? []))
       .catch(() => setAgents([]));
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   async function patch(id: string, body: Record<string, unknown>, note: string) {
     setPreview(null);

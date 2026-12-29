@@ -7,7 +7,7 @@
 export function redirectIfKycGate(res: Response, data: unknown): boolean {
   const code = (data as { code?: string } | null)?.code;
   if (res.status === 403 && code === "kyc_tier_too_low") {
-    if (typeof window !== "undefined") window.location.href = "/kyc";
+    if (typeof window !== "undefined") window.location.replace(new URL("/kyc", window.location.origin).href);
     return true;
   }
   return false;

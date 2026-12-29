@@ -24,7 +24,7 @@ test("requests address once and keeps membership pending until independently ver
  await query("INSERT INTO users(id,email,full_name,kyc_tier,kyc_status,referral_code) VALUES($1,$2,'Agent applicant',2,'verified',$3)",
    [user,user+"@example.invalid",user.slice(0,8)]);
  await query("INSERT INTO agents(id,user_id) VALUES($1,$2)",[id,user]);
- const action=(action:string)=>proof(req({action}),{params});
+ const action=(action:string)=>proof(req({action}),{params:Promise.resolve(params)});
  staff.role="support";
  expect((await action("request")).status).toBe(403);
  staff.role="super_admin";
@@ -34,8 +34,8 @@ test("requests address once and keeps membership pending until independently ver
  expect(results.map(r=>r.status).sort()).toEqual([200,409]);
  expect((await query("SELECT 1 FROM notifications WHERE user_id=$1 AND channel='in_app' AND title='Confirm your address'",[user])).rowCount).toBe(1);
  expect((await action("attach")).status).toBe(409);
- expect((await approve(req({}),{params})).status).toBe(409);
- expect((await patch(req({status:"active"}),{params})).status).toBe(409);
+ expect((await approve(req({}),{params:Promise.resolve(params)})).status).toBe(409);
+ expect((await patch(req({status:"active"}),{params:Promise.resolve(params)})).status).toBe(409);
  await query(`INSERT INTO user_verifications(user_id,method,status,verified_at,expires_at,identity_generation)
   VALUES($1,'proof_of_address','verified',now(),now()+interval '60 days',1)`,[user]);
  expect((await action("attach")).status).toBe(409);
@@ -43,10 +43,10 @@ test("requests address once and keeps membership pending until independently ver
  expect((await action("attach")).status).toBe(200);
  expect((await query("SELECT a.status FROM agents a JOIN agent_address_requests r ON a.id=r.agent WHERE a.id=$1 AND r.verification IS NOT NULL",[id])).rows[0].status).toBe("pending");
  await query("UPDATE user_verifications SET expires_at=now()-interval '1 minute' WHERE user_id=$1",[user]);
- expect((await approve(req({}),{params})).status).toBe(409);
+ expect((await approve(req({}),{params:Promise.resolve(params)})).status).toBe(409);
  await query("UPDATE user_verifications SET expires_at=now()+interval '60 days',verified_at=now() WHERE user_id=$1",[user]);
  expect((await action("attach")).status).toBe(200);
- expect((await approve(req({}),{params})).status).toBe(200);
+ expect((await approve(req({}),{params:Promise.resolve(params)})).status).toBe(200);
 });
 
 test("rechecks consent and budget at schedule and simulation, cancels once and never touches email delivery",async()=>{
@@ -111,7 +111,7 @@ for(const posted of [true,false])test("links one simulated refund adjustment to 
  }
  const meta={role:"referrer",referredUserId:buyer};
  const source=(await query("INSERT INTO reward_events(user_id,kind,coins,credit_minor,meta) VALUES($1,'referral',0,50000,$2) RETURNING id",[inviter,meta])).rows[0].id;
- const preview=()=>review(req({action:"preview"}),{params:{id}});
+ const preview=()=>review(req({action:"preview"}),{params:Promise.resolve({id})});
  staff.role="support";expect((await preview()).status).toBe(403);
  staff.role="super_admin";
  expect((await preview()).status).toBe(409);
@@ -121,7 +121,7 @@ for(const posted of [true,false])test("links one simulated refund adjustment to 
    VALUES($1,'fixture','test',$2,$3,'NGN',300000,'external_refund')`,[sale,randomUUID(),buyer]);
  const view=await (await preview()).json();
  expect(view).toMatchObject({sale,amount:"50000",simulatedOnly:true});
- const simulate=(amount:string)=>review(req({...view,amount,action:"simulate"}),{params:{id}});
+ const simulate=(amount:string)=>review(req({...view,amount,action:"simulate"}),{params:Promise.resolve({id})});
  expect((await simulate("70000")).status).toBe(409);
  const responses=await Promise.all([simulate("50000"),simulate("50000")]);
  const [first,second]=await Promise.all(responses.map(r=>r.json()));
@@ -137,7 +137,7 @@ test("locks exact naira order rates across revisions and keeps earnings during s
  const id=randomUUID(),user=randomUUID(),params={id};
  await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Retailer',$3)",[user,user+"@example.invalid",user.slice(0,8)]);
  await query("INSERT INTO agents(id,user_id,status,approved_at) VALUES($1,$2,'active',now())",[id,user]);
- const rate=(revision:number,perOrder:number)=>patch(req({revision,perOrder}),{params});
+ const rate=(revision:number,perOrder:number)=>patch(req({revision,perOrder}),{params:Promise.resolve(params)});
  const order=async(amount:number)=>{
   const txn=randomUUID();
   await query("INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor) VALUES($1,$2,$3,'data','delivered','NGN',$4)",[txn,user,txn,amount]);

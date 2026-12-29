@@ -5,7 +5,8 @@ import { getEsimUsage, EsimNotFoundError, EsimNotIssuedError } from "@/lib/esim/
 // Data usage + lifecycle status for an issued eSIM. Reads through the eSIM
 // provider abstraction (mock is the reference) and reconciles against the sold
 // allowance — no inline mock math.
-export async function GET(_req: NextRequest, { params }: { params: { txnId: string } }) {
+export async function GET(_req: NextRequest, { params: paramsPromise }: { params: Promise<{ txnId: string }> }) {
+  const params = await paramsPromise;
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(params.txnId))
     return NextResponse.json({error:"Not found"},{status:404});
   const userId = await getSessionUserId();

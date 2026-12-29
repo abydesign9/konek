@@ -102,7 +102,7 @@ describe.skipIf(!process.env.DATABASE_URL)("isolated product release gates", () 
     expect((await apply(new NextRequest("https://fixture.invalid/api/business/apply",{method:"POST"}))).status).toBe(403);
     for (const [name,load] of Object.entries(routes)) {
       const handler = (await load()).POST as unknown as (request: Request, context: object) => Promise<Response>;
-      expect((await handler(new Request("https://fixture.invalid/api/"+name,{method:"POST"}), {params:{id:userId}})).status,name).toBe(mockOnly.has(name) ? 404 : 503);
+      expect((await handler(new Request("https://fixture.invalid/api/"+name,{method:"POST"}), {params:Promise.resolve({id:userId})})).status,name).toBe(mockOnly.has(name) ? 404 : 503);
     }
     expect(await dispatchDueRecurringTopups()).toEqual({dispatched:0});
     expect(await dispatchDueRecurringDistributions()).toEqual({dispatched:0});

@@ -133,7 +133,7 @@ async function advance(c:Challenge,code:string) {
     await db.query("INSERT INTO audit_log(actor,action,entity,entity_id) VALUES($1,'staff_factor_enrolled','admin_user',$1)",[c.admin]);
     return {res:clear({ok:true}),session};
   });
-  result.session?.publish();
+  await result.session?.publish();
   return result.res;
 }
 

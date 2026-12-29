@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import { useBalancePrivacy } from "./BalancePrivacy";
 import { useEffect, useState } from "react";
 import {Orb} from "./V7Panels";
@@ -35,13 +36,13 @@ export function BalanceHero({
   streak: number;
 }) {
   const [currency, setCurrency] = useState<string>(preferredCurrency??balances[0]?.currency ?? "NGN");
-  useEffect(()=>{
+  useEffect(()=>scheduleRead(()=>{
     if(preferredCurrency){setCurrency(preferredCurrency);return;}
     try {
       const preferred=localStorage.getItem("raviion.home.currency");
       if(preferred&&["NGN","USD","EUR","GBP"].includes(preferred))setCurrency(preferred);
     } catch { /* keep account default */ }
-  },[preferredCurrency]);
+  }),[preferredCurrency]);
   const [hidden, setHidden] = useBalancePrivacy();
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 

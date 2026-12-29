@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import { useEffect, useState } from "react";
 import { currentSubscription, disablePush, enablePush, pushSupported } from "@/lib/push/client";
 
@@ -13,7 +14,7 @@ export function PushToggle() {
   const [msg, setMsg] = useState<string | null>(null);
   const [iosNeedsInstall, setIosNeedsInstall] = useState(false);
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     const ok = pushSupported();
     setSupported(ok);
     if (ok) currentSubscription().then((s) => setOn(!!s));
@@ -23,7 +24,7 @@ export function PushToggle() {
       window.matchMedia?.("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     if (isIos && !ok && !standalone) setIosNeedsInstall(true);
-  }, []);
+  }), []);
 
   async function toggle() {
     setBusy(true);

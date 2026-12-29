@@ -26,12 +26,14 @@ export function SaveFavourite({id}:{id:string}) {
 }
 
 export function Favourites({kind,choose,initial=[]}:{kind:string;choose:(item:Item)=>void;initial?:Item[]}) {
+  return <RecipientList key={kind} kind={kind} choose={choose} initial={initial}/>;
+}
+function RecipientList({kind,choose,initial}:{kind:string;choose:(item:Item)=>void;initial:Item[]}){
   const [items,setItems]=useState(initial);
-  const [message,setMessage]=useState("");
+  const [message,setMessage]=useState("Checking favourites…");
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
-    setMessage("Checking favourites…");
     fetch(endpoint+"?kind="+kind,{signal:controller.signal,cache:"no-store"}).then(async r=>{
       const data=await r.json();
       if(r.status===503 && data.code==="programme_unavailable"){
@@ -46,7 +48,7 @@ export function Favourites({kind,choose,initial=[]}:{kind:string;choose:(item:It
   return <section className="mx-auto mb-4 max-w-lg px-5 text-indigo">
     <h2 className="mb-2 font-heading font-bold">Favourites</h2>
     <p role="status" className="text-sm text-indigo/70">{message||(!items.length?"Save a recipient from a completed receipt.":"Choose a recipient, then review the new payment.")}</p>
-    {message.includes("unavailable") && <button className="underline" onClick={()=>setRetry(n=>n+1)}>Try again</button>}
+    {message.includes("unavailable") && <button className="underline" onClick={()=>{setMessage("Checking favourites…");setRetry(n=>n+1);}}>Try again</button>}
     {items.map(item=><div key={item.id} className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-indigo/10 bg-white p-4">
       <button type="button" className="text-left" onClick={()=>{choose(item);setMessage("Recipient filled. Check the details before confirming.");}}>
         <strong>{item.network} {item.meter}</strong><span className="block text-sm">•••• {item.subscriber.slice(-4)}</span>

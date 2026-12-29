@@ -14,14 +14,11 @@ class ApplicationAlreadyReviewedError extends Error {}
 
 export async function POST(
   _request: Request,
-  {
-    params,
-  }: {
-    params: {
+  { params: pending }: { params: Promise<{
       id: string;
-    };
-  }
+    }> }
 ) {
+  const params = await pending;
   if (!newOrdersAllowed()) return unavailable();
   const admin = (await getAdminSession());
 

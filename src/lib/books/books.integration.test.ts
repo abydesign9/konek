@@ -129,6 +129,8 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
    expect((await query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='books_access'",[company])).rowCount).toBe(2);
  });
  it("requires independent approval and enforces a shared test period without billing",async()=>{
+   const trialCompany=randomUUID();
+   await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,kyb_status,business_type) VALUES($1,$2,'Plan rehearsal','verified','sme')",[trialCompany,actor]);
    const {createApiKey}=await import("@/lib/business/apiKeyService");
    const {withTransaction}=await import("@/lib/db");
    const {admitInvoiceRead,catalogue}=await import("./trialTerms");
@@ -140,39 +142,95 @@ describe.skipIf(!process.env.DATABASE_URL)("business books",()=>{
       await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Independent reviewer',$3)",[id,email,id.slice(0,8)]);
       await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,'super_admin')",[id,email]);
     }
-    const terms={name:"Starter",monthly:10000,annual:100000,trialDays:14,graceDays:2,requests:1};
-    const review=(staff:string,action:string,revision:number)=>manageBooks(staff,other,{plan:"offer",reason:"Synthetic plan approval",offer:{action,revision,terms}});
+    const terms={name:"Starter",currency:"USD",limits:{customers:1,products:1,branches:1,employees:1,users:1,invoices:1},monthly:10000,annual:100000,trialDays:14,graceDays:2,requests:1};
+    const review=(staff:string,action:string,revision:number)=>manageBooks(staff,trialCompany,{plan:"offer",reason:"Synthetic plan approval",offer:{action,revision,terms}});
+    terms.currency="INVALID";
+    await expect(review(first,"propose",0)).rejects.toThrow(/Unsupported billing currency/);
+    terms.currency="USD";
     await review(first,"propose",0);
     await expect(review(first,"approve",1)).rejects.toThrow(/another authorised/);
-    await expect(query("INSERT INTO business_books.trial_decisions(company,revision,reviewer,approved) VALUES($1,1,$2,true)",[other,first])).rejects.toMatchObject({code:"23514"});
+    await expect(query("INSERT INTO business_books.trial_decisions(company,revision,reviewer,approved) VALUES($1,1,$2,true)",[trialCompany,first])).rejects.toMatchObject({code:"23514"});
     await review(second,"approve",1);
     await expect(review(second,"approve",1)).rejects.toThrow();
-    const key=await createApiKey(other,actor,"Accounting","sandbox");
-    const grant=(version:number,cadence:string,credential:string|null=key.id)=>command({actor,company:other},{action:"sandboxPlan",credential,version,cadence,revision:1},randomUUID());
+    const key=await createApiKey(trialCompany,actor,"Accounting","sandbox");
+    const grant=(version:number,cadence:string,credential:string|null=key.id)=>command({actor,company:trialCompany},{action:"sandboxPlan",credential,version,cadence,revision:1},randomUUID());
     await grant(0,"trial");
-    const reads=await Promise.all([1,2].map(()=>withTransaction(db=>admitInvoiceRead(db,other,1))));
+    const addCustomer=(name:string)=>command({actor,company:trialCompany},{action:"contact",kind:"customer",name},randomUUID());
+    const customers=await Promise.allSettled([addCustomer("First fixture"),addCustomer("Second fixture")]);
+    expect(customers.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+    await expect(addCustomer("Third fixture")).rejects.toThrow(/limit reached/);
+    const addItem=(sku:string)=>command({actor,company:trialCompany},{action:"item",sku,name:sku,kind:"service",unit:"unit",price:100,currency},randomUUID());
+    const {id:product}=await addItem("TESTSKU");
+    await expect(addItem("TESTSKU2")).rejects.toThrow(/limit reached/);
+    const customer=(await read({actor,company:trialCompany})).contacts[0].id;
+    const invoice=()=>command({actor,company:trialCompany},{action:"invoice",contact:customer,due,currency,lines:[{item:product,quantity:1,price:100}]},randomUUID());
+    await invoice();
+    await expect(invoice()).rejects.toThrow(/limit reached/);
+    const branch=(name:string)=>query("INSERT INTO business_books.units(company,name,kind,actor) VALUES($1,$2,'Branch',$3)",[trialCompany,name,actor]);
+    await branch("Test North");
+    await expect(branch("Test South")).rejects.toMatchObject({code:"P5001"});
+    const hire=(phone:string)=>query("INSERT INTO business_employees(business_account_id,full_name,phone,network,created_by) VALUES($1,'Test',$2,'mtn',$3)",[trialCompany,phone,actor]);
+    await hire("08000000001");
+    await expect(hire("08000000002")).rejects.toMatchObject({code:"P5001"});
+    await expect(query("INSERT INTO business_team_members(business_account_id,user_id,role,invited_by) VALUES($1,$2,'viewer',$3)",[trialCompany,member,actor])).rejects.toMatchObject({code:"P5001"});
+    expect((await withTransaction(db=>catalogue(db,trialCompany))).usage).toEqual(terms.limits);
+    const reads=await Promise.all([1,2].map(()=>withTransaction(db=>admitInvoiceRead(db,trialCompany,1))));
     expect(reads.filter(Boolean)).toHaveLength(1);
     await grant(1,"trial",null);
     await expect(grant(2,"trial")).rejects.toThrow(/already used/);
-    await grant(2,"annual");
-    const history=await withTransaction(db=>catalogue(db,other));
+    const hook=(body:Record<string,unknown>,user=actor)=>command({actor:user,company:trialCompany},body,randomUUID());
+    const subscribe={action:"testSubscription",enabled:true,version:0};
+    await expect(hook(subscribe,member)).rejects.toThrow();
+    await hook(subscribe);
+    await expect(hook(subscribe)).rejects.toThrow(/Refresh/);
+    const attempt=(version:number,scenario:string,expected:number,key=randomUUID())=>command({actor,company:trialCompany},
+      {action:"sandboxPlan",credential:keyId,version,cadence:"annual",revision:1,payment:{method:"card",scenario,expected,currency:"USD"}},key);
+    const keyId=key.id;
+    await expect(command({actor,company:trialCompany},{action:"sandboxPlan",credential:keyId,version:2,cadence:"annual",revision:1,payment:{method:"card",scenario:"approve",expected:100000,currency:"NGN"}},randomUUID())).rejects.toThrow(/Price changed/);
+    await expect(attempt(2,"approve",1)).rejects.toThrow(/Price changed/);
+    const token=randomUUID();
+    await attempt(2,"decline",100000,token);
+    expect((await attempt(2,"decline",100000,token)).replay).toBe(true);
+    await expect(attempt(2,"approve",100000,token)).rejects.toThrow(/already used/);
+    const race=await Promise.allSettled([attempt(2,"approve",100000),attempt(2,"approve",100000)]);
+    expect(race.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+    await attempt(3,"decline",100000);
+    const history=await withTransaction(db=>catalogue(db,trialCompany));
     expect(history.history).toMatchObject([{cadence:"annual",state:"active"},{cadence:"trial",requests:1,state:"ended"}]);
     expect(history.usedTrial).toBe(true);
+    expect(history.invoices.map(x=>x.outcome)).toEqual(["failed","confirmed","failed"]);
+    const event={action:"testDelivery",version:1,event:token,attempt:1,scenario:"fail"};
+    await hook(event);
+    await expect(hook(event)).rejects.toThrow(/unavailable/);
+    const retry={...event,attempt:2,scenario:"receive"};
+    const results=await Promise.allSettled([hook(retry),hook(retry)]);
+    expect(results.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+    const inbox=(await read({actor,company:trialCompany})).sandboxPlan?.inbox;
+    expect(inbox?.events.filter(x=>x.event===token).map(x=>x.outcome)).toEqual(["received","failed","queued"]);
+    await hook({action:"testSubscription",enabled:false,version:1});
+    await expect(hook({...event,version:2})).rejects.toThrow();
+    expect(history.invoices.every(x=>x.amount===100000)).toBe(true);
     await review(first,"propose",1);
     await review(second,"reject",2);
-    await expect(query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,2,2,'monthly')",[other])).rejects.toMatchObject({code:"23503"});
+    await expect(query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,2,2,'monthly')",[trialCompany])).rejects.toMatchObject({code:"23503"});
     const {currentAccess}=await import("./sandboxAccess");
     await withTransaction(async db=>{
       // PostgreSQL now() stays fixed throughout this transaction.
       for(const [version,age,state] of [[4,0,"grace"],[5,172799,"grace"],[6,172800,"expired"]] as const){
         await db.query(`INSERT INTO business_books.sandbox_access(company,version,actor,credential,created_at,expires_at)
-           VALUES($1,$2,$3,$4,now()-interval '32 days',now()-make_interval(secs=>$5))`,[other,version,actor,key.id,age]);
-        await db.query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,$2,1,'monthly')",[other,version]);
-        expect((await currentAccess(db,other)).credential).toBe(state==="grace"?key.id:null);
-        expect((await catalogue(db,other)).history[0].state).toBe(state);
+           VALUES($1,$2,$3,$4,now()-interval '32 days',now()-make_interval(secs=>$5))`,[trialCompany,version,actor,key.id,age]);
+        await db.query("INSERT INTO business_books.trial_periods(company,version,revision,cadence) VALUES($1,$2,1,'monthly')",[trialCompany,version]);
+        expect((await currentAccess(db,trialCompany)).credential).toBe(state==="grace"?key.id:null);
+        expect((await catalogue(db,trialCompany)).history[0].state).toBe(state);
       }
     });
-    expect((await read({company:other,actor})).plan).toBe("standard");
+    const renewed=await command({actor,company:trialCompany},{action:"sandboxPlan",credential:keyId,version:6,cadence:"monthly",revision:1,payment:{method:"wallet",scenario:"approve",expected:10000,currency:"USD"}},randomUUID());
+    expect(renewed.replay).toBe(false);
+    const retained=await read({company:trialCompany,actor});
+    expect(retained.plan).toBe("standard");
+    expect(retained.documents.some(d=>d.kind==="invoice")).toBe(true);
+    expect(retained.sandboxPlan?.catalogue?.usage.invoices).toBe(0);
+    expect(retained.sandboxPlan?.catalogue?.invoices[0]).toMatchObject({currency:"USD",method:"wallet",outcome:"confirmed"});
    }finally{if(prior===undefined)delete process.env.BUSINESS_BOOKS;else process.env.BUSINESS_BOOKS=prior;}
  });
  it("keeps private quote fields hidden and consumes the decision link once",async()=>{

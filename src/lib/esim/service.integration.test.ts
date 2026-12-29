@@ -56,7 +56,7 @@ describe.skipIf(!process.env.DATABASE_URL)("isolated eSIM servicing and bill fav
     const {txnId:id}=await order();
     expect((await getEsimUsage(id,user)).status).toBe("issued");
     await expect(serviceOrder(maker,id,{action:"cancel"})).rejects.toThrow();
-    const ctx={params:{txnId:id}};
+    const ctx={params:Promise.resolve({txnId:id})};
     expect((await submit(request({action:"cancel",pin:"1111"}),ctx)).status).toBe(403);
     expect((await submit(request({action:"cancel",pin:"4829"}),ctx)).status).toBe(200);
     expect((await reveal(request({pin:"4829"}),ctx)).status).toBe(409);
@@ -79,7 +79,7 @@ describe.skipIf(!process.env.DATABASE_URL)("isolated eSIM servicing and bill fav
   },20000);
   it("rejects cancellation after reveal, stale prices and duplicate allowance changes",async()=>{
     const {txnId:id}=await order();
-    expect((await reveal(request({pin:"4829"}),{params:{txnId:id}})).status).toBe(200);
+    expect((await reveal(request({pin:"4829"}),{params:Promise.resolve({txnId:id})})).status).toBe(200);
     await getEsimUsage(id,user);
     await expect(serviceOrder(user,id,{action:"cancel"})).rejects.toThrow();
     const quote=await serviceOrder(user,id,{action:"inspect"});

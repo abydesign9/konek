@@ -8,11 +8,17 @@ export function useRecords<T>(endpoint:string){
  const [records,setRecords]=useState<T[]>();
  const [error,setError]=useState("");
  const [attempt,reload]=useState(0);
- useEffect(()=>{
+ const resource=JSON.stringify([endpoint,attempt]);
+  const [lastResource,rememberResource]=useState(resource);
+  if(lastResource!==resource){
+    rememberResource(resource);
+    setError("");
+   setRecords(undefined);
+  }
+  useEffect(()=>{
    const controller=new AbortController();
    const options={signal:controller.signal};
-   setError("");
-   setRecords(undefined);
+
    async function read(){
      const res=await businessFetch(endpoint,options);
      if(!res.ok)throw Error(res.status===403?"You don’t have access to these records.":"");

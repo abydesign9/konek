@@ -49,7 +49,7 @@ it.skipIf(!process.env.DATABASE_URL)("keeps a CAC draft private and creates only
     actor=other;
     expect((await submit(request(body,other))).status).toBe(400);
     await expect(approveBusiness(id,"reviewer")).rejects.toBeInstanceOf(AuthorityPending);
-    const inspect=(reason:string)=>staffCheck(request({reason}),{params:{id}});
+    const inspect=(reason:string)=>staffCheck(request({reason}),{params:Promise.resolve({id})});
     expect((await inspect("Check certificate")).status).toBe(403);
     staff.role="super_admin";
     expect((await inspect("")).status).toBe(400);

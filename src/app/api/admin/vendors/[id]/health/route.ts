@@ -5,7 +5,8 @@ import { logAudit } from "@/lib/audit";
 import { sendExternalAlert } from "@/lib/alerts/externalAlert";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 

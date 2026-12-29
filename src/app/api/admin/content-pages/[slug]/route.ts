@@ -12,7 +12,8 @@ async function editor(){
   return staff;
 }
 
-export async function GET(req:NextRequest,{params}:{params:{slug:string}}){
+export async function GET(req:NextRequest,{params: paramsPromise}:{params: Promise<{slug:string}>}){
+  const params = await paramsPromise;
   const staff=await editor();
   if(staff instanceof NextResponse)return staff;
   const version=req.nextUrl.searchParams.get("revision");
@@ -27,7 +28,8 @@ export async function GET(req:NextRequest,{params}:{params:{slug:string}}){
   return page?reply({page}):reply({error:"Page or revision unavailable."},404);
 }
 
-export async function PUT(req:NextRequest,{params}:{params:{slug:string}}){
+export async function PUT(req:NextRequest,{params: paramsPromise}:{params: Promise<{slug:string}>}){
+  const params = await paramsPromise;
   const staff=await editor();
   if(staff instanceof NextResponse)return staff;
   const body=await req.json().catch(()=>null);

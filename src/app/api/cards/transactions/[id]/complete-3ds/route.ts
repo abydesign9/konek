@@ -6,8 +6,9 @@ import { assertKycTier, KYC_TIER, KycGateError } from "@/lib/kyc/tiers";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params: pending }: { params: Promise<{ id: string }> }
 ) {
+  const params = await pending;
   if (!newOrdersAllowed()) return unavailable();
 
   const userId = await getSessionUserId();

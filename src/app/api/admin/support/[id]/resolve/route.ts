@@ -4,7 +4,8 @@ import { resolveTicket, NotFoundError } from "@/lib/support/supportService";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 
 // Mark a ticket resolved directly (no reply required).
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 

@@ -4,7 +4,8 @@ import { getAdminSession } from "@/lib/admin/session";
 import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 import { approveBusiness } from "@/lib/business/businessService";
 
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {

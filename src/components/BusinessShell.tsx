@@ -135,8 +135,9 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
    view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"||view==="Commissions"?"People":view==="Bulk payments"||view==="Approvals"||view==="Reconciliation"?"Bulk payments":view==="Preferences"?"Settings":
    view==="Analytics"?"Reports":view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
    entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
+ const [previousRoute,rememberRoute]=useState(route);
+ if(previousRoute!==route){rememberRoute(route);expand(null);}
  useEffect(()=>{
-   expand(null);
    const box=rail.current;
    if(!box)return;
    const reveal=()=>{

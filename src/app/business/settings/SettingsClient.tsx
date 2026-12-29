@@ -1,4 +1,5 @@
 "use client";
+import {Unavailable} from "./Unavailable";
 import {useAssisted,useBooks} from "@/components/BooksFlag";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -36,13 +37,13 @@ const KYB_LABEL: Record<string, { label: string; className: string }> = {
 
 function ComingSoonRow({ label, sub }: { label: string; sub: string }) {
   return (
-    <div className="flex items-center justify-between rounded-2xl bg-white px-5 py-3.5 opacity-70">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-indigo">{label}</span>
-        <span className="block text-xs text-text-secondary">{sub}</span>
-      </span>
-      <span className="shrink-0 rounded-full bg-hover-tint px-2.5 py-1 text-[11px] font-semibold text-indigo/50">Coming soon</span>
-    </div>
+    <details className="rounded-2xl bg-white">
+      <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-indigo">
+        {label} · Coming soon
+        <span className="block text-xs font-normal text-text-secondary">{sub}</span>
+      </summary>
+      <Unavailable label={label}/>
+    </details>
   );
 }
 

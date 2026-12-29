@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {CSSProperties} from "react";
 const box:CSSProperties={display:"flex",flexDirection:"column",width:"100%",borderRadius:16,padding:19,color:"#22315c",backgroundColor:"#fff",fontSize:14};
 const line:CSSProperties={display:"flex",flexWrap:"wrap",justifyContent:"space-between",marginTop:12};
@@ -44,7 +45,7 @@ export function StageCard({q}:{q:Quote}){
    <div style={line}>{money(q.source,q.gross)+" · Fee "+money(q.source,q.fee)}</div>
    <div style={foot}>{detail[q.state]??"Check your payment status."}</div>
    <div style={line}>{"Reference "+q.id.slice(0,8).toUpperCase()}</div>
-   <a href="/support" style={{display:"flex",alignItems:"center",minHeight:46,color:"#09654b"}}>Get help with this payment</a>
+   <Link href="/support" style={{display:"flex",alignItems:"center",minHeight:46,color:"#09654b"}}>Get help with this payment</Link>
  </section>;
 }
 export function RequestCard({r}:{r:RequestInfo}){

@@ -5,7 +5,8 @@ import {query} from "@/lib/db";
 import {checkRateLimit,RateLimitExceededError} from "@/lib/rateLimit";
 
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function POST(req:Request,{params}:{params:{id:string}}){
+export async function POST(req:Request,{params: paramsPromise}:{params: Promise<{id:string}>}){
+  const params = await paramsPromise;
   const staff=await getAdminSession();
   if(!staff)return reply({error:"Sign in required."},401);
   if(!await roleHasPermission(staff.role,"business.approve"))return reply({error:"Access denied."},403);

@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import type {Saved} from "@/lib/profile/personal";
 import {usePersonal} from "@/components/usePersonal";
 
@@ -19,7 +20,7 @@ export function HomeLayout({ saved, account, summary, widgets }: {
   const [draft, setDraft] = useState<Layout | null>(null);
   const sync=usePersonal(account,"layout",saved);
   const [temporary, setTemporary] = useState(false);
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     if(saved){setLayout(saved.value);return;}
     try {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
@@ -28,7 +29,7 @@ export function HomeLayout({ saved, account, summary, widgets }: {
         setLayout({ order, hidden: defaults.filter(id => saved.hidden.includes(id)) });
       }
     } catch { setTemporary(true); }
-  }, [key,saved]);
+  }), [key,saved]);
   function move(from: number, to: number) {
     if (!draft || from < 0 || to < 0 || to >= draft.order.length) return;
     const order = [...draft.order];

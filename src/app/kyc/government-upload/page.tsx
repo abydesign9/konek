@@ -1,4 +1,5 @@
 "use client";
+import {use as useRequestValue} from "react";
 import {accountFetch} from "@/components/AccountLink";
 
 import { useState } from "react";
@@ -19,7 +20,8 @@ interface UploadResponse {
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
-export default function GovernmentUploadPage({searchParams}:{searchParams:{type?:string}}) {
+export default function GovernmentUploadPage({searchParams: searchParamsPromise}:{searchParams: Promise<{type?:string}>}) {
+  const searchParams = useRequestValue(searchParamsPromise);
   const router=useRouter();
   const docType:DocumentType=searchParams.type==="passport"||searchParams.type==="driver_license"?searchParams.type:"national_id";
   const [frontFile, setFrontFile] =

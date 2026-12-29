@@ -11,7 +11,8 @@ const TIERS = ["bronze", "silver", "gold"] as const;
 // Manage one agent: status (approve / suspend / reinstate), tier and commission
 // rate. Rate is stored as a fraction (0.02 = 2%) and capped so a typo can't hand
 // out a 500% commission on every downstream sale.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {

@@ -34,12 +34,14 @@ function fx(minor: number, ccy: string) {
 export default function CardProductDetailPage() {
   const { id } = useParams<{ id: string }>();
 
+  return <ProductDetails key={id} id={id}/>;
+}
+function ProductDetails({id}:{id:string}){
   const [product, setProduct] = useState<CardProduct | null>(null);
   const [failed,setFailed]=useState(false);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const controller=new AbortController();
-    setLoaded(false);setFailed(false);setProduct(null);
     fetch("/api/cards/products",{signal:controller.signal})
       .then(r=>{if(!r.ok)throw Error();return r.json()})
       .then((d) => setProduct((d.products ?? []).find((p: CardProduct) => p.id === id) ?? null))

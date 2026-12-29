@@ -5,7 +5,8 @@ import { query } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 
 // Record a risk flag without asserting a provider outcome.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {

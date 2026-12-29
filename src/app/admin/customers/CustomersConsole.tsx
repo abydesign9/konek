@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import {csv} from "@/lib/books/report";
 import {useAdminAccess} from "@/components/AdminAccess";
 import { useEffect, useState, useRef } from "react";
@@ -64,7 +65,7 @@ export function CustomersConsole() {
       .catch(()=>{if(latest.current===revision){fail(true);setCustomers([]);}})
       .finally(()=>{if(latest.current===revision)setLoading(false);});
   }
-  useEffect(() => load(), []);
+  useEffect(() => scheduleRead(load), []);
 
   function exportVisible(){
     const data=[["Scope","Reference","Status","Verification"],

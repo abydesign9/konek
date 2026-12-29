@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {usePathname as useProductPath} from "next/navigation";
 import {accountFetch} from "@/components/AccountLink";
 
@@ -333,12 +334,12 @@ function BiometricsCard() {
   const [error, setError] = useState<string | null>(null);
   const [supported, setSupported] = useState(true);
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     setSupported(typeof window !== "undefined" && !!window.PublicKeyCredential);
     accountFetch("/api/settings/me")
       .then((r) => r.json())
       .then((d) => setEnabled(Boolean(d.biometric_enabled)));
-  }, []);
+  }), []);
 
   async function enable() {
     setError(null);

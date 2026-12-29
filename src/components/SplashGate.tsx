@@ -16,11 +16,14 @@ export function SplashGate() {
     if (typeof window === "undefined") return;
     // Only once per launch. sessionStorage clears when the app is fully closed.
     if (sessionStorage.getItem("raviion_splash_shown")) return;
-    sessionStorage.setItem("raviion_splash_shown", "1");
-    setVisible(true);
+    const frame=requestAnimationFrame(()=>{
+      sessionStorage.setItem("raviion_splash_shown","1");
+      setVisible(true);
+    });
     const fade = setTimeout(() => setLeaving(true), 750);
     const hide = setTimeout(() => setVisible(false), 1050);
     return () => {
+      cancelAnimationFrame(frame);
       clearTimeout(fade);
       clearTimeout(hide);
     };

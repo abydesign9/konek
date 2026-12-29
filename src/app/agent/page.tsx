@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import {FeaturePreview} from "@/components/ComingSoon";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default function AgentPage() {
       .catch(()=>setError("Could not load your agent workspace. Check your connection and sign-in."));
   }
 
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   async function apply() {
     if(applying)return;

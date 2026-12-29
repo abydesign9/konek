@@ -4,7 +4,8 @@ import { query } from "@/lib/db";
 
 // One product's public detail. Still no supplier data — just what the customer
 // buys. Availability is derived from having at least one live supplier.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 

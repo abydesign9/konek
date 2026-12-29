@@ -1,5 +1,6 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
 import {useAdminAccess} from "@/components/AdminAccess";
 import { useEffect, useState } from "react";
 import { Card, Grid, PageHeader } from "@/components/adminUi";
@@ -69,10 +70,10 @@ export function UsersConsole() {
       }).catch(()=>setFailure("Unable to load roles. Refresh to try again."));
   }
 
-  useEffect(() => {
+  useEffect(()=>scheduleRead(()=>{
     if(manageStaff)loadAdmins();
     if(manageStaff||manageRoles)loadRoles();
-  }, [manageStaff,manageRoles]);
+  }), [manageStaff,manageRoles]);
 
   async function invite() {
     if (!newEmail.trim()) return;

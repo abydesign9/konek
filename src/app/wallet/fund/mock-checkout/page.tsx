@@ -8,7 +8,8 @@ import MockCheckoutClient from "./MockCheckoutClient";
 // Local-development stand-in for Paystack's hosted checkout. Like the mock API
 // routes it self-completes a payment, so it must not exist in production unless
 // mocks are explicitly enabled — otherwise it 404s.
-export default async function MockCheckoutPage({searchParams}:{searchParams:{reference?:string}}) {
+export default async function MockCheckoutPage({searchParams: searchParamsPromise}:{searchParams: Promise<{reference?:string}>}) {
+  const searchParams = await searchParamsPromise;
   if (!mocksEnabled()) notFound();
   const owner=await getSessionUserId();
   if (!owner) notFound();

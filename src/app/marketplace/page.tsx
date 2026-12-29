@@ -1,5 +1,7 @@
 "use client";
 
+import {scheduleRead} from "@/lib/scheduleRead";
+import Link from "next/link";
 import StoreStatus from "./StoreStatus";
 import { redirectIfKycGate } from "@/lib/kyc/gateRedirect";
 
@@ -51,7 +53,7 @@ export default function MarketplacePage() {
   const [tab, setTab] = useState<TabType>("country");
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState("");
-  useEffect(()=>{setSearch(new URLSearchParams(location.search).get("destination")?.slice(0,90) ?? "")},[]);
+  useEffect(()=>scheduleRead(()=>{setSearch(new URLSearchParams(location.search).get("destination")?.slice(0,90) ?? "")}),[]);
   const [previous,setPrevious]=useState<Product|null|undefined>();
   const [previousError,setPreviousError]=useState(false);
   const [attempt,retry]=useState(0);
@@ -59,7 +61,6 @@ export default function MarketplacePage() {
     const plan=new URLSearchParams(location.search).get("plan");
     if(!plan)return;
     const controller=new AbortController();
-    setPreviousError(false);
     fetch("/api/marketplace/catalog?plan="+encodeURIComponent(plan),{cache:"no-store",signal:controller.signal})
       .then(async r=>{
         if(!r.ok)throw new Error();
@@ -81,8 +82,6 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     let active=true;
-    setProducts(null);
-    setState("loading");
     fetch(`/api/marketplace/catalog?type=${tab}`,{cache:"no-store"})
       .then(r=>{if (!r.ok) throw new Error();return r.json();})
       .then(d=>{if(active){setProducts(d.products??[]);setState(d.available===true?"available":"paused");}})
@@ -208,7 +207,7 @@ export default function MarketplacePage() {
   return (
     <main className="min-h-screen bg-background pb-28">
       <PageHeader title="Travel eSIMs" backHref="/connect" />
-      <section className="rv-travel mx-auto max-w-lg"><strong className="text-xs text-lime-200">RAVIION TRAVEL</strong><h2 className="mt-4">Where are you heading?</h2><p>Compare travel data, validity and coverage. Check your phone supports eSIM before choosing a plan.</p><a href="/esim">My eSIMs →</a></section>
+      <section className="rv-travel mx-auto max-w-lg"><strong className="text-xs text-lime-200">RAVIION TRAVEL</strong><h2 className="mt-4">Where are you heading?</h2><p>Compare travel data, validity and coverage. Check your phone supports eSIM before choosing a plan.</p><Link href="/esim">My eSIMs →</Link></section>
 
       <div className="mx-auto max-w-lg px-5 py-4">
         <StoreStatus state={state}/>
@@ -216,7 +215,7 @@ export default function MarketplacePage() {
         {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
         {state==="available" && <>
 
-        {previousError && <p role="alert">We couldn’t check your previous plan. <button className="underline" onClick={()=>retry(n=>n+1)}>Retry</button></p>}
+        {previousError && <p role="alert">We couldn’t check your previous plan. <button className="underline" onClick={()=>{setPreviousError(false);retry(n=>n+1);}}>Retry</button></p>}
         {previous===null && <p className="mb-4 rounded-xl bg-amber-50 p-4">Your previous plan is unavailable. Check the alternatives below before choosing a new plan.</p>}
         {previous && <section className="mb-4 rounded-2xl border border-indigo/15 bg-white p-4">
           <h2 className="font-semibold">Your previous plan</h2>
@@ -236,7 +235,7 @@ export default function MarketplacePage() {
           {TABS.map((t) => (
             <button
               key={t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => {if(t.key!==tab){setProducts(null);setState("loading");setTab(t.key);}}}
               className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
                 tab === t.key ? "bg-indigo text-white" : "border border-indigo/15 bg-white text-indigo"
               }`}

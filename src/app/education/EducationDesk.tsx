@@ -1,4 +1,6 @@
 "use client";
+import {useClock} from "@/lib/useClock";
+import Link from "next/link";
 import {useEffect,useState,useRef} from "react";
 import {Estimate,Progress,Quote,ReturnView,School,Sponsor,cash,type Share} from "@/components/EducationViews";
 import {invoice,monthlyPayment,purposes,schools} from "@/vendors/education/directory";
@@ -12,13 +14,14 @@ const box="grid min-w-0 grid-cols-1 gap-3 rounded-2xl bg-white p-4 raviion-card-
 const api="/api/education";
 const tabs=["Schools","My fees","Requests","Study costs"];
 export function EducationDesk(){
+ const clock=useClock();
  const [data,setData]=useState<Data>(),[tab,select]=useState(0),[message,say]=useState("Loading education…");
  const [guest,setGuest]=useState<{payee:string;amount:string;expires:string;state:string}>();
  const [busy,setBusy]=useState(false),[link,setLink]=useState(""),[schoolId,setSchool]=useState("north"),[purpose,setPurpose]=useState("Tuition");
  const [principal,setPrincipal]=useState(3000),[rate,setRate]=useState(12),[term,setTerm]=useState(12);
  const [living,setLiving]=useState(800),[fees,setFees]=useState(5000);
  const submitting=useRef(false);
- const retry=useRef<{body:string;key:string}>();
+ const retry=useRef<{body:string;key:string} | undefined>(undefined);
  async function refresh(){
   const r=await fetch(api,{cache:"no-store"});
   if(!r.ok){setData(undefined);throw Error(r.status===401?"Sign in with the invited account to continue.":"Education unavailable. Try again later.");}
@@ -117,7 +120,7 @@ export function EducationDesk(){
    {data.incoming.map(x=>{
     const s=data.directory.find(d=>d.id===x.school)!;
     const early=["invited","pledged"].includes(x.state);
-    const valid=x.request_id&&Date.parse(x.valid_until)>Date.now();
+    const valid=x.request_id&&Date.parse(x.valid_until)>clock;
     return <section key={x.id} className={box}>
      {x.family&&<strong>Family support</strong>}
      {early?<Sponsor payee={s.name} {...x}/>:<strong>{s.name} · {cash(x.amount)} · {x.state}</strong>}
@@ -152,7 +155,7 @@ export function EducationDesk(){
    </div></>}
   </fieldset>
   <button className={light} onClick={()=>{setGuest(undefined);return refresh().then(()=>say("Updated")).catch(e=>say(e.message));}}>Refresh status</button>
-  <a className={light} href="/support">Get help with a request</a>
+  <Link className={light} href="/support">Get help with a request</Link>
   </>}
  </main>;
 }

@@ -11,7 +11,7 @@ import { GET as legacy, POST as activate } from "@/app/api/esim/[txnId]/activati
 const owner=randomUUID(), other=randomUUID(), esim=randomUUID(), electricity=randomUUID();
 let actor:string|null=null;
 vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>actor}));
-const params=(txnId:string)=>({params:{txnId}});
+const params=(txnId:string)=>({params:Promise.resolve({txnId})});
 const request=(pin="4829")=>new NextRequest("https://fixture.invalid",{method:"POST",body:JSON.stringify({pin})});
 describe.skipIf(!process.env.DATABASE_URL)("protected delivery",()=>{
   beforeAll(async()=>{

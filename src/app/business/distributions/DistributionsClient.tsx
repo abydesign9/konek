@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
@@ -58,7 +59,7 @@ export function DistributionsClient() {
       .then((r) => r.json())
       .then((d) => setCampaignOptions((d.campaigns ?? []).filter((c: { status: string }) => c.status === "active")));
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
 
   async function send() {
     setUploading(true);

@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
@@ -84,12 +85,12 @@ export default function SupportPage() {
       .catch(()=>setError("Could not load your inbox. Check your connection and refresh."));
   }
   useEffect(load, []);
-  useEffect(()=>{
+  useEffect(()=>scheduleRead(()=>{
     if(new URLSearchParams(location.search).get("business")!=="sales")return;
     setSubject("Konek Business sales enquiry");
     setCategory("other");
     setShowForm(true);
-  },[]);
+  }),[]);
   useEffect(()=>{
     if(showForm&&new URLSearchParams(location.search).get("business")==="sales")
       document.getElementById("support-message")?.focus();

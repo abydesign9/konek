@@ -1,4 +1,5 @@
 "use client";
+import {scheduleRead} from "@/lib/scheduleRead";
 import {ControlLink} from "../WorkspaceControls";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -47,7 +48,7 @@ export function ApiClient() {
     businessFetch("/api/business/api-keys/requests").then((r) => r.json()).then(d=>{if(!Array.isArray(d.requests))throw Error();setRequests(d.requests);}).catch(()=>{setRequests(null);setReadError(true);});
     }).catch(()=>{setRole(null);setRevealedKey(null);setReadError(true);});
   }
-  useEffect(load, []);
+  useEffect(() => scheduleRead(load), []);
   useEffect(()=>{
     if(!revealedKey)return;
     const clear=()=>setRevealedKey(null);
@@ -117,7 +118,7 @@ export function ApiClient() {
           <ControlLink icon="AK" href="#keys" title="API keys" note="Review access and key status" action="Review"/>
           <ControlLink icon="AR" href="#requests" title="API requests" note="Check recent calls and response codes" action="View"/>
           <ControlLink icon="D" href="#docs" title="Documentation" note="Sandbox requests and limits" action="Open"/>
-          <small>Webhook delivery history is coming soon.</small>
+          <small>Workspace owners can test payment webhooks in Books preferences in the isolated lab.</small>
         </section>
         {readError&&<p role="alert">Some records could not be loaded. <button className="rv-ctl" onClick={load}>Retry</button></p>}
         {error&&<p role="alert" className="mt-3 text-red-700">{error}</p>}

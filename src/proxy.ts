@@ -82,7 +82,7 @@ const COMMON_DIRECTIVES = (isDev: boolean) => [
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
 
   if (shouldEnforceCsrf(request) && !isSameOriginRequest(request)) {

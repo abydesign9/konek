@@ -51,7 +51,7 @@ describe.skipIf(!process.env.DATABASE_URL)("airtime transport with isolated resp
    expect(calls).toHaveLength(1);
    expect(calls[0]).toMatchObject({serviceID:"mtn",phone:order.phone,amount:100});
    expect(await getBalance(wallet)).toBe(40000);
-   const status=()=>check(request({}),{params:{id:result.txnId}});
+   const status=()=>check(request({}),{params:Promise.resolve({id:result.txnId})});
    actor=randomUUID();
    expect((await status()).status).toBe(404);
    actor=user;

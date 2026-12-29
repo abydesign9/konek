@@ -17,17 +17,12 @@ interface Application {
 
 const TABS: ProgramKey[] = ["ambassador", "influencer", "creator_club"];
 
-export function ProgramApplicationsConsole() {
-  const [focus,setFocus]=useState("");
-  useEffect(()=>{
-    const p=new URLSearchParams(location.search),kind=p.get("program");
-    if(kind==="ambassador"||kind==="creator_club"||kind==="influencer")setProgram(kind);
-    setFocus(p.get("review")||"");setExpanded(p.get("review"));
-  },[]);
-  const [program, setProgram] = useState<ProgramKey>("ambassador");
+export function ProgramApplicationsConsole({review="",kind=""}:{review?:string;kind?:string}) {
+  const [focus,setFocus]=useState(review);
+  const [program, setProgram] = useState<ProgramKey>(kind==="creator_club"||kind==="influencer"?kind:"ambassador");
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(review||null);
 
   const [error,warn]=useState("");
   const [busy,lock]=useState(false);
@@ -47,8 +42,6 @@ export function ProgramApplicationsConsole() {
 
   useEffect(() => {
     const controller=new AbortController();
-    warn("");setRows([]);
-    setLoading(true);
     fetch(`/api/admin/program-applications?program=${program}`,{signal:controller.signal})
       .then((r) => {if(!r.ok)throw Error();return r.json();})
       .then((d) => setRows(d.applications ?? []))
@@ -78,7 +71,7 @@ export function ProgramApplicationsConsole() {
         {TABS.map((t) => (
           <button
             key={t}
-            disabled={busy} onClick={() => { explain("");setProgram(t); setFocus("");setExpanded(null); }}
+            disabled={busy} onClick={() => { if(program!==t){warn("");setRows([]);setLoading(true);}explain("");setProgram(t); setFocus("");setExpanded(null); }}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               program === t ? "bg-indigo text-white" : "bg-indigo/5 text-indigo/70 hover:bg-indigo/10"
             }`}

@@ -9,7 +9,8 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // the provider from routing entirely (state 'disabled'); `maintenance=true`
 // declares a maintenance window (state 'maintenance'). Both are honoured by the
 // routing policy immediately — no deploy.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 

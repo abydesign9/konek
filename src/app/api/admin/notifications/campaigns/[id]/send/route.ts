@@ -6,7 +6,8 @@ import { assertPermission, ForbiddenError } from "@/lib/admin/permissions";
 // Fires a campaign right now — the "Send Immediately" action, and (since no
 // dispatch worker exists yet) also how an admin manually triggers a
 // scheduled/recurring campaign.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const admin = (await getAdminSession());
   if (!admin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
