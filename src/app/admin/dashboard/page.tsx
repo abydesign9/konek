@@ -90,7 +90,7 @@ export default async function ExecutiveDashboardPage({searchParams: searchParams
         </Section>
 
         <Section title="Operations">
-          <StatCard label="Open tickets" value={m.ops.supportOpen.toLocaleString()} href="/admin/dashboard/support" tone={m.ops.supportOpen > 0 ? "warn" : "default"} />
+          <StatCard label="Unresolved tickets" value={m.ops.supportOpen.toLocaleString()} href="/admin/dashboard/support" tone={m.ops.supportOpen > 0 ? "warn" : "default"} />
           <StatCard label="Fraud reviews" value={m.ops.fraudOpen.toLocaleString()} href="/admin/dashboard/ops" tone={m.ops.fraudOpen > 0 ? "bad" : "default"} />
           <StatCard label="Pending KYC" value={m.ops.kycPending.toLocaleString()} href="/admin/kyc" />
           <StatCard label="Pending businesses" value={m.ops.businessPending.toLocaleString()} href="/admin/dashboard/business" />

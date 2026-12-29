@@ -30,7 +30,7 @@ export function comparePeriods(data:ReportData,currency:string,days:number,asOf=
   }
   const top=Array.from(products.entries()).sort((a,b)=>b[1].count-a[1].count).slice(0,5);
   const overdue=invoices.filter(d=>d.due<asOf&&outstanding(d)>0).length;
-  const partial=invoices.filter(d=>d.delivery==="partial").length;
+  const partial=invoices.filter(d=>d.delivery==="partial"&&!("dispatch_closed" in d&&d.dispatch_closed)).length;
   const disputed=invoices.filter(d=>d.disputed).length;
   return {start,asOf,previousStart,previousEnd,t:report(period,currency),all:report(data,currency),
     previous:report(between(previousStart,previousEnd),currency),recent,top,delivered:delivered.length,overdue,partial,disputed};
@@ -47,7 +47,8 @@ export async function performanceSummary(scope:Scope,params:URLSearchParams){
     const {rows:[snapshot]}=await db.query(`
       WITH visible AS (
         SELECT id,number,kind,currency,branch,total::float8,paid::float8,credited::float8,state,
-          delivery,disputed,due::text,issued::text,cost_month::text,source,body
+          delivery,disputed,due::text,issued::text,cost_month::text,source,body,
+          EXISTS(SELECT 1 FROM business_books.dispatch_closures c WHERE c.company=$1 AND c.document=documents.id) AS dispatch_closed
         FROM business_books.documents WHERE company=$1 AND ($2 OR kind<>'payroll')
       )
       SELECT

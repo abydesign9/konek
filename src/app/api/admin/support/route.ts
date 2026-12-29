@@ -10,10 +10,14 @@ export async function GET(req: NextRequest) {
   if(!await roleHasPermission(admin.role,"support.reply"))return NextResponse.json({error:"Access denied"},{status:403});
   await logAudit(admin.adminUserId,"sensitive_view","support","list",{reason:"Staff review"});
 
+  const raw=req.nextUrl.searchParams.get("page");
+  const page=raw===null?undefined:Number(raw);
+  if(page!==undefined&&(!Number.isSafeInteger(page)||page<1||page>100000))return NextResponse.json({error:"Invalid page"},{status:400});
   const messages = await listMessagesForAdmin({
+    page,
     status: req.nextUrl.searchParams.get("status") ?? undefined,
     category: req.nextUrl.searchParams.get("category") ?? undefined,
     priority: req.nextUrl.searchParams.get("priority") ?? undefined,
   });
-  return NextResponse.json({ messages });
+  return NextResponse.json(page===undefined?{messages}:{messages:messages.slice(0,50),hasNext:messages.length>50,page});
 }

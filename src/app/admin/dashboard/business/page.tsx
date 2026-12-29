@@ -32,20 +32,25 @@ export default async function BusinessDashboardPage() {
 
         <Section title="Pipeline">
           <StatCard label="Verified businesses" value={verified.toLocaleString()} tone="good" />
-          <StatCard label="Awaiting approval" value={pending.toLocaleString()} tone={pending > 0 ? "warn" : "default"} href="/admin" sub={pending > 0 ? "approve in the console →" : undefined} />
+          <StatCard label="Awaiting approval" value={pending.toLocaleString()} tone={pending > 0 ? "warn" : "default"} href="/admin#business-review" sub={pending > 0 ? "approve in the console →" : undefined} />
           <StatCard label="Rejected" value={rejected.toLocaleString()} />
           <StatCard label="New this month" value={m.newMtd.toLocaleString()} />
         </Section>
 
-        <Section title="Volume (month to date)">
-          <StatCard label="Bulk distribution volume" value={naira(m.bulkVolumeMtdMinor)} tone="good" />
+        <Section title="NGN batches created this month">
+          <StatCard label="Delivered volume" sub="Matched to delivered transactions" value={naira(m.bulkVolumeMtdMinor)} tone="good" />
           <StatCard label="Bulk batches" value={m.bulkBatchesMtd.toLocaleString()} />
-          <StatCard label="Employees served" value={m.employeesServed.toLocaleString()} sub="across all businesses" />
+          <StatCard label="Employee records" value={m.employeesServed.toLocaleString()} sub="across all businesses" />
         </Section>
 
+        <Section title="Distribution exceptions · items">
+          <StatCard label="Pending" value={m.pendingItems.toLocaleString()}/>
+          <StatCard label="Failed" value={m.failedItems.toLocaleString()}/>
+          <StatCard label="Unmatched deliveries" value={m.unmatchedItems.toLocaleString()} sub="Excluded from volume"/>
+        </Section>
         <Section title="Top businesses (MTD)">
           <TableCard
-            title="By bulk distribution volume"
+            title="By matched NGN deliveries"
             rows={m.topBusinesses.map((b, i) => ({
               label: `${i + 1}. ${b.legalName}`,
               value: naira(b.volumeMinor),

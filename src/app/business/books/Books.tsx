@@ -119,7 +119,7 @@ export default function Books(){
  const scoped=paramsFromDashboard.has("branch")&&paramsFromDashboard.get("view")===tab;
  const task=scoped?paramsFromDashboard.get("task"):"";
   const candidates=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!category||x.kind===category)&&(!scoped||reports||(x.currency===currency&&(!branch||branch===x.branch)&&(!task||(x.kind==="invoice"&&x.state==="issued"&&(
-    task==="Disputed"?x.disputed:task==="Partly delivered"?x.delivery==="partial":task==="Overdue"?x.due<reportDay()&&outstanding(x)>0:false
+    task==="Disputed"?x.disputed:task==="Partly delivered"?x.delivery==="partial"&&!a.operations?.oversight?.closures?.some(c=>c.document===x.id):task==="Overdue"?x.due<reportDay()&&outstanding(x)>0:false
   )))))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
   const docs=c||item||tab!=="Sales"||!docStatus?candidates:candidates.filter(x=>status(x)===docStatus);
   const invoices=tab==="Sales"&&category==="invoice";

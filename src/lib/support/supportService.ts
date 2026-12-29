@@ -1,4 +1,4 @@
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications/send";
 import { sendExternalAlert } from "@/lib/alerts/externalAlert";
@@ -140,6 +140,7 @@ export async function listMessagesForAdmin(filters: {
   status?: string;
   category?: string;
   priority?: string;
+  page?:number;
 }): Promise<AdminSupportRow[]> {
   const params: unknown[] = [];
   let sql = `SELECT sm.id, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
@@ -149,7 +150,9 @@ export async function listMessagesForAdmin(filters: {
              JOIN users u ON u.id = sm.user_id
              LEFT JOIN admin_users au ON au.id = sm.assigned_admin_id
              WHERE 1=1`;
-  if (filters.status === "open_bucket") {
+  if(filters.status==="breached"){
+    sql+=` AND sm.status = ANY($${params.push(OPEN_BUCKET)}) AND sm.sla_due_at < now()`;
+  } else if (filters.status === "open_bucket") {
     sql += ` AND sm.status = ANY($${params.push(OPEN_BUCKET)})`;
   } else if (filters.status === "closed_bucket") {
     sql += ` AND sm.status = ANY($${params.push(CLOSED_BUCKET)})`;
@@ -158,7 +161,9 @@ export async function listMessagesForAdmin(filters: {
   }
   if (filters.category) sql += ` AND sm.category = $${params.push(filters.category)}`;
   if (filters.priority) sql += ` AND sm.priority = $${params.push(filters.priority)}`;
-  sql += ` ORDER BY sm.created_at DESC LIMIT 200`;
+  sql += filters.status==="breached"?" ORDER BY sm.sla_due_at,sm.id":" ORDER BY sm.created_at DESC,sm.id";
+  if(filters.page===undefined)sql+=" LIMIT 200";
+  else sql+=` LIMIT 51 OFFSET $${params.push((filters.page-1)*50)}`;
 
   const { rows } = await query<AdminSupportRow>(sql, params);
   return rows;
@@ -240,7 +245,7 @@ export async function addAdminReply(
     `UPDATE support_messages
      SET assigned_admin_id = COALESCE(assigned_admin_id, $2),
          status = $3,
-         resolved_at = CASE WHEN $3 = 'resolved' THEN now() ELSE NULL END
+         closed_at = NULL, resolved_at = CASE WHEN $3 = 'resolved' THEN now() ELSE NULL END
      WHERE id = $1`,
     [messageId, adminUserId, nextStatus]
   );
@@ -255,35 +260,31 @@ export async function addAdminReply(
   );
 }
 
-export async function closeTicket(messageId: string, actorId: string): Promise<void> {
-  const { rows } = await query<{ status: string }>(`SELECT status FROM support_messages WHERE id = $1`, [messageId]);
-  if (!rows[0]) throw new NotFoundError();
-
-  await query(`UPDATE support_messages SET status = 'closed', closed_at = now() WHERE id = $1`, [messageId]);
-  await recordStatusEvent(messageId, rows[0].status, "closed", "admin", actorId);
-  await logAudit(actorId, "support_ticket_closed", "support_message", messageId);
+// Store the transition and its actor in the same transaction as the ticket.
+async function finishTicket(messageId:string,actorId:string,target:"resolved"|"closed"){
+  const user=await withTransaction(async db=>{
+    const {rows:[prior]}=await db.query(`SELECT user_id,status,assigned_admin_id FROM support_messages WHERE id=$1 FOR UPDATE`,[messageId]);
+    if(!prior)throw new NotFoundError();
+    if(prior.status===target||prior.status==="closed")return null;
+    const {rows:[after]}=await db.query(`UPDATE support_messages SET status=$2,
+      resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,
+      closed_at=CASE WHEN $2='closed' THEN now() ELSE NULL END,
+      assigned_admin_id=CASE WHEN $2='resolved' THEN coalesce(assigned_admin_id,$3) ELSE assigned_admin_id END
+      WHERE id=$1 RETURNING status,assigned_admin_id`,[messageId,target,actorId]);
+    await db.query("INSERT INTO support_status_events(message_id,from_status,to_status,actor_type,actor_id) VALUES ($1,$2,$3,'admin',$4)",[messageId,prior.status,target,actorId]);
+    await db.query("INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES($1,$2,'support_message',$3,$4)",
+      [actorId,"support_ticket_"+target,messageId,{before:{status:prior.status,assigned_admin_id:prior.assigned_admin_id},after}]);
+    return prior.user_id;
+  });
+  if(user&&target==="resolved")await sendNotification(user,"push","support","Support resolved","Your support request has been resolved.");
 }
 
-// Mark a ticket resolved without sending a reply. Lets an agent close out a
-// ticket they handled by phone/elsewhere, so "Resolve" never gets stuck leaving
-// the ticket waiting on the customer.
-export async function resolveTicket(messageId: string, actorId: string): Promise<void> {
-  const { rows } = await query<{ user_id: string; status: string }>(
-    `SELECT user_id, status FROM support_messages WHERE id = $1`,
-    [messageId]
-  );
-  if (!rows[0]) throw new NotFoundError();
-  if (rows[0].status === "resolved" || rows[0].status === "closed") return;
+export async function closeTicket(messageId:string,actorId:string){
+  await finishTicket(messageId,actorId,"closed");
+}
 
-  await query(
-    `UPDATE support_messages
-        SET status = 'resolved', resolved_at = now(), assigned_admin_id = COALESCE(assigned_admin_id, $2)
-      WHERE id = $1`,
-    [messageId, actorId]
-  );
-  await recordStatusEvent(messageId, rows[0].status, "resolved", "admin", actorId);
-  await logAudit(actorId, "support_ticket_resolved", "support_message", messageId);
-  await sendNotification(rows[0].user_id, "push", "support", "Support resolved", "Your support request has been resolved.");
+export async function resolveTicket(messageId:string,actorId:string){
+  await finishTicket(messageId,actorId,"resolved");
 }
 
 export async function setCategoryAndPriority(
@@ -330,33 +331,19 @@ export interface SupportStats {
 }
 
 export async function getSupportStats(): Promise<SupportStats> {
-  const { rows } = await query<{ status: string; count: string }>(
-    `SELECT status, COUNT(*) AS count FROM support_messages GROUP BY status`
-  );
-  const byStatus: Record<string, number> = {};
-  for (const r of rows) byStatus[r.status] = Number(r.count);
-
-  const { rows: priorityRows } = await query<{ priority: string; count: string }>(
-    `SELECT priority, COUNT(*) AS count FROM support_messages GROUP BY priority`
-  );
-  const byPriority: Record<string, number> = {};
-  for (const r of priorityRows) byPriority[r.priority] = Number(r.count);
-
-  const { rows: slaRows } = await query<{ count: string }>(
-    `SELECT COUNT(*) AS count FROM support_messages
-     WHERE status = ANY($1) AND sla_due_at IS NOT NULL AND sla_due_at < now()`,
-    [OPEN_BUCKET]
-  );
-
-  const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
-  return {
-    total,
-    open: byStatus.open ?? 0,
-    assigned: byStatus.assigned ?? 0,
-    waitingOnCustomer: byStatus.waiting_on_customer ?? 0,
-    resolved: byStatus.resolved ?? 0,
-    closed: byStatus.closed ?? 0,
-    slaBreached: Number(slaRows[0]?.count ?? 0),
-    byPriority,
-  };
+  const {rows}=await query<{status:string;priority:string;count:string;breached:string}>(`
+    SELECT status,priority,count(*) AS count,
+      count(*) FILTER(WHERE status=ANY($1) AND sla_due_at<now()) AS breached
+    FROM support_messages GROUP BY status,priority`,[OPEN_BUCKET]);
+  const byStatus:Record<string,number>={},byPriority:Record<string,number>={};
+  let total=0,slaBreached=0;
+  for(const row of rows){
+    const n=Number(row.count);
+    total+=n;
+    slaBreached+=Number(row.breached);
+    byStatus[row.status]=(byStatus[row.status]??0)+n;
+    if(OPEN_BUCKET.some(s=>s===row.status))byPriority[row.priority]=(byPriority[row.priority]??0)+n;
+  }
+  return {total,open:byStatus.open??0,assigned:byStatus.assigned??0,waitingOnCustomer:byStatus.waiting_on_customer??0,
+    resolved:byStatus.resolved??0,closed:byStatus.closed??0,slaBreached,byPriority};
 }

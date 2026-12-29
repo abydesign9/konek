@@ -53,8 +53,8 @@ export default async function OpsDashboardPage() {
           <StatCard label="KYC queue" value={m.kycPending.toLocaleString()} tone={m.kycPending > 0 ? "warn" : "default"} href="/admin/kyc" />
           <StatCard label="Business verifications" value={m.businessPending.toLocaleString()} tone={m.businessPending > 0 ? "warn" : "default"} href="/admin" />
           <StatCard label="Agent applications" value={m.agentsPending.toLocaleString()} tone={m.agentsPending > 0 ? "warn" : "default"} href="/admin" />
-          <StatCard label="Open support tickets" value={(m.support.open + m.support.assigned).toLocaleString()} href="/admin/support" />
-          <StatCard label="SLA breached" value={m.support.slaBreached.toLocaleString()} tone={m.support.slaBreached > 0 ? "bad" : "default"} href="/admin/support" />
+          <StatCard label="Unresolved tickets" value={(m.support.open + m.support.assigned + m.support.waitingOnCustomer).toLocaleString()} href="/admin/support" />
+          <StatCard label="SLA breached" value={m.support.slaBreached.toLocaleString()} tone={m.support.slaBreached > 0 ? "bad" : "default"} href="/admin/support?status=breached" />
           <StatCard label="Held reservations" value={m.reservationsHeld.toLocaleString()} sub="funds on hold awaiting settle/release" />
           <StatCard label="Webhook failures (24h)" value={m.webhookFailures24h.toLocaleString()} tone={m.webhookFailures24h > 0 ? "warn" : "default"} />
         </Section>

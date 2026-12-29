@@ -28,7 +28,11 @@ export async function fulfil(db:Pick<Pool,"query">,ctx:Context,d:Doc,input:Input
      const stock=await db.query("SELECT 1 FROM business_books.items WHERE company=$1 AND id=ANY($2::uuid[]) AND kind='stock'",[company,d.body.lines.map(l=>l.item)]);
      check(!stock.rowCount,"Reserve inventory before dispatch.");
    }
- }else check(d.delivery===(inbound?"received":"delivered"),"Finish fulfilment before recording returns.",409);
+ }else {
+   const remainderClosed=!inbound&&d.delivery==="partial"&&(await db.query(
+     "SELECT 1 FROM business_books.dispatch_closures WHERE company=$1 AND document=$2",[company,d.id])).rowCount;
+   check(d.delivery===(inbound?"received":"delivered")||!!remainderClosed,"Finish fulfilment before recording returns.",409);
+ }
  let cost=0;
  if(item.kind==="stock"){
    let held=0,delta=0;
@@ -56,7 +60,7 @@ export async function fulfil(db:Pick<Pool,"query">,ctx:Context,d:Doc,input:Input
  }
  await db.query(`INSERT INTO business_books.fulfilments(company,document,item,request,actor,kind,quantity,cost,reference)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[company,d.id,item.id,request,actor,kind,n,cost,reference]);
- const complete=d.body.lines.every(l=>sum(l.item,back?undo:base)+(l.item===item.id?n:0)===l.quantity);
+ const complete=d.body.lines.every(l=>sum(l.item,back?undo:base)+(l.item===item.id?n:0)===(back&&!inbound?sum(l.item,base):l.quantity));
  if(!back)await db.query("UPDATE business_books.documents SET delivery=$3 WHERE company=$1 AND id=$2",
    [company,d.id,complete?(inbound?"received":"delivered"):"partial"]);
  if(complete&&back&&!inbound&&d.source)await db.query("UPDATE business_books.documents SET state='returned' WHERE company=$1 AND id=$2 AND kind='order'",[company,d.source]);

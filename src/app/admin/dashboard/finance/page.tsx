@@ -8,8 +8,13 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin/session";
 import { AdminShell } from "@/components/AdminShell";
 import { financeMetrics } from "@/lib/admin/metrics";
-import { DashboardTabs, Section, StatCard, TableCard, naira, usd } from "../ui";
+import { DashboardTabs, Section, StatCard, TableCard } from "../ui";
 
+function amount(minor:string,currency:string){
+ const n=BigInt(minor),absolute=n<0n?-n:n;
+ return currency+" "+(n<0n?"−":"")+(absolute/100n).toLocaleString("en-NG")+"."+(absolute%100n).toString().padStart(2,"0");
+}
+const owner=(type:string)=>type==="user"?"Personal":type==="business"?"Business":type;
 export const dynamic = "force-dynamic";
 
 // Finance dashboard — balances, obligations and money movement this month.
@@ -19,9 +24,9 @@ export default async function FinanceDashboardPage() {
 
   if(!await roleHasPermission(session.role,"reconciliation.view"))redirect("/admin");
   await logAudit(session.adminUserId,"finance_view","dashboard","finance",{reason:"Finance dashboard"});
-  const m = await financeMetrics();
-  const education = await educationCases(session.adminUserId);
-  const cases = await cardCases(session.adminUserId);
+  const [m,education,cases]=await Promise.all([
+    financeMetrics(),educationCases(session.adminUserId),cardCases(session.adminUserId)
+  ]);
 
   return (
     <AdminShell adminEmail={session.email}>
@@ -34,32 +39,21 @@ export default async function FinanceDashboardPage() {
         </p>
         <DashboardTabs active="finance" />
 
-        <Section title="Customer wallet liabilities">
-          {m.walletLiabilities.length === 0 ? (
-            <StatCard label="Wallets" value="—" sub="No wallet balances yet" />
-          ) : (
-            m.walletLiabilities.map((w) => (
-              <StatCard
-                key={w.currency}
-                label={`${w.currency} wallets`}
-                value={w.currency === "USD" ? usd(w.totalMinor) : naira(w.totalMinor)}
-                sub={`${w.wallets.toLocaleString()} accounts`}
-              />
-            ))
-          )}
-          <StatCard
-            label="Held reservations"
-            value={naira(m.reservationsHeldMinor)}
-            sub={`${m.reservationsHeld.toLocaleString()} holds awaiting settle/release`}
-            tone={m.reservationsHeld > 0 ? "warn" : "default"}
-          />
+        <Section title="Wallet liabilities · posted ledger">
+          {!m.wallets.length&&<StatCard label="Wallets" value="—" sub="No accounts yet"/>}
+          {m.wallets.map(w=><StatCard key={w.owner+w.currency} label={owner(w.owner)+" · "+w.currency}
+            value={amount(w.total,w.currency)} tone={Number(w.discrepancies)?"warn":"default"}
+            sub={w.wallets+" accounts · "+(Number(w.discrepancies)?w.discrepancies+" balance mismatches · absolute difference "+amount(w.variance,w.currency):"Cached balances match")}/>)}
         </Section>
-
-        <Section title="Money movement (month to date)">
-          <StatCard label="Wallet funding" value={naira(m.fundingMtd.totalMinor)} sub={`${m.fundingMtd.count.toLocaleString()} deposits`} tone="good" />
-          <StatCard label="Withdrawals" value={naira(m.withdrawalsMtd.totalMinor)} sub={`${m.withdrawalsMtd.count.toLocaleString()} payouts`} />
-          <StatCard label="Refunds" value={naira(m.refundsMtd.totalMinor)} sub={`${m.refundsMtd.count.toLocaleString()} refunds`} tone={m.refundsMtd.count > 0 ? "warn" : "default"} />
-          <StatCard label="FX conversions" value={usd(m.fxConversionsMtd.usdMinor)} sub={`${m.fxConversionsMtd.count.toLocaleString()} USD→NGN conversions`} />
+        <Section title="Funds on hold">
+          {!m.held.length&&<StatCard label="Held reservations" value="None"/>}
+          {m.held.map(h=><StatCard key={h.owner+h.currency} label={owner(h.owner)+" · "+h.count+" held"}
+            value={amount(h.total,h.currency)} sub={"Oldest hold · "+h.oldest.toISOString().slice(0,16).replace("T"," ")+" UTC"} tone="warn"/>)}
+        </Section>
+        <Section title="Money movement by status · month to date">
+          {!m.activity.length&&<StatCard label="Activity" value="No records"/>}
+          {m.activity.map(a=><StatCard key={[a.type,a.currency,a.status].join("-")} label={a.type.replaceAll("_"," ")+" · "+a.currency}
+            value={amount(a.total,a.currency)} sub={a.count+" · "+a.status.replaceAll("_"," ")} tone={a.status==="failed"?"warn":"default"}/>)}
         </Section>
 
         {simulationAllowed()?<SupplierQueue/>:<p className="text-sm text-text-secondary">Supplier recovery cases are available only in the test environment.</p>}
@@ -80,7 +74,7 @@ export default async function FinanceDashboardPage() {
           <TableCard
             title="Finance tools"
             rows={[
-              { label: "Transactions ledger", value: "→", sub: "Search and refund transactions", href: "/admin" },
+              { label: "Transactions ledger", value: "→", sub: "Search orders and trace settlements", href: "/admin/dashboard/transactions" },
               { label: "FX rates", value: "→", sub: "Mid rate and spread configuration", href: "/admin/rates" },
               { label: "Catalog pricing", value: "→", sub: "Plan prices and margins", href: "/admin/rates" },
             ]}

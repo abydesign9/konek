@@ -34,17 +34,17 @@ export default async function AgentsDashboardPage() {
           <StatCard label="Active agents" value={active.toLocaleString()} tone="good" />
           <StatCard label="Pending applications" value={pending.toLocaleString()} tone={pending > 0 ? "warn" : "default"} href="/admin/agents" sub={pending > 0 ? "approve now →" : undefined} />
           <StatCard label="Suspended" value={suspended.toLocaleString()} tone={suspended > 0 ? "bad" : "default"} />
-          <StatCard label="Total float" value={naira(m.floatTotalMinor)} sub="across all agent float accounts" />
+          <StatCard label="Total float" value={naira(m.floatTotalMinor)} sub="NGN float accounts" />
         </Section>
 
-        <Section title="Commissions">
-          <StatCard label="Unpaid commissions" value={naira(m.unpaidCommissionsMinor)} tone={m.unpaidCommissionsMinor > 0 ? "warn" : "default"} sub="owed to agents — pay them out →" href="/admin/agents" />
+        <Section title="Commissions · NGN">
+          <StatCard label="Unpaid commissions" value={naira(m.unpaidCommissionsMinor)} tone={m.unpaidCommissionsMinor > 0 ? "warn" : "default"} sub="Review outstanding balances" href="/admin/agents" />
           <StatCard label="Earned this month" value={naira(m.commissionsMtdMinor)} tone="good" />
         </Section>
 
         <Section title="Top agents (MTD)">
           <TableCard
-            title="By commission earned"
+            title="By NGN commission earned"
             rows={m.topAgents.map((a, i) => ({
               label: `${i + 1}. ${a.email ?? a.phone ?? "agent"}`,
               value: naira(a.earnedMinor),

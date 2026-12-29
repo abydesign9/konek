@@ -137,6 +137,19 @@ test("moves a support reply to waiting and reviews FAQ publication separately",a
     expect(await getSupportStats()).toMatchObject({open:baseline.open+2,waitingOnCustomer:baseline.waitingOnCustomer});
     await addAdminReply(tickets[0].id,author,"Please send a reference",false);
     expect(await getSupportStats()).toMatchObject({open:baseline.open+1,waitingOnCustomer:baseline.waitingOnCustomer+1});
+    const {listMessagesForAdmin,closeTicket}=await import("@/lib/support/supportService");
+    const target=tickets[1].id;
+    await query("UPDATE support_messages SET priority='urgent',sla_due_at=now()-interval '1 hour' WHERE id=$1",[target]);
+    const breached=async()=> (await listMessagesForAdmin({status:"breached",priority:"urgent",page:1})).map(x=>x.id);
+    expect(await breached()).toContain(target);
+    const beforeClose=await getSupportStats();
+    await Promise.all([closeTicket(target,author),closeTicket(target,author)]);
+    expect(await breached()).not.toContain(target);
+    const afterClose=await getSupportStats();
+    expect(afterClose.byPriority.urgent??0).toBe(beforeClose.byPriority.urgent-1);
+    expect(afterClose.slaBreached).toBe(beforeClose.slaBreached-1);
+    expect((await query("SELECT actor_id FROM support_status_events WHERE message_id=$1 AND to_status='closed'",[target])).rows).toEqual([{actor_id:author}]);
+    expect((await query("SELECT actor FROM audit_log WHERE entity_id=$1 AND action='support_ticket_closed'",[target])).rows).toEqual([{actor:author}]);
     const draft=await createFaq(req("api/admin/faqs",{category:"general",question:"Find a transfer reference",answer:"Open the test receipt."}));
     expect(draft.status).toBe(200);
     const params=await draft.json() as {id:string};
@@ -167,4 +180,37 @@ test("publishes the homepage and restores its earlier content as a new revision"
  expect((await put({currentRevision:13,restoreRevision:12})).status).toBe(409);
  expect((await (await put({currentRevision:14,restoreRevision:13})).json()).page.revision).toBe(15);
  expect((await (await GET()).json()).page.title).toBe(initial.title);
+});
+
+test("reports company wallets separately by currency and checks posted balances",async()=>{
+  const {financeMetrics}=await import("@/lib/admin/metrics");
+  const user=await owner(),company=randomUUID();
+  await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,kyb_status,business_type) VALUES($1,$2,'Test Trading','verified','sme')",[company,user]);
+  const before=await financeMetrics();
+  for(const [currency,amount] of [["EUR",12345],["NGN",67890]] as const){
+    const account=await getOrCreateAccount("business",company,currency,"wallet");
+    const gateway=await getPlatformAccount(currency,"gateway");
+    await postJournal({description:"Synthetic wallet",journalType:"adjustment",entries:[
+      {accountId:gateway,currency,amountMinor:-amount},{accountId:account,currency,amountMinor:amount}]});
+    const get=(m:typeof before)=>m.wallets.find(w=>w.owner==="business"&&w.currency===currency);
+    const result=get(await financeMetrics());
+    expect(Number(result?.total)-Number(get(before)?.total??0)).toBe(amount);
+    expect(result?.variance).toBe(get(before)?.variance??"0");
+  }
+});
+
+test("counts only matched bulk deliveries and keeps foreign commission outside NGN",async()=>{
+  const {businessMetrics,agentMetrics}=await import("@/lib/admin/metrics");
+  const user=await owner(),company=randomUUID(),batch=randomUUID(),item=randomUUID(),txn=randomUUID();
+  const before=await businessMetrics(),agent=randomUUID(),prior=await agentMetrics();
+  await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,kyb_status,business_type) VALUES($1,$2,'Fixture Store','verified','sme')",[company,user]);
+  await query("INSERT INTO bulk_batches(id,business_account_id,purpose,total_items,total_amount_minor,currency) VALUES($1,$2,'rewards',4,40000,'NGN')",[batch,company]);
+  await query("INSERT INTO transactions(id,user_id,idempotency_key,type,status,currency,amount_minor,recipient) VALUES($1,$2,$3,'data','delivered','NGN',10000,$4)",[txn,user,'bulk:'+batch+':'+item,{businessAccountId:company}]);
+  await query("INSERT INTO bulk_batch_items(id,batch_id,recipient,status,txn_id) VALUES($1,$2,'{}','delivered',$3),(gen_random_uuid(),$2,'{}','failed',null),(gen_random_uuid(),$2,'{}','pending',null),(gen_random_uuid(),$2,'{}','delivered',$3)",[item,batch,txn]);
+  expect(await businessMetrics()).toMatchObject({bulkVolumeMtdMinor:before.bulkVolumeMtdMinor+10000,
+    failedItems:before.failedItems+1,pendingItems:before.pendingItems+1,unmatchedItems:before.unmatchedItems+1});
+  await query("INSERT INTO agents(id,user_id,commission_rate) VALUES($1,$2,0.03)",[agent,user]);
+  await query("INSERT INTO agent_commissions(agent_id,amount_minor,currency) VALUES($1,250,'USD'),($1,700,'NGN')",[agent]);
+  expect(await agentMetrics()).toMatchObject({unpaidCommissionsMinor:prior.unpaidCommissionsMinor+700,
+    commissionsMtdMinor:prior.commissionsMtdMinor+700});
 });
