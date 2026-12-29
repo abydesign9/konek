@@ -40,22 +40,26 @@ export function EmployeesClient() {
   const [notice,notify]=useState("");
   const [failed,fail]=useState(false);
   const version=useRef(0);
-  async function load(){
+  async function load(signal?:AbortSignal){
     const id=++version.current;
-    fail(false);
     try{
-      const list=await businessFetch("/api/business/employees");
+      const list=await businessFetch("/api/business/employees",{signal});
       const rows=await list.json();
-      if(version.current!==id)return;
+      if(signal?.aborted||version.current!==id)return;
       if(!list.ok||!Array.isArray(rows.employees))throw Error();
+      fail(false);
       setCanManage(rows.canManage===true);
       payAccess(rows.payroll===true);
       setEmployees(rows.employees);
     }catch{
-      if(version.current===id){fail(true);setEmployees(null);setCanManage(false);payAccess(false);}
+      if(!signal?.aborted&&version.current===id){fail(true);setEmployees(null);setCanManage(false);payAccess(false);}
     }
   }
-  useEffect(()=>{void load();return ()=>{version.current++}},[]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void load(controller.signal);
+    return ()=>controller.abort();
+  },[]);
   async function save(method:string,payload:unknown,person?:Employee){
     if(saving)return;
     setSaving(true);setError(null);notify("");
