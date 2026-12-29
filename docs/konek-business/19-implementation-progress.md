@@ -410,3 +410,7 @@ Continue with role-safe reporting and approval entitlements, scoped API expansio
 ### Admin accessibility follow-up
 
 The protected Preview at 80298a8 passed six unauthenticated SSO checks. The follow-up corrected two unnamed controls in the agent roster. Six more Admin scenarios passed in isolated Chrome. The [updated gallery register](36-offline-views.csv) covers 84 views. [Report 37](37-preview-and-entitlements.md) distinguishes the build checks from the visual coverage and outstanding work.
+
+### Admin catalogue and import
+
+[Report 37](37-preview-and-entitlements.md) covers the protected a296e2e deployment, final mock regression and subsequent catalogue field labels. The 98-view register covers 14 more commercial views and 76 related handoff references. See the outstanding release, design and API items in the report.

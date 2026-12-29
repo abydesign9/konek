@@ -40,3 +40,11 @@ GitHub Defensive checks passed for 80298a8. The [second protected Preview](https
 The subsequent browser pass added six Admin scenarios with seven captures per width. The agent tier and percentage fields lacked accessible names. Both now include the agent identity. The repeat checked campaign budget validation, a simulated referral reversal preview, missing agent proof, accrual review, page revision preview and checklist comparison. All six passed at four widths. The roster change also passed TypeScript and lint.
 
 The updated local gallery has 84 views at two presentation widths, with 168 checked PNGs. The local comparison pages map 73 of those views to 64 distinct design references. Of 304 in-scope handoff entries, 240 lack a paired capture here. This comparison is a review aid. It does not establish 240 missing features or sign off the other 64. Four guide entries and two Personal entries were excluded. The original screen inventory remains intact.
+
+## Catalogue and commercial review follow-up
+
+[Preview a296e2e](https://konekapp-hg4ob0fll-konek.vercel.app) reached READY with SSO on all six tested routes and no scheduled jobs. The lab matched 1,188 checked files at that revision. The repeat passed 349 unit tests and 248 integration tests on 130 migrations. GitHub Defensive checks passed.
+
+A later test included a 37-item catalogue. The first pass identified missing service, vendor, markup and row-price names. Admin now has explicit accessible names for these controls, catalogue search and price-sheet inputs. TypeScript and ESLint passed. The browser harness also needed its Admin queue component and current synthetic role properties. The rerun checked 14 views across four widths including import, finance review, operations, expense entry, commissions and approvals. The selected control roles had no missing names and there was no page-level horizontal overflow. No prices, commissions or provider records were changed.
+
+The gallery now has 98 views and 196 validated PNGs. The comparison currently pairs 76 of the 304 in-scope design references. The remaining 228 have no paired capture in this set. These are coverage counts, not a feature completion percentage. The local comparison pages and original handoff remain outside the public repository.

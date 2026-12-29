@@ -286,7 +286,7 @@ export function CatalogTable({
     <div>
       {/* Toolbar */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <select value={service} onChange={(e) => setService(e.target.value)} className="rounded-lg border border-border-soft px-2 py-1.5 text-xs">
+        <select aria-label="Filter by service" value={service} onChange={(e) => setService(e.target.value)} className="rounded-lg border border-border-soft px-2 py-1.5 text-xs">
           <option value="all">All services</option>
           {services.map((s) => (
             <option key={s} value={s}>
@@ -294,7 +294,7 @@ export function CatalogTable({
             </option>
           ))}
         </select>
-        <select value={vendor} onChange={(e) => setVendor(e.target.value)} className="rounded-lg border border-border-soft px-2 py-1.5 text-xs">
+        <select aria-label="Filter by vendor" value={vendor} onChange={(e) => setVendor(e.target.value)} className="rounded-lg border border-border-soft px-2 py-1.5 text-xs">
           <option value="all">All providers</option>
           {vendors.map((v) => (
             <option key={v} value={v}>
@@ -303,7 +303,7 @@ export function CatalogTable({
           ))}
         </select>
         <input
-          value={search}
+          aria-label="Search catalogue by name, code or network" value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, code or network…"
           className="min-w-[180px] flex-1 rounded-lg border border-border-soft px-3 py-1.5 text-xs"
@@ -320,7 +320,7 @@ export function CatalogTable({
           {selected.size > 0 ? `${selected.size} selected` : `all ${visible.length} shown`} at cost +
         </span>
         <input
-          value={markupPct}
+          aria-label="Markup percentage" value={markupPct}
           onChange={(e) => {
             setMarkupPct(e.target.value.replace(/[^\d.]/g, ""));
             setPreview(null);
@@ -375,13 +375,13 @@ export function CatalogTable({
           </p>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <input
-              value={importVendor}
+              aria-label="Price sheet provider" value={importVendor}
               onChange={(e) => setImportVendor(e.target.value)}
               placeholder="Provider (vendor)"
               className="w-40 rounded-lg border border-border-soft px-2 py-1.5 text-xs"
             />
             <input
-              value={importService}
+              aria-label="Default service for imported rows" value={importService}
               onChange={(e) => setImportService(e.target.value)}
               placeholder="Default service type (if not in sheet)"
               className="w-56 rounded-lg border border-border-soft px-2 py-1.5 text-xs"
@@ -392,7 +392,7 @@ export function CatalogTable({
             </label>
           </div>
           <input
-            ref={fileRef}
+            aria-label="Choose price sheet" ref={fileRef}
             type="file"
             accept=".csv,.tsv,text/csv,text/tab-separated-values,.xlsx,.xls,.pdf"
             onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
@@ -520,7 +520,7 @@ export function CatalogTable({
                   <td className="py-2 pr-3 text-right text-xs tabular-nums">{money(cost, item.currency)}</td>
                   <td className="py-2 pr-3 text-right">
                     <input
-                      value={draft ?? (price / 100).toString()}
+                      aria-label={`Selling price in ${item.currency} for ${item.name}, ${item.external_id || item.id}`} value={draft ?? (price / 100).toString()}
                       onChange={(e) => setPriceDrafts((d) => ({ ...d, [item.id]: e.target.value.replace(/[^\d.]/g, "") }))}
                       onBlur={() => draft != null && savePrice(item)}
                       className={`w-24 rounded-lg border px-2 py-1 text-right text-xs tabular-nums ${
