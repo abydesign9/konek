@@ -28,7 +28,12 @@ export default async function Audit({searchParams: searchParamsPromise}:{searchP
  CASE WHEN detail->>'businessId' IS NOT NULL OR entity IN ('business_account','business_books','business_card','business_team_member') THEN 'Business'
  WHEN entity IN ('admin_user','admin_role','audit_log','admin_session') THEN 'Staff'
  WHEN entity IN ('user','user_session','personal_account') THEN 'Personal' ELSE 'Other' END scope,
- CASE WHEN action='admin_user_deactivated' AND detail->>'reason'=ANY($4::text[]) THEN detail->>'reason' ELSE '—' END reason
+ CASE WHEN action='admin_user_deactivated' AND detail->>'reason'=ANY($4::text[]) THEN detail->>'reason'
+ WHEN entity='business_employee' AND action='business_employee_status_changed' AND detail->>'before' IN ('active','inactive')
+ AND detail->>'after' IN ('active','inactive') THEN concat(detail->>'before',' → ',detail->>'after')
+ WHEN entity='business_employee' AND jsonb_typeof(detail->'fields')='array' THEN
+   (SELECT string_agg(replace(field,'_',' '),', ') FROM jsonb_array_elements_text(detail->'fields') field WHERE field IN ('full_name','network','phone','department'))
+ ELSE '—' END reason
  FROM audit_log WHERE ($1::bigint IS NULL OR id<$1))
  SELECT * FROM events WHERE ($3='All' OR scope=$3) AND ($2='' OR strpos(lower(replace(action,'_',' ')),lower(replace($2,'_',' ')))>0
  OR strpos(lower(entity),lower($2))>0 OR id::text=trim(leading '#' from $2) OR strpos(lower(actor),lower($2))>0)

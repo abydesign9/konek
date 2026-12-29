@@ -2,7 +2,7 @@
 import {RosterUpload} from "@/components/RosterUpload";
 import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { BusinessShell } from "@/components/BusinessShell";
 import { NetworkLogo } from "@/components/NetworkLogo";
 
@@ -13,12 +13,13 @@ interface Employee {
   phone: string;
   network: string;
   status: string;
+  revision:string;
+  created_at:string;
 }
 
 const NETWORKS = ["mtn", "glo", "airtel", "9mobile"];
 
 export function EmployeesClient() {
-  const [businessName, setBusinessName] = useState<string | undefined>();
   const [canManage, setCanManage] = useState(false);
   const [employees, setEmployees] = useState<Employee[] | null>(null);
   const [search, setSearch] = useState("");
@@ -34,18 +35,43 @@ export function EmployeesClient() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function load() {
-    businessFetch("/api/business/me")
-      .then((r) => r.json())
-      .then((d) => {
-        setBusinessName(d.business?.legal_name);
-        setCanManage(d.role === "owner" || d.role === "admin" || d.role === "hr");
-      });
-    businessFetch("/api/business/employees")
-      .then((r) => r.json())
-      .then((d) => setEmployees(d.employees ?? []));
+  const [selected,select]=useState<Employee|null>(null);
+  const [payroll,payAccess]=useState(false);
+  const [notice,notify]=useState("");
+  const [failed,fail]=useState(false);
+  const version=useRef(0);
+  async function load(){
+    const id=++version.current;
+    fail(false);
+    try{
+      const list=await businessFetch("/api/business/employees");
+      const rows=await list.json();
+      if(version.current!==id)return;
+      if(!list.ok||!Array.isArray(rows.employees))throw Error();
+      setCanManage(rows.canManage===true);
+      payAccess(rows.payroll===true);
+      setEmployees(rows.employees);
+    }catch{
+      if(version.current===id){fail(true);setEmployees(null);setCanManage(false);payAccess(false);}
+    }
   }
-  useEffect(load, []);
+  useEffect(()=>{void load();return ()=>{version.current++}},[]);
+  async function save(method:string,payload:unknown,person?:Employee){
+    if(saving)return;
+    setSaving(true);setError(null);notify("");
+    try{
+      const response=await businessFetch("/api/business/employees"+(person?"/"+person.id:""),{
+        method,headers:{"Content-Type":"application/json",...(person?{"x-employee-revision":person.revision}:{})},
+        body:payload?JSON.stringify(payload):undefined});
+      const result=await response.json();
+      if(!response.ok){setError(result.error||"Could not update the directory.");return;}
+      notify(method==="DELETE"?"Employee removed.":typeof result.added==="number"?
+        result.added+" added · "+result.updated+" updated":"Employee saved.");
+      select(null);resetForm();setBulkText("");
+      await load();
+    }catch{setError("Update not confirmed. Refresh the directory before retrying.");}
+    finally{setSaving(false);}
+  }
 
   function resetForm() {
     setFullName("");
@@ -56,76 +82,29 @@ export function EmployeesClient() {
     setError(null);
   }
 
-  async function addSingle() {
-    if (!fullName.trim() || phone.length < 10) {
-      setError("Name and a valid phone number are required");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    const res = await businessFetch("/api/business/employees", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName, department: department || null, phone, network }),
-    });
-    setSaving(false);
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setError(d.error ?? "Could not add employee");
-      return;
-    }
-    resetForm();
-    load();
+  function addSingle(){
+    return save("POST",{fullName,department:department||null,phone,network});
   }
-
-  async function addBulk() {
-    const rows = bulkText
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [name, dept, net, ph] = line.split(",").map((s) => s.trim());
-        return { fullName: name, department: dept || null, network: net, phone: ph };
-      });
-    if (rows.length === 0) {
-      setError("Add at least one row");
-      return;
+  function addBulk(){
+    const lines=bulkText.split("\n").map(l=>l.trim()).filter(Boolean);
+    if(!lines.length||lines.some(l=>l.split(",").length!==4)){
+      setError("Enter four columns on every row.");return;
     }
-    setSaving(true);
-    setError(null);
-    const res = await businessFetch("/api/business/employees", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rows }),
+    const rows=lines.map(line=>{
+      const [fullName,department,network,phone]=line.split(",").map(s=>s.trim());
+      return {fullName,department,network:network.toLowerCase(),phone};
     });
-    setSaving(false);
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setError(d.error ?? "Could not import employees");
-      return;
-    }
-    resetForm();
-    load();
+    return save("POST",{rows});
   }
-
-  async function toggleStatus(e: Employee) {
-    const next = e.status === "active" ? "inactive" : "active";
-    await businessFetch(`/api/business/employees/${e.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: next }),
-    });
-    load();
+  function toggleStatus(e:Employee){
+    return save("PATCH",{status:e.status==="active"?"inactive":"active",revision:e.revision},e);
   }
-
-  async function remove(id: string) {
-    if (!confirm("Remove this employee from your directory?")) return;
-    await businessFetch(`/api/business/employees/${id}`, { method: "DELETE" });
-    load();
+  function remove(e:Employee){
+    if(confirm("Remove "+e.full_name+" from this directory?"))void save("DELETE",null,e);
   }
 
   return (
-    <BusinessShell businessName={businessName}>
+    <BusinessShell>
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -175,7 +154,7 @@ export function EmployeesClient() {
               <input
                 aria-label="Phone number" value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="Phone number"
+                placeholder="Phone number" type="tel"
                 className="min-h-11 min-w-0 rounded-xl border border-border-soft px-4 py-2.5 text-sm"
               />
               <select
@@ -205,7 +184,7 @@ export function EmployeesClient() {
         {showAdd === "bulk" && (
           <div className="raviion-card-shadow mt-5 rounded-2xl bg-white p-5">
             <p className="mb-1 font-heading text-sm font-bold text-indigo">Import employee list</p>
-            <p className="mb-3 text-xs text-text-secondary">One employee per line: name, department, network, phone</p>
+            <p className="mb-3 text-xs text-text-secondary">Enter name, department, network and phone on each line. Existing numbers update the matching employee.</p>
             <textarea
               aria-label="Employee list, one per line in name, department, network, phone order" value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
@@ -224,11 +203,16 @@ export function EmployeesClient() {
           </div>
         )}
 
+        {notice&&<p role="status" className="my-3 text-sm font-semibold text-indigo">{notice}</p>}
+        {error&&!selected&&!showAdd&&<p role="alert" className="my-3 text-sm text-red-600">{error}</p>}
+        {failed&&<div role="alert" className="my-5">Directory unavailable. Check your access. <button className="rv-ctl" onClick={()=>void load()}>Retry</button></div>}
+        {selected&&<EmployeeProfile person={selected} edit={canManage} payroll={payroll} error={error} busy={saving}
+          close={()=>{select(null);setError(null)}} submit={profile=>void save("PATCH",{profile,revision:selected.revision},selected)}/>}
         <div className="raviion-card-shadow mt-5 overflow-hidden rounded-2xl bg-white"><h2 className="px-5 pt-5">Directory</h2>
-          {employees === null && <p className="px-5 py-8 text-center text-sm text-text-secondary">Loading…</p>}
+          {employees === null && !failed && <p className="px-5 py-8 text-center text-sm text-text-secondary">Loading…</p>}
           {employees?.length === 0 && (
             <p className="px-5 py-10 text-center text-sm text-text-secondary">
-              No employees yet. Add your first one to start distributing benefits.
+              {canManage?"No employees yet. Add your first employee to start distributing benefits.":"No employees have been added yet."}
             </p>
           )}
           {employees && employees.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft p-4">
@@ -257,7 +241,8 @@ export function EmployeesClient() {
               <tbody>
                 {visible.map((e) => (
                   <tr key={e.id} className="border-b border-border-soft last:border-0 hover:bg-hover-tint">
-                    <td className="break-words px-5 py-3.5 font-semibold text-indigo"><span aria-hidden="true" className="mr-3 hidden h-9 w-9 place-items-center rounded-full bg-indigo/5 text-sm xl:inline-grid">{e.full_name.slice(0,1).toUpperCase()}</span>{e.full_name}</td>
+                    <td className="break-words px-5 py-3.5 font-semibold text-indigo"><span aria-hidden="true" className="mr-3 hidden h-9 w-9 place-items-center rounded-full bg-indigo/5 text-sm xl:inline-grid">{e.full_name.slice(0,1).toUpperCase()}</span><button type="button" disabled={saving} aria-haspopup="dialog" onClick={()=>{resetForm();notify("");select(e)}}
+                      className="min-h-10 max-w-full break-words text-left font-semibold text-indigo underline decoration-indigo/30 underline-offset-4 hover:decoration-indigo">{e.full_name}</button></td>
                     <td className="break-words px-5 py-3.5 text-text-secondary">{e.department || "—"}</td>
                     <td className="px-5 py-3.5">
                       <span className="flex items-center gap-2">
@@ -276,10 +261,10 @@ export function EmployeesClient() {
                     </td>
                     {canManage && (
                       <td className="px-5 py-3.5 text-right xl:whitespace-nowrap">
-                        <button onClick={() => toggleStatus(e)} className="mr-3 text-xs font-semibold text-indigo hover:underline">
+                        <button disabled={saving} onClick={() => toggleStatus(e)} className="mr-3 text-xs font-semibold text-indigo hover:underline">
                           {e.status === "active" ? "Deactivate" : "Activate"}
                         </button>
-                        <button onClick={() => remove(e.id)} className="text-xs font-semibold text-red-600 hover:underline">
+                        <button disabled={saving} onClick={() => remove(e)} className="text-xs font-semibold text-red-600 hover:underline">
                           Remove
                         </button>
                       </td>
@@ -293,4 +278,50 @@ export function EmployeesClient() {
       </div>
     </BusinessShell>
   );
+}
+
+function EmployeeProfile({person,edit,payroll,close,busy,error,submit}:{
+  person:Employee;edit:boolean;payroll:boolean;close:()=>void;busy:boolean;error:string|null;submit:(profile:object)=>void
+}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [editing,setEditing]=useState(false);
+  useEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    return ()=>el.close();
+  },[]);
+  const field="block w-full rounded-xl border border-border-soft bg-white p-3 text-base text-indigo";
+  return <dialog ref={dialog} aria-labelledby="employee-heading" onCancel={event=>{event.preventDefault();if(!busy)close()}}
+    className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-auto rounded-3xl bg-white p-0 text-indigo shadow-xl backdrop:bg-indigo/40">
+    <header className="flex items-start justify-between gap-3 bg-indigo/5 p-5">
+      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide">Employee profile</p>
+        <h2 id="employee-heading" className="mt-1 break-words font-heading text-xl font-bold">{person.full_name}</h2>
+        <p className="mt-1 text-sm capitalize">{person.status} · Added {new Date(person.created_at).toLocaleDateString("en-GB",{dateStyle:"medium"})}</p>
+      </div>
+      <button type="button" disabled={busy} onClick={close} className="rv-ctl">Close</button>
+    </header>
+    {editing?<form className="grid gap-4 p-5 text-sm" onSubmit={event=>{
+      event.preventDefault();
+      submit(Object.fromEntries(new FormData(event.currentTarget)));
+    }}>
+      <label>Full name<input name="fullName" maxLength={120} defaultValue={person.full_name} required className={field}/></label>
+      <label>Department<input name="department" maxLength={120} defaultValue={person.department||""} className={field}/></label>
+      <label>Phone number<input name="phone" type="tel" required defaultValue={person.phone} className={field}/></label>
+      <label>Mobile network<select name="network" defaultValue={person.network} className={field}>
+        {NETWORKS.map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+      <p>These changes affect the directory. Sign-in and bank details stay the same.</p>
+      {error&&<p role="alert" className="text-red-600">{error}</p>}
+      <div className="flex gap-3"><button disabled={busy} type="submit" className="rounded-xl bg-indigo px-4 py-3 font-semibold text-white">{busy?"Saving…":"Save changes"}</button>
+        <button disabled={busy} type="button" onClick={()=>setEditing(false)} className="rv-ctl">Cancel</button></div>
+    </form>:<div className="grid gap-5 p-5">
+      <dl className="grid gap-4 text-sm">
+        {[["Department",person.department||"Unassigned"],["Phone",person.phone],["Mobile network",person.network.toUpperCase()]].map(([label,value])=>
+          <div key={label} className="flex flex-wrap justify-between gap-2 border-b border-border-soft pb-3"><dt>{label}</dt><dd className="min-w-0 break-words font-semibold">{value}</dd></div>)}
+      </dl>
+      <div className="flex flex-wrap gap-3 text-sm">
+        {edit&&<button type="button" onClick={()=>setEditing(true)} className="rounded-xl bg-indigo px-4 py-3 font-semibold text-white">Edit profile</button>}
+        {payroll&&<a className="rv-ctl" href={"/business/books?view=Payroll&employee="+person.id}>Employment and pay</a>}
+      </div>
+    </div>}
+  </dialog>;
 }

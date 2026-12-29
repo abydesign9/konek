@@ -101,8 +101,11 @@ export function canDistribute(role: string): boolean {
   return CAN_DISTRIBUTE.has(role);
 }
 
+export function canManageTeam(role:string):boolean {
+  return CAN_MANAGE_TEAM.has(role);
+}
 export function assertCanManageTeam(role: string): void {
-  if (!CAN_MANAGE_TEAM.has(role)) throw new ForbiddenRoleError("manage the team", role);
+  if (!canManageTeam(role)) throw new ForbiddenRoleError("manage the team", role);
 }
 
 export function assertCanManageMoney(role: string): void {

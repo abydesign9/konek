@@ -223,7 +223,7 @@ export default function Books(){
   {tab==="Sales"&&!category&&<section className="panel"><h2>Sales history</h2><div className="rv-links mt-3">
    {kinds.Sales.map(k=><a href={"/business/books?view=Sales&kind="+k} key={k}>{names[k]}s</a>)}
    {["Contacts","Inventory","Activity",...(reviewer(a.role)?["Commissions"]:[])].map(k=><button key={k} onClick={()=>navigate(k)}>{k}</button>)}</div></section>}
-  {tab==="Payroll"&&<Workforce data={a} run={run} open={open}/>}
+  {tab==="Payroll"&&<Workforce key={paramsFromDashboard.get("employee")} initial={paramsFromDashboard.get("employee")||""} data={a} run={run} open={open}/>}
   {tab==="Expenses"&&<Budgets data={a} run={run}/>}
   {reports&&<Projects data={a} run={run} open={open}/>}
   {(summary||reports)&&<><div className="bar"><label>Reporting currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label>

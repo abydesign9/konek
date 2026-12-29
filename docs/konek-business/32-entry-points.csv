@@ -238,8 +238,8 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/business/employees/[id],DELETE,src/app/api/business/employees/[id]/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/employees/[id],PATCH,src/app/api/business/employees/[id]/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/employees/export,GET,src/app/api/business/employees/export/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/employees,GET,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,validate,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/employees,POST,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,validate,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/employees,GET,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,withTransaction,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/employees,POST,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,withTransaction,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/fee-statement,GET,src/app/api/business/fee-statement/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/fund,POST,src/app/api/business/fund/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,idempotencyKey,unverified,unmapped,verify transitive guards and host limits
 /api/business/me,GET,src/app/api/business/me/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits

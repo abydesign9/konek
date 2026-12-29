@@ -4,7 +4,8 @@ import { employeeDirectoryAccess } from "@/lib/business/requestTeam";
 import { listEmployees } from "@/lib/business/employeeService";
 
 function csvCell(value: string | number): string {
-  const s = String(value);
+  const raw=String(value);
+  const s=/^\s*[=+@-]/.test(raw)?"'"+raw:raw;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

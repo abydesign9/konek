@@ -10,17 +10,17 @@ import {Field,Select,type Run} from "./Compose";
 import {formValues,PayeeReview,Files,Facts} from "./Operations";
 
 type Props={data:Desk;run:Run;open:(id:string)=>void};
-export function Workforce({data,run,open}:Props){
- const [selected,pick]=useState("");
+export function Workforce({data,run,open,initial}:Props&{initial?:string}){
+ const [selected,pick]=useState(initial||"");
  const ops=data.operations,cash=cashier(data.role)&&data.plan==="standard";
  if(!ops||!reviewer(data.role))return null;
- const person=ops.workers.find(x=>x.id===selected)??ops.workers[0];
+ const person=selected?ops.workers.find(x=>x.id===selected):ops.workers[0];
  return <>
   {cash&&<section className="panel ops worker-ops">
    <p className="eyebrow">People · Finance access</p><h2>Employment and pay</h2>
    <div className="bar"><a href="/business/employees">Employee directory</a><a href="/business/settings">Invitations and access</a></div>
    <p className="muted">Add employees in the directory. Invitations and login roles are managed separately.</p>
-   {!person?<p>No employees yet.</p>:<>
+   {!person&&selected?<p role="alert">Employee unavailable in this workspace. <button onClick={()=>pick("")}>Show directory selection</button></p>:!person?<p>No employees yet.</p>:<>
      <label>Employee<select value={person.id} onChange={e=>pick(e.target.value)}>{ops.workers.map(x=><option key={x.id} value={x.id}>{x.full_name} · {x.department||"No department"} · {x.id.slice(0,8)}</option>)}</select></label>
      <Profile key={person.id+person.version} person={person} data={data} run={run} open={open}/>
    </>}
