@@ -1,7 +1,8 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import { PageHeader } from "@/components/PageHeader";
 import { CheckConsent } from "../CheckConsent";
 
@@ -15,7 +16,7 @@ export default function IdentityChecksPage() {
     setChecking(true);
     setError("");
     try {
-      const response = await fetch("/api/kyc/liveness", {method:"POST",headers:{"Content-Type":"application/json"},
+      const response = await accountFetch("/api/kyc/liveness", {method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({consent,version:"identity-check-v1",fixture:true})});
       const result = await response.json();
       if (!response.ok || result.status!=="verified" || result.livenessVerified!==true) {

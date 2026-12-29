@@ -78,9 +78,9 @@ export default function BusinessStart({owner,submit}:{owner:string;submit:(body:
           <button className={button} onClick={()=>go("certificate")}>{draft?.number?"Continue business application":"I have a CAC certificate"}</button>
         </section>
       </div>
-      {!eligible&&<p className="mt-5 rounded-xl bg-white p-4 text-sm">You can save a draft now. <Link href="/kyc" className="font-semibold underline">Verify your personal account</Link> before submitting.</p>}
+      {!eligible&&<p className="mt-5 rounded-xl bg-white p-4 text-sm">You can save a draft now. <Link href="/business-account/kyc" className="font-semibold underline">Verify your identity</Link> before submitting.</p>}
       <div className="mt-6 flex flex-wrap items-center gap-5 text-sm font-semibold">
-        <Link href="/business-solutions">Explore business tools →</Link><Link href="/home">Personal home</Link><Link href="/support">Get support</Link>
+        <Link href="/business-solutions">Explore business tools →</Link><Link href="/business-account/support">Get support</Link>
         {draft&&<button disabled={busy} className="text-red-700" onClick={()=>{if(confirm("Remove your saved draft from Ravion Business? This won’t affect a CAC filing."))void save(null);}}>Remove draft</button>}
       </div>
     </>:<>
@@ -102,7 +102,7 @@ export default function BusinessStart({owner,submit}:{owner:string;submit:(body:
             lock(true);try{await submit({registered:false,brand:form.name});}catch(e){say(e instanceof Error?e.message:"Refresh to check your workspace.");}finally{lock(false);}
           }}>Continue with my verified personal name</button>}
           {preparing&&!books&&<p>Management workspaces are paused. You can still save a draft.</p>}
-          {!eligible&&<Link className="font-semibold underline" href="/kyc">Check personal verification</Link>}
+          {!eligible&&<Link className="font-semibold underline" href="/business-account/kyc">Check verification</Link>}
         </form>
         <aside className={panel+" self-start text-sm leading-6"}>
           <h2 className="mb-4 font-heading text-xl font-bold">Business identity</h2>

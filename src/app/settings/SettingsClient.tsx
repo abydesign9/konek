@@ -1,8 +1,10 @@
 "use client";
+import {usePathname as useProductPath} from "next/navigation";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import {MenuPanel} from "@/components/V7Panels";
 import { PageHeader } from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
@@ -11,7 +13,7 @@ import { IconChevronRight } from "@/components/icons";
 type PinStep = "closed" | "current" | "new" | "confirm" | "otp";
 
 async function requestChangeOtp(purpose: "change_pin" | "change_password"): Promise<void> {
-  const res = await fetch("/api/auth/email-otp/request", {
+  const res = await accountFetch("/api/auth/email-otp/request", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ purpose }),
@@ -65,7 +67,7 @@ function ChangePinCard() {
   async function submit() {
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/auth/pin", {
+    const res = await accountFetch("/api/auth/pin", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currentPin: current, newPin: next, otp }),
@@ -82,7 +84,7 @@ function ChangePinCard() {
   }
 
   useEffect(() => {
-    fetch("/api/auth/pin")
+    accountFetch("/api/auth/pin")
       .then((r) => r.json())
       .then((d) => setHasPin(Boolean(d.hasPin)));
   }, []);
@@ -222,7 +224,7 @@ function ChangePasswordCard() {
   async function submit() {
     setSaving(true);
     setError(null);
-    const res = await fetch("/api/auth/password", {
+    const res = await accountFetch("/api/auth/password", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currentPassword: current, newPassword: next, otp }),
@@ -333,7 +335,7 @@ function BiometricsCard() {
 
   useEffect(() => {
     setSupported(typeof window !== "undefined" && !!window.PublicKeyCredential);
-    fetch("/api/settings/me")
+    accountFetch("/api/settings/me")
       .then((r) => r.json())
       .then((d) => setEnabled(Boolean(d.biometric_enabled)));
   }, []);
@@ -361,7 +363,7 @@ function BiometricsCard() {
       if (!credential) throw new Error("Could not register biometric unlock");
       const credentialId = bufToBase64Url(credential.rawId);
 
-      const res = await fetch("/api/settings/biometrics", {
+      const res = await accountFetch("/api/settings/biometrics", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: true, credentialId }),
@@ -377,7 +379,7 @@ function BiometricsCard() {
 
   async function disable() {
     setBusy(true);
-    await fetch("/api/settings/biometrics", {
+    await accountFetch("/api/settings/biometrics", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: false }),
@@ -430,7 +432,7 @@ function CloseAccountCard() {
   async function submit(finalPin: string) {
     setClosing(true);
     setError(null);
-    const res = await fetch("/api/account/close", {
+    const res = await accountFetch("/api/account/close", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pin: finalPin }),
@@ -473,12 +475,17 @@ function CloseAccountCard() {
 }
 
 export function SettingsClient() {
+  const business=useProductPath().startsWith("/business-account/");
   return (
     <main className="min-h-screen bg-background pb-12">
       <PageHeader title="Settings" backHref="/profile" />
 
       <div className="v7-stack">
-        <MenuPanel title="Account & security" items={[
+        {business?<MenuPanel title="Business account" items={[
+          ["Account information","Name, phone and address","/profile/account","contact"],
+          ["Verify identity","Requirements and progress","/kyc","badge-check"],
+          ["Sign-in sessions","Review your devices","/settings/sessions","monitor"]
+        ]}/>:<><MenuPanel title="Account & security" items={[
           ["Account information","Name, phone, email and address","/profile/account","contact"],
           ["Verify identity","See requirements and progress","/kyc","badge-check"],
           ["Transaction PIN","Set or change your four digits","#pin","lock"],
@@ -494,6 +501,7 @@ export function SettingsClient() {
           ["Account recovery","Get help signing in","/recover","key-round"],
           ["About Raviion","FAQs and support","/profile/about","info"]
         ]}/>
+        </>}
         <section className="scroll-mt-20" id="pin">
           <p className="mb-2 text-base font-bold text-indigo">Transaction PIN</p>
           <div className="flex flex-col gap-2.5">
@@ -534,14 +542,14 @@ export function SettingsClient() {
           <p className="mb-2 text-base font-bold text-indigo">Legal</p>
           <div className="flex flex-col gap-2.5">
             <Link
-              href="/settings/privacy"
+              href={business?"/privacy":"/settings/privacy"}
               className="flex items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
             >
               <span className="text-sm font-semibold text-indigo">Privacy policy</span>
               <IconChevronRight className="h-4 w-4 text-indigo/30" />
             </Link>
             <Link
-              href="/settings/terms"
+              href={business?"/terms":"/settings/terms"}
               className="flex items-center justify-between min-h-14 rounded-2xl bg-white px-4 py-3 raviion-card-shadow raviion-tile"
             >
               <span className="text-sm font-semibold text-indigo">Terms of service</span>
@@ -550,10 +558,10 @@ export function SettingsClient() {
           </div>
         </section>
 
-        <section>
+        {!business&&<section>
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-red-600/60">Danger zone</p>
           <CloseAccountCard />
-        </section>
+        </section>}
       </div>
     </main>
   );

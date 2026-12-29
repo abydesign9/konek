@@ -4,6 +4,6 @@ import { ApiClient } from "./ApiClient";
 
 export default async function BusinessApiPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <ApiClient />;
 }

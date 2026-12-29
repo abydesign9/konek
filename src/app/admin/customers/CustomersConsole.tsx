@@ -7,6 +7,7 @@ import { Card, PageHeader, Badge } from "@/components/adminUi";
 
 interface Customer {
   id: string;
+  product:"personal"|"business"|"legacy";
   full_name: string | null;
   email: string | null;
   phone: string;
@@ -39,9 +40,9 @@ export function CustomersConsole() {
   const [loading,setLoading]=useState(true);
   const latest=useRef(0);
   const [profile,showProfile]=useState("");
-  const personal=scope!=="Business";
+  const profiles=customers.filter(c=>scope==="All"||c.product==="legacy"||c.product===scope.toLowerCase());
   const business=canReview&&scope!=="Personal";
-  const rows=customers.filter(c=>!subset||c.status===subset);
+  const rows=profiles.filter(c=>!subset||c.status===subset);
   const firms=companies.filter(c=>[c.legal_name,c.reg_number,c.business_type,c.kyb_status].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
   useEffect(()=>{
     if(!canReview)return;
@@ -67,7 +68,7 @@ export function CustomersConsole() {
 
   function exportVisible(){
     const data=[["Scope","Reference","Status","Verification"],
-      ...(personal?rows.map(c=>["Personal",c.id,c.status,c.kyc_status]):[]),
+      ...rows.map(c=>[c.product,c.id,c.status,c.kyc_status]),
       ...(business?firms.map(c=>["Business",c.id,"",c.management_only?"Management only":c.kyb_status]):[])];
     const link=document.createElement("a");
     link.href=URL.createObjectURL(new Blob([csv(data)],{type:"text/csv;charset=utf-8"}));
@@ -96,11 +97,11 @@ export function CustomersConsole() {
         description="Search accounts and review verification. Closing an account ends access and preserves its financial history."
       />
       <div className="rv-actions mb-5">
-        <button className="rv-ctl" disabled={(personal&&(loading||error))||(business&&companyError)||(!(personal&&rows.length)&&!(business&&firms.length))} onClick={exportVisible}>Export visible statuses</button>
+        <button className="rv-ctl" disabled={loading||error||(business&&companyError)||(!rows.length&&!(business&&firms.length))} onClick={exportVisible}>Export visible statuses</button>
         <details className="rv-sections"><summary>Add account</summary>
           <p>Share a registration link so the account holder can verify their details.</p>
           {["Personal","Business"].map(kind=><button key={kind} className="rv-ctl" onClick={async()=>{
-            const url=location.origin+"/signup"+(kind==="Business"?"?next=/business":"");
+            const url=location.origin+(kind==="Business"?"/business-signup":"/signup");
             try{await navigator.clipboard.writeText(url);setMsg(kind+" registration link copied.");}catch{setMsg(url);}
           }}>Copy {kind.toLowerCase()} link</button>)}
         </details>
@@ -108,12 +109,12 @@ export function CustomersConsole() {
       </div>
       {msg && <p className="mb-3 text-sm font-semibold text-raviion-green">{msg}</p>}
 
-      {personal&&!error&&!loading&&<div className="rv-access-stats">
-       {["","suspended","closed"].map((s,i)=><button type="button" key={s} aria-pressed={s===subset} onClick={()=>setSubset(s)}>{["Personal profiles","Suspended","Closed"][i]}
-       <strong>{customers.filter(c=>!s||c.status===s).length}</strong><small>In results · View records →</small></button>)}
+      {!error&&!loading&&<div className="rv-access-stats">
+       {["","suspended","closed"].map((s,i)=><button type="button" key={s} aria-pressed={s===subset} onClick={()=>setSubset(s)}>{["Login profiles","Suspended","Closed"][i]}
+       <strong>{profiles.filter(c=>!s||c.status===s).length}</strong><small>In results · View records →</small></button>)}
       </div>}
       {business&&!companyError&&<div className="rv-access-stats">{["","pending","verified"].map((s,i)=><div className="rv-surface mb-4" key={s}>{["Businesses in results","Awaiting verification","Verified"][i]}<strong>{firms.filter(c=>!s||(!c.management_only&&c.kyb_status===s)).length}</strong></div>)}</div>}
-      {personal&&rows.filter(c=>c.id===profile).map(c=><section className="rv-surface mb-4" key={c.id} aria-label="Account details">
+      {rows.filter(c=>c.id===profile).map(c=><section className="rv-surface mb-4" key={c.id} aria-label="Account details">
         <button className="rv-ctl float-right" onClick={()=>showProfile("")}>Dismiss</button>
         <h2>{c.full_name||"Account details"}</h2>
         <p className="break-all">{c.id}</p><p>{c.email} · {c.phone}</p>
@@ -141,7 +142,7 @@ export function CustomersConsole() {
            <Badge tone={c.kyb_status==="verified"?"green":"gold"}>{c.management_only?"Management only":c.kyb_status}</Badge>
            <a className="rv-ctl" href={"/admin?business="+encodeURIComponent(c.id)+"#business-review"}>Review →</a></div>)}
         </section>}
-        {personal&&<><h3>Personal profiles</h3>{error?<p role="alert">Could not load profiles. <button onClick={()=>load(q)}>Retry</button></p>:loading?<p role="status">Loading profiles…</p>:<div className="overflow-x-auto">
+        {<><h3>{scope==="All"?"Customer":scope} login profiles</h3>{error?<p role="alert">Could not load profiles. <button onClick={()=>load(q)}>Retry</button></p>:loading?<p role="status">Loading profiles…</p>:<div className="overflow-x-auto">
           <table className="rv-history w-full text-left text-sm">
             <thead className="border-b border-border-soft text-xs uppercase text-text-secondary">
               <tr>
@@ -158,7 +159,7 @@ export function CustomersConsole() {
               {rows.map((c) => (
                 <tr key={c.id} className="border-b border-border-soft">
                   <td data-title="Customer" className="py-2 pr-3">
-                    <p className="font-medium text-indigo">{c.full_name ?? "Unnamed"}</p>
+                    <p className="font-medium text-indigo">{c.full_name ?? "Unnamed"}</p><small>{c.product==="legacy"?"Existing shared identity":c.product==="business"?"Business":"Personal"}</small>
                     <p className="text-[11px] text-text-secondary">{c.email ?? c.phone}</p>
                   </td>
                   <td data-title="Country" className="py-2 pr-3">{c.country_code}</td>

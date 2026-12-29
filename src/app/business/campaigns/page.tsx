@@ -4,6 +4,6 @@ import { CampaignsClient } from "./CampaignsClient";
 
 export default async function CampaignsPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <CampaignsClient />;
 }

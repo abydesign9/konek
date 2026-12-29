@@ -3,7 +3,7 @@ import {SpendingPlan} from "@/components/SpendingPlan";
 import {Avatar} from "@/components/Avatar";
 import {formatMoney,txnTypeLabel,formatDateTime} from "@/lib/format";
 import {SPEND_TYPES} from "@/lib/admin/metrics";
-import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
+
 import Link from "next/link";
 import {personal} from "@/lib/profile/personal";
 import { redirect } from "next/navigation";
@@ -70,7 +70,7 @@ export default async function HomeDashboard() {
     rows,
     balanceMinor,
     streak,
-    bizRows,
+
     carousel,
     recent,
     latest,
@@ -91,6 +91,7 @@ export default async function HomeDashboard() {
 
 
 
+
     getUserWalletAccount(userId,"NGN")
       .then((acc)=>getBalance(acc)),
 
@@ -100,15 +101,7 @@ export default async function HomeDashboard() {
 
 
 
-    query<{
-      id:string;
-      legal_name:string;
-    }>(
-      `SELECT id, legal_name
-       FROM business_accounts
-       WHERE owner_user_id = $1`,
-       [userId]
-    ).then((r)=>r.rows),
+
 
 
 
@@ -196,7 +189,7 @@ export default async function HomeDashboard() {
 
 
 
-  const business = bizRows[0] ?? null;const BUY_PATH: Record<RecentPurchase["type"], string> = {
+  const BUY_PATH: Record<RecentPurchase["type"], string> = {
     airtime: "/buy/airtime",
     data: "/buy/data",
     cable: "/buy/cable",
@@ -521,54 +514,9 @@ export default async function HomeDashboard() {
         discover: <PromoCarousel />,
       }}/>
 
-      {business && (
-
-        <section className="mt-8 px-5 sm:px-2">
-
-
-          <div className="mb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-raviion-green">Workspace</p>
-          <h2 className="mt-1 font-heading text-lg font-bold tracking-tight text-indigo">
-
-            Business
-
-          </h2>
-          </div>
-
-
-
-          <Link
-
-            href="/business"
-
-            className="raviion-tile block rounded-2xl border border-indigo/[0.06] bg-white px-4 py-4 shadow-sm"
-
-          >
-
-            <p className="text-sm font-semibold text-indigo">
-
-              {business.legal_name}
-
-            </p>
-
-
-            <p className="text-xs text-indigo/60">
-
-              Bulk airtime & data for your team →
-
-            </p>
-
-
-          </Link>
-
-
-        </section>
-
-      )}
-
       </div>
 
-      <div className="mt-4 px-4"><SetupCard/><WorkspaceSwitcher/></div>
+      <div className="mt-4 px-4"><SetupCard/></div>
       <OnboardingWrapper />
 
 

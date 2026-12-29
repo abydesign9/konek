@@ -8,6 +8,7 @@ import { query,withTransaction } from "@/lib/db";
 export type CustomerStatus = "active" | "suspended" | "closed";
 
 export interface CustomerRow {
+  product:"personal"|"business"|"legacy";
   id: string;
   full_name: string | null;
   email: string | null;
@@ -30,7 +31,9 @@ export async function listCustomers(search: string | null, limit = 50): Promise<
   }
   params.push(limit);
   const { rows } = await query<CustomerRow>(
-    `SELECT u.id, u.full_name, u.email, u.phone, u.country_code, u.status,
+    `SELECT u.id, COALESCE(pa.product,CASE WHEN EXISTS(SELECT 1 FROM business_accounts b WHERE b.owner_user_id=u.id)
+                OR EXISTS(SELECT 1 FROM business_team_members m WHERE m.user_id=u.id AND m.status='active')
+                THEN 'legacy' ELSE 'personal' END) product, u.full_name, u.email, u.phone, u.country_code, u.status,
             u.kyc_tier, u.kyc_status, u.created_at,
             COALESCE((SELECT ab.balance_minor FROM ledger_accounts la
                         JOIN account_balances ab ON ab.account_id = la.id
@@ -38,7 +41,7 @@ export async function listCustomers(search: string | null, limit = 50): Promise<
             COALESCE((SELECT ab.balance_minor FROM ledger_accounts la
                         JOIN account_balances ab ON ab.account_id = la.id
                        WHERE la.owner_type='user' AND la.owner_id=u.id AND la.kind='wallet' AND la.currency='USD'), 0) AS usd_minor
-       FROM users u
+       FROM users u LEFT JOIN raviion_personal.portal_accounts pa ON pa.user_id=u.id
        ${where}
        ORDER BY u.created_at DESC
        LIMIT $${params.length}`,

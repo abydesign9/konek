@@ -4,15 +4,15 @@ import { Suspense, useState } from "react";
 import {businessPath} from "@/lib/business/workspaceClient";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {PortalStory} from "@/components/PortalStory";
 import { AuthStory } from "@/components/AuthStory";
 
 function Login() {
   const router = useRouter();
   const params = useSearchParams();
-  const portal = Boolean(businessPath(params.get("next")));
-  const referralCode = params.get("ref");
+  const portal = usePathname()==="/business-login" || Boolean(businessPath(params.get("next")));
+  const referralCode = portal?null:params.get("ref");
 
   const [challenge,setChallenge] = useState(false);
   const [code,setCode] = useState("");
@@ -29,7 +29,7 @@ function Login() {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, code }),
+      body: JSON.stringify({ product:portal?"business":"personal", email, password, code }),
     });
     setLoading(false);
     if (res.status===202) { setChallenge(true); return; }
@@ -38,7 +38,7 @@ function Login() {
       setError(data.error ?? "Something went wrong");
       return;
     }
-    router.push(businessPath(params.get("next"))??(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
+    router.push(portal?(params.get("next")==="/business-account/support"?"/business-account/support?business=sales":businessPath(params.get("next"))??"/business"):(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
     router.refresh();
   }
 
@@ -126,8 +126,8 @@ function Login() {
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
           <div className="mt-4 flex items-center justify-between text-sm font-semibold text-indigo">
-            <Link href="/recover">Forgot password?</Link>
-            <Link href={businessPath(params.get("next"))?"/signup?next=/business":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>{portal?"Create a business profile":"Create account"}</Link>
+            <Link href={portal?"/business-recover":"/recover"}>Forgot password?</Link>
+            <Link href={portal?"/business-signup":referralCode ? `/signup?ref=${encodeURIComponent(referralCode)}` : "/signup"}>{portal?"Create a business account":"Create account"}</Link>
           </div>
         </div>
       </section>

@@ -5,11 +5,11 @@ import {ControlTitle,ControlLink,useRecords} from "../WorkspaceControls";
 import type {AuditEntry} from "@/lib/business/auditLogService";
 
 const tools=[
- ["A","Authenticator","Review available sign-in protection","Review","/settings#protection"],
- ["TP","Transaction PIN","Never share this code","Change","/settings#pin"],
- ["P","Password","Update your sign-in details","Change","/settings#security"],
- ["SD","Signed-in devices","Review sessions and sign out","Review","/settings/sessions"],
- ["RP","Recovery phone","Check your account phone number","Review","/profile/account"],
+ ["A","Authenticator","Review available sign-in protection","Review","/business-account/settings#protection"],
+ ["TP","Transaction PIN","Never share this code","Change","/business-account/settings#pin"],
+ ["P","Password","Update your sign-in details","Change","/business-account/settings#security"],
+ ["SD","Signed-in devices","Review sessions and sign out","Review","/business-account/settings/sessions"],
+ ["RP","Recovery phone","Check your account phone number","Review","/business-account/profile/account"],
  ["TA","Team access","Review members and roles","Manage","/business/settings#team"],
  ["WA","Workspace activity","Review recent account changes","Open","#activity"]
 ];

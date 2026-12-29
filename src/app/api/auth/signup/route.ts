@@ -1,4 +1,5 @@
 import { eligible } from "@/lib/auth/intake";
+import {emailAccess} from "@/lib/auth/product";
 import { simulationAllowed, unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { signUpWithPassword, InvalidEmailError, WeakPasswordError, EmailAlreadyInUseError } from "@/lib/auth/password";
@@ -10,7 +11,8 @@ import { grantSignupPromos } from "@/lib/promotions/promotionsService";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  if (!simulationAllowed() || !eligible(body?.intake)) return unavailable();
+  const business=body?.product==="business";
+  if (!emailAccess() || !eligible(body?.intake)) return unavailable();
   const fullName = body?.fullName;
   const email = body?.email;
   const password = body?.password;
@@ -40,17 +42,17 @@ export async function POST(req: NextRequest) {
   }
 
   // Email must be verified with the one-time code before an account is created.
-  const emailVerified = await verifyEmailOtp(email, code);
+  const emailVerified = await verifyEmailOtp(email, code,business?"business_signup":"signup");
   if (!emailVerified) {
     return NextResponse.json({ error: "That code is incorrect or has expired" }, { status: 401 });
   }
 
   try {
-    const { userId, key } = await signUpWithPassword(fullName, email, password, body.intake, referralCode);
-    await createSession(userId, { userAgent: req.headers.get("user-agent"), ip: clientIp(req) });
+    const { userId, key } = await signUpWithPassword(fullName, email, password, body.intake, business?null:referralCode,business?"business":"personal");
+    await createSession(userId, { business,userAgent: req.headers.get("user-agent"), ip: clientIp(req) });
     await logAudit(userId, "signup", "user", userId, { method: "email_password" });
     // Grant any active signup promos. Never let a promo failure break signup.
-    await grantSignupPromos(userId).catch(() => {});
+    if(!business&&simulationAllowed())await grantSignupPromos(userId).catch(() => {});
     return NextResponse.json({ ok: true, key }, {headers:{"Cache-Control":"no-store"}});
   } catch (err) {
     if (err instanceof InvalidEmailError) return NextResponse.json({ error: err.message }, { status: 400 });

@@ -9,14 +9,14 @@ export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props)
   const companies=choices.filter(c=>!c.invitation);
   const invites=choices.filter(c=>c.invitation);
   return <section aria-label="Choose a workspace" className="rounded-3xl border border-indigo/10 bg-white p-5 text-left text-indigo shadow-sm">
-    <h2 className="font-heading text-lg font-bold">Switch workspace</h2>
+    <h2 className="font-heading text-lg font-bold">Choose a business</h2>
     <p className="mb-4 mt-1 text-xs leading-5 text-indigo/70">Switching clears unsent forms and quotes in this tab.</p>
     <div className="space-y-2">
-      {[{id:"personal",name:"Personal",role:"My wallet",status:"verified"},...companies].map(c=>
+      {companies.map(c=>
         <button key={c.id} type="button" disabled={busy} aria-pressed={active===c.id} onClick={()=>select(c.id)}
           className={"flex w-full items-center gap-3 rounded-2xl border p-3 text-left "+(active===c.id?"border-indigo bg-indigo text-white":"border-indigo/10 bg-white text-indigo hover:bg-ivory")}>
           <span className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold "+(active===c.id?"bg-white/15":"bg-indigo/5")}>
-            {c.id==="personal"?<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>:c.name.split(" ").slice(0,2).map(w=>w[0]).join("").toUpperCase()}
+            {c.name.split(" ").slice(0,2).map(w=>w[0]).join("").toUpperCase()}
           </span>
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{c.name}</span>
             <span className="block text-xs capitalize opacity-80">{c.role} · NGN{c.status!=="verified"?" · "+c.status:""}</span></span>
@@ -40,7 +40,7 @@ export const useActiveWorkspace=()=>useContext(ActiveWorkspace);
 export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
   const business=children!==undefined;
   const [options,setOptions]=useState<Options>();
-  const [active,setActive]=useState<string|null>(business?null:"personal");
+  const [active,setActive]=useState<string|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [target,setTarget]=useState<Choice|null>(null);
@@ -129,14 +129,6 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     }catch{setError("Could not verify this workspace. Reload and try again.");}
     finally{setBusy(false);}
   }
-  function personalPlans(){
-    if(!business||!options||busy)return;
-    try{
-      sessionStorage.removeItem("konek.workspace."+options.user);
-      setLeaving(true);
-      location.replace("/esim");
-    }catch{setError("Allow tab storage before switching to Personal.");}
-  }
   function select(id:string) {
     if(id===active){setTarget(null);setOpen(false);return;}
     const next=options?.choices.find(c=>c.id===id&&!c.invitation);
@@ -144,11 +136,11 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     if(!options) return;
     try {
       const key="konek.workspace."+options.user;
-      if(id==="personal") sessionStorage.removeItem(key); else sessionStorage.setItem(key,id);
+      sessionStorage.setItem(key,id);
       const deep=business&&!active&&id!=="apply"&&location.pathname.startsWith("/business/");
-      window.location.replace(id==="personal"?"/home":deep?location.pathname+location.search+location.hash:"/business");
+      window.location.replace(deep?location.pathname+location.search+location.hash:"/business");
     } catch {
-      if(id==="personal"){location.replace("/home");return;}
+
       if(id==="apply"&&location.pathname!=="/business"){setError("Allow tab storage to register a business from this page.");return;}
       setActive(id);setOpen(false);setError("");
     }
@@ -162,7 +154,7 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
         body:JSON.stringify({action:"decline",invitation:c.invitation,role:c.role})});
       if(res.status===401){setOptions(undefined);setActive(null);setExpired(true);setError("Your session expired.");return;}
       if(!res.ok||!(await res.json()).declined)throw new Error();
-      if(business&&!active){select("personal");return;}
+      if(!active){location.replace("/business");return;}
       setOptions(prev=>prev&&({...prev,choices:prev.choices.filter(x=>x.invitation!==c.invitation)}));
     }catch{setError("Could not confirm the decline. Refresh to check the invitation.");}
     finally{setBusy(false);}
@@ -185,9 +177,20 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
     <div className={portal?"rv-workspace-picker":""} hidden={portal&&!open&&!error&&!!options}>
 
       <div className="mx-auto max-w-lg px-5 py-2 text-indigo">
+        {options&&!portal&&<div className="mb-2 flex justify-end gap-4 text-sm font-semibold">
+          <a href="/business-account/settings">Account settings</a>
+          <button type="button" disabled={busy} onClick={async()=>{
+            setBusy(true);
+            try{
+              const r=await fetch("/api/business-account/auth/logout",{method:"POST"});
+              if(!r.ok)throw Error();
+              location.replace("/business-login");
+            }catch{setBusy(false);setError("Could not sign out. Try again.");}
+          }}>Sign out</button>
+        </div>}
         {options && !unavailable && <button type="button" aria-expanded={open} onClick={()=>{setTarget(null);setOpen(!open);}}
           className="flex w-full items-center justify-between gap-2 rounded-xl border border-indigo/10 bg-white px-4 py-3 text-left text-sm font-semibold">
-          <span className="truncate">{company?.name??(active==="personal"?"Personal":active==="apply"?"Business registration":"Select workspace")} · NGN</span>
+          <span className="truncate">{company?.name??(active==="apply"?"Business registration":"Select workspace")} · NGN</span>
           <span className="shrink-0 text-xs">{count?count+" invited · ":""}Switch ▾</span>
         </button>}
         {!options && !error && business && <p role="status">Loading workspaces…</p>}
@@ -199,11 +202,7 @@ export default function WorkspaceSwitcher({children}:{children?:ReactNode}) {
           <button disabled={busy} className="p-3 text-sm" onClick={()=>setTarget(null)}>Cancel</button>
         </section>}
         {open && options && !unavailable && !target && <div className="mt-2"><WorkspaceMenu choices={options.choices} active={active} select={select} accept={accept} decline={decline} busy={busy}/>
-          {portal&&<div className="mt-2 rounded-2xl border bg-white p-4">
-            <h3 className="font-semibold">My eSIMs</h3>
-            <p className="my-2 text-sm">Leave Business to review personal plans and renewal options. Unsent forms will close. No business balance will be used.</p>
-            <button type="button" disabled={busy} onClick={personalPlans} className="rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white">Open personal eSIMs</button>
-          </div>}</div>}
+</div>}
         {error && <p role="alert" className="mt-2 text-sm text-red-700">{error} {expired?<a className="underline" href={business?businessLogin(location.pathname):"/login"}>Sign in again</a>:
           <button className="underline" onClick={()=>options?location.reload():tryAgain()}>Retry</button>}</p>}
       </div>

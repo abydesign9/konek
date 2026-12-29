@@ -29,7 +29,7 @@ export async function applyAsBusiness(owner:string,body:unknown) {
   const app=parseApplication(body);
   return withTransaction(async client=>{
     const active=await client.query("SELECT 1 FROM users WHERE id=$1 AND status='active' AND identity_tier(users)>=1 AND kyc_status='verified' FOR UPDATE",[owner]);
-    if (!active.rowCount) throw new InvalidApplication("Verify your personal account before registering a business.");
+    if (!active.rowCount) throw new InvalidApplication("Verify your identity before registering a business.");
     if ((await client.query("SELECT 1 FROM business_accounts WHERE owner_user_id=$1",[owner])).rowCount)
       throw new AlreadyHasBusinessError();
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["NG:"+app.regNumber]);

@@ -1,4 +1,6 @@
 "use client";
+import {usePathname} from "next/navigation";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect,useState } from "react";
 
@@ -23,6 +25,7 @@ const states = {
 const primary = "block w-full rounded-xl bg-indigo px-4 py-3 text-center text-sm font-semibold text-white disabled:opacity-50";
 
 export function IdentityCard({data}:{data:Identity}) {
+  const prefix=usePathname().startsWith("/business-account/")?"/business-account":"";
   const [consent,setConsent] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -31,7 +34,7 @@ export function IdentityCard({data}:{data:Identity}) {
   useEffect(()=>{
     const c=new AbortController();
     setFix(undefined);
-    if(status==="pending")fetch("/api/kyc/documents",{cache:"no-store",signal:c.signal}).then(r=>r.json()).then(d=>{
+    if(status==="pending")accountFetch("/api/kyc/documents",{cache:"no-store",signal:c.signal}).then(r=>r.json()).then(d=>{
       if(d.replacement&&!c.signal.aborted)setFix({...d.replacement,enabled:d.uploadEnabled});
     }).catch(()=>{});
     return ()=>c.abort();
@@ -44,19 +47,19 @@ export function IdentityCard({data}:{data:Identity}) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/kyc/renew",{method:"POST",headers:{"Content-Type":"application/json"},
+      const response = await accountFetch("/api/kyc/renew",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({consent,version:"identity-renewal-v1"})});
       if (!response.ok) {
         setError(response.status===409 ? "Your status has changed. Refresh this page." : "Renewal is unavailable. Please try later.");
         return;
       }
-      window.location.assign("/kyc");
+      window.location.assign(prefix+"/kyc");
     } catch {
       setError("We couldn’t confirm your request. Check your connection and refresh your status.");
     } finally { setBusy(false); }
   }
   return <section className="space-y-4 text-indigo">
-    {fix&&(fix.enabled?<a className={primary} href={"/kyc/government-upload?type="+encodeURIComponent(fix.document_type)}>Upload replacement</a>:<p>Document uploads are paused. Your previous files are retained.</p>)}
+    {fix&&(fix.enabled?<a className={primary} href={prefix+"/kyc/government-upload?type="+encodeURIComponent(fix.document_type)}>Upload replacement</a>:<p>Document uploads are paused. Your previous files are retained.</p>)}
     <div className="rounded-3xl bg-indigo p-6 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold uppercase tracking-widest text-white/80">Identity</span>
@@ -82,13 +85,13 @@ export function IdentityCard({data}:{data:Identity}) {
       <button disabled={!consent || busy} onClick={renew} className={primary}>{busy?"Starting…":"Start a new check"}</button>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     </div>}
-    {["none","renewing","verified"].includes(status) && <a href="/kyc" className={primary}>{current?"View requirements":"Continue verification"}</a>}
+    {["none","renewing","verified"].includes(status) && <a href={prefix+"/kyc"} className={primary}>{current?"View requirements":"Continue verification"}</a>}
     <div className="rounded-2xl border border-indigo/10 bg-white p-5">
       <h2 className="mb-3 text-sm font-bold">Account services</h2>
       <div className="flex flex-wrap justify-between gap-3 text-sm font-semibold underline underline-offset-4">
-        <a href="/api/wallet/statement?currency=NGN" download>NGN statement</a>
-        <a href="/api/wallet/statement?currency=USD" download>USD statement</a>
-        <a href="/support">Contact support</a>
+        {!prefix&&<><a href="/api/wallet/statement?currency=NGN" download>NGN statement</a>
+        <a href="/api/wallet/statement?currency=USD" download>USD statement</a></>}
+        <a href={prefix+"/support"}>Contact support</a>
       </div>
     </div>
   </section>;

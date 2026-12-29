@@ -52,14 +52,14 @@ export function SaveKey({value,done}:{value:string;done:()=>void}) {
   </div>;
 }
 
-export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"}) {
+export function Recovery({business=false,initialStep="request"}:{business?:boolean;initialStep?:"request"|"reset"}) {
   const [step,setStep] = useState(initialStep);
   const [byPhone,setByPhone]=useState(false);
   const [email,setEmail] = useState("");
   const [key,setKey] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
-  if (key) return <SaveKey value={key} done={()=>window.location.replace("/login")}/>;
+  if (key) return <SaveKey value={key} done={()=>window.location.replace(business?"/business-login":"/login")}/>;
   return <form className="space-y-4 text-sm text-indigo" onSubmit={async e=>{
     e.preventDefault();
     if (busy) return;
@@ -68,7 +68,7 @@ export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"
     setError("");
     try {
       const res = await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...data,...(byPhone?{phone:email}:{email}),action:step})});
+        body:JSON.stringify({...data,product:business?"business":"personal",...(byPhone?{phone:email}:{email}),action:step})});
       const result = await res.json();
       if (!res.ok) { setError(result.error); return; }
       if (step==="request") setStep("reset");
@@ -88,7 +88,7 @@ export function Recovery({initialStep="request"}:{initialStep?:"request"|"reset"
     </>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <button disabled={busy} className={button}>{busy?"Please wait…":step==="request"?"Send email code":"Reset password"}</button>
-    <p>Lost your key? <a href="/recover/help" className="underline">Get help</a></p>
-    <a className="block text-center underline" href="/login">Back to sign in</a>
+    <p>Lost your key? <a href={business?"/business-recover/help":"/recover/help"} className="underline">Get help</a></p>
+    <a className="block text-center underline" href={business?"/business-login":"/login"}>Back to sign in</a>
   </form>;
 }

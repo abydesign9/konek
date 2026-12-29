@@ -1,4 +1,5 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
 import { PhotoPicker } from "@/components/PhotoPicker";
@@ -30,7 +31,7 @@ export function AccountClient() {
   const [saved, setSaved] = useState(false);
 
   function load() {
-    fetch("/api/profile")
+    accountFetch("/api/profile")
       .then((r) => r.json())
       .then((d: ProfileData) => {
         setProfile(d);
@@ -48,7 +49,7 @@ export function AccountClient() {
     setSaving(true);
     setMessage(null);
     setSaved(false);
-    const res = await fetch("/api/profile", {
+    const res = await accountFetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

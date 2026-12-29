@@ -4,6 +4,6 @@ import { DistributionsClient } from "./DistributionsClient";
 
 export default async function DistributionsPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <DistributionsClient />;
 }

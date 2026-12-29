@@ -1,4 +1,5 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -106,7 +107,7 @@ export default function GovernmentUploadPage({searchParams}:{searchParams:{type?
         );
       }
 
-      const response = await fetch(
+      const response = await accountFetch(
         "/api/kyc/documents",
         {
           method: "POST",
@@ -127,7 +128,7 @@ export default function GovernmentUploadPage({searchParams}:{searchParams:{type?
         return;
       }
 
-      router.push(data.status==="pending"?"/kyc/status":"/kyc/identity-checks");
+      router.push((location.pathname.startsWith("/business-account/")?"/business-account":"")+(data.status==="pending"?"/kyc/status":"/kyc/identity-checks"));
     } catch {
       setError(
         "Could not connect to the document service. Please try again."

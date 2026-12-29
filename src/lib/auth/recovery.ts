@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { query, withTransaction } from "@/lib/db";
 import { emailSender } from "@/lib/email";
-import { requireSimulation, simulationAllowed } from "@/lib/security/programmes";
+import {emailAccess} from "./product";
 import { verifyEmailOtp } from "./emailOtp";
 
 function digest(key: string) {
@@ -14,7 +14,7 @@ export function recoveryKey() {
 }
 
 export async function recover(email: string, code: string, key: string, password: string) {
-  requireSimulation();
+  if(!emailAccess())return null;
   if (!/^[a-f0-9]{40}$/.test(key) || !/^\d{6}$/.test(code) ||
       password.length < 8 || Buffer.byteLength(password) > 72) return null;
   if (!await verifyEmailOtp(email, code, "recover")) return null;
@@ -44,7 +44,7 @@ export async function recover(email: string, code: string, key: string, password
 
 // Claim with a lease. A retry can only notify the original address and cannot reset access.
 export async function dispatchRecoveryNotice(id?:string) {
-  if (!simulationAllowed()) return false;
+  if (!emailAccess()) return false;
   const row=(await query(`WITH due AS (
       SELECT n.id,u.email FROM recovery_notifications n JOIN users u ON u.id=n.user_id
       WHERE n.sent_at IS NULL AND n.contact_hash IS NOT NULL AND n.attempts<5

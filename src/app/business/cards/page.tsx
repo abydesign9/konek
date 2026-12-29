@@ -4,6 +4,6 @@ import { CardsClient } from "./CardsClient";
 
 export default async function BusinessCardsPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <CardsClient />;
 }

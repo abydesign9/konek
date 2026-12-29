@@ -1,5 +1,6 @@
 "use client";
 
+import {accountPath} from "./AccountLink";
 import { useRouter, usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { V7Icon } from "./V7Icon";
@@ -26,10 +27,13 @@ export function PageHeader({
   right?: React.ReactNode;
 }) {
   const menu=useRef<HTMLDialogElement>(null);
-  const staff=usePathname().startsWith("/admin");
+  const path=usePathname();
+  const business=path.startsWith("/business-account/");
+  const staff=path.startsWith("/admin");
   const router = useRouter();
 
   const goBack = useCallback(() => {
+    if(business){router.push(accountPath(backHref,true));return;}
     // history.length > 1 means there's an in-app page to return to. On a cold
     // deep-link it's 1, so fall back to backHref.
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -37,7 +41,7 @@ export function PageHeader({
     } else {
       router.push(backHref);
     }
-  }, [router, backHref]);
+  }, [router, backHref,business]);
 
   return (
     <nav className="v7-header border-b border-indigo/10 bg-background">
@@ -52,11 +56,11 @@ export function PageHeader({
           <V7Icon name="arrow-left"/>
         </button>
         <h1 className="min-w-0 flex-1 truncate text-center font-heading text-lg font-bold text-indigo">{title}</h1>
-        <div className="flex min-w-[2.75rem] shrink-0 justify-end text-sm">{right??(staff?null:<>
+        <div className="flex min-w-[2.75rem] shrink-0 justify-end text-sm">{right??(staff||business?null:<>
           <button className="v7-open" type="button" aria-label="Menu" onClick={()=>menu.current?.showModal()}><V7Icon name="menu"/></button>
           <dialog className="v7-dialog" aria-label="Menu" ref={menu}>
             <div className="v7-between"><b>Menu</b><button type="button" onClick={()=>menu.current?.close()}>Close</button></div>
-            {[["Activity","/transactions"],["Notifications","/notifications"],["Send & convert","/wallet/money"],["Agent dashboard","/agent"],["Rewards","/rewards"],["Settings","/settings"],["Support","/support"],["Business","/business"]].map(([label,url])=><Link key={url} href={url} onClick={()=>menu.current?.close()}>{label}</Link>)}
+            {[["Activity","/transactions"],["Notifications","/notifications"],["Send & convert","/wallet/money"],["Agent dashboard","/agent"],["Rewards","/rewards"],["Settings","/settings"],["Support","/support"]].map(([label,url])=><Link key={url} href={url} onClick={()=>menu.current?.close()}>{label}</Link>)}
           </dialog>
         </>)}</div>
       </div>

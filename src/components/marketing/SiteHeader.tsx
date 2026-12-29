@@ -87,6 +87,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
   const pathname = usePathname();
+  const businessPage=pathname==="/business-solutions";
   useEffect(() => setOpen(false), [pathname]);
 
   // Detect an existing session so we don't show "Log in / Get started" to a
@@ -116,14 +117,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          {authed ? (
+          {authed&&!businessPage ? (
             <Link href="/home" className="rounded-full bg-indigo px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-raviion-green">
               Go to app
             </Link>
           ) : (
             <>
-              <Link href="/login" className="text-sm font-semibold text-indigo hover:text-raviion-green">Log in</Link>
-              <Link href="/signup" className="rounded-full bg-indigo px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-raviion-green">
+              <Link href={businessPage?"/business-login":"/login"} className="text-sm font-semibold text-indigo hover:text-raviion-green">Log in</Link>
+              <Link href={businessPage?"/business-signup":"/signup"} className="rounded-full bg-indigo px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-raviion-green">
                 Get started
               </Link>
             </>
@@ -157,12 +158,12 @@ export function SiteHeader() {
             <Link key={it.href} href={it.href} className="block rounded-xl px-1 py-2.5 text-sm font-semibold text-indigo">{it.label}</Link>
           ))}
           <div className="mt-4 flex gap-3">
-            {authed ? (
+            {authed&&!businessPage ? (
               <Link href="/home" className="flex-1 rounded-full bg-indigo py-2.5 text-center text-sm font-semibold text-white">Go to app</Link>
             ) : (
               <>
-                <Link href="/login" className="flex-1 rounded-full border border-indigo/20 py-2.5 text-center text-sm font-semibold text-indigo">Log in</Link>
-                <Link href="/signup" className="flex-1 rounded-full bg-indigo py-2.5 text-center text-sm font-semibold text-white">Get started</Link>
+                <Link href={businessPage?"/business-login":"/login"} className="flex-1 rounded-full border border-indigo/20 py-2.5 text-center text-sm font-semibold text-indigo">Log in</Link>
+                <Link href={businessPage?"/business-signup":"/signup"} className="flex-1 rounded-full bg-indigo py-2.5 text-center text-sm font-semibold text-white">Get started</Link>
               </>
             )}
           </div>

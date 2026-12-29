@@ -1,4 +1,5 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -42,7 +43,7 @@ export function SessionsClient() {
   const [revoking, setRevoking] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/settings/sessions")
+    accountFetch("/api/settings/sessions")
       .then((r) => r.json())
       .then((d) => {
         setSessions(d.sessions ?? []);
@@ -53,7 +54,7 @@ export function SessionsClient() {
 
   async function revoke(id: string) {
     setRevoking(id);
-    await fetch(`/api/settings/sessions/${id}`, { method: "DELETE" });
+    await accountFetch(`/api/settings/sessions/${id}`, { method: "DELETE" });
     setRevoking(null);
     load();
   }

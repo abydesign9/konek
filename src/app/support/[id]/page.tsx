@@ -1,4 +1,5 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -30,7 +31,7 @@ export default function SupportThreadPage() {
   const [error, setError] = useState<string | null>(null);
 
   function load() {
-    fetch(`/api/support/${params.id}`)
+    accountFetch(`/api/support/${params.id}`)
       .then((res) => res.json())
       .then((data) => {
         setMessage(data.message);
@@ -44,7 +45,7 @@ export default function SupportThreadPage() {
     if (!reply.trim()) return;
     setSending(true);
     setError(null);
-    const res = await fetch(`/api/support/${params.id}/reply`, {
+    const res = await accountFetch(`/api/support/${params.id}/reply`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: reply }),

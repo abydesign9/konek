@@ -1,4 +1,5 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 import { useEffect,useState } from "react";
 
 type Row={id:string;state:string;kind:string;version:number;question?:string;answer?:string;proposed?:boolean};
@@ -20,7 +21,7 @@ export function CasePanel({staff=false,declined=false,initial}:{staff?:boolean;d
   useEffect(()=>{
     if (initial) return;
     let live=true;
-    fetch(url,{cache:"no-store"}).then(async res=>{
+    accountFetch(url,{cache:"no-store"}).then(async res=>{
       if (!res.ok) throw new Error();
       const data=await res.json();
       if(live) setRows(data);
@@ -30,7 +31,7 @@ export function CasePanel({staff=false,declined=false,initial}:{staff?:boolean;d
   async function act(action:string,row?:Row,choice?:string) {
     setBusy(true);
     try {
-      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+      const response=await accountFetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action,id:row?.id,version:row?.version,choice})});
       if (!response.ok) throw new Error();
       window.location.reload();

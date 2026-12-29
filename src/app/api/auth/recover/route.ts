@@ -5,11 +5,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail, requestEmailOtp } from "@/lib/auth/emailOtp";
 import { recover } from "@/lib/auth/recovery";
 import { checkRateLimit, clientIp, RateLimitExceededError } from "@/lib/rateLimit";
-import { simulationAllowed, unavailable } from "@/lib/security/programmes";
+import {emailAccess,hasProduct} from "@/lib/auth/product";
+import { unavailable } from "@/lib/security/programmes";
 
 export async function POST(req: NextRequest) {
-  if (!simulationAllowed()) return unavailable();
+  if (!emailAccess()) return unavailable();
   const body = await req.json().catch(() => null);
+  const business=body?.product==="business";
   let email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body?.phone==="string" && !email && ["request","reset"].includes(body.action) ? body.phone.trim() : "";
   if (phone ? !/^\+\d{7,15}$/.test(phone) : !isValidEmail(email) || email.length > 254) return NextResponse.json({error:"Check your email address."},{status:400});
@@ -23,6 +25,10 @@ export async function POST(req: NextRequest) {
       if(!email) return body.action==="request"?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});
     }
     await checkRateLimit("recover:"+email, 6, 900000);
+    const account=(await query("SELECT id FROM users WHERE email=$1",[email])).rows[0];
+    if(account&&!await hasProduct(account.id,business?"business":"personal")){
+      return ["request","help_code","help"].includes(body.action)?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details."},{status:400});
+    }
     if (body.action==="help_code") {
       await requestEmailOtp(email,"assisted_recovery");
       return NextResponse.json({ok:true});

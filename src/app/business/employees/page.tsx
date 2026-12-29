@@ -4,6 +4,6 @@ import { EmployeesClient } from "./EmployeesClient";
 
 export default async function EmployeesPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <EmployeesClient />;
 }

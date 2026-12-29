@@ -4,6 +4,6 @@ import { VendorsClient } from "./VendorsClient";
 
 export default async function BusinessVendorsPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <VendorsClient />;
 }

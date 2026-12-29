@@ -1,7 +1,8 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import {useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import {PageHeader} from "@/components/PageHeader";
 
 export default function PersonalInformationPage(){
@@ -14,7 +15,7 @@ export default function PersonalInformationPage(){
   const [country,setCountry]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    fetch("/api/profile",{cache:"no-store",signal:controller.signal}).then(async r=>{
+    accountFetch("/api/profile",{cache:"no-store",signal:controller.signal}).then(async r=>{
       if(!r.ok)throw Error();
       const data=await r.json();
       setName(data.full_name??"");
@@ -30,7 +31,7 @@ export default function PersonalInformationPage(){
     setError("");
     setSaving(true);
     try{
-      const r=await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName:name.trim(),dob})});
+      const r=await accountFetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName:name.trim(),dob})});
       if(!r.ok)throw Error();
       setNext(true);
     }catch{setError("Could not save your details. Check your information and try again.")}

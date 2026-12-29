@@ -4,6 +4,6 @@ import { SecurityClient } from "./SecurityClient";
 
 export default async function BusinessSecurityPage() {
   const userId = await getSessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) redirect("/business-login");
   return <SecurityClient />;
 }

@@ -1,7 +1,8 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import { PageHeader } from "@/components/PageHeader";
 
 interface SubmissionResponse {
@@ -19,7 +20,7 @@ export default function KycReviewPage() {
   useEffect(()=>{
     let active=true;
     Promise.all(["/api/profile","/api/kyc/status","/api/kyc/documents"].map(async url=>{
-      const r=await fetch(url,{cache:"no-store"});
+      const r=await accountFetch(url,{cache:"no-store"});
       if(!r.ok)throw Error();
       return r.json();
     })).then(([profile,status,docs])=>{
@@ -37,7 +38,7 @@ export default function KycReviewPage() {
     setError(null);
 
     try {
-      const response = await fetch("/api/kyc/submit", {
+      const response = await accountFetch("/api/kyc/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

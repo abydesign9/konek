@@ -46,7 +46,6 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
         ["Rewards","Milestones and coins","/rewards","gift"],
         ["Squads","Your groups","/squads","users-round"],
         ["Support","Get help","/support","headphones"],
-        ["Business overview","Open your workspace","/business","building-2"]
       ]}/>
       <MenuPanel title="Quick links" items={[
         ["My referrals","Track invitations","/invite","layers"],

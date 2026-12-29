@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./AccountLink";
 import {V7Icon,type Glyph} from "./V7Icon";
 
 type Tile=[string,string,Glyph];

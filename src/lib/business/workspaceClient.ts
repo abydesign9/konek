@@ -8,7 +8,7 @@ export function businessPath(value:string|null){
   return value && pages.has(value) ? value : null;
 }
 export function businessLogin(value:string|null){
-  return "/login?next="+(businessPath(value)??"/business");
+  return "/business-login?next="+(businessPath(value)??"/business");
 }
 export function selection(options:Options,saved:string|null){
   const available=options.choices.filter(c=>!c.invitation);

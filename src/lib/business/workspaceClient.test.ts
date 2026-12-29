@@ -10,8 +10,8 @@ describe("workspace continuity",()=>{
   it("only restores known local Business pages",()=>{
     for(const url of [null,"//external.invalid","/business/../admin","/business/%2e%2e","/business/books?token=private","/business/fake","/business\\other"])
       expect(businessPath(url)).toBeNull();
-    expect(businessLogin("/business/books")).toBe("/login?next=/business/books");
-    expect(businessLogin("/admin")).toBe("/login?next=/business");
+    expect(businessLogin("/business/books")).toBe("/business-login?next=/business/books");
+    expect(businessLogin("/admin")).toBe("/business-login?next=/business");
   });
   it("never substitutes another company for a removed selection or pending invite",()=>{
     expect(selection(options,null)).toBeNull();

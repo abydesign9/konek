@@ -89,7 +89,19 @@ export function middleware(request: NextRequest) {
     return NextResponse.json({ error: "csrf validation failed" }, { status: 403 });
   }
 
-  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
+  const path=request.nextUrl.pathname;
+  const requestHeaders = new Headers(request.headers);
+  // Never take the product boundary from a caller-supplied header or referrer.
+  const scoped=path.startsWith("/api/business-account/");
+  const business=scoped||path==="/api/workspaces"||path.startsWith("/api/business/")||
+    path==="/business"||path.startsWith("/business/")||path.startsWith("/business-account/");
+  requestHeaders.set("x-ravion-portal",business?"business":"personal");
+  if(path.startsWith("/api/"))return NextResponse.next({request:{headers:requestHeaders}});
+  if((path==="/login"||path==="/signup")&&/^\/business(?:\/|$)/.test(request.nextUrl.searchParams.get("next")||"")){
+    const target=request.nextUrl.clone();
+    target.pathname="/business-"+path.slice(1);
+    return NextResponse.redirect(target);
+  }
 
   // ---- Public marketing pages: relaxed, static-cacheable CSP (no nonce) ----
   if (isPublicMarketing(request.nextUrl.pathname)) {
@@ -114,7 +126,6 @@ export function middleware(request: NextRequest) {
     ...COMMON_DIRECTIVES(isDev),
   ].join("; ");
 
-  const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("x-konek-path", request.nextUrl.pathname);
   requestHeaders.set("Content-Security-Policy", csp);
@@ -133,10 +144,7 @@ export const config = {
     {
       source:
         "/((?!api|_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-|fallback-|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|txt|xml|json|js|woff2?)$).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
+
     },
   ],
 };

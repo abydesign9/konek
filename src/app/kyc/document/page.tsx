@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import {PageHeader} from "@/components/PageHeader";
 import {MenuPanel} from "@/components/V7Panels";
 export default function ChooseDocument(){

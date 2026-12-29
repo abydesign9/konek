@@ -4,7 +4,7 @@ import {V7Icon} from "./V7Icon";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconHome, IconWallet, IconMore, IconCard, IconProfile, IconBell, IconHistory, IconHelp, IconSliders, IconBusiness } from "./icons";
+import { IconHome, IconWallet, IconMore, IconCard, IconProfile, IconBell, IconHistory, IconHelp, IconSliders } from "./icons";
 import type { ComponentType, SVGProps } from "react";
 
 interface Tab {
@@ -74,9 +74,6 @@ export function BottomNav() {
           </Link>)}
         </div>)}
       </nav>
-      <Link href="/business" className="rv-switch" title="Business" aria-label="Business">
-        <IconBusiness aria-hidden className="h-5 w-5"/><span>Business ↗</span>
-      </Link>
     </aside>
   </>;
 }

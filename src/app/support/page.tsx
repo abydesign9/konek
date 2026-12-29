@@ -1,7 +1,8 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import { PageHeader } from "@/components/PageHeader";
 import { CONTACT, SOCIALS, whatsappLink } from "@/lib/contact";
 
@@ -72,7 +73,7 @@ export default function SupportPage() {
   const [aiReply, setAiReply] = useState<{ answer: string; needsHumanSupport: boolean; ticketId?: string } | null>(null);
 
   function load() {
-    fetch("/api/support")
+    accountFetch("/api/support")
       .then((res) => {
         if(res.status===401&&new URLSearchParams(location.search).get("business")==="sales"){
           location.replace("/login?next=%2Fsupport%3Fbusiness%3Dsales");
@@ -101,7 +102,7 @@ export default function SupportPage() {
     }
     setSubmitting(true);
     setError(null);
-    const res = await fetch("/api/support", {
+    const res = await accountFetch("/api/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, body, category: category || undefined }),
@@ -130,7 +131,7 @@ export default function SupportPage() {
     setAiError(null);
     setAiReply(null);
     try {
-    const res = await fetch("/api/support/ai", {
+    const res = await accountFetch("/api/support/ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: aiQuestion }),

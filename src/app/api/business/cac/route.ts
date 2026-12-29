@@ -8,7 +8,7 @@ async function handle(req:Request){
   const owner=await getSessionUserId();
   if(!owner)return reply({error:"Sign in again."},401);
   if(req.headers.get("x-konek-workspace")!=="apply"||req.headers.get("x-raviion-applicant")!==owner)
-    return reply({error:"Open business registration from your personal account."},403);
+    return reply({error:"Open registration from your business account."},403);
   try{
     if(req.method==="GET")return reply(await readDraft(owner));
     await checkRateLimit("cac-draft:"+owner,30,60000);

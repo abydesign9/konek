@@ -1,5 +1,6 @@
 import { requestEmailOtp, verifyEmailOtp } from "@/lib/auth/emailOtp";
-import { simulationAllowed, unavailable } from "@/lib/security/programmes";
+import {emailAccess,hasProduct} from "@/lib/auth/product";
+import { unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyPasswordLogin, InvalidCredentialsError } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { query } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
+  const business=body?.product==="business";
   const email = body?.email;
   const password = body?.password;
 
@@ -36,17 +38,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "This account is not active. Contact support for help." }, { status: 403 });
     }
 
+    if(!await hasProduct(userId,business?"business":"personal"))throw new InvalidCredentialsError();
+    const purpose=business?"business_login":"login_email";
     const enrolled = await query("SELECT 1 FROM personal_access WHERE user_id=$1",[userId]);
     if (enrolled.rowCount) {
-      if (!simulationAllowed()) return unavailable();
+      if (!emailAccess()) return unavailable();
       if (!body.code) {
-        await requestEmailOtp(email,"login_email");
+        try{await requestEmailOtp(email,purpose);}catch{return NextResponse.json({error:"Could not deliver your sign-in code. Please try again later."},{status:503});}
         return NextResponse.json({challenge:true},{status:202});
       }
       if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code) ||
-          !await verifyEmailOtp(email,body.code,"login_email")) throw new InvalidCredentialsError();
+          !await verifyEmailOtp(email,body.code,purpose)) throw new InvalidCredentialsError();
     }
-    await createSession(userId, { verifiedHash, userAgent: req.headers.get("user-agent"), ip: clientIp(req) });
+    await createSession(userId, { business,verifiedHash, userAgent: req.headers.get("user-agent"), ip: clientIp(req) });
     await logAudit(userId, "login", "user", userId, { method: "email_password" });
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -43,7 +43,8 @@ export async function signUpWithPassword(
   email: string,
   password: string,
   intake: Intake,
-  referralCode?: string | null
+  referralCode?: string | null,
+  product:import("./product").Product="personal"
 ) {
   if (!eligible(intake)) throw new Error("Registration unavailable");
   const backup = recoveryKey();
@@ -70,6 +71,7 @@ export async function signUpWithPassword(
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [id, normalizedEmail, fullName.trim(), passwordHash, newReferralCode, referredBy]
       );
+      await client.query("INSERT INTO raviion_personal.portal_accounts(user_id,product) VALUES($1,$2)",[id,product]);
       await client.query(`INSERT INTO personal_access
         (user_id,residence,intended_use,adult_confirmed,terms_version,privacy_version,marketing_opt_in,recovery_hash)
         VALUES ($1,$2,$3,true,$4,$5,$6,$7)`,

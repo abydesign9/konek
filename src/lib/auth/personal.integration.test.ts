@@ -12,7 +12,12 @@ import { requestEmailOtp,verifyEmailOtp } from "./emailOtp";
 import { dispatchRecoveryNotice,recover } from "./recovery";
 import { legalVersion } from "./intake";
 
-vi.mock("next/headers",()=>({cookies:()=>({set:vi.fn()})}));
+const jar=new Map<string,string>();
+let portal="personal";
+vi.mock("next/headers",()=>({
+ headers:()=>({get:()=>portal}),
+ cookies:()=>({set:(name:string,value:string)=>jar.set(name,value),get:(name:string)=>({value:jar.get(name)}),delete:(name:string)=>jar.delete(name)})
+}));
 vi.mock("@/lib/promotions/promotionsService",()=>({grantSignupPromos:vi.fn(async()=>{})}));
 vi.mock("@/lib/email",()=>({emailSender:{
   sendOtp:vi.fn(async()=>({vendorRef:"synthetic"})),
@@ -48,6 +53,43 @@ describe.skipIf(!process.env.DATABASE_URL)("personal access",()=>{
       expect((await login(post({email,password,code:challenge}))).status).toBe(401);
       expect(await sessions()).toBe(2);
     } finally {vi.unstubAllEnvs();}
+  });
+  it("keeps both products isolated through registration, sign in and sign out",async()=>{
+    const {getSessionUserId,clearSession}=await import("./session");
+    const {newOrdersAllowed}=await import("@/lib/security/programmes");
+    vi.stubEnv("SESSION_SECRET",randomUUID());
+    vi.stubEnv("VERCEL_ENV","production");
+    vi.stubEnv("RESEND_API_KEY","fixture");
+    vi.stubEnv("RESEND_FROM","test@example.invalid");
+    try {
+      expect(newOrdersAllowed()).toBe(false);
+      const email=address(),password=randomUUID(),other=address();
+      const work={product:"business",email,password,fullName:"Company owner",intake};
+      const {code}=await requestEmailOtp(email,"business_signup");
+      expect((await signup(post({...work,product:"personal",code}))).status).toBe(401);
+      expect((await signup(post({...work,code}))).status).toBe(200);
+      const personal={email:other,password,fullName:"Personal user",intake};
+      expect((await signup(post({...personal,code:(await requestEmailOtp(other)).code}))).status).toBe(200);
+      const person=await getSessionUserId();
+      expect(person).toBeTruthy();
+      portal="business";
+      const owner=await getSessionUserId();
+      expect(owner).toBeTruthy();
+      expect(owner).not.toBe(person);
+      expect((await login(post({email,password}))).status).toBe(401);
+      expect((await login(post({...personal,product:"business"}))).status).toBe(401);
+      await clearSession();
+      expect(await getSessionUserId()).toBeNull();
+      jar.set("ravion_business_session",jar.get("raviion_session")!);
+      expect(await getSessionUserId()).toBeNull();
+      expect((await login(post(work))).status).toBe(202);
+      const challenge=vi.mocked(emailSender.sendOtp).mock.calls.at(-1)?.[1];
+      expect((await login(post({...work,code:challenge}))).status).toBe(200);
+      expect(await getSessionUserId()).toBe(owner);
+      portal="personal";
+      expect(await getSessionUserId()).toBe(person);
+      expect(newOrdersAllowed()).toBe(false);
+    }finally{jar.clear();portal="personal";vi.unstubAllEnvs();}
   });
   it("never restores older codes and accepts one concurrent attempt",async()=>{
     const email=address();

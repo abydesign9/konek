@@ -1,7 +1,9 @@
 "use client";
+import {usePathname} from "next/navigation";
 import {useState} from "react";
 
 export default function AssistedRecovery() {
+  const business=usePathname().startsWith("/business-recover");
   const [step,setStep]=useState(0);
   const [email,setEmail]=useState("");
   const [busy,setBusy]=useState(false);
@@ -13,7 +15,7 @@ export default function AssistedRecovery() {
       setBusy(true); setError("");
       try {
         const res=await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:step?"help":"help_code",email,code})});
+          body:JSON.stringify({product:business?"business":"personal",action:step?"help":"help_code",email,code})});
         if(!res.ok) throw new Error();
         setStep(step+1);
       } catch {setError("We couldn’t confirm your request. Check your details and try again later.");}
@@ -27,7 +29,7 @@ export default function AssistedRecovery() {
         {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-indigo py-3 font-semibold text-white">{busy?"Please wait…":step?"Request review":"Send email code"}</button>
       </>}
-      <a href="/login" className="block text-center text-sm underline">Back to sign in</a>
+      <a href={business?"/business-login":"/login"} className="block text-center text-sm underline">Back to sign in</a>
     </form>
   </main>;
 }

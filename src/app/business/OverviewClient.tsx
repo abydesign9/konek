@@ -102,7 +102,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
     window.location.replace("/business");
   }
 
-  if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">{loadError} <button type="button" className="underline" onClick={()=>{setLoadError("");load();}}>Retry</button> or <a className="underline" href="/home">return home</a>.</main>;
+  if (loadError) return <main role="alert" className="mx-auto max-w-lg p-6 text-indigo">{loadError} <button type="button" className="underline" onClick={()=>{setLoadError("");load();}}>Retry</button> or <a className="underline" href="/business">return home</a>.</main>;
   if (business === undefined) return <main role="status" className="min-h-screen bg-ivory p-5 text-indigo">Loading your business…</main>;
 
   if(!business)return <BusinessStart owner={document.querySelector<HTMLElement>("[data-workspace-user]")?.dataset.workspaceUser??""} submit={apply}/>;

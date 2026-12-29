@@ -10,16 +10,8 @@ interface Balance {
   minor: number;
 }
 
-const SYMBOL: Record<string, string> = { NGN: "₦", USD: "$", GBP: "£", EUR: "€" };
 const FLAG: Record<string, string> = { NGN: "🇳🇬", USD: "🇺🇸", GBP: "🇬🇧", EUR: "🇪🇺" };
 
-function fmt(minor: number, currency: string) {
-  return `${SYMBOL[currency] ?? ""}${(minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-// The business's own wallet — a separate ledger from the owner's personal
-// wallet. The owner can top it up from their personal wallet (an in-app
-// transfer). Dedicated inflow account numbers arrive with the payment provider.
 type CardSummary={available?:string;label:string|null;brand:string;last4:string;currency:string;status:string};
 export function BusinessWallet({children,name,performance}: {children?: React.ReactNode;name?:string;performance?:React.ReactNode}) {
   const [card,setCard]=useState<CardSummary|null>();
@@ -68,16 +60,9 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
     };
   },[hidden]);
   const [isOwner, setIsOwner] = useState(false);
-  const [confirmed,confirmSource]=useState(false);
-  const [funding, setFunding] = useState(false);
   const [currency, setCurrency] = useState<Balance["currency"]>("NGN");
-  const [amount, setAmount] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
   useEffect(()=>{
-    const clear=()=>{setHidden(true);setFunding(false);setAmount("");confirmSource(false);};
+    const clear=()=>{setHidden(true);};
     window.addEventListener("konek:workspace-picker",clear);
     return ()=>window.removeEventListener("konek:workspace-picker",clear);
   },[]);
@@ -93,32 +78,6 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
   }
   useEffect(load, []);
 
-  async function submitFund() {
-    setError(null);
-    setMsg(null);
-    const minor = Math.round(Number(amount) * 100);
-    if (!Number.isInteger(minor) || minor <= 0) {
-      setError("Enter a valid amount");
-      return;
-    }
-    setBusy(true);
-    const res = await businessFetch("/api/business/fund", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currency, amountMinor: minor, idempotencyKey: crypto.randomUUID() }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setError(d.error ?? "Could not add funds");
-      return;
-    }
-    setMsg(`Added ${fmt(minor, currency)} to your business wallet.`);
-    setAmount("");
-    setFunding(false);
-    load();
-  }
-
   const balance=balances?.find(b=>b.currency===currency);
   return (
     <section className="mt-4" id="accounts">
@@ -127,7 +86,7 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
        <div className="rv-spread"><b>Available balance</b>
         <div className="rv-currencies" role="group" aria-label="Account currency">
         {(["NGN","USD","EUR","GBP"] as const).map(code=><button type="button" key={code} aria-pressed={currency===code}
-          disabled={busy} onClick={()=>{setCurrency(code);setAmount("");setError(null);setFunding(false);}}>{code}</button>)}
+          onClick={()=>setCurrency(code)}>{code}</button>)}
         </div></div>
        <div className="rv-amount">
         {loadError?<button className="rv-ctl" onClick={load}>Balances unavailable · Retry</button>:!balances?<small>Loading balance…</small>:
@@ -139,7 +98,6 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
        <div className="rv-actions">
          <a className="rv-ctl primary" href="#receive">Receive</a>
          <Link className="rv-ctl" href="/business/vendors">{currency==="NGN"?"Send":"NGN vendors"}</Link>
-         {isOwner&&!funding&&<button type="button" className="rv-ctl" onClick={()=>{confirmSource(false);setFunding(true);setMsg(null);setError(null);}}>Add funds</button>}
          <Link className="rv-ctl" href="/business/reports">Reports</Link>
        </div>
       </div>
@@ -156,45 +114,6 @@ export function BusinessWallet({children,name,performance}: {children?: React.Re
          <>Available · <b>{hidden?"••••••":card.currency+" "+(Number(card.available)/100).toLocaleString("en-NG",{maximumFractionDigits:2})}</b></>:card?"Only the last four digits are shown.":"Business cards"}</span><Link href="/business/cards">Manage</Link></div>
       </div>
      </div>
-      {msg && <p className="mt-3 rounded-xl bg-raviion-green/10 px-4 py-2.5 text-sm font-semibold text-raviion-green">{msg}</p>}
-
-      {funding && (
-        <div className="raviion-card-shadow mt-3 rounded-2xl border border-indigo/10 bg-white p-4">
-          <p className="mb-2 text-sm font-semibold text-indigo">Move money from your personal wallet</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={currency}
-              onChange={(e) => {confirmSource(false);setCurrency(e.target.value as Balance["currency"]);}}
-              aria-label="Currency" className="rounded-xl border border-indigo/15 px-3 py-2.5 text-sm"
-            >
-              {(["NGN", "USD", "GBP", "EUR"] as const).map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <input
-              value={amount}
-              inputMode="decimal"
-              onChange={(e) => {confirmSource(false);setAmount(e.target.value.replace(/[^\d.]/g, ""));}}
-              aria-label="Amount" placeholder="Amount"
-              className="min-w-0 flex-1 rounded-xl border border-indigo/15 px-4 py-2.5 text-sm"
-            />
-            <label className="w-full text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>confirmSource(e.target.checked)}/> Use {currency} {amount||"—"} from my personal {currency} wallet. No currency conversion.</label>
-            <button
-              onClick={submitFund}
-              disabled={busy || !amount || !confirmed}
-              className="rounded-xl bg-indigo px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {busy ? "Adding…" : "Add"}
-            </button>
-            <button onClick={() => setFunding(false)} className="px-2 py-2.5 text-sm text-indigo/60">Cancel</button>
-          </div>
-          {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-          <p className="mt-2 text-xs text-indigo/45">
-            Comes out of your personal wallet.
-          </p>
-        </div>
-      )}
-
       {performance}
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}

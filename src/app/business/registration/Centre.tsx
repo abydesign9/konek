@@ -117,7 +117,7 @@ export default function Centre({staff}:{staff:boolean}){
     {!d&&<nav className="rv-links mb-4" aria-label="Registration sections">
      <a href="#application-list">{staff?"Application queue":"My applications"}</a>
      {(!staff||data.grants.includes("manage"))&&<a href="#services">Registration services</a>}
-     {!staff&&<a href="/support">Get support</a>}
+     {!staff&&<a href="/business-account/support">Get support</a>}
     </nav>}
     {identity&&<div className="panel row"><div><p className="eyebrow">{identity.management_only?"Trading name":"Business profile"}</p>
       <h2>{identity.brand_name||identity.legal_name}</h2>

@@ -151,8 +151,8 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
    return ()=>{observer.disconnect();cancelAnimationFrame(frame);};
  },[current,route,anchor]);
  async function logout(){
-   try{const res=await fetch("/api/auth/logout",{method:"POST"});if(!res.ok)throw Error();
-     window.location.replace("/login?next=/business");}catch{setError(true);}
+   try{const res=await fetch("/api/business-account/auth/logout",{method:"POST"});if(!res.ok)throw Error();
+     window.location.replace("/business-login");}catch{setError(true);}
  }
  return <nav className="rv-business-nav" aria-label="Business navigation">
    <Link href="/business" onClick={close} className="rv-brand"><Image src="/brand/raviion-v7.svg" alt="" width={37} height={37}/><span>Ravion<small className="rv-subbrand">Business</small></span></Link>
@@ -169,7 +169,7 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
       </div>;
     })}
    </div>
-   <footer><Link href="/home"><span aria-hidden>↗</span>Personal account</Link>
+   <footer>
     <button type="button" onClick={logout}><BizIcons.Logout className="h-4 w-4"/>Sign out</button>
     {error&&<p role="alert">Couldn’t sign out. Retry.</p>}</footer>
  </nav>;

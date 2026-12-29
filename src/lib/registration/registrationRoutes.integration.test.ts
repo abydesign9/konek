@@ -20,7 +20,7 @@ import {initial,type State} from "./model";
 // Stand in for Next's per-request cookie transport only. Production session
 // creation, signature checks, staff factors, grants and PostgreSQL are real.
 const browser=vi.hoisted(()=>({jar:new Map<string,string>()}));
-vi.mock("next/headers",()=>({cookies:()=>({
+vi.mock("next/headers",()=>({headers:()=>({get:()=>"business"}),cookies:()=>({
   get:(name:string)=>browser.jar.has(name)?{value:browser.jar.get(name)}:undefined,
   set:(name:string,value:string)=>browser.jar.set(name,value)
 })}));
@@ -69,7 +69,7 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
         [id,email,await bcrypt.hash(password,4),id.slice(0,8)]);
       if(!role){
         const login=await verifyPasswordLogin(email,password);
-        await createSession(login.userId,{verifiedHash:login.verifiedHash});
+        await createSession(login.userId,{business:true,verifiedHash:login.verifiedHash});
         continue;
       }
       await query("INSERT INTO admin_users(id,email,role) VALUES($1,$2,$3)",[id,email,role]);
@@ -121,7 +121,7 @@ describe.skipIf(!process.env.DATABASE_URL)("signed registration endpoints on the
     await query("INSERT INTO business_team_members(business_account_id,user_id,role,invited_by) VALUES($1,$2,'viewer',$3)",[company,employee,owner]);
     browser.jar=new Map();
     const login=await verifyPasswordLogin(email,password);
-    await createSession(login.userId,{verifiedHash:login.verifiedHash});
+    await createSession(login.userId,{business:true,verifiedHash:login.verifiedHash});
     expect(await getSessionUserId()).toBe(employee);
     expect((await roleMatrix()).status).toBe(401);
     await expect(requireAdminPageSession()).rejects.toMatchObject({digest:expect.stringContaining("/admin/login")});

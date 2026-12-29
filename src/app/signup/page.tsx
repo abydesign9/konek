@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {PortalStory} from "@/components/PortalStory";
 import { AuthStory } from "@/components/AuthStory";
 
@@ -15,8 +15,8 @@ const MIN_PASSWORD_LENGTH = 8;
 function Signup() {
   const router = useRouter();
   const params = useSearchParams();
-  const portal = params.get("next")==="/business";
-  const referralCode = params.get("ref");
+  const portal = usePathname()==="/business-signup" || params.get("next")==="/business";
+  const referralCode = portal?null:params.get("ref");
 
   const [residence,setResidence] = useState("");
   const [intendedUse,setUse] = useState("");
@@ -51,7 +51,7 @@ function Signup() {
     const res = await fetch("/api/auth/email-otp/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, intake }),
+      body: JSON.stringify({ product:portal?"business":"personal", email, intake }),
     });
     setLoading(false);
     if (!res.ok) {
@@ -74,7 +74,7 @@ function Signup() {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName, email, password, code, referralCode, intake }),
+      body: JSON.stringify({ product:portal?"business":"personal", fullName, email, password, code, referralCode, intake }),
     });
     setLoading(false);
     if (!res.ok) {
@@ -101,11 +101,17 @@ function Signup() {
             <span className="font-heading text-xl font-bold text-indigo">Raviion</span>
           </Link></>}
 
-          {key ? <SaveKey value={key} done={()=>{router.replace(params.get("next")==="/business"?"/settings/pin?next=/business":"/settings/pin?next=/home");router.refresh();}}/> :
-          !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
-          <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>Change country or interest</button>
-          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">Create your account</h2>
-          <p className="mb-8 text-sm text-indigo/60">We’ll verify your email before creating your account.</p>
+          {key ? <SaveKey value={key} done={()=>{router.replace(portal?"/business-account/settings/pin":"/settings/pin?next=/home");router.refresh();}}/> :
+          !residence && portal ? <section className="space-y-5 text-indigo">
+            <h1 className="font-heading text-3xl font-bold">Open a business account</h1>
+            <p>Register with a work email dedicated to your business. You can apply with your CAC certificate or start a new registration.</p>
+            <p className="rounded-xl bg-indigo/5 p-4 text-sm">Available to business owners in Nigeria aged 18 or over. If you also use Raviion Personal, use a different email here.</p>
+            <button className="w-full rounded-xl bg-indigo p-4 font-semibold text-white" type="button" onClick={()=>{setResidence("NG");setUse("payments");}}>I live in Nigeria · Continue</button>
+            <Link className="block text-center font-semibold underline" href="/business-login">Sign in to Ravion Business</Link>
+          </section> : !residence ? <Availability onContinue={(country,use)=>{setResidence(country);setUse(use);}}/> : <>
+          <button type="button" className="mb-4 text-sm text-indigo underline" disabled={loading} onClick={()=>{setResidence("");setStep("details");setCode("");setError(null);}}>{portal?"Back to eligibility":"Change country or interest"}</button>
+          <h2 className="mb-1.5 font-heading text-2xl font-bold text-indigo">{portal?"Create your business login":"Create your personal account"}</h2>
+          <p className="mb-8 text-sm text-indigo/60">{portal?"Use your legal name and a dedicated work email.":"We’ll verify your email. Use a different address from your business login."}</p>
 
           {referralCode && (
             <p className="mb-6 rounded-xl border border-raviion-green/20 bg-raviion-green/10 px-4 py-3 text-sm font-semibold text-raviion-green">
@@ -250,7 +256,7 @@ function Signup() {
           </>}
           <p className="mt-10 text-center text-xs text-indigo/40">
             Already have an account?{" "}
-            <Link href={params.get("next")==="/business"?"/login?next=/business":referralCode ? `/login?ref=${encodeURIComponent(referralCode)}` : "/login"} className="text-indigo underline">
+            <Link href={portal?"/business-login":referralCode ? `/login?ref=${encodeURIComponent(referralCode)}` : "/login"} className="text-indigo underline">
               Log in
             </Link>
           </p>

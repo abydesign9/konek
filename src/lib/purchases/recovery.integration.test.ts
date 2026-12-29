@@ -16,7 +16,7 @@ import {supplierQueue} from "./recovery";
 
 const devices=new AsyncLocalStorage<Map<string,string>>();
 const a=new Map<string,string>(),b=new Map<string,string>(),stranger=new Map<string,string>();
-vi.mock("next/headers",()=>({cookies:()=>({
+vi.mock("next/headers",()=>({headers:()=>({get:()=>"personal"}),cookies:()=>({
   get:(name:string)=>({value:devices.getStore()?.get(name)}),
   set:(name:string,value:string)=>devices.getStore()?.set(name,value)
 })}));

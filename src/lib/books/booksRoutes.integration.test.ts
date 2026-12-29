@@ -10,7 +10,7 @@ import type {Desk} from "./model";
 // Substitute only the request-scoped cookie transport. All authorisation,
 // session validation, company selection and data storage use the real handlers.
 const browser=vi.hoisted(()=>({jar:new Map<string,string>()}));
-vi.mock("next/headers",()=>({cookies:()=>({
+vi.mock("next/headers",()=>({headers:()=>({get:()=>"business"}),cookies:()=>({
   get:(name:string)=>browser.jar.has(name)?{value:browser.jar.get(name)}:undefined,
   set:(name:string,value:string)=>browser.jar.set(name,value)
 })}));
@@ -27,7 +27,7 @@ describe.skipIf(!process.env.DATABASE_URL)("signed Books and private customer ro
       [actor,actor+"@example.invalid",actor.slice(0,8)]);
     await query("INSERT INTO business_accounts(id,owner_user_id,legal_name,kyb_status,business_type) VALUES($1,$2,'Synthetic Studio','verified','sme')",[company,actor]);
     browser.jar=owner;
-    await createSession(actor);
+    await createSession(actor,{business:true});
   });
   afterAll(()=>{owner.clear();browser.jar.clear();vi.unstubAllEnvs();});
 

@@ -1,5 +1,6 @@
 import { eligible } from "@/lib/auth/intake";
-import { simulationAllowed, unavailable } from "@/lib/security/programmes";
+import {emailAccess} from "@/lib/auth/product";
+import { unavailable } from "@/lib/security/programmes";
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail, requestEmailOtp } from "@/lib/auth/emailOtp";
 import { ProviderHttpError, ProviderNetworkError, ProviderTimeoutError, CircuitOpenError } from "@/lib/http/resilientHttp";
@@ -14,6 +15,7 @@ import { query } from "@/lib/db";
 // When RESEND_API_KEY isn't set, the code is returned so the flow works in dev.
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
+  const business=body?.product==="business";
   const purpose = body?.purpose === "change_pin" || body?.purpose === "change_password" ? body.purpose : "signup";
 
   async function rateLimit(key: string) {
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (purpose === "signup") {
-      if (!simulationAllowed() || !eligible(body?.intake)) return unavailable();
+      if (!emailAccess() || !eligible(body?.intake)) return unavailable();
       const email = body?.email;
       if (typeof email !== "string" || !isValidEmail(email)) {
         return NextResponse.json({ error: "A valid email is required" }, { status: 400 });
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
       const { rows } = await query<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [normalized]);
       if (rows[0]) return NextResponse.json({ ok: true });
 
-      await requestEmailOtp(normalized, "signup");
+      await requestEmailOtp(normalized, business?"business_signup":"signup");
       return NextResponse.json({ ok: true });
     }
 

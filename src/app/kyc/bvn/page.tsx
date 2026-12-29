@@ -1,8 +1,9 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useEffect, useState } from "react";
 import { CheckConsent } from "../CheckConsent";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import { PageHeader } from "@/components/PageHeader";
 
 interface IdentityResponse {
@@ -34,7 +35,7 @@ export default function BvnVerificationPage({searchParams}:{searchParams:{method
     setLoading(true);
 
     try {
-      const res = await fetch("/api/kyc/identity", {
+      const res = await accountFetch("/api/kyc/identity", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

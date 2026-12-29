@@ -1,7 +1,8 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams,usePathname } from "next/navigation";
 import { Suspense } from "react";
 import {PageHeader} from "@/components/PageHeader";
 import { PinPad } from "@/components/PinPad";
@@ -10,7 +11,7 @@ function SetPin() {
   const router = useRouter();
   const params = useSearchParams();
   const target=params.get("next")||"";
-  const next=target==="/business"?target:/^\/(?:home|wallet|settings|profile|buy|cards|kyc|connect)(?:[/?]|$)/.test(target)&&!target.includes("\\")?target:"/settings";
+  const next=usePathname().startsWith("/business-account/")?"/business":/^\/(?:home|wallet|settings|profile|buy|cards|kyc|connect)(?:[/?]|$)/.test(target)&&!target.includes("\\")?target:"/settings";
 
   const [step, setStep] = useState<"enter" | "confirm">("enter");
   const [pin, setPin] = useState("");
@@ -27,7 +28,7 @@ function SetPin() {
       return;
     }
     setLoading(true);
-    const res = await fetch("/api/auth/pin", {
+    const res = await accountFetch("/api/auth/pin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pin }),

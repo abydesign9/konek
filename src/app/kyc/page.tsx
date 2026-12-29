@@ -1,8 +1,9 @@
 "use client";
+import {accountFetch} from "@/components/AccountLink";
 
 import { IdentityCard, type Identity } from "./status/IdentityCard";
 import { CheckConsent } from "./CheckConsent";
-import Link from "next/link";
+import Link from "@/components/AccountLink";
 import { useEffect, useState } from "react";
 import {MenuPanel,Orb} from "@/components/V7Panels";
 import { PageHeader } from "@/components/PageHeader";
@@ -43,7 +44,7 @@ export default function KycPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   function load() {
-    fetch("/api/kyc/overview")
+    accountFetch("/api/kyc/overview")
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then(setData)
       .catch(() => setError("Could not load verification status"));
@@ -57,7 +58,7 @@ export default function KycPage() {
     setError(null);
     setNotice(null);
     try {
-      const res = await fetch("/api/kyc/verify", {
+      const res = await accountFetch("/api/kyc/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ method, value, consent, version:"identity-check-v1" }),
