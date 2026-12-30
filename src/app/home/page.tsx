@@ -1,3 +1,4 @@
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {desk} from "@/lib/demo/service";
 import {Activity} from "@/components/CustomerPayments";
 import { HomeLayout } from "@/components/HomeLayout";
@@ -12,8 +13,7 @@ import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { getKycStatus } from "@/lib/kyc/kycService";
 import { query } from "@/lib/db";
-import { getUserWalletAccount } from "@/lib/ledger/accounts";
-import { getBalance } from "@/lib/ledger/balance";
+import { personalBalances } from "@/lib/wallet/personalBalances";
 import { getStreak } from "@/lib/rewards/getStreak";
 import { listActiveInAppMessages } from "@/lib/notifications/inAppMessages";
 import { NetworkLogo } from "@/components/NetworkLogo";
@@ -70,7 +70,7 @@ export default async function HomeDashboard() {
 
   const [
     rows,
-    balanceMinor,
+    existingBalances,
     streak,
 
     carousel,
@@ -94,8 +94,7 @@ export default async function HomeDashboard() {
 
 
 
-    getUserWalletAccount(userId,"NGN")
-      .then((acc)=>getBalance(acc)),
+    personalBalances(userId),
 
 
 
@@ -117,7 +116,7 @@ export default async function HomeDashboard() {
        amount_minor,created_at,
        recipient
        FROM transactions
-       WHERE user_id = $1
+       WHERE user_id = $1 AND recipient->>'businessAccountId' IS NULL
        AND type IN (
        'airtime',
        'data',
@@ -165,17 +164,12 @@ export default async function HomeDashboard() {
   // Identity is verified via BVN OR NIN — either reaches the transact tier.
   const walletAllowed = kyc.bvnVerified || kyc.ninVerified || kyc.tier >= 1;
 
-  // Multi-currency wallet balances for the dashboard balance card (NGN already
-  // fetched above as balanceMinor). USD/GBP/EUR wallets are created on demand.
-  const [usdMinor, gbpMinor, eurMinor] = await Promise.all(
-    (["USD", "GBP", "EUR"] as const).map((c) => getUserWalletAccount(userId, c).then(getBalance))
-  );
-  const simulation=process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"?await desk(userId,"personal"):null;
-  const walletBalances = [
-    { currency: "NGN" as const, flag: "🇳🇬", minor: simulation?(simulation.state.balance??0):balanceMinor },
-    { currency: "USD" as const, flag: "🇺🇸", minor: simulation?(simulation.state.usd??0):usdMinor },
-    { currency: "GBP" as const, flag: "🇬🇧", minor: simulation?(simulation.state.gbp??0):gbpMinor },
-    { currency: "EUR" as const, flag: "🇪🇺", minor: simulation?(simulation.state.eur??0):eurMinor },
+  const simulation=consumerCheckoutAllowed()?await desk(userId,"personal"):null;
+  const walletBalances = !simulation ? existingBalances : [
+    { currency: "NGN" as const, flag: "🇳🇬", minor: simulation.state.balance ?? 0 },
+    { currency: "USD" as const, flag: "🇺🇸", minor: simulation.state.usd ?? 0 },
+    { currency: "GBP" as const, flag: "🇬🇧", minor: simulation.state.gbp ?? 0 },
+    { currency: "EUR" as const, flag: "🇪🇺", minor: simulation.state.eur ?? 0 },
   ];
 
 
@@ -350,7 +344,7 @@ export default async function HomeDashboard() {
 
       <HomeLayout saved={saved.layout} account={userId} summary={<div className="min-w-0 space-y-4">
       <section>
-        <BalanceHero preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
+        <BalanceHero simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
       </section>
 
       {carousel.length > 0 && (

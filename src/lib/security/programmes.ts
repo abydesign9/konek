@@ -26,3 +26,16 @@ export function unavailable() {
   return Response.json({ error: "This service is currently unavailable.", code: "programme_unavailable" },
     { status: 503, headers: { "Cache-Control": "no-store" } });
 }
+
+// Server-only eligibility for the consumer demo desk. The public build flag
+// expresses a UI preference, never authority to access synthetic records.
+export function consumerCheckoutAllowed(): boolean {
+  return (process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development") &&
+    ["test","local","development"].includes(process.env.APP_ENV ?? "") &&
+    !process.env.VERCEL && !process.env.VERCEL_ENV &&
+    process.env.RAVIION_ISOLATED_CHECKOUT === "true" &&
+    process.env.NEXT_PUBLIC_TEST_CHECKOUT === "true" &&
+    process.env.KONEK_PROVIDER_DISABLED === "true" &&
+    process.env.KONEK_PROGRAMME_REVOKED === "true" &&
+    process.env.ENABLE_MOCKS === "false" && !process.env.KONEK_LIVE_ROUTES?.trim();
+}

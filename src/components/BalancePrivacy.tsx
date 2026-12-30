@@ -1,14 +1,27 @@
 "use client";
 import {scheduleRead} from "@/lib/scheduleRead";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 const key="raviion.privacy.mask-on-open";
-export function useBalancePrivacy(){
+function useLocalPrivacy(enabled:boolean){
   const [hidden,setHidden]=useState(true);
-  useEffect(()=>scheduleRead(()=>{
+  useEffect(()=>enabled ? scheduleRead(()=>{
     try { setHidden(localStorage.getItem(key)==="yes"); } catch { /* keep masked */ }
-  }),[]);
+  }) : undefined,[enabled]);
   return [hidden,setHidden] as const;
+}
+
+const SharedPrivacy = createContext<ReturnType<typeof useLocalPrivacy> | null>(null);
+
+export function WalletPrivacy({children}:{children:ReactNode}){
+  const privacy = useLocalPrivacy(true);
+  return <SharedPrivacy.Provider value={privacy}>{children}</SharedPrivacy.Provider>;
+}
+
+export function useBalancePrivacy(){
+  const shared = useContext(SharedPrivacy);
+  const local = useLocalPrivacy(!shared);
+  return shared ?? local;
 }
 
 export function BalancePrivacy(){

@@ -1,3 +1,4 @@
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {getFxRateConfig} from "@/lib/fx";
 import {rates as transferRates} from "@/lib/money/transfers";
 import {findBank} from "@/lib/payout/banks";
@@ -22,6 +23,7 @@ function initial():Snapshot {
 }
 function areaOf(value:unknown):Area {
   check(typeof value==="string"&&Object.hasOwn(groups,value),"Choose a demo account.");
+  check(value==="business" || consumerCheckoutAllowed(),"Test payments unavailable.");
   return value as Area;
 }
 type Command={selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};

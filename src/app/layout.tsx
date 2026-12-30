@@ -1,3 +1,4 @@
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { InstallPrompt } from "@/components/InstallPrompt";
@@ -62,7 +63,7 @@ export default function RootLayout({
       <body className={`${manrope.variable} ${inter.variable} font-body antialiased`}>
         <SplashGate />
         <NavProgress />
-        <BottomNavGate>{children}</BottomNavGate>
+        <BottomNavGate sample={consumerCheckoutAllowed()}>{children}</BottomNavGate>
         <LiveChatBubble />
         <InstallPrompt />
       </body>

@@ -13,6 +13,7 @@ import {
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  if (!newOrdersAllowed()) return NextResponse.json({ account: null, available: false });
   return NextResponse.json({ account: await getNairaAccount(userId) });
 }
 

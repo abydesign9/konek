@@ -167,7 +167,7 @@ export default function Money({searchParams: searchParamsPromise}:{searchParams:
    </>)}
   </fieldset>}
   {(tab==="Activity"||!data.enabled)&&<>
-   <a className={field} href="/api/money?statement=1">Download statement · CSV</a>
+   <a className={field} href="/api/money?statement=1">Transfer activity · CSV</a>
    <button className={field} onClick={()=>task(async()=>{})}>Refresh records</button>
    {data.quotes.filter(x=>x.events?.length).map(x=><article key={x.id} className="grid min-w-0 gap-2">
     <StageCard q={x}/><span className="break-all">{x.id}</span>

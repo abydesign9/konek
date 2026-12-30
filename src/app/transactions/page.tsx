@@ -32,7 +32,7 @@ export default async function TransactionsPage({searchParams: searchParamsPromis
   const { rows } = await query<Transaction>(
     `SELECT id, type, status, amount_minor, currency, created_at
      FROM transactions
-     WHERE user_id = $1
+     WHERE user_id = $1 AND recipient->>'businessAccountId' IS NULL
      ORDER BY updated_at DESC, id DESC
      LIMIT 50`,
     [userId]

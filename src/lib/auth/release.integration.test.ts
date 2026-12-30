@@ -1,3 +1,4 @@
+import {GET as walletStatement} from "@/app/api/wallet/statement/route";
 import { NextRequest } from "next/server";
 import { POST as login } from "@/app/api/auth/login/route";
 import { GET as read } from "@/app/api/support/[id]/route";
@@ -76,6 +77,9 @@ it.skipIf(!process.env.DATABASE_URL)("signed-in Personal, Business and MFA Admin
  expect((await admin(req)).status).toBe(401);
  expect((await staffLogin(post({email:email(staff),password,code:fixtureCode("A".repeat(32))}))).status).toBe(200);
  expect((await (await admin(req)).json()).messages.some((m:{id:string})=>m.id===id)).toBe(true);
+
+ // Staff authority cannot restore the revoked Personal entitlement.
+ expect((await walletStatement(new NextRequest("https://fixture.invalid/api/wallet/statement"))).status).toBe(401);
 
  const queue=(source:string)=>admin(new NextRequest("https://fixture.invalid/api/admin/support?portal="+source+"&page=1"));
  expect((await queue("unknown")).status).toBe(400);
