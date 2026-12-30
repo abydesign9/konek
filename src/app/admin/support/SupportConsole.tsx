@@ -15,6 +15,7 @@ interface Stats {
 }
 
 interface TicketRow {
+  business_portal: boolean;
   id: string;
   subject: string;
   body: string;
@@ -100,6 +101,7 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
   const [stats, setStats] = useState<Stats | null>(null);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [bucket,setBucket]=useState(initial==="all"?"":BUCKET_TABS.find(t=>t.id===initial)?.id??"open_bucket");
+  const [portal,setPortal]=useState("");
   const [level,setLevel]=useState(filter&&Object.hasOwn(PRIORITY_TONE,filter)?filter:"");
   const [page,setPage]=useState(1),[next,setNext]=useState(false),[loading,setLoading]=useState(true);
   const [problem,warn]=useState(""),[busy,lock]=useState(false);
@@ -127,7 +129,7 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
   }
   function loadTickets(){
     const version=++listVersion.current;
-    const params=new URLSearchParams({status:bucket,priority:level,page:String(page)});
+    const params=new URLSearchParams({status:bucket,priority:level,portal,page:String(page)});
     void read("/api/admin/support?"+params).then(d=>{
       if(version===listVersion.current){setTickets(d.messages);setNext(d.hasNext);}
     }).catch(()=>{if(version===listVersion.current)warn("Could not load this queue.");})
@@ -146,13 +148,13 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
     ++threadVersion.current;setThread(null);setSelectedId(id);setReplyText("");setNoteText("");warn("");
     if(id)loadThread(id);
   }
-  function changeQueue(status:string,priority:string,number=1){
-    if(saving.current || (status===bucket && priority===level && number===page))return;
+  function changeQueue(status:string,priority:string,number=1,source=portal){
+    if(saving.current || (status===bucket && priority===level && number===page && source===portal))return;
     if((replyText.trim()||noteText.trim())&&!window.confirm("Discard the unsent ticket draft?"))return;
     ++threadVersion.current;++listVersion.current;
     setSelectedId(null);setThread(null);setReplyText("");setNoteText("");warn("");
     setLoading(true);setNext(false);setTickets([]);
-    setBucket(status);setLevel(priority);setPage(number);
+    setPortal(source);setBucket(status);setLevel(priority);setPage(number);
   }
   async function submit(action:string,body?:object){
     if(!selectedId||saving.current||thread?.message.id!==selectedId)return false;
@@ -170,7 +172,7 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
   }
 
   useEffect(loadStats, []);
-  useEffect(loadTickets, [bucket,level,page]);
+  useEffect(loadTickets, [bucket,level,page,portal]);
   useEffect(loadFaqs, []);
   function refreshAll() {
     loadStats();
@@ -224,7 +226,7 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
 
   return (
     <>
-      <PageHeader title="Support" description="Tickets, assignment, and the help center." />
+      <PageHeader title="Support" description="Totals cover all portals. Filter the ticket queue below." />
 
       {stats && (
         <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
@@ -240,6 +242,8 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
       <div className="rv-actions mb-4">
         <label>Queue <select className="rv-ctl" disabled={busy} value={bucket} onChange={e=>changeQueue(e.target.value,level)}>
           {BUCKET_TABS.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+        <label>Portal <select className="rv-ctl" disabled={busy} value={portal} onChange={e=>changeQueue(bucket,level,1,e.target.value)}>
+          <option value="">All portals</option><option value="business">Business</option><option value="personal">Personal</option></select></label>
         <label>Priority <select className="rv-ctl" disabled={busy} value={level} onChange={e=>changeQueue(bucket,e.target.value)}>
           <option value="">Any priority</option>{Object.keys(PRIORITY_TONE).map(k=><option key={k}>{k}</option>)}</select></label>
         <button className="rv-ctl" disabled={busy||loading} onClick={()=>{warn("");refreshAll();}}>Refresh</button>
@@ -262,13 +266,13 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
                 <button
                   key={t.id}
                   disabled={busy} onClick={() => select(t.id)}
-                  className={`rounded-xl border px-4 py-3 text-left ${
+                  className={`min-w-0 rounded-xl border px-4 py-3 text-left ${
                     selectedId === t.id ? "border-indigo/40 bg-indigo/5" : "border-border-soft bg-white"
                   }`}
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-medium text-indigo">
-                      {t.phone} · {t.subject}
+                      {t.business_portal?"Business":"Personal"} · {t.phone}
                     </p>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {isOverdue(t) && <Badge tone="red">SLA</Badge>}
@@ -277,8 +281,9 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
                       </Badge>
                     </div>
                   </div>
+                  <p className="mb-1 break-words text-sm font-semibold">{t.subject}</p>
                   <p className="mb-1 truncate text-xs text-text-secondary">{t.body}</p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 break-all">
                     <Badge tone={STATUS_TONE[t.status] ?? "neutral"}>{t.status.replace(/_/g, " ")}</Badge>
                     {t.category && <span className="text-[10px] text-text-secondary">{t.category}</span>}
                     {t.assigned_admin_email && <span className="text-[10px] text-text-secondary">· {t.assigned_admin_email}</span>}
@@ -299,6 +304,7 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
             </Card>
           ) : (
             <Card title={thread.message.subject}>
+              <p className="text-sm font-semibold">{thread.message.business_portal?"Business":"Personal"} support</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-lg border border-border-soft px-2 py-1.5 text-xs">
                   {["kyc", "payments", "vtu", "esim", "card", "dollar_account", "other"].map((c) => (
@@ -341,14 +347,14 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
                 <input
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="Reply to the customer…"
+                  aria-label="Reply to customer" placeholder="Reply to the customer…"
                   className="flex-1 rounded-lg border border-border-soft px-3 py-2 text-sm"
                 />
-                <button onClick={() => sendReply(false)} className="rounded-lg bg-indigo px-3 text-xs font-semibold text-white">
+                <button disabled={busy||!replyText.trim()} onClick={() => sendReply(false)} className="min-h-11 disabled:opacity-60 rounded-lg bg-indigo px-3 text-sm font-semibold text-white">
                   Reply
                 </button>
-                <button onClick={resolveTicket} className="rounded-lg bg-raviion-green px-3 text-xs font-semibold text-white">
-                  Resolve
+                <button disabled={busy} onClick={resolveTicket} className="min-h-11 rounded-lg border border-border-soft bg-white px-3 text-sm font-semibold text-indigo">
+                  {replyText.trim()?"Reply and resolve":"Resolve"}
                 </button>
               </div>
 
@@ -364,11 +370,11 @@ export function SupportConsole({initial,filter}:{initial?:string;filter?:string}
                 <input
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
-                  placeholder="Add an internal note…"
+                  aria-label="Internal note" placeholder="Add an internal note…"
                   className="flex-1 rounded-lg border border-border-soft px-3 py-2 text-sm"
                 />
-                <button onClick={addNote} className="rounded-lg bg-gold px-3 text-xs font-semibold text-white">
-                  Add
+                <button disabled={busy||!noteText.trim()} onClick={addNote} className="min-h-11 rounded-lg bg-indigo/10 px-3 text-sm font-semibold text-indigo">
+                  Save internal note
                 </button>
               </div>
 

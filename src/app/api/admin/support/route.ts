@@ -13,7 +13,10 @@ export async function GET(req: NextRequest) {
   const raw=req.nextUrl.searchParams.get("page");
   const page=raw===null?undefined:Number(raw);
   if(page!==undefined&&(!Number.isSafeInteger(page)||page<1||page>100000))return NextResponse.json({error:"Invalid page"},{status:400});
+  const portal=req.nextUrl.searchParams.get("portal")||undefined;
+  if(portal!==undefined&&portal!=="business"&&portal!=="personal")return NextResponse.json({error:"Invalid portal"},{status:400});
   const messages = await listMessagesForAdmin({
+    portal,
     page,
     status: req.nextUrl.searchParams.get("status") ?? undefined,
     category: req.nextUrl.searchParams.get("category") ?? undefined,

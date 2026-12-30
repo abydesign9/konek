@@ -128,6 +128,7 @@ export async function addUserReply(messageId: string, userId: string, body: stri
 // ---- Admin-side ----
 
 export interface AdminSupportRow extends SupportMessageRow {
+  business_portal: boolean;
   phone: string;
   assigned_admin_id: string | null;
   assigned_admin_email: string | null;
@@ -137,19 +138,21 @@ const OPEN_BUCKET: SupportStatus[] = ["open", "assigned", "waiting_on_customer"]
 const CLOSED_BUCKET: SupportStatus[] = ["resolved", "closed"];
 
 export async function listMessagesForAdmin(filters: {
+  portal?:"business"|"personal";
   status?: string;
   category?: string;
   priority?: string;
   page?:number;
 }): Promise<AdminSupportRow[]> {
   const params: unknown[] = [];
-  let sql = `SELECT sm.id, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
+  let sql = `SELECT sm.id, sm.business_portal, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
                     sm.assigned_admin_id, au.email AS assigned_admin_email,
                     sm.created_at, sm.resolved_at, sm.closed_at, concat('••••',right(u.phone,4)) AS phone
              FROM support_messages sm
              JOIN users u ON u.id = sm.user_id
              LEFT JOIN admin_users au ON au.id = sm.assigned_admin_id
              WHERE 1=1`;
+  if(filters.portal) sql+=` AND sm.business_portal = $${params.push(filters.portal==="business")}`;
   if(filters.status==="breached"){
     sql+=` AND sm.status = ANY($${params.push(OPEN_BUCKET)}) AND sm.sla_due_at < now()`;
   } else if (filters.status === "open_bucket") {
@@ -176,7 +179,7 @@ export async function getAdminThread(messageId: string): Promise<{
   timeline: { from_status: string | null; to_status: string; actor_type: string; created_at: string }[];
 }> {
   const { rows } = await query<AdminSupportRow>(
-    `SELECT sm.id, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
+    `SELECT sm.id, sm.business_portal, sm.subject, sm.body, sm.status, sm.category, sm.priority, sm.sla_due_at,
             sm.assigned_admin_id, au.email AS assigned_admin_email,
             sm.created_at, sm.resolved_at, sm.closed_at, concat('••••',right(u.phone,4)) AS phone
      FROM support_messages sm
