@@ -5,6 +5,8 @@ import type {Run} from "./Compose";
 
 export function QuoteFiles({d,files,run,editable}:{d:Doc;files:QuoteFile[];run:Run;editable:boolean}){
  const [error,warn]=useState(""),[busy,lock]=useState(false);
+ const [selected,pick]=useState<File>(),[share,allow]=useState(false);
+ const text=!!selected&&/\.txt$/i.test(selected.name);
  const draft=editable&&d.state==="draft";
  async function add(form:FormData){
    const file=form.get("attachment");
@@ -46,10 +48,12 @@ export function QuoteFiles({d,files,run,editable}:{d:Doc;files:QuoteFile[];run:R
    </div>)}
    {draft&&<form onSubmit={e=>{e.preventDefault();void add(new FormData(e.currentTarget));}}>
      <div className="fields"><label>File label<input name="label" required maxLength={90}/></label>
-       <label>Choose a file<input name="attachment" type="file" required accept=".txt,.pdf,.png,.jpg,.jpeg"/></label></div>
+       <label>Choose a file<input name="attachment" onChange={e=>{pick(e.currentTarget.files?.[0]);allow(false);warn("");}} type="file" required accept=".txt,.pdf,.png,.jpg,.jpeg"/></label></div>
      <p className="muted">Text up to 32 KB. PDF, JPEG and PNG up to 2 MB are internal and unscanned. Only open files from a trusted source.</p>
-     <label className="my-3"><input name="shared" type="checkbox"/>Include this text file on the private buyer link</label>
-     <button className="primary">Attach file</button>
+     {selected&&<p role="status">{Math.ceil(selected.size/1024)} KB · {selected.size>(text?32768:2097152)?"File exceeds the limit":share?"Visible on the buyer link":"Internal only"}</p>}
+     {text&&<label className="my-3"><input name="shared" checked={share} onChange={e=>allow(e.target.checked)} type="checkbox"/>Include this text file on the private buyer link</label>}
+     <p className="muted">Up to eight uploads per draft, including withdrawn files.</p>
+     <button disabled={!selected?.size||selected.size>(text?32768:2097152)} className="primary">Attach file</button>
    </form>}
    {error&&<p className="alert" role="alert">{error}</p>}
  </fieldset>;

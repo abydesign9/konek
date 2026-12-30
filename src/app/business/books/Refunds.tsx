@@ -14,7 +14,7 @@ export function Refunds({d,payments,refunds,cash,run}:{d:Doc;payments:Payment[];
    <h3>External refunds</h3>
    {cash&&chosen&&<details><summary>Document a completed refund</summary>
      <p>Only record money you’ve already returned outside this workspace. This reduces net receipts and creates a matching credit. The amount still due stays the same.</p>
-     <form onSubmit={e=>{
+     <form key={chosen.id+":"+chosen.remaining} onSubmit={e=>{
        e.preventDefault();
        const form=new FormData(e.currentTarget),amount=minor(String(form.get("amount")));
        if(amount<1||amount>chosen.remaining)return alert("Enter an amount within the refundable balance.");
@@ -23,7 +23,8 @@ export function Refunds({d,payments,refunds,cash,run}:{d:Doc;payments:Payment[];
      }}>
        <label>Original receipt<select value={chosen.id} onChange={e=>select(e.target.value)}>{available.map(p=>
          <option key={p.id} value={p.id}>R-{p.receipt_no} · {fmt(p.remaining)} available</option>)}</select></label>
-       <div className="fields" key={chosen.id}>
+       <p role="status">Original payment {fmt(chosen.amount)} · Already returned {fmt(chosen.amount-chosen.remaining)} · Available to document {fmt(chosen.remaining)}</p>
+       <div className="fields">
         <Field label="Amount returned" name="amount" type="money" required/>
         <Field label="External refund reference" name="reference" max={100} required/>
         <Field label="Reason printed on the business copy" name="reason" max={300} required/>

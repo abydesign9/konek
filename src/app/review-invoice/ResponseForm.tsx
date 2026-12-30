@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import type {reviewInvoice} from "@/lib/books/collection";
+import {scheduledDate} from "@/lib/books/invoiceReview";
 import {minor,money} from "@/lib/books/math";
 type Invoice=Awaited<ReturnType<typeof reviewInvoice>>;
 async function post(action:string,testCommand?:object):Promise<Invoice>{
@@ -49,9 +50,9 @@ export default function ResponseForm(){
  const fmt=(n:number)=>money(n,q.currency);
  const returned=(q.refunds??[]).reduce((sum,r)=>sum+r.amount,0);
  return <main className="buyer-invoice mx-auto max-w-2xl break-words p-5 text-indigo">
-   <p className="my-6 font-bold">Ravion Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
+   <p className="my-6 font-bold">Raviion Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
    <article data-typeface={q.typeface} data-spacing={q.spacing} className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
-     {q.files?.map((file,i)=><details key={i} className="mb-3"><summary>{file.label}</summary><pre className="whitespace-pre-wrap break-words">{file.content}</pre></details>)}
+
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
      {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}{!q.managementOnly&&q.company!==q.brand&&<p>Legal name · {q.company}</p>}
@@ -65,6 +66,10 @@ export default function ResponseForm(){
      {(q.discount>0||q.tax>0)&&<p>Invoice discount {fmt(q.discount)} · Tax {fmt(q.tax)}</p>}{(q.delivery>0||q.extra>0)&&<p>Delivery {fmt(q.delivery)} · Other charges {fmt(q.extra)}</p>}
      {Object.entries({Total:q.total,Paid:q.paid,Credits:q.credited}).map(([k,v])=><p key={k} className="my-1 flex flex-wrap justify-between gap-2"><span>{k==="Paid"&&returned?"Paid after refunds":k}</span><b>{fmt(v)}</b></p>)}
      <h2 className="my-4 text-2xl font-bold">{q.balance?"Outstanding "+fmt(q.balance):returned===q.total?"Refunded in full":q.credited?"Settled with credit":"Paid in full"}</h2>
+     {returned>0&&<p className="mb-3 text-sm">Refunds of {fmt(returned)} are already included in credits and deducted from payments. They do not increase the outstanding balance.</p>}
+     {!!q.files?.length&&<section className="my-4 rounded-xl border p-4"><h3 className="font-bold">Shared attachments ({q.files.length})</h3>
+       {q.files.map((file,i)=><details key={i} className="mt-2"><summary className="cursor-pointer py-2">{file.label}</summary><pre className="whitespace-pre-wrap break-words">{file.content}</pre></details>)}
+     </section>}
      {q.requestedDeposit>0&&<p>Deposit requested {fmt(q.requestedDeposit)} · Applied from payments {fmt(q.appliedDeposit)}</p>}
      {q.deposit>0&&<p>Deposit still due {fmt(q.deposit)}</p>}
      {q.deliveryTerms&&<p className="my-3 whitespace-pre-wrap"><b>Delivery terms</b><br/>{q.deliveryTerms}</p>}
@@ -121,7 +126,7 @@ export default function ResponseForm(){
        {!!q.balance&&<p>Real online payments are disabled. Contact the issuing business directly about payment.</p>}
        <button className="my-3 rounded-xl border p-3" disabled={busy} onClick={()=>void update("view")}>Refresh balance and receipts</button>
        {(q.canFollow||q.following)&&<section>
-         <p>Test reminders in your inbox · {q.days.map(n=>n===0?"Due date":Math.abs(n)+" days "+(n<0?"before":"after")).join(", ")}</p>
+         <p>{q.following?"In-app reminders enabled":"Optional in-app reminders"} · {q.days.map(n=>scheduledDate(q.due,n)).join(", ")} UTC</p>
          <button className="my-3 rounded-xl bg-indigo p-3 text-white" disabled={busy} onClick={()=>void update(q.following?"unsubscribe":"subscribe")}>{q.following?"Stop reminders":"Get in-app reminders"}</button>
        </section>}
      </div>
@@ -142,7 +147,7 @@ export default function ResponseForm(){
        <p><span className="inline-block">{q.number}</span> · {new Date(p.created_at).toLocaleDateString("en-GB")}</p>
        <p>{p.method} · External payment confirmed by business {p.issuer_role}</p>
        <p>Balance after payment {fmt(p.balance_after)}</p>
-       {q.refunds?.some(r=>r.receipt_no===p.receipt_no)&&<p>This receipt shows the original payment. See the separate refund record for the amount returned.</p>}
+       {q.refunds?.some(r=>r.receipt_no===p.receipt_no)&&<p>Net payment after refunds <strong>{fmt(p.amount-q.refunds.filter(r=>r.receipt_no===p.receipt_no).reduce((n,r)=>n+r.amount,0))}</strong></p>}
        {q.refunds?.filter(r=>r.receipt_no===p.receipt_no).map(r=><p key={r.number}>Later refund RF-{r.number} · {fmt(r.amount)}</p>)}
        <button className="my-3 rounded-xl border px-4 py-2 print:hidden" onClick={e=>{
          const receipt=e.currentTarget.closest("section")!;

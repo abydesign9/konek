@@ -1,4 +1,5 @@
 "use client";
+import {lineAmount} from "@/lib/books/invoiceReview";
 import {invoiceLayouts} from "@/lib/books/model";
 import {Layouts} from "./Layouts";
 import {categories} from "@/lib/books/workflows";
@@ -7,6 +8,9 @@ import {useEffect,useState} from "react";
 import {currencies,minor,money,totals,salary} from "@/lib/books/math";
 import {today,type Contact,type Doc,type Desk} from "@/lib/books/model";
 
+function moneyOrHint(amount:number|null,currency:string){
+ return amount===null?"Check quantity, price and discount":money(amount,currency);
+}
 export type Run=(body:Record<string,unknown>)=>Promise<void>;
 export const names:Record<string,string>={customer:"Customer",supplier:"Supplier",item:"Product or service",quote:"Quotation",invoice:"Invoice",order:"Sales order",purchase:"Purchase order",expense:"Expense",payroll:"Payroll entry",settings:"Document settings",bill:"Supplier bill"};
 export function Field({label,name,value="",type="text",required=false,max=120}:{label:string;name:string;value?:string;type?:string;required?:boolean;max?:number}){
@@ -59,6 +63,12 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   const update=(i:number,p:Partial<Row>)=>change(rows.map((r,j)=>i===j?{...r,...p}:r));
   const value=(name:string)=>minor(fields[name]||"");
   const lines=rows.map(r=>({...r,name:r.title??"",unit:"",quantity:Number(r.quantity),price:minor(r.price),discount:minor(r.discount)}));
+  function moveLine(index:number,delta:number){
+    const next=rows.slice();
+    const [row]=next.splice(index,1);
+    next.splice(index+delta,0,row);
+    change(next);mark(true);preview(false);
+  }
   const charges={discount:value("discount"),delivery:value("delivery"),extra:value("extra"),taxRate:value("taxRate"),depositRate:value("depositRate"),depositFixed:value("depositFixed"),commission:value("commission")};
   const pay={base:value("base"),bonus:value("bonus"),incentive:value("incentive"),allowances:value("allowances"),deductions:value("deductions")};
   function calculation():{label:string;summary?:ReturnType<typeof totals>}{
@@ -203,7 +213,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
     </div>
     {kind==="settings"&&<Branding data={data}/>}
     {document&&<>
-      <h3>Items</h3><p className="muted">Choose records in {currency}. Add each item once. For stock purchases, apply discounts per line and record delivery costs separately.</p>
+      <h3>Items</h3>{kind==="invoice"?<p className="muted">Type each service or choose a saved item. Prices are in {currency}. Save a draft to add attachments before issuing.</p>:<p className="muted">Choose records in {currency}. Add each item once. For stock purchases, apply discounts per line and record delivery costs separately.</p>}
       {kind!=="purchase"&&<p className="muted">Descriptions, customer order number and delivery and payment terms appear on private links.</p>}
       {rows.map((r,i)=><div key={i} className="compose-line"><div className="line">
         {kind==="invoice"?<div><label>Product or service<input required maxLength={120} value={r.title??data.items.find(x=>x.id===r.item)?.name??""} onChange={e=>update(i,{title:e.target.value,item:""})}/></label>
@@ -217,12 +227,16 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
         <label>Quantity<input required type="number" min="1" value={r.quantity} onChange={e=>update(i,{quantity:e.target.value})}/></label>
         <label>Unit price<input required inputMode="decimal" value={r.price} onChange={e=>update(i,{price:e.target.value})}/></label>
         <label>Discount<input inputMode="decimal" value={r.discount} placeholder="0.00" onChange={e=>update(i,{discount:e.target.value})}/></label>
-        <button type="button" disabled={rows.length===1} onClick={()=>{change(rows.filter((_,j)=>i!==j));preview(false);}}>Remove</button>
+        <button type="button" disabled={rows.length===1} onClick={()=>{change(rows.filter((_,j)=>i!==j));mark(true);preview(false);}}>Remove</button>
       </div>
+      {kind==="invoice"&&<div className="bar">
+        <strong>Line {i+1} · {moneyOrHint(lineAmount(lines[i].quantity,lines[i].price,lines[i].discount),currency)}</strong>
+        {rows.length>1&&<>{[-1,1].map(delta=><button type="button" key={delta} disabled={!rows[i+delta]} aria-label={"Move line "+(i+1)+(delta<0?" up":" down")} onClick={()=>moveLine(i,delta)}>{delta<0?"Move up":"Move down"}</button>)}</>}
+      </div>}
       <label>Description for line {i+1} (optional)<input value={r.description} maxLength={300}
         onChange={e=>update(i,{description:e.target.value})}/></label>
       </div>)}
-      <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);preview(false);}}>Add line</button>
+      <button type="button" disabled={rows.length>=50} onClick={()=>{change([...rows,blank]);mark(true);preview(false);}}>Add line</button>
       <h3 className="mt-5">Pricing &amp; terms</h3>
       <div className="fields">
         {Object.entries({discount:"Overall discount",delivery:"Delivery charge",extra:"Other charges",taxRate:"Tax (%)",depositRate:"Deposit (%)",depositFixed:"Fixed deposit",commission:"Commission (%)"}).filter(([k])=>kind!=="purchase"||k==="taxRate"||k==="delivery").map(([k,label])=><Field key={k} name={k} label={label} value={fields[k]} type="money"/>)}

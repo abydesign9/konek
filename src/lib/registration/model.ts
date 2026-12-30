@@ -163,3 +163,26 @@ export type Detail=CaseRow&{charges?:Pick<ReturnType<typeof price>,"government"|
  events:{id:string;kind:string;stage:string;staff:boolean;internal:boolean;message:string;created_at:string}[];
  payments:{reference:string;amount:number;kind:string;created_at:string}[]};
 export type State={services:Service[];cases:CaseRow[];grants:string[];officers:{id:string;role:string}[];identity?:{legal_name:string;brand_name:string;management_only:boolean;kyb_status:string;registered_name?:string;registration_number?:string;verification?:string};detail?:Detail;sampleOnly?:boolean;fixture:boolean};
+
+// Use the same field validation as submission. Only the latest customer upload
+// in each slot can satisfy a requirement or need replacement.
+export function applicationReview(fields:Field[],answers:Answers,files:Pick<Doc,"slot"|"category"|"version"|"status">[],proof:boolean){
+ const issues:string[]=[];
+ let values=answers;
+ try{values=validate(fields,answers,true);}
+ catch(err){issues.push(err instanceof Error?err.message:"Review your answers.");}
+ const latest=new Map<string,typeof files[number]>();
+ for(const file of files){
+   if(file.category!=="customer")continue;
+   const prior=latest.get(file.slot);
+   if(!prior||prior.version<file.version)latest.set(file.slot,file);
+ }
+ for(const field of fields){
+   if(field.type==="file"&&field.required&&visible(field,values)&&!latest.has(field.key))issues.push("Upload "+field.label);
+ }
+ for(const file of latest.values()){
+   if(file.status==="Rejected")issues.push("Replace "+(fields.find(f=>f.key===file.slot)?.label??file.slot));
+ }
+ if(proof&&!latest.size&&!issues.some(i=>i.startsWith("Upload ")))issues.push("Attach the requested evidence.");
+ return issues;
+}

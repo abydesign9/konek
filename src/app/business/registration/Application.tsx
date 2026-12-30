@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {money} from "@/lib/books/math";
-import {displayAnswer,peopleFrom,type Person,corrections,visible,ticketStates,transitions,type Detail,type State,type Field,type Answers} from "@/lib/registration/model";
+import {applicationReview,displayAnswer,peopleFrom,type Person,corrections,visible,ticketStates,transitions,type Detail,type State,type Field,type Answers} from "@/lib/registration/model";
 import type {Run} from "./Builder";
 
 function Inputs({f,value,change}:{f:Field;value:string;change:(s:string)=>void}){
@@ -51,6 +51,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  const paused=!d.submitted&&d.code!=="VERIFICATION"&&!data.services.some(s=>s.code===d.code&&s.enabled&&s.version===d.version);
  const manager=can("manage","process"),support=manager||can("support"),editable=!staff&&["Draft","Awaiting documents",...corrections].includes(d.stage);
  const fields=d.config.fields.filter(f=>visible(f,answers));
+ const issues=editable?applicationReview(d.config.fields,answers,d.files,d.code==="VERIFICATION"):[];
  const stageChoices=[...(transitions[d.stage]??[]),...(["Under internal review","Ready for filing","Resubmitted","Under CAC review","Application received"].includes(d.stage)?["Additional information required","Document correction required","Rejected"]:[])].filter(s=>!d.config.disabledStages?.includes(s));
  function form(action:string,extra:Record<string,unknown>={}){
    return (e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();void run({...Object.fromEntries(new FormData(e.currentTarget)),...extra,action});};
@@ -106,6 +107,11 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  </div>}
  <p>{d.config.instructions}</p><p>Requirements · {d.config.requirements}</p>
  <p className="muted">Estimated processing · {d.config.duration}</p>
+ {editable&&review&&<section className="notice" role="status">
+   <h3>{issues.length?"Before you submit":"Ready for your confirmation"}</h3>
+   {issues.length?<ul>{issues.map((issue,i)=><li key={i}>{issue}</li>)}</ul>:<p>Review your answers and evidence. Submission sends this application to the registration team for review.</p>}
+   {!!issues.length&&<a href="#evidence">Go to documents</a>}
+ </section>}
  {editable&&<p className="notice">Save your draft before uploading documents. Never share passwords or authentication codes.</p>}
  {d.answers&&fields.filter(f=>f.type!=="file").map((f,i,list)=><div key={f.key}>
    {list[i-1]?.section!==f.section&&<h3 className="entry">{f.section}</h3>}
@@ -115,7 +121,7 @@ export function Application({data,d,staff,run,download}:{data:State;d:Detail;sta
  {editable&&<><p>{d.config.terms}</p><div className="bar">
    <button onClick={()=>void run({action:"save",answers})}>Save draft</button>
    <button onClick={()=>show(!review)}>{review?"Edit answers":"Review application"}</button>
-   {review&&!paused&&<button className="primary" onClick={()=>{if(confirm("Accept the terms and quoted price of "+money(d.total,"NGN")+" and submit to Konek for review?"))void run({action:"submit",answers,consent:true});}}>Agree and submit</button>}
+   {review&&!paused&&<button disabled={issues.length>0} className="primary" onClick={()=>{if(confirm("Accept the terms and quoted price of "+money(d.total,"NGN")+" and submit to Raviion for review?"))void run({action:"submit",answers,consent:true});}}>Agree and submit</button>}
  </div></>}
  </section>
  <section id="evidence" className="panel scroll-mt-24"><h2>Document centre</h2>

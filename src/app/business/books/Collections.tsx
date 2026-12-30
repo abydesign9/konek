@@ -1,3 +1,4 @@
+import {scheduledDate} from "@/lib/books/invoiceReview";
 import {useState} from "react";
 import {useClock} from "@/lib/useClock";
 import {type Desk,type Doc,reminderDays} from "@/lib/books/model";
@@ -10,6 +11,7 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
  const events=(data.reminders??[]).filter(x=>x.document===d.id);
  const active=outstanding(d)>0&&!d.disputed&&!data.contacts.find(c=>c.id===d.contact)?.archived;
  const days=d.reminder_days??[];
+ const linked=d.shared&&!!d.request_expires_at&&Date.parse(d.request_expires_at)>clock;
  const receipts=outstanding(d)===0&&!d.disputed&&data.payments.some(p=>p.document===d.id&&!p.reversed_at)&&!data.contacts.find(c=>c.id===d.contact)?.archived;
  if(!d.shared&&!days.length&&!events.length&&(!cash||(!active&&!receipts)))return null;
  return <section className="panel no-print">
@@ -31,7 +33,15 @@ export function Collections({d,data,cash,run}:{d:Doc;data:Desk;cash:boolean;run:
    </div>
    <h3>Payment reminders</h3>
    <p>In-app test delivery only · {days.length?days.map(when).join(" · "):"Off"}</p>
-   {days.length>0&&<p>{!active?"Paused":d.subscribed?"Customer opted in":"Awaiting customer consent via the private link"}</p>}
+   {days.length>0&&<p>{!active?"Paused":!linked?"Paused until a current invoice link is available":d.subscribed?"Customer opted in":"Awaiting customer consent via the private link"}</p>}
+   {days.length>0&&<ul className="my-3">{days.map(offset=>{
+     const date=scheduledDate(d.due,offset);
+     const history=events.filter(e=>e.day_offset===offset);
+     const status=history.some(e=>e.outcome==="delivered")?"Delivered":!active||!linked?"Paused":
+       Date.parse(date+"T00:00:00Z")>=Date.parse(d.request_expires_at!)?"After link expiry":
+       !d.subscribed?"Awaiting consent":date<new Date(clock).toISOString().slice(0,10)?"No delivery recorded":"Scheduled";
+     return <li className="row entry" key={offset}><span>{when(offset)} · {date} UTC</span><strong>{status}</strong></li>;
+   })}</ul>}
    {cash&&active&&d.body.email&&<details><summary>Configure reminders</summary>
     <ReminderReview key={d.id+":"+days.join(",")+":"+d.subscribed} d={d} run={run}/>
    </details>}
@@ -56,7 +66,7 @@ function ReminderReview({d,run}:{d:Doc;run:Run}){
   <label>Consent<output>{!days.length?"Off":added?"Fresh consent required":d.subscribed?"Customer opted in":"Awaiting consent"}</output></label>
   <fieldset disabled={review}><legend>Schedule in UTC</legend>
    <div className="fields">{reminderDays.map(n=><label key={n}><input type="checkbox" name="day" value={n} checked={days.includes(n)}
-    onChange={e=>select(e.target.checked?[...days,n].sort((a,b)=>a-b):days.filter(x=>x!==n))}/>{when(n)}</label>)}</div>
+    onChange={e=>select(e.target.checked?[...days,n].sort((a,b)=>a-b):days.filter(x=>x!==n))}/>{when(n)} · {scheduledDate(d.due,n)}</label>)}</div>
   </fieldset>
   <label>Delivery<output>In-app simulation only</output></label>
   <p>After an interruption, only the latest eligible reminder can be sent, up to three days late.</p>
