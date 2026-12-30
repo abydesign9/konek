@@ -39,6 +39,8 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
       .catch(()=>{if(!ctrl.signal.aborted)failCard(true);});
     return ()=>ctrl.abort();
   },[]);
+  const [activity,events]=useState<{id:string;currency:string;amount_minor:string;created_at:string}[]>([]);
+  const [direction,filter]=useState("All");
   const [balances, setBalances] = useState<Balance[] | null>(null);
   const [hidden, setHidden] = useState(false);
   useEffect(()=>{
@@ -74,6 +76,7 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
     businessFetch("/api/business/accounts",{cache:"no-store"})
       .then((r) => {if(!r.ok)throw Error();return r.json();})
       .then((d) => {
+        events(d.activity??[]);
         setBalances(d.balances ?? []);
         setIsOwner(!!d.isOwner);
       })
@@ -81,6 +84,7 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
   }
   useEffect(() => scheduleRead(load), []);
 
+  const recent=activity.filter(x=>x.currency===currency&&(direction==="All"||(direction==="Money in"?Number(x.amount_minor)>0:Number(x.amount_minor)<0)));
   const balance=balances?.find(b=>b.currency===currency);
   return (
     <section className="mt-4" id="accounts">
@@ -97,7 +101,6 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
         {(balance||card?.available!=null)&&<button className="rv-eye" aria-label={hidden?"Show business balances":"Hide business balances"} onClick={()=>setHidden(v=>!v)}><BalanceEye hidden={hidden}/></button>}
        </div>
        <p>{name} · {currency} wallet</p>
-       <div className="rv-spread"><span>Pending <b>Unavailable</b></span><span>Reserved <b>Unavailable</b></span><span>Unsettled <b>Unavailable</b></span></div>
        <div className="rv-actions">
          {training&&isOwner&&name&&balance&&<OwnerFunding key={currency} currency={currency} name={name} refresh={load}/>}
          <a className="rv-ctl primary" href="#receive">Receive</a>
@@ -127,6 +130,13 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
           <Link className="rv-ctl" href="/support">Contact support</Link></div>
         <p className="mt-3 text-sm">Share only the reference. Keep passwords, card details and authentication codes private.</p>
       </details>
+      <section id="wallet-activity" className="rv-surface my-4 scroll-mt-24"><div className="rv-spread flex-wrap gap-3"><h2>Wallet activity</h2>
+       {isOwner&&<div className="rv-actions">{["All","Money in","Money out"].map(k=><button className={direction===k?"rv-ctl primary":"rv-ctl"} aria-pressed={direction===k} key={k} onClick={()=>filter(k)}>{k}</button>)}</div>}</div>
+       {!isOwner?<p className="mt-3">Wallet history is available to the business owner.</p>:<>
+       <small>Latest 50 wallet entries · {currency}</small>
+       {!recent.length&&<p className="py-5 text-center">No matching transactions</p>}
+       {recent.map(x=><div className="rv-spread py-3 border-t" key={x.id}><span>{Number(x.amount_minor)>0?"Money in":"Money out"} · {new Date(x.created_at).toLocaleDateString("en-GB")}</span><b>{hidden?"••••••":money(Number(x.amount_minor),currency)}</b></div>)}</>}
+      </section>
       {performance}
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}

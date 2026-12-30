@@ -59,7 +59,7 @@ function useBusinessNav(){
    entries.push({label,href:"/business"+path,Icon,group,sub});
  };
  add("Dashboard","",BizIcons.Overview);
- add("Accounts","#accounts",BizIcons.Vendors,"",[["Balances","/business#accounts"],["Receiving accounts","/business#receive"]]);
+ add("Accounts","#accounts",BizIcons.Vendors,"",[["Wallet","/business#accounts"],["Wallet activity","/business#wallet-activity"],["Receiving accounts","/business#receive"]]);
  add("Cards","/cards",BizIcons.Cards);
  if(books){
   add("Sales","/books?view=Sales",BizIcons.Reports,"Business",[
@@ -89,7 +89,7 @@ function useBusinessNav(){
  add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
  if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Organisation","/business/books?view=Organisation"],["Notifications","/business/books?view=Notifications"],["Activity","/business/books?view=Activity"]]);
  add("Settings","/settings",BizIcons.Settings,"Workspace",[
-   ["Team and settings","/business/settings"],["Verification","/business/settings#verification"],["Security","/business/security"],["Workspace activity","/business/security#activity"],["Billing & fees","/business/billing"],["Developer tools","/business/api"],
+   ["Business settings","/business/settings"],["Profile & security","/business/security"],["Verification","/business/settings#verification"],["Workspace activity","/business/security#activity"],["Plan & billing","/business/billing"],["Developer tools","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
  const combine=(label:string,names:string[],extra:[string,string][]=[]):Destination[]=>{
    const members=names.flatMap(k=>entries.filter(x=>x.label===k));
@@ -98,6 +98,7 @@ function useBusinessNav(){
    const sub=[...extra,...links].filter((x,i,list)=>list.findIndex(y=>y[1]===x[1])===i);
    return [{...members[0],label,group:"",sub,href:sub[0][1]}];
  };
+ add("Help & rewards","/rewards",BizIcons.Campaigns,"",[["Help & support","/support"],["Referral","/business/rewards"]]);
  return [
    ...entries.filter(x=>x.label==="Dashboard"),
    ...combine("Money",["Accounts","Cards","Bulk payments"]),
@@ -105,7 +106,7 @@ function useBusinessNav(){
     ["Overview","/business/books"],["Ledger","/business/books?view=Ledger"],["Sales","/business/books?view=Sales"],["Purchases","/business/books?view=Purchases"]]:[]),
    ...combine("People & payroll",["People","Invoices & payroll"]),
    ...combine("Insights",["Reports","Campaigns"]),
-   ...entries.filter(x=>["CAC registration","Settings"].includes(x.label))
+   ...entries.filter(x=>["CAC registration","Settings","Help & rewards"].includes(x.label))
  ];
 }
 const nextTools:Record<string,string[]>={
@@ -180,9 +181,10 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
       const on=label===current,opened=expanded===null?on:expanded===label;
       return <div key={label}>
        {group&&group!==entries[i-1]?.group&&<p>{group}</p>}
-       <div className="rv-nav-line" data-current={on}><Link href={href} onClick={close} aria-current={on?"page":undefined}><Icon className="h-[17px] w-[17px]"/>{label}</Link>
-        {sub&&<button type="button" aria-label={label+" menu"} aria-expanded={opened} onClick={()=>expand(opened?"":label)}>⌄</button>}</div>
-       {sub&&opened&&<div className="rv-sub">{sub.map(([title,url])=><Link key={url} href={url} onClick={()=>{setAnchor(url.includes("#")?"#"+url.split("#")[1]:"");close?.();}}
+       <div className="rv-nav-line" data-current={on}>{sub?<button type="button" className="rv-fold" aria-controls={opened?(close?"mobile-":"desktop-")+i:undefined} aria-expanded={opened} onClick={()=>expand(opened?"":label)}>
+         <Icon className="h-[18px] w-[18px]"/>{label}<span aria-hidden>›</span>
+       </button>:<Link href={href} onClick={close} aria-current={on?"page":undefined}><Icon className="h-[18px] w-[18px]"/>{label}</Link>}</div>
+       {sub&&opened&&<div className="rv-sub" id={(close?"mobile-":"desktop-")+i}>{sub.map(([title,url])=><Link key={url} href={url} onClick={()=>{setAnchor(url.includes("#")?"#"+url.split("#")[1]:"");close?.();}}
          aria-current={url===route+anchor?"page":undefined}>{title}</Link>)}</div>}
       </div>;
     })}

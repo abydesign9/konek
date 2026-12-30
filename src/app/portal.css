@@ -452,3 +452,29 @@
  .rv-portal .rv-control-line small{line-height:1.5}
  .rv-portal .books .rv-actions select{max-width:100%;min-width:0}
 }
+
+/* Business workspace */
+.rv-business.rv-portal .rv-rail,.rv-business .rv-business-nav{background:white;color:#171a39;border-right:1px solid #e7e7f2}
+.rv-business .rv-business-nav :is(.rv-brand,.rv-org,.rv-brand small,.rv-org small,.rv-links-scroll>div>p,footer button,.rv-nav-line,.rv-sub a){color:#565875}
+.rv-business .rv-business-nav .rv-brand{color:#161832}
+.rv-business .rv-business-nav .rv-org{background:#f6f5ff;border:1px solid #e9e6ff}
+.rv-business .rv-business-nav .rv-nav-line{margin:3px 0;font-size:14px;border-radius:10px}
+.rv-business.rv-portal .rv-nav-line>button.rv-fold{display:flex;width:100%;height:43px;gap:10px;align-items:center;padding:0 11px;font-size:14px;transform:none;text-align:left;color:inherit}
+.rv-fold span{margin-left:auto;font-size:21px;transition:transform .18s}
+.rv-fold[aria-expanded=true] span{transform:rotate(90deg)}
+.rv-business .rv-business-nav :is(.rv-nav-line[data-current=true],.rv-nav-line:has([aria-expanded=true]),.rv-nav-line:hover,.rv-sub a:hover,.rv-sub a[aria-current]){color:#473cca;background:#f0efff;font-weight:650;box-shadow:none}
+.rv-business .rv-sub{border-left:1px solid #e0def7}
+.rv-business .rv-sub a:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;opacity:.55}
+.rv-business .rv-business-nav .rv-sub a{gap:10px;padding:9px;font-size:13px}
+.rv-business .rv-business-nav footer{border-color:#eeeef6}
+.rv-business.rv-portal .rv-account-grid>.rv-business-balance,.rv-business .reward-hero{background:radial-gradient(circle at 94% 10%,transparent 80px,#ffffff18 81px,transparent 82px,transparent 114px,#ffffff18 115px,transparent 116px),linear-gradient(125deg,#202047,#5041db 88%);color:white}
+.rv-business .rv-business-balance :is(p,small,.rv-amount strong,.rv-eye,.rv-spread>b),.rv-business .reward-hero :is(h1,h2,p){color:white}
+.rv-business .rv-business-balance .rv-ctl{background:white;color:#3730ac}
+.rv-business .rv-business-balance .rv-currencies{background:white;border-radius:10px;padding:3px;color:#262453}
+.rv-business .rv-business-balance .rv-currencies button:not([aria-pressed=true]){color:#4c4969}
+.rv-business .task-strip a,.rv-business .rv-verify{background:white;border:1px solid #e6e5f3;border-radius:15px;padding:17px;transition:border-color .2s}
+.rv-business .task-strip a:hover,.rv-business .rv-verify:hover{border-color:#6357dc}
+.rv-business .task-strip a{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:650}
+.rv-business .task-strip svg{width:36px;height:36px;flex:none;padding:8px;color:#5144dc;background:#efedff;border-radius:10px}
+.rv-business .task-strip small{display:block;color:#6b6a83;font-weight:400;margin-top:4px}
+@media(min-width:1100px){.rv-business .rv-studio{grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr)}}

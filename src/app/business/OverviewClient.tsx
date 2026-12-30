@@ -173,11 +173,16 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
           <div className="rv-actions">{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
             {books&&["admin","owner","finance","preparer"].includes(role||"")&&<>
              <CreateTask key={business.id} name={business.brand_name||business.legal_name} team={role==="owner"||role==="admin"}/>
-             <Link className="rv-ctl" href="/business/books?view=Sales&new=invoice">New invoice</Link>
-             <Link className="rv-ctl primary" href="/business/books?view=Sales&new=order">Record sale</Link>
+             <Link className="rv-ctl" href="/business/books">Accounting →</Link>
             </>}
           </div>
         </div>
+        {books&&["owner","finance","admin","preparer"].includes(role||"")&&<nav aria-label="Quick actions" className="task-strip grid grid-cols-2 gap-3 mt-4 lg:grid-cols-4">
+          <Link href="/business/books?view=Sales&new=invoice"><BizIcons.Invoice/><span>New invoice<small>Bill a customer</small></span></Link>
+          <Link href="/business/books?view=Sales&new=order"><BizIcons.Reports/><span>Record a sale<small>Create an order</small></span></Link>
+          <Link href="/business/books?view=Expenses&new=expense"><BizIcons.Vendors/><span>Add expense<small>Track spending</small></span></Link>
+          <Link href="/business/books?view=Sales&new=quote"><BizIcons.Invoice/><span>New quote<small>Send an estimate</small></span></Link>
+        </nav>}
         {reviews.length>0 && <section className="mt-5 rounded-2xl bg-white p-5 text-indigo">
           <h2 className="font-heading font-semibold">Product reviews</h2>
           {reviews.map(r=><div className="mt-3 flex flex-wrap justify-between gap-2 text-sm capitalize" key={r.product}>

@@ -323,7 +323,9 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
         check(staff,"Choose an active salesperson in this business.");
         salesperson={salespersonId:b.salespersonId,agent:staff.full_name};
       }
-      const buyer=op==="purchase"?{location:text(b.location,200),paymentTerms:text(b.paymentTerms,300),matched:b.matched===true||!!b.orderId}:{logo:settings.logo,ink:settings.ink,typeface:settings.typeface,spacing:settings.spacing,signer:settings.signer,customerOrder:text(b.customerOrder,80),deliveryTerms:text(b.deliveryTerms,300),
+      const custom=typed&&b.ink!==undefined;
+      const colour=custom?choose(b.ink,["#5144dc","#155e52","#9f1239","#1e3a8a","#23233e",settings.ink||"#5144dc"]):settings.ink;
+      const buyer=op==="purchase"?{location:text(b.location,200),paymentTerms:text(b.paymentTerms,300),matched:b.matched===true||!!b.orderId}:{logo:settings.logo,ink:colour,typeface:custom?choose(b.typeface,["Sans","Serif","Mono"]):settings.typeface,spacing:custom?choose(b.spacing,["Comfortable","Compact"]):settings.spacing,signer:settings.signer,customerOrder:text(b.customerOrder,80),deliveryTerms:text(b.deliveryTerms,300),
         paymentTerms:text(b.paymentTerms,300),footer:text(settings.footer,180)};
       const body={...identity,...buyer,...(b.layout&&["invoice","saveDraft","replaceInvoice"].includes(op)?{layout:choose(b.layout,invoiceLayouts)}:{}),contact:c.name,address:c.details.address,email:c.details.email,lines,discount,taxRate,delivery,extra,...sums,commission:integer(b.commission??0,10000),agent:text(b.agent),...salesperson};
       const due=date(b.due);check(due>=today(),"The due date cannot precede issue.");

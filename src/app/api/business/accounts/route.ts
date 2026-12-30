@@ -1,3 +1,4 @@
+import {query} from "@/lib/db";
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { requireVerifiedBusiness } from "@/lib/business/requestTeam";
@@ -18,5 +19,10 @@ export async function GET() {
     getBusinessOwner(membership.businessAccountId),
   ]);
 
-  return NextResponse.json({ balances, isOwner: ownerId === userId });
+  const activity=ownerId===userId?(await query(
+    `SELECT e.id,e.created_at,e.amount_minor,e.currency FROM ledger_entries e
+     JOIN ledger_accounts a ON a.id=e.account_id
+     WHERE a.owner_type='business' AND a.owner_id=$1 AND a.kind='wallet'
+     ORDER BY e.id DESC LIMIT 50`,[membership.businessAccountId])).rows:[];
+  return NextResponse.json({ balances, activity, isOwner: ownerId === userId });
 }

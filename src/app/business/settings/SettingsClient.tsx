@@ -152,8 +152,12 @@ export function SettingsClient() {
         <section id="verification" className="my-5 scroll-mt-24 rounded-2xl border border-indigo/10 bg-white p-6">
           <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">Business verification</h2>
           {kyb&&<span className={kyb.className}>{kyb.label}</span>}</div>
-          <p className="my-3 text-sm">Review your business identity, supporting documents and any corrections requested by the verification team.</p>
-          {registration&&<Link className="rv-ctl primary" href="/business/registration">View verification and applications →</Link>}
+          <p className="my-3 text-sm">Choose which identity you want to verify. Each review has a separate status.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {registration&&<Link className="rv-verify" href="/business/registration"><strong>Registered business</strong>
+            <p className="my-3 text-sm">Review company details, CAC documents and requests for corrections.</p><b className="text-indigo">Business verification →</b></Link>}
+            <Link className="rv-verify" href="/kyc"><strong>Individual identity</strong><p className="my-3 text-sm">Open your personal account to review identity requirements, upload ID and follow up on a decision.</p><b className="text-indigo">Personal verification →</b></Link>
+          </div>
         </section>
         <p className="mt-1 text-sm text-text-secondary">Company details, verification, team, notifications and branding.</p>
 

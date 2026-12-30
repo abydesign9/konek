@@ -498,3 +498,6 @@ The isolated database suite passed 258 tests including draft save and cancellati
 
 ## 30 December 2026 • Business navigation and statements
 Grouped Business navigation, dashboard shortcuts, invoice steps, settings verification entry, and CAC service chooser. Books has overview, document ledger, sales and purchases. The ledger lists documents, not a double-entry journal. Payroll and commission sample statements are opt-in, labelled, filtered and exported independently of actual records. No sample database writes, PIN changes, live adapters or changes to approval policy. Release checks tracked in the local engineering log.
+
+## 30 December 2026 • Business reference screens
+Business-only sidebar accordion and light navigation, quick actions, owner ledger history and currency filters, identity choices, Help & rewards and invoice layout, colour, spacing and font controls. Uses existing personal referrals and personal KYC. No new cooperative service, payout promise, provider, savings or withdrawal adapter. Existing invoice sharing and approval controls remain. New activity query uses authenticated verified owner scope and limits the result to 50 entries. Release results in local engineering log.

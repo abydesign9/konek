@@ -29,7 +29,7 @@ it.skipIf(!process.env.DATABASE_URL)("runs an assisted case without upgrading fi
    const saved=await command(scope,{action:"contact",kind:"customer",name:"Retained customer"},randomUUID());
    const product=await command(scope,{action:"item",kind:"service",name:"Setup",sku:"SETUP",unit:"each",currency:"NGN",price:500},randomUUID());
    const bill=await command(scope,{action:"invoice",contact:saved.id,currency:"NGN",due:"2099-01-01",lines:[{item:product.id,quantity:1,price:500}]},randomUUID());
-   const typed={action:"invoice",customerName:"Walk in",currency:"NGN",due:"2099-01-01",lines:[{name:"Design",quantity:2,price:500},{name:"Printing",quantity:1,price:100}]};
+   const typed={action:"invoice",customerName:"Walk in",ink:"#155e52",typeface:"Serif",spacing:"Compact",currency:"NGN",due:"2099-01-01",lines:[{name:"Design",quantity:2,price:500},{name:"Printing",quantity:1,price:100}]};
    const keyTyped=randomUUID(),createdTyped=await command(scope,typed,keyTyped);
    expect(createdTyped.id).toBeTruthy();
    expect((await command(scope,typed,keyTyped)).id).toBe(createdTyped.id);

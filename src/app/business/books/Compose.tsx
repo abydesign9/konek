@@ -1,4 +1,5 @@
 "use client";
+import {invoiceLayouts} from "@/lib/books/model";
 import {Layouts} from "./Layouts";
 import {categories} from "@/lib/books/workflows";
 import {Branding} from "./Branding";
@@ -38,6 +39,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
     delivery:format(prior.delivery),extra:format(prior.extra),depositFixed:format(prior.deposit)
   }:{});
   const [layout,selectLayout]=useState(prior?.layout||initialLayout||"");
+  const [design,style]=useState({ink:data.preferences.ink||"#5144dc",typeface:prior?.typeface||data.preferences.typeface||"Sans",spacing:prior?.spacing||data.preferences.spacing||"Comfortable"});
   const [dirty,mark]=useState(false);
   const [error,warn]=useState("");
   const [review,preview]=useState(false);
@@ -49,7 +51,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   },[dirty]);
   const contact=["customer","supplier"].includes(kind),document=["quote","invoice","order","purchase"].includes(kind);
   const financial=document||kind==="expense"||kind==="payroll";
-  const prefs=data.preferences;
+  const prefs:Record<string,string>=kind==="invoice"?{...data.preferences,...design}:data.preferences;
   const update=(i:number,p:Partial<Row>)=>change(rows.map((r,j)=>i===j?{...r,...p}:r));
   const value=(name:string)=>minor(fields[name]||"");
   const lines=rows.map(r=>({...r,name:r.title??"",unit:"",quantity:Number(r.quantity),price:minor(r.price),discount:minor(r.discount)}));
@@ -81,17 +83,16 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
     if(calc.startsWith("Check"))return warn(calc);
     const saveDraft=draft||(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")==="saveDraft";
     if(financial&&!saveDraft&&!saveExpense&&!review){preview(true);return;}
-    void run({...b,...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:expenseDraft?{id:expenseDraft.id,revision:expenseDraft.draft_revision}:{}),action:saveExpense?"saveExpenseDraft":saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
+    void run({...b,...(kind==="invoice"?design:{}),...(kind==="purchase"?{matched:true,saveOnly:b.saveOnly==="on"}:kind==="expense"?{monthly:b.monthly==="on"}:kind==="item"?{alternatives:new FormData(e.currentTarget).getAll("alternatives")}:{ }),...((revise||replace)&&original?{id:original.id,expectedState:original.state,contact:original.contact}:{}),...(draft?{id:original.id,revision:original.draft_revision}:expenseDraft?{id:expenseDraft.id,revision:expenseDraft.draft_revision}:{}),action:saveExpense?"saveExpenseDraft":saveDraft?"saveDraft":replace?"replaceInvoice":revise?"reviseQuote":editing?"editContact":contact?"contact":kind,kind,currency,...(editing?{id:editing.id,revision:editing.revision}:{}),...(document?{lines,...charges}:kind==="payroll"?pay:kind==="item"?{price:minor(b.price),cost:minor(b.cost),minimum:Number(b.minimum||0),kind:b.type}:kind==="expense"?{amount:minor(b.amount),allocations:b.split?allocations(b):undefined}:{})});
   }}>
     <div className="row"><h2>{editing&&"Edit "}{names[kind]}</h2><button type="button" onClick={()=>{if(!dirty||confirm("Discard unsaved changes?"))cancel();}}>Close</button></div>
     {kind==="invoice"&&<div className="invoice-progress"><strong>1 · Invoice details</strong><span/><strong aria-current={review?"step":undefined}>2 · Review</strong></div>}
     {showPreview&&<div className="rv-actions mb-4"><a className="rv-ctl" href="#draft-view">Live preview ↓</a>
       {data.role==="owner"&&<a className="rv-ctl" href="/business/books?view=Preferences&new=settings" target="_blank" rel="noopener noreferrer">Logo &amp; colours ↗</a>}</div>}
-    {showPreview&&<><h3>Customer &amp; dates</h3>
-      {!revise&&!replace&&<div className="rv-actions mb-4">
-       <a className="rv-ctl" href="/business/books?view=Contacts&new=customer" target="_blank" rel="noopener noreferrer">Add customer ↗</a>
-       <button type="button" onClick={refresh}>Refresh contacts &amp; branding</button>
-      </div>}</>}
+    {kind==="invoice"&&<section className="entry"><h3>Template</h3>
+     <div className="grid grid-cols-2 gap-2 my-3 lg:grid-cols-4">{invoiceLayouts.slice(0,4).map((x,i)=><button key={x} type="button" aria-pressed={(layout||invoiceLayouts[0])===x} onClick={()=>{selectLayout(x);mark(true);preview(false);}}>
+      <span className="block rounded-md bg-white p-2 mb-2"><span className="block mb-2" style={{height:i===2?2:i===3?14:8,background:design.ink,borderRadius:i===1?8:0}}/><span className="block h-3 border-y border-slate-200"/></span>{x}</button>)}</div>
+    </section>}
     {kind==="invoice"&&<details className="entry">
       <summary>Invoice layout · {layout||prefs.template||"Classic"}</summary>
       <p className="muted">Choose a print layout for this business copy. The amount and payment terms stay the same.</p>
@@ -100,6 +101,11 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
         lines={lines.map(l=>({...l,name:l.name||data.items.find(i=>i.id===l.item)?.name||""}))} total={previewTotal}
         onChoose={label=>{selectLayout(label);mark(true);preview(false);}}/>
     </details>}
+    {showPreview&&<><h3>Customer &amp; dates</h3>
+      {!revise&&!replace&&<div className="rv-actions mb-4">
+       <a className="rv-ctl" href="/business/books?view=Contacts&new=customer" target="_blank" rel="noopener noreferrer">Add customer ↗</a>
+       <button type="button" onClick={refresh}>Refresh contacts &amp; branding</button>
+      </div>}</>}
     {replace&&original&&<div className="panel">
       <h3>Replace {original.number}</h3><p>The original stays in the history. Saving ends its payment link and reminders. Check all corrected amounts before issuing a new number.</p>
       <Field label="Reason for replacement · internal" name="reason" max={300} required/>
@@ -256,6 +262,13 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
     </fieldset>
   </form>
    {showPreview&&<aside id="draft-view" className="rv-preview-column">
+     {kind==="invoice"&&<section className="panel mb-4" onChange={()=>{mark(true);preview(false);}}>
+      <h2>Customisation</h2><label>Font family<select value={design.typeface} onChange={e=>style({...design,typeface:e.target.value})}>{["Sans","Serif","Mono"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <div className="mt-3 text-sm font-semibold">Brand colour</div>
+      <div className="my-3 flex gap-2 flex-wrap">{["#5144dc","#155e52","#9f1239","#1e3a8a","#23233e"].map(ink=><button type="button" key={ink} aria-label={"Colour "+ink} aria-pressed={design.ink===ink} style={{background:ink,color:"white",width:34,height:34,padding:0,borderRadius:20}} onClick={()=>{style({...design,ink});mark(true);preview(false);}}>{design.ink===ink?"✓":""}</button>)}</div>
+      <label><input type="checkbox" checked={design.spacing==="Compact"} onChange={e=>style({...design,spacing:e.target.checked?"Compact":"Comfortable"})}/> Compact spacing</label>
+      <div className="rv-spread mt-4"><b>Total due</b><strong>{summary?money(summary.total,currency):"—"}</strong></div>
+     </section>}
      <div className="rv-head"><h2>Live preview</h2><span className="pill">Draft</span></div>
      <article data-typeface={prefs.typeface} data-spacing={prefs.spacing} className="rv-draft-paper" style={{borderColor:prefs.ink||"#5144dc"}}>
       <div className="row">{logo?<span role="img" aria-label="Company logo" className="brand-logo" style={{backgroundImage:"url(data:image/png;base64,"+logo+")"}}/>:<b className="rv-brand-tile">{data.brand.slice(0,1)}</b>}
