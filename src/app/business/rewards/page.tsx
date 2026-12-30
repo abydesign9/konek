@@ -1,6 +1,7 @@
 "use client";
 import {useState,useEffect} from "react";
 import {BusinessShell} from "@/components/BusinessShell";
+import {businessFetch} from "@/lib/business/scopedFetch";
 import {money} from "@/lib/books/math";
 
 type Rewards={referralHandle:string|null;earnedMinor:number;friends:{name:string;joinedAt:string;status:string;rewardMinor:number}[]};
@@ -8,7 +9,7 @@ export default function RewardsPage(){
  const [data,set]=useState<Rewards>(),[error,fail]=useState(false),[notice,tell]=useState(""),[paid,only]=useState(false);
  useEffect(()=>{
    const controller=new AbortController();
-   fetch("/api/referrals/me",{cache:"no-store",signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(set).catch(()=>{if(!controller.signal.aborted)fail(true);});
+   businessFetch("/api/business/rewards",{cache:"no-store",signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(set).catch(()=>{if(!controller.signal.aborted)fail(true);});
    return ()=>controller.abort();
  },[]);
  const link=data?.referralHandle?location.origin+"/signup?ref="+encodeURIComponent(data.referralHandle):"";
