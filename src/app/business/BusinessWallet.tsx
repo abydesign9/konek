@@ -131,15 +131,17 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
           <Link className="rv-ctl" href="/business/support">Contact support</Link></div>
         <p className="mt-3 text-sm">Share only the reference. Keep passwords, card details and authentication codes private.</p>
       </details>
+      {performance}
       <section id="wallet-activity" className="rv-surface my-4 scroll-mt-24"><div className="rv-spread flex-wrap gap-3"><h2>Wallet activity</h2>
        {isOwner&&<div className="rv-actions">{["All","Money in","Money out"].map(k=><button className={direction===k?"rv-ctl primary":"rv-ctl"} aria-pressed={direction===k} key={k} onClick={()=>filter(k)}>{k}</button>)}</div>}</div>
        {!isOwner?<p className="mt-3">Wallet history is available to the business owner.</p>:<>
-       <small>Latest 50 wallet entries · {currency}</small>
+       <div className="rv-spread flex-wrap gap-2 my-3"><small>{recent.length} matching · Last 50 entries across currencies</small>
+       <Link className="rv-ctl" href={"/business/reports?currency="+currency+"#statement"}>View {currency} statement →</Link></div>
        {!recent.length&&<p className="py-5 text-center">No matching transactions</p>}
-       {recent.map(x=><div className="rv-spread py-3 border-t" key={x.id}><span>{Number(x.amount_minor)>0?"Money in":"Money out"} · {new Date(x.created_at).toLocaleDateString("en-GB")}</span><b>{hidden?"••••••":money(Number(x.amount_minor),currency)}</b></div>)}</>}
+       {recent.map(x=><div className="rv-spread py-3 border-t" key={x.id}><span>{Number(x.amount_minor)>0?"Money in":"Money out"} · {new Date(x.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC</span><b>{hidden?"••••••":money(Number(x.amount_minor),currency)}</b></div>)}</>}
       </section>
       {isOwner&&currency==="NGN"&&<TestCash/>}
-      {performance}
+
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}
         <BusinessReceivingAccounts isOwner={isOwner} />

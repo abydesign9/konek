@@ -6,6 +6,31 @@ import {businessFetch} from "@/lib/business/scopedFetch";
 import type {PerformanceSummary} from "@/lib/books/performance";
 import {currencies,money} from "@/lib/books/math";
 
+const displayDate=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+function Collections({data,invoices,fmt}:{data:PerformanceSummary;invoices:string;fmt:(n:number)=>string}){
+ const [selection,select]=useState<number>();
+ const groups=data.collections;
+ const current=selection??Math.max(0,groups.findIndex(g=>g.count>0));
+ const group=groups[current];
+ return <section className="rv-surface rv-due my-4" aria-label="Invoice follow-up">
+   <div className="rv-spread flex-wrap gap-2"><h2>Invoice follow-up</h2><Link href={invoices}>Invoice register →</Link></div>
+   <p className="rv-basis">Unpaid after credits · As of {displayDate.format(Date.parse(data.asOf))} UTC · Includes disputes</p>
+   <div className="rv-due-options" role="group" aria-label="Choose a due period">
+    {groups.map((g,i)=><button type="button" key={g.label} aria-pressed={current===i} onClick={()=>select(i)}>
+      <span>{g.label} · {g.count}</span><strong>{fmt(g.amount)}</strong></button>)}
+   </div>
+   <div aria-live="polite">
+    {!group.count?<p className="rv-basis">{["No overdue invoices.","No unpaid invoices due today.","No unpaid invoices due in the next seven days."][current]}</p>:<>
+     {group.rows.map(row=><Link className="rv-due-line" key={row.id} href={invoices+"&invoice="+encodeURIComponent(row.id)}>
+       <span><b>{row.customer||row.number}</b><small>{row.number} · Due {displayDate.format(Date.parse(row.due))}</small>{row.disputed&&<span className="rv-dispute-note">Disputed · Review first</span>}</span>
+       <strong>{fmt(row.amount)} →</strong>
+     </Link>)}
+     <Link className="rv-due-more" href={invoices+"&task="+encodeURIComponent(group.label)}>{group.count>5?"View all "+group.count+" invoices":"Open filtered register"} →</Link>
+    </>}
+   </div>
+ </section>;
+}
+
 export function BusinessPerformance(){
  const [data,show]=useState<PerformanceSummary>(),[failed,fail]=useState(false),[attempt,retry]=useState(0);
  const [layout,arrange]=useState({metrics:true,breakdown:true,activity:true});
@@ -85,6 +110,7 @@ export function BusinessPerformance(){
     <button type="button" className="rv-ctl" onClick={()=>saveLayout({metrics:true,breakdown:true,activity:true})}>Restore defaults</button>
     </div>
    </details>
+   <Collections data={data} invoices={invoices} fmt={fmt}/>
    {layout.metrics&&<div className="rv-metrics">
     <Link href={href}>Recognised sales<strong>{fmt(t.netSales)}</strong><small>Before tax · {difference(t.netSales,previous.netSales)}</small></Link>
     <Link href={"/business/books?view=Expenses&currency="+currency+"&branch="+encodeURIComponent(branch)}>Operating expenses<strong>{fmt(t.expenses)}</strong><small>Excludes capital · {difference(t.expenses,previous.expenses)}</small></Link>
@@ -113,7 +139,7 @@ export function BusinessPerformance(){
     <section className="rv-surface">
       <div className="rv-spread"><h2>Recent invoices</h2><Link href={invoices}>View invoices →</Link></div>
       {!recent.length&&<p className="rv-basis">No invoices issued during this period.</p>}
-      {recent.map(d=><div key={d.id} className="rv-fact rv-spread"><span><b>{d.customer}</b><br/>{d.number} · {d.issued}</span><strong>{fmt(d.total)}</strong></div>)}
+      {recent.map(d=><Link href={invoices+"&invoice="+encodeURIComponent(d.id)} key={d.id} className="rv-fact rv-spread"><span><b>{d.customer}</b><br/>{d.number} · {d.issued}</span><strong>{fmt(d.total)}</strong></Link>)}
     </section>
     <section className="rv-surface">
       <div className="rv-spread"><h2>Sales by item</h2><Link href="/business/books?view=Inventory">Inventory →</Link></div>

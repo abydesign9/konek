@@ -1,3 +1,4 @@
+import {collectionsDue} from "./collectionsDue";
 import {withTransaction} from "@/lib/db";
 import {access,type Scope} from "./service";
 import {check,currencies} from "./math";
@@ -32,7 +33,7 @@ export function comparePeriods(data:ReportData,currency:string,days:number,asOf=
   const overdue=invoices.filter(d=>d.due<asOf&&outstanding(d)>0).length;
   const partial=invoices.filter(d=>d.delivery==="partial"&&!("dispatch_closed" in d&&d.dispatch_closed)).length;
   const disputed=invoices.filter(d=>d.disputed).length;
-  return {start,asOf,previousStart,previousEnd,t:report(period,currency),all:report(data,currency),
+  return {collections:collectionsDue(invoices,currency,asOf),start,asOf,previousStart,previousEnd,t:report(period,currency),all:report(data,currency),
     previous:report(between(previousStart,previousEnd),currency),recent,top,delivered:delivered.length,overdue,partial,disputed};
 }
 

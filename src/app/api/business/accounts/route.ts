@@ -23,6 +23,6 @@ export async function GET() {
     `SELECT e.id,e.created_at,e.amount_minor,e.currency FROM ledger_entries e
      JOIN ledger_accounts a ON a.id=e.account_id
      WHERE a.owner_type='business' AND a.owner_id=$1 AND a.kind='wallet'
-     ORDER BY e.id DESC LIMIT 50`,[membership.businessAccountId])).rows:[];
+     ORDER BY e.created_at DESC,e.id DESC LIMIT 50`,[membership.businessAccountId])).rows:[];
   return NextResponse.json({ balances, activity, isOwner: ownerId === userId });
 }

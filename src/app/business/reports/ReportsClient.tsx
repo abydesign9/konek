@@ -2,6 +2,7 @@
 import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
+import {useSearchParams} from "next/navigation";
 import { BusinessShell } from "@/components/BusinessShell";
 
 interface Reports {
@@ -18,6 +19,7 @@ function naira(minor: number | string) {
 }
 
 export function ReportsClient() {
+  const requestedCurrency=useSearchParams().get("currency")||"NGN";
   const [businessName, setBusinessName] = useState<string | undefined>();
   const [reports, setReports] = useState<Reports | null>(null);
 
@@ -51,7 +53,7 @@ export function ReportsClient() {
         </div>
 
         {!reports ? <p role="status" className="mt-5 rounded-2xl bg-white p-5 text-indigo">{unavailable ? "Reports unavailable. Reload to try again." : "Loading reports…"}</p> : <>
-        {reports.canReadStatement&&<Statement company={businessName}/>}
+        {reports.canReadStatement&&<Statement key={requestedCurrency} initialCurrency={requestedCurrency} company={businessName}/>}
         <h2 className="mt-6 font-heading font-bold">Benefit spend</h2>
         <p className="text-sm">Batch totals include submitted amounts. Spend by service counts delivered items only.</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -116,10 +118,10 @@ export function ReportsClient() {
   );
 }
 
-function Statement({company}:{company?:string}){
+function Statement({company,initialCurrency}:{company?:string;initialCurrency:string}){
   const [format,selectFormat]=useState("csv"),[include,selectEntries]=useState("all");
   const today=new Date().toISOString().slice(0,10);
-  const [currency,choose]=useState("NGN"),[from,start]=useState(today.slice(0,8)+"01"),[to,end]=useState(today);
+  const [currency,choose]=useState(["NGN","USD","EUR","GBP"].includes(initialCurrency)?initialCurrency:"NGN"),[from,start]=useState(today.slice(0,8)+"01"),[to,end]=useState(today);
   const [waiting,wait]=useState(false),[message,say]=useState("");
   type Result={opening:string;closing:string;entries:{at:string;reference:string;amount:string;kind:string;balance:string}[]};
   const [data,set]=useState<Result>();

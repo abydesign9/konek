@@ -20,6 +20,7 @@ import {Compose,names,type Run} from "./Compose";
 import {CustomerRecords} from "./CustomerRecords";
 import {Import} from "./Import";
 import {ContactFiles,CustomerActivity} from "./Contacts";
+import {duePeriod,linkedInvoice} from "@/lib/books/collectionsDue";
 import {today as reportDay} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
 import Document from "./Document";
@@ -75,13 +76,15 @@ export default function Books(){
    const params=new URLSearchParams(route),view=params.get("view")||"Summary",kind=params.get("kind")||"",create=params.get("new")||"";
    const allowed=Object.hasOwn(tabs,view)&&(!restricted(view)||reviewer(role))&&(view!=="Preferences"||role==="owner");
    const next=allowed?view:"Summary";
-   switchTab(next);share("");open("");search("");site(params.get("branch")||"");job("");more(20);selectLayout("");
+   const requested=next==="Sales"&&kind==="invoice"&&!create?params.get("invoice"):null;
+   const linked=requested&&data?linkedInvoice(data.documents,params):undefined;
+   switchTab(next);share("");open(linked??"");search("");site(params.get("branch")||"");job("");more(20);selectLayout("");
    restrict(next==="Sales"&&kinds.Sales.includes(kind)?kind:"");
    filterBy(next==="Contacts"&&kind==="supplier"?"supplier":"All");
    display(next==="Sales"&&params.get("layouts")==="1");
    compose(plan==="standard"&&editor(role)&&tabs[next].includes(create)&&(create!=="payroll"||cashier(role))?create:"");
    const code=params.get("currency")||"NGN";choose(currencies.includes(code)?code:"NGN");
- },[route,role,plan]);
+ },[route,role,plan,data]);
  const run:Run=async input=>{
   if(pending.current)return;
   pending.current=true;lock(true);warn("");recordSaved("");
@@ -119,9 +122,10 @@ export default function Books(){
   const aliases=new Set(c?a.contacts.filter(x=>x.merged_into===c.id).map(x=>x.id):[]);
  const paramsFromDashboard=new URLSearchParams(route);
  const scoped=paramsFromDashboard.has("branch")&&paramsFromDashboard.get("view")===tab;
+ const day=reportDay();
  const task=scoped?paramsFromDashboard.get("task"):"";
   const candidates=a.documents.filter(x=>c?x.contact===c.id||aliases.has(x.contact):item?x.body.lines.some(l=>l.item===item.id):(!kinds[tab]||kinds[tab].includes(x.kind))&&(!category||x.kind===category)&&(!scoped||reports||(x.currency===currency&&(!branch||branch===x.branch)&&(!task||(x.kind==="invoice"&&x.state==="issued"&&(
-    task==="Disputed"?x.disputed:task==="Partly delivered"?x.delivery==="partial"&&!a.operations?.oversight?.closures?.some(c=>c.document===x.id):task==="Overdue"?x.due<reportDay()&&outstanding(x)>0:false
+    task==="Disputed"?x.disputed:task==="Partly delivered"?x.delivery==="partial"&&!a.operations?.oversight?.closures?.some(c=>c.document===x.id):duePeriod(x.due,day)===task&&outstanding(x)>0
   )))))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
   const docs=c||item||tab!=="Sales"||!docStatus?candidates:candidates.filter(x=>status(x)===docStatus);
   const invoices=tab==="Sales"&&category==="invoice";
@@ -135,7 +139,7 @@ export default function Books(){
   const count=c||item?docs.length:tab==="Contacts"?contacts.length:tab==="Inventory"?items.length:docs.length;
   const statement=docs.filter(x=>x.currency===currency&&x.state==="issued");
   const numbers=report(a,currency,project,branch);
-  const list=<>{scoped&&!details&&<div className="row"><strong>{task||"Dashboard selection"} · {currency} · {branch||"All branches"}</strong><button onClick={()=>updateRoute(tab,category)}>Clear filters</button></div>}<div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
+  const list=<>{scoped&&paramsFromDashboard.has("invoice")&&!linkedInvoice(a.documents,paramsFromDashboard)&&<p role="alert">This invoice is unavailable in this workspace. Check the register.</p>}{scoped&&!details&&<div className="row"><strong>{task||"Dashboard selection"} · {currency} · {branch||"All branches"}</strong><button onClick={()=>updateRoute(tab,category)}>Clear filters</button></div>}<div className="row"><h3>{summary&&!details?"Recent documents":"Documents"}</h3>
     {!details&&tab==="Sales"&&<select className="rv-status" aria-label="Document status" value={docStatus} onChange={e=>{matchStatus(e.target.value);more(20);}}>
      <option value="">All statuses</option>
      {Array.from(new Set(a.documents.filter(x=>category?x.kind===category:kinds.Sales.includes(x.kind)).map(status))).sort().map(s=><option key={s}>{s}</option>)}

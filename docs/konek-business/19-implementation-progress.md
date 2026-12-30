@@ -537,3 +537,12 @@ Lab 02 passed 133 migrations and repeat, 360 unit tests, 259 integration tests, 
 ## 30 December 2026 • Existing portal access
 
 Protected preview of bc18afa passed signed-in owner and Admin route checks. Temporary automation access removed. Migration 0133 adds an empty, restricted exception table. An individually approved legacy Business identity can retain Personal sign-in. No automatic grants for new users, shared session cookies or cross-portal tickets. Revocation removes only the exception. Synthetic migration and integration tests cover grant, revocation and unrelated accounts. Main release uses disabled providers and no schedules.
+
+## Business dashboard • Collections and statements
+
+Local follow-up to 900bbba. Business performance now includes issued invoices with an unpaid balance after credits and receipts. The selected branch and currency apply. Due buckets cover all overdue dates, today and the next seven UTC dates regardless of sales comparison period. Each group shows at most five invoices in due order with full totals, a dispute indicator and a filtered register link. Recent invoices and follow-up links resolve by ID within the authorised Books snapshot and match currency and branch. No payment or reminder is triggered.
+
+History now orders by entry timestamp and ID. The wallet statement shortcut preserves the selected currency and the activity list explains the 50-entry cross-currency limit. No schema, payment configuration, Personal access or Admin changes.
+
+Isolated lab passed TypeScript, lint, 259 integration and 364 unit tests. Four new cases cover due boundaries, exclusions, limiting details while preserving totals, and invoice route resolution. Offline Chrome rendered BusinessPerformance with synthetic data and stubbed navigation at 1080, 390 and 320 pixels. Switched all groups and checked generated invoice links. Captures in outputs/business-collections. Signed-in navigation to Books and statement downloads on hosted data remain unverified for this change.
+Optimised Next.js build passed in the offline lab. No external release.

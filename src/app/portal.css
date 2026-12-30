@@ -502,3 +502,23 @@
 .rv-business .studio-grid :is(input,select,textarea){width:100%;padding:10px;margin:6px 0 12px;border-radius:9px;border:1px solid var(--edge);background:white;color:var(--ink)}
 .rv-business :is(button,a,input,select,textarea):focus-visible{outline:3px solid #9589ff;outline-offset:3px}
 .rv-business .reward-hero{background:linear-gradient(110deg,#1e2346 55%,#343979 55%);border-radius:16px}
+
+.rv-business .rv-due-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.rv-business .rv-due-options button{border:1px solid var(--edge);border-radius:12px;padding:14px;text-align:left;font-size:13px;overflow-wrap:anywhere}
+.rv-business .rv-due-options strong{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.rv-business .rv-due-options [aria-pressed=true]{background:#edeaff;border-color:#584ae1;color:#372da1}
+.rv-business .rv-due-line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 6px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.rv-business .rv-due-line small{display:block;color:#535b78;margin-top:3px}
+.rv-business .rv-due-line:hover{background:#f6f6fd}
+.rv-business .rv-due-more{display:inline-block;padding:12px 0;color:#4231be;font-weight:600}
+.rv-business .rv-due :is(button,a):focus-visible{outline:3px solid #5947de;outline-offset:2px}
+@media(max-width:650px){
+.rv-business .rv-due-options{grid-template-columns:1fr;gap:6px}
+.rv-business .rv-due-options button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px;flex-wrap:wrap}
+.rv-business .rv-due-options strong{font-size:16px;margin:0}
+}
+.rv-business .rv-due{background:#fff;border:1px solid var(--edge);border-radius:18px;box-shadow:0 4px 12px #171a3705}
+.rv-business .rv-due h2{font-size:18px;letter-spacing:-.025em}
+.rv-business .rv-due-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.rv-business .rv-due-line strong{text-align:right;font-variant-numeric:tabular-nums}
+.rv-business .rv-dispute-note{display:inline-block;font-weight:600;font-size:12px;padding:3px 8px;border-radius:6px;background:#fff2d6;color:#794205;margin-top:5px}
