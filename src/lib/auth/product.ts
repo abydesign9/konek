@@ -11,8 +11,11 @@ export function emailAccess(){
 }
 
 export async function hasProduct(user:string,product:Product){
-  const {rows:[row]}=await query(`SELECT product FROM raviion_personal.portal_accounts WHERE user_id=$1`,[user]);
-  if(row)return row.product===product;
+  const {rows:[row]}=await query(`SELECT p.product, a.user_id IS NOT NULL AS legacy_personal
+    FROM raviion_personal.portal_accounts p
+    LEFT JOIN raviion_personal.legacy_personal_access a ON a.user_id=p.user_id
+    WHERE p.user_id=$1`,[user]);
+  if(row)return row.product===product || (product==="personal" && row.product==="business" && row.legacy_personal===true);
 
   // Existing business customers and team members sign in with their original credentials.
   const legacy=await query(`SELECT 1 WHERE EXISTS(SELECT 1 FROM business_accounts WHERE owner_user_id=$1)

@@ -533,3 +533,7 @@ GROUP BY 1,2,3 ORDER BY 1,2,3;
 ```
 
 Lab 02 passed 133 migrations and repeat, 360 unit tests, 259 integration tests, lint, TypeScript and production build. Two Personal test mocks were updated after the build to specify the portal, then all integration tests passed again. No signed-in browser or hosted checks performed. Before release test both login directions, historical ticket access and mobile navigation on a protected copy.
+
+## 30 December 2026 • Existing portal access
+
+Protected preview of bc18afa passed signed-in owner and Admin route checks. Temporary automation access removed. Migration 0133 adds an empty, restricted exception table. An individually approved legacy Business identity can retain Personal sign-in. No automatic grants for new users, shared session cookies or cross-portal tickets. Revocation removes only the exception. Synthetic migration and integration tests cover grant, revocation and unrelated accounts. Main release uses disabled providers and no schedules.

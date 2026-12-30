@@ -19,6 +19,14 @@ it.skipIf(!process.env.DATABASE_URL)("isolates products, journals and test credi
  expect(await hasProduct(actor,"business")).toBe(true);
  expect(await hasProduct(member,"business")).toBe(false);
  await expect(finance({company,actor:member})).rejects.toThrow();
+ await query("INSERT INTO raviion_personal.portal_accounts(user_id,product) VALUES ($1,'business'),($2,'personal')",[actor,member]);
+ expect(await hasProduct(actor,"personal")).toBe(false);
+ await query("INSERT INTO raviion_personal.legacy_personal_access(user_id) VALUES ($1)",[actor]);
+ expect(await hasProduct(actor,"personal")).toBe(true);
+ expect(await hasProduct(actor,"business")).toBe(true);
+ expect(await hasProduct(member,"business")).toBe(false);
+ await query("DELETE FROM raviion_personal.legacy_personal_access WHERE user_id=$1",[actor]);
+ expect(await hasProduct(actor,"personal")).toBe(false);
  const {rows:[ticket]}=await query("INSERT INTO support_messages(user_id,subject,body,business_portal) VALUES ($1,'Payroll','Question',true) RETURNING id",[actor]);
  expect(await listMessagesForUser(actor,false)).toHaveLength(0);
  expect((await getThread(ticket.id,actor,true)).message.id).toBe(ticket.id);
