@@ -70,13 +70,13 @@ export function Recovery({business=false,initialStep="request"}:{business?:boole
       const res = await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({...data,product:business?"business":"personal",...(byPhone?{phone:email}:{email}),action:step})});
       const result = await res.json();
-      if (!res.ok) { setError(result.error); return; }
+      if (!res.ok) { setError(business&&result.code==="programme_unavailable"?"Business recovery emails are temporarily unavailable. Your password has not changed.":result.error||"Check your recovery details and try again."); return; }
       if (step==="request") setStep("reset");
       else setKey(result.key);
     } catch { setError("We couldn’t confirm the result. Try signing in before requesting another code."); }
     finally { setBusy(false); }
   }}>
-    <h1 className="font-heading text-2xl font-bold">{step==="request"?"Recover your account":"Set a new password"}</h1>
+    <h1 className="font-heading text-2xl font-bold">{step==="request"?(business?"Recover your Business account":"Recover your account"):"Set a new password"}</h1>
     <p>{step==="request"?"Use your registered email or phone number. The code goes to your account email. You will also need your recovery key.":"Your code expires in 10 minutes. A reset signs out all devices and pauses new payouts for 24 hours."}</p>
     {step==="request"&&<div className="rv-links">{["Email","Phone"].map((label,i)=><button key={label} type="button" className="rv-action" aria-pressed={byPhone===!!i} disabled={busy} onClick={()=>{setByPhone(!!i);setEmail("");setError("")}}>{label}</button>)}</div>}
     <label className="block">{byPhone?"Registered phone with country code":"Account email"}<input className={field} type={byPhone?"tel":"email"} placeholder={byPhone?"+234…":undefined} required autoComplete={byPhone?"tel":"email"} value={email} readOnly={busy || step==="reset"} onChange={e=>setEmail(e.target.value)}/></label>

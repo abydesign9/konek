@@ -11,7 +11,7 @@ function amount(value:bigint,currency:string){
 export function BillingClient(){
  const {name,records,status}=useRecords<FeeEntry>("/api/business/fee-statement");
  const [filter,setFilter]=useState("");
- const entries=records?.filter(r=>[r.description,r.id,r.currency,r.kind.replaceAll("_"," ")].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
+ const entries=records?.filter(r=>[r.description,r.id,r.status,r.currency,r.kind.replaceAll("_"," ")].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
  const totals=new Map<string,bigint>();
  for(const r of records??[])if(r.status==="completed")totals.set(r.currency,(totals.get(r.currency)??0n)+BigInt(r.amount_minor));
  return <BusinessShell businessName={name}>
@@ -24,7 +24,7 @@ export function BillingClient(){
   </section>
   <a className="rv-ctl my-5" href="#history">Review history ↓</a>
   <section id="history" className="rv-surface rv-controls scroll-mt-24"><h2>Fee history</h2>
-   <input type="search" aria-label="Search fee history" placeholder="Search charges, currencies or references" value={filter} onChange={e=>setFilter(e.target.value)}/>
+   <input type="search" aria-label="Search fee history" placeholder="Search fees, status, currency or reference" value={filter} onChange={e=>setFilter(e.target.value)}/>
    {entries?.length===0&&<p>{filter?"No matching fees.":"No charges recorded."}</p>}
    {entries?.map(e=><div className="rv-fee-line" key={e.id}><div>{e.description||"Card fee"} · {e.status}<small>{new Date(e.created_at).toLocaleString()} · {e.id}</small></div><strong>{amount(BigInt(e.amount_minor),e.currency)}</strong></div>)}
   </section>

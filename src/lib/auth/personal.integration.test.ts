@@ -118,6 +118,27 @@ describe.skipIf(!process.env.DATABASE_URL)("personal access",()=>{
     expect(row).toMatchObject({marketing_opt_in:false,terms_version:legalVersion,residence:"NG"});
     await expect(checkVelocityLimits(userId,1,"NGN")).rejects.toThrow("Verification required");
   });
+  it("keeps Business password reset and help codes separate from Personal recovery",async()=>{
+    vi.stubEnv("SESSION_SECRET",randomUUID());
+    try {
+    const email=address(),password=randomUUID(),replacement=randomUUID();
+    const {key}=await signUpWithPassword("Business fixture",email,password,intake,null,"business");
+    const body={email,product:"business"};
+    expect((await reset(post({...body,action:"request"}))).status).toBe(200);
+    const code=vi.mocked(emailSender.sendOtp).mock.calls.at(-1)![1];
+    expect(await verifyEmailOtp(email,code,"recover")).toBe(false);
+    expect(await verifyEmailOtp(email,code,"business_assisted_recovery")).toBe(false);
+    expect((await reset(post({...body,action:"reset",key,password:replacement,code}))).status).toBe(200);
+    expect(await verifyEmailOtp(email,code,"business_recover")).toBe(false);
+    expect((await reset(post({...body,action:"help_code"}))).status).toBe(429);
+    const helper=address();
+    await signUpWithPassword("Help fixture",helper,password,intake,null,"business");
+    expect((await reset(post({...body,email:helper,action:"help_code"}))).status).toBe(200);
+    const help=vi.mocked(emailSender.sendOtp).mock.calls.at(-1)![1];
+    expect(await verifyEmailOtp(helper,help,"assisted_recovery")).toBe(false);
+    expect(await verifyEmailOtp(helper,help,"business_assisted_recovery")).toBe(true);
+    } finally {vi.unstubAllEnvs();}
+  });
   it("requires both proofs, revokes sessions, rotates keys, holds payouts and retains failed notices",async()=>{
     const email=address(), first=randomUUID(), next=randomUUID();
     const {userId,key}=await signUpWithPassword("Fixture",email,first,intake);

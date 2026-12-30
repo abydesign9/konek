@@ -16,6 +16,7 @@ export default function AssistedRecovery() {
       try {
         const res=await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({product:business?"business":"personal",action:step?"help":"help_code",email,code})});
+        if(business&&res.status===503){setError("Business recovery is temporarily unavailable. Try again later.");return;}
         if(!res.ok) throw new Error();
         setStep(step+1);
       } catch {setError("We couldn’t confirm your request. Check your details and try again later.");}
@@ -26,6 +27,7 @@ export default function AssistedRecovery() {
       {step<2 && <>
         <label className="block text-sm">Account email<input className="mt-2 block w-full rounded-xl border p-3" required readOnly={busy || step===1} type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
         {step===1 && <label className="block text-sm">Email code<input name="code" className="mt-2 block w-full rounded-xl border p-3" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"/></label>}
+        {business&&step===1&&<button type="button" className="underline" disabled={busy} onClick={()=>{setStep(0);setError("");}}>Change email or request a new code</button>}
         {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-indigo py-3 font-semibold text-white">{busy?"Please wait…":step?"Request review":"Send email code"}</button>
       </>}

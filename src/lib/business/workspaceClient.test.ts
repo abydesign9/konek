@@ -13,6 +13,13 @@ describe("workspace continuity",()=>{
     expect(businessLogin("/business/books")).toBe("/business-login?next=/business/books");
     expect(businessLogin("/admin")).toBe("/business-login?next=/business");
   });
+  it("restores support and rewards without forwarding private ticket IDs",()=>{
+    for(const page of ["support","rewards"]){
+      expect(businessLogin("/business/"+page)).toBe("/business-login?next=/business/"+page);
+      expect(businessPath("/business/"+page+"?ticket=private")).toBeNull();
+      expect(businessPath("/business/"+page+"#private")).toBeNull();
+    }
+  });
   it("never substitutes another company for a removed selection or pending invite",()=>{
     expect(selection(options,null)).toBeNull();
     expect(selection(options,"second")).toBe("second");

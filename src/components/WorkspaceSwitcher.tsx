@@ -6,11 +6,19 @@ import {businessLogin,loadWorkspaces,selection,stillAuthorised,WorkspaceFailure,
 type Props={choices:Choice[];active:string|null;select:(id:string)=>void;accept:(choice:Choice)=>void;decline?:(choice:Choice)=>void;busy:boolean};
 
 export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props) {
-  const companies=choices.filter(c=>!c.invitation);
-  const invites=choices.filter(c=>c.invitation);
+  const [query,search]=useState("");
+  const visible=choices.filter(c=>[c.name,c.role,c.status].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const companies=visible.filter(c=>!c.invitation);
+  const invites=visible.filter(c=>c.invitation);
   return <section aria-label="Choose a workspace" className="rounded-3xl border border-indigo/10 bg-white p-5 text-left text-indigo shadow-sm">
     <h2 className="font-heading text-lg font-bold">Choose a business</h2>
     <p className="mb-4 mt-1 text-xs leading-5 text-indigo/70">Switching clears unsent forms and quotes in this tab.</p>
+    {(choices.length>3||query)&&<div className="mb-4">
+      <label className="block text-sm font-semibold">Find a business or invitation
+        <input type="search" className="mt-2 block w-full rounded-xl border p-3 font-normal" value={query} onChange={e=>search(e.target.value)} placeholder="Business name, role or status"/>
+      </label>
+      <p role="status" className="mt-2 text-sm">{visible.length} of {choices.length} matches {query&&<button type="button" className="underline" onClick={()=>search("")}>Clear search</button>}</p>
+    </div>}
     <div className="space-y-2">
       {companies.map(c=>
         <button key={c.id} type="button" disabled={busy} aria-pressed={active===c.id} onClick={()=>select(c.id)}
@@ -30,7 +38,7 @@ export function WorkspaceMenu({choices,active,select,accept,decline,busy}:Props)
       <button type="button" disabled={busy} onClick={()=>accept(c)} className="mt-3 w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Accept {c.role} role</button>
       {decline&&<button type="button" disabled={busy} className="mt-2 min-h-11 w-full font-semibold text-indigo" onClick={()=>decline(c)}>Decline invitation</button>}
     </div>)}
-    {!companies.some(c=>c.role==="owner") && <button disabled={busy} type="button" className="mt-4 text-sm font-semibold underline" onClick={()=>select("apply")}>Register a business</button>}
+    {!choices.some(c=>!c.invitation&&c.role==="owner") && <button disabled={busy} type="button" className="mt-4 text-sm font-semibold underline" onClick={()=>select("apply")}>Register a business</button>}
   </section>;
 }
 

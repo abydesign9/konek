@@ -35,7 +35,7 @@ export async function requestEmailOtp(
   return { code };
 }
 
-export type EmailOtpPurpose = "business_signup" | "business_login" | "signup" | "change_pin" | "change_password" | "recover" | "login_email" | "assisted_recovery";
+export type EmailOtpPurpose = "business_recover" | "business_assisted_recovery" | "business_signup" | "business_login" | "signup" | "change_pin" | "change_password" | "recover" | "login_email" | "assisted_recovery";
 
 export async function verifyEmailOtp(
   email: string,

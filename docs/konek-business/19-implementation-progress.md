@@ -546,3 +546,15 @@ History now orders by entry timestamp and ID. The wallet statement shortcut pres
 
 Isolated lab passed TypeScript, lint, 259 integration and 364 unit tests. Four new cases cover due boundaries, exclusions, limiting details while preserving totals, and invoice route resolution. Offline Chrome rendered BusinessPerformance with synthetic data and stubbed navigation at 1080, 390 and 320 pixels. Switched all groups and checked generated invoice links. Captures in outputs/business-collections. Signed-in navigation to Books and statement downloads on hosted data remain unverified for this change.
 Optimised Next.js build passed in the offline lab. No external release.
+
+## 30 December 2026 • Collections release and Business master pass A–L
+
+Released 3a039a1 to GitHub main and the existing konekapp.vercel.app domain. Backout target 900bbba. Dashboard collections, invoice register links and statement shortcuts are live. Nine signed-out checks passed across the three sign-in pages, protected resources and disabled payment endpoints. No shared migration, account conversion, live provider or scheduled job activation. Signed-in production workflows remain unverified.
+
+The next local changes bind recovery codes to the portal and improve workspace search, invoice selection, customer and inventory filters, wallet statements, journal filters, commission reporting, CAC queues, billing search and Business support. See docs/konek-business/41-master-progress.md for source locations, release IDs and remaining acceptance steps. No further release in this pass.
+
+Lab 02 ran studio-int on an isolated synthetic PostgreSQL cluster with 134 migrations and a repeat pass. 260 integration tests in 45 files passed. Later UI changes were checked with normal-build and offline component tests. The final business-unit60 run passed 371 unit tests in 81 files including scenario 11 for NGN and USD. Neither test run reported failures or skips. The optimised Next.js build preserved the legacy route set. Browser checks in a network-denied Chrome profile used bundled components and synthetic responses at widths 1080, 390 and 320. Captures are in outputs/business-statements and outputs/business-ledger. No hosted sign-in or external delivery is implied by this evidence.
+
+Next run scenario 01 with isolated sign-in sessions, then workspace switching, registration and invoice journeys. Preserve legacy dual access, payroll independence and provider blocks.
+
+Final new-types lab pass completed with no TypeScript or ESLint diagnostics.

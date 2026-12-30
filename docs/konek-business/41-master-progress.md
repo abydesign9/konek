@@ -1,0 +1,38 @@
+# Raviion Business master prompt • 30 December 2026
+
+## Release boundary
+
+GitHub main and the existing konekapp domain received 3a039a18c19ef53097ec370b3e1c5bbd151ee0a8. This delivers dashboard collections, invoice links and statement shortcuts. The follow-up work below is local. It requires its own release check. No shared migration or credential change was needed.
+
+The active deployment at verification was dpl_5kTiPPhQpoadibo9oTNsCTNsmbY3. The previous target was dpl_6SsnkfRPUQWbwJZRzS4oe2gp7WLy at 900bbba. Before any rollback, check current traffic and provider restrictions again. Confirm the domain target and repeat all nine probes after switching.
+
+Sign-in pages for Personal, Business and Admin returned 200. Anonymous Personal and Agent demo requests and the Business payment-test request returned 401. Personal funding, Business funding and purchase requests returned 503 programme_unavailable. These checks confirm blocked paths, not hosted completion of authenticated transactions. Live providers and scheduled jobs remain disabled. No account was converted and the approved legacy shared access remains in place.
+
+## Local work and next checks
+
+Each row records a change and an open acceptance task. The letters follow Raviion-Business-Master-Prompt.txt. Source paths below are relative to src. Scenario numbers refer to the master walkthroughs.
+
+| Area | Change in this pass | Next verification |
+|---|---|---|
+| A • Identity | lib/auth/recovery.ts, emailOtp.ts and app/api/auth/recover bind ordinary and assisted recovery codes to the portal. Business signup and recovery explain paused email delivery. | 01–02. Exercise new accounts and a legacy dual-access fixture in separate browser sessions. Check wrong portal, expired session and lost key. No live email test. |
+| B • Workspace | components/WorkspaceSwitcher.tsx filters long invitation and business lists. lib/business/workspaceClient.ts recognises support and rewards on session expiry. | Switch between two tenants during a request and revoke an invitation. Confirm stale responses and actions are blocked. |
+| C • Money | app/business/reports/ReportsClient.tsx and lib/business/statementReview.ts total minor units, check each running balance and block inconsistent output. | 07. Match a downloaded statement to recorded entries. Repeat withdrawal concurrency, card declines and exception review in the mock environment. |
+| D • Customers | lib/books/directoryReview.ts and app/business/books/Books.tsx display unpaid and overdue amounts separately by currency and flag disputes. | Verify a merged customer, credits and a supplier with the same display name. |
+| E • Sales | The Sales register displays outstanding invoice amounts and due dates. Other document kinds retain existing totals. | Trace quotation, order, partial fulfilment and return through the register. |
+| F • Collections | Record payment now uses only eligible invoices in the visible filtered selection, including branch and currency restrictions. | Check a restricted branch, buyer link, partial payment, dispute, credit, replacement and attachment permissions. |
+| G • Stock | Inventory search includes barcode, category and alternate names. Low stock accounts for reservations and excludes archived items and services. | 06. Receive and return stock, compare cost and available quantity with the ledger. |
+| H • Books | app/business/Finance.tsx filters journal rows and CSV by account, text and inclusive dates. Trial balance and checks stay all-period. Export waits for adjustments. | 11–12. Verify the two-currency journal fixture and exception import/export. An internal balance check cannot establish external bank reconciliation. |
+| I • People | app/business/books/PeoplePayments.tsx splits reserved, unallocated and excess commission in CSV and explains each line. Payroll approval and payout rules unchanged. | 08–10. Test partial reversal, independent payroll approval, retry and benefits at a month boundary. |
+| J • CAC | app/business/registration/Centre.tsx provides unread, open complaint and awaiting payment filters with counts for applicant and Admin. Search includes service name. | Compare both queues after an officer response. Verify published price snapshots and correction requests with synthetic documents. No intake or fee override. |
+| K • Billing | app/business/billing/BillingClient.tsx includes fee status in history search. | 09, 13. Exercise referral claims, campaign limits, plan expiry and API key revocation. |
+| L • Support and reporting | app/business/support/page.tsx adds request search, initial load feedback and retry. Statements have UTC presets and expandable history. | 13–14. Run a signed-in Business ticket and Admin reply, test Personal denial, then record desktop/mobile navigation, keyboard, failure and expiry evidence. |
+
+## Evidence limits
+
+The offline browser exercised the actual statement component with synthetic responses and no network or database. Full authenticated page captures and signed-in hosted role checks are outstanding. Existing captures in the collections folder belong to the earlier dashboard build. Never use customer credentials or real funds to fill a test gap.
+
+## Scenario evidence
+
+11 • The NGN and USD test in lib/books/journal.test.ts creates separate owner contributions of 100,000, delivered invoices of 30,000, collections of 20,000 and operating payments of 5,000. Each ledger returned cash 115,000, receivables 10,000, profit 25,000, liabilities zero and equity 125,000. Debits equalled credits and every reference belonged to the selected currency. Offline Chrome displayed the NGN ledger, isolated three cash entries and restored ten journal lines on reset.
+
+14 • The statement component showed six synthetic movements, 22,300 in, 3,510 out and 18,790 net increase. The opening 125,000 reached 143,790. Expanding history revealed the oldest entry. Changing period cleared the preview. Corrected overlapping date shortcuts and verified one pressed button. Both component checks passed the page width check at 320, 390 and 1080. Browser shutdown emitted a DevTools pipe diagnostic after the ledger assertions passed. This is partial component coverage.

@@ -15,3 +15,28 @@ it("balances equity after capital and expense entries and isolates currencies",(
    assets:400,liabilities:0,equity:400,profit:-100,debit:600,credit:600,issues:[]
  });
 });
+
+it("keeps a partly collected service invoice, operating expense and owner capital separate by currency",()=>{
+ const currencies=["NGN","USD"];
+ const documents=currencies.flatMap(currency=>{
+   const common={currency,state:"issued",issued:"2026-12-02",delivery:"delivered"};
+   return [
+     {...common,id:currency+"1",number:"INV-"+currency,kind:"invoice",total:3000000,paid:2000000,
+       body:{contact:"Example studio",net:3000000,subtotal:3000000,delivery:0,extra:0,commission:0,
+         lines:[{item:"service",price:3000000,quantity:1,discount:0}]}},
+     {...common,id:currency+"2",number:"EXP-"+currency,kind:"expense",total:500000,paid:500000,
+       body:{contact:"Example supplier",category:"Operating expenses"}}
+   ];
+ });
+ const payments=documents.map(d=>({document:d.id,amount:d.paid,receipt_no:"PAY-"+d.id,created_at:"2026-12-03"}));
+ const desk={documents,payments,credits:[],refunds:[],movements:[],items:[]} as unknown as Parameters<typeof journal>[0];
+ const adjustments=currencies.map(currency=>({currency,id:"OPEN-"+currency,amount:10000000,created_at:"2026-12-01",memo:"Owner contribution",debit:"Cash",credit:"Owner capital"}));
+ for(const currency of currencies){
+   const book=journal(desk,currency,adjustments);
+   expect(book.issues).toEqual([]);
+   expect(book.debit).toBe(book.credit);
+   expect(book).toMatchObject({assets:12500000,profit:2500000,liabilities:0,equity:12500000});
+   expect(Object.fromEntries(book.balances)).toMatchObject({Cash:11500000,Receivables:1000000});
+   expect(book.lines.every(row=>row.ref.includes(currency))).toBe(true);
+ }
+});

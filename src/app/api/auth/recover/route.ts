@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
   if(input.response)return input.response;
   const body=input.body;
   const business=body?.product==="business";
+  const helpPurpose=business?"business_assisted_recovery":"assisted_recovery";
   let email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body?.phone==="string" && !email && ["request","reset"].includes(body.action) ? body.phone.trim() : "";
   if (phone ? !/^\+\d{7,15}$/.test(phone) : !isValidEmail(email) || email.length > 254) return NextResponse.json({error:"Check your email address."},{status:400});
@@ -34,23 +35,23 @@ export async function POST(req: NextRequest) {
       return ["request","help_code","help"].includes(body.action)?NextResponse.json({ok:true}):NextResponse.json({error:"Check your recovery details."},{status:400});
     }
     if (body.action==="help_code") {
-      await requestEmailOtp(email,"assisted_recovery");
+      await requestEmailOtp(email,helpPurpose);
       return NextResponse.json({ok:true});
     }
     if (body.action==="help" && typeof body.code==="string" && /^\d{6}$/.test(body.code) &&
-        await verifyEmailOtp(email,body.code,"assisted_recovery")) {
+        await verifyEmailOtp(email,body.code,helpPurpose)) {
       const result=await query("SELECT id FROM users WHERE email=$1 AND status='active'",[email]);
       if (result.rowCount) await openCase(result.rows[0].id,"lost_key");
       return NextResponse.json({ok:true});
     }
     if (body.action === "request") {
       // Same delivery path for all addresses. The code alone grants no access.
-      await requestEmailOtp(email,"recover");
+      await requestEmailOtp(email,business?"business_recover":"recover");
       return NextResponse.json({ok:true});
     }
     if (body.action === "reset" && typeof body.code === "string" &&
         typeof body.key === "string" && typeof body.password === "string") {
-      const key = await recover(email,body.code,body.key.trim(),body.password);
+      const key = await recover(email,body.code,body.key.trim(),body.password,business?"business":"personal");
       if (key) return NextResponse.json({key},{headers:{"Cache-Control":"no-store"}});
     }
     return NextResponse.json({error:"Check your recovery details and request a fresh code."},{status:400});

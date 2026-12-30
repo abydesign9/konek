@@ -58,7 +58,7 @@ function Signup() {
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Couldn't send the code — try again");
+      setError(portal&&data.code==="programme_unavailable"?"Business email verification is temporarily unavailable. No account was created.":data.error ?? "Couldn't send the code — try again");
       return;
     }
     setStep("verify");

@@ -40,10 +40,10 @@ function Login() {
     if (res.status===202) { setChallenge(true); return; }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Something went wrong");
+      setError(portal&&data.code==="programme_unavailable"?"Business sign-in codes are temporarily unavailable. Try again later.":data.error ?? "Something went wrong");
       return;
     }
-    router.push(portal?(params.get("next")==="/business-account/support"?"/business-account/support?business=sales":businessPath(params.get("next"))??"/business"):(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
+    router.push(portal?(params.get("next")==="/business-account/support"?"/business/support":businessPath(params.get("next"))??"/business"):(params.get("next")==="/support?business=sales"?"/support?business=sales":"/home"));
     router.refresh();
     }catch{setError("Connection interrupted. Check your connection and try again.");}finally{setLoading(false);}
   }

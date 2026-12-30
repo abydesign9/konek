@@ -20,6 +20,7 @@ import {Compose,names,type Run} from "./Compose";
 import {CustomerRecords} from "./CustomerRecords";
 import {Import} from "./Import";
 import {ContactFiles,CustomerActivity} from "./Contacts";
+import {needsStock,openByContact} from "@/lib/books/directoryReview";
 import {duePeriod,linkedInvoice} from "@/lib/books/collectionsDue";
 import {today as reportDay} from "@/lib/books/model";
 import {outstanding} from "@/lib/books/balances";
@@ -129,9 +130,10 @@ export default function Books(){
   )))))&&(!reports||x.currency===currency&&(!project||project===x.project)&&(!branch||branch===x.branch))&&match([x.number,x.body.contact,x.project,x.branch,x.body.reference,x.body.milestone?.label,x.body.quotation,x.body.customerOrder,status(x)].join(" ")));
   const docs=c||item||tab!=="Sales"||!docStatus?candidates:candidates.filter(x=>status(x)===docStatus);
   const invoices=tab==="Sales"&&category==="invoice";
-  const payable=a.documents.filter(x=>x.kind==="invoice"&&x.state==="issued"&&!x.disputed&&outstanding(x)>0);
-  const contacts=a.contacts.filter(x=>(filter==="All"||(filter==="Archived"?x.archived:!x.archived&&(filter==="Active"||x.kind===filter)))&&match([x.name,x.kind,...Object.values(x.details)].join(" ")));
-  const items=a.items.filter(x=>match(x.sku+" "+x.name));
+  const payable=docs.filter(x=>x.kind==="invoice"&&x.state==="issued"&&!x.disputed&&outstanding(x)>0);
+  const owed=tab==="Contacts"?openByContact(a.contacts,a.documents,day):undefined;
+  const contacts=a.contacts.filter(x=>(filter==="Unpaid"?owed?.has(x.id):filter==="Late"?Array.from(owed?.get(x.id)?.values()??[]).some(v=>v.late>0):filter==="All"||(filter==="Archived"?x.archived:!x.archived&&(filter==="Active"||x.kind===filter)))&&match([x.name,x.kind,...Object.values(x.details)].join(" ")));
+  const items=a.items.filter(x=>(tab!=="Inventory"||filter!=="Low stock"||needsStock(x))&&match([x.sku,x.name,x.details?.category,x.details?.barcode,...(x.details?.alternatives??[])].join(" ")));
   const stock=items.filter(x=>x.kind==="stock"),services=items.filter(x=>x.kind!=="stock");
   const byItem=new Map(items.map(x=>[x.id,x]));
   const movements=tab==="Inventory"?a.movements.filter(m=>byItem.has(m.item)):[];
@@ -145,7 +147,8 @@ export default function Books(){
      {Array.from(new Set(a.documents.filter(x=>category?x.kind===category:kinds.Sales.includes(x.kind)).map(status))).sort().map(s=><option key={s}>{s}</option>)}
     </select>}
     {docs.length>0&&<button onClick={()=>download([["Number","Party","Date","Due","Currency","Total","Net paid","Credited","Refunds included in credits","Outstanding","Status"],...docs.map(x=>[x.number,x.body.contact,x.issued,x.due,x.currency,(x.total/100).toFixed(2),(x.paid/100).toFixed(2),((x.credited??0)/100).toFixed(2),((x.refunded??0)/100).toFixed(2),x.state==="issued"?(outstanding(x)/100).toFixed(2):"",status(x)])])}>Export CSV</button>}</div>
-    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p></div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
+    {docs.slice(0,limit).map(x=><div key={x.id} className="row entry rv-document"><div><button onClick={()=>open(x.id)}>{x.number}</button> {x.body.contact}<p className="muted">{x.body.milestone?.label||names[x.kind]} · {x.issued}</p>
+      {x.kind==="invoice"&&x.state==="issued"&&outstanding(x)>0&&<p>{money(outstanding(x),x.currency)} outstanding · {x.due?(x.due<day?"Overdue since ":"Due ")+x.due:"No due date"}{x.disputed?" · In dispute":""}</p>}</div><strong>{money(x.total,x.currency)}</strong><span className="pill" data-status={status(x)}>{status(x)}</span></div>)}</>;
   return <>
   <div className="rv-head"><div><h1>{form==="invoice"?"New invoice":form==="settings"?"Document preferences":form&&names[form]?"New "+names[form].toLowerCase():gallery?"Choose a layout":tab==="Summary"?"Business books":category==="invoice"?"Invoices":category==="quote"?"Quotations":category==="order"?"Sales orders":tab==="Contacts"?filter==="supplier"?"Suppliers":"Customers":tab==="Sales"?"Sales":tab}</h1><p>{a.brand} · {a.role} · {a.lab?"Isolated test workspace":"External records only"}</p></div>
    <details className="rv-sections no-print"><summary>Sections</summary>
@@ -220,7 +223,7 @@ export default function Books(){
      <summary>Record payment</summary>
      <div className="rv-choose-payment">
       <h3>Choose an open invoice</h3><p className="muted">Record only payments already received elsewhere.</p>
-      {!payable.length&&<p>No open invoices.</p>}
+      {!payable.length&&<p>No open invoices available in this selection.</p>}
       {payable.map(x=><button key={x.id} onClick={()=>{toPayment.current=true;open(x.id);}}>{x.number} · {x.body.contact} · {money(outstanding(x),x.currency)}</button>)}
      </div></details>}
     {tab==="Sales"&&<select className="rv-currency" aria-label="Sales summary currency" value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(code=><option key={code}>{code}</option>)}</select>}
@@ -250,7 +253,7 @@ export default function Books(){
   {summary&&a.documents.filter(x=>x.repeat_state==="active"&&x.next_issue&&x.next_issue<=new Date().toISOString().slice(0,10)).map(x=><button key={x.id} onClick={()=>open(x.id)}>{(a.generationFailures??[]).some(f=>f.series===x.id&&f.cycle===x.next_issue)?"Review blocked cycle":"Recurring invoice due"} · {x.number}</button>)}
   {summary&&<section className="panel"><h2>Quick actions</h2><div className="bar">
   {["Inventory","Contacts","Expenses","Reports","Activity"].map(t=><button key={t} onClick={()=>navigate(t)}>{t} →</button>)}</div></section>}
-  {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(x=>x.kind==="stock"&&x.quantity-x.reserved<=x.minimum).length} low stock items</p>}</>}
+  {summary&&<p className="panel">{a.documents.filter(x=>x.state==="pending").length} awaiting approval · {a.items.filter(needsStock).length} low stock items</p>}</>}
   {reports&&<Review data={a} docs={docs} currency={currency} open={open} download={download}/>}
   {tab==="Activity"?<div className="panel"><h2>Last 100 actions</h2>{a.history.map((x,i)=><p className="entry" key={i}>{new Date(x.created_at).toLocaleString()} · {x.operation} · {a.documents.find(y=>y.id===x.result)?.number||x.result.slice(0,8)}</p>)}{!a.history.length&&"No activity yet."}</div>:tab==="Preferences"?<>
   {a.sandboxPlan&&a.role==="owner"&&a.lab&&!a.managementOnly&&<section className="panel mb-4" aria-labelledby="api-plan">
@@ -349,18 +352,20 @@ export default function Books(){
   </section>}
   <div className="panel">{a.preferences.template||"Classic"} · {a.preferences.approval||"Independent"} approval<p>{a.preferences.terms}</p>{a.preferences.footer&&<p>Footer · {a.preferences.footer}</p>}</div></>:<>
   {tab==="Contacts"&&<><label>Filter contacts<select value={filter} onChange={e=>{filterBy(e.target.value);more(20);}}>
-    {["All","Active","customer","supplier","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f}</option>)}</select></label>
+    {["All","Active","customer","supplier","Unpaid","Late","Archived"].map(f=><option key={f} value={f}>{f==="customer"?"Active customers":f==="supplier"?"Active suppliers":f==="Unpaid"?"Customers with unpaid invoices":f==="Late"?"Customers with overdue invoices":f}</option>)}</select></label>
     <details className="rv-file-tools"><summary>Import or export contacts</summary>{edit&&<Import run={run}/>}<ContactFiles contacts={contacts} edit={edit} download={download} run={run}/></details></>}
-  <label className="rv-doc-search">Search records<input type="search" value={query} onChange={e=>{matchStatus("");search(e.target.value);more(20);}}/></label>
+  {tab==="Inventory"&&<div className="row"><button type="button" aria-pressed={filter==="Low stock"} onClick={()=>{filterBy(filter==="Low stock"?"All":"Low stock");more(20);}}>{filter==="Low stock"?"Show all items":"Low stock · "+a.items.filter(needsStock).length}</button></div>}
+  <label className="rv-doc-search">{tab==="Inventory"?"Search name, SKU, barcode or category":"Search records"}<input type="search" value={query} onChange={e=>{matchStatus("");search(e.target.value);more(20);}}/></label>
   <div className="panel">{tab==="Contacts"?contacts.slice(0,limit).map(x=><button type="button" className="rv-contact-row" key={x.id} onClick={()=>open(x.id)}>
-    <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small></span>
+    <span aria-hidden>{x.name.slice(0,1).toUpperCase()}</span><span><b>{x.name}</b><small>{x.archived?"Archived":x.details.email||x.details.phone||"No contact details"}</small>
+      {Array.from(owed?.get(x.id)??[]).map(([code,v])=><small className="block" key={code}>Open {money(v.amount,code)}{v.late>0?" · Overdue "+money(v.late,code):""}{v.disputed?" · Includes dispute":""}</small>)}</span>
     <span>{x.kind} ›</span></button>):tab==="Inventory"?<>
    <div className="row"><h2>Stock by item</h2><button onClick={()=>navigate("Purchases")}>Purchase orders →</button></div>
    <table className="rv-history"><thead><tr>{["SKU","Product","On hand","Reserved","Available","Unit price","Stock value"].map(t=><th key={t}>{t}</th>)}</tr></thead>
    <tbody>{stock.slice(0,limit).map(x=><tr key={x.id}>
     <td data-title="SKU">{x.sku||"—"}</td><td data-title="Product"><button onClick={()=>open(x.id)}>{x.name}</button><small>{x.archived?"Archived":x.kind}</small></td>
     <td data-title="On hand">{x.kind==="stock"?x.quantity:"—"}</td><td data-title="Reserved">{x.kind==="stock"?x.reserved:"—"}</td>
-    <td data-title="Available">{x.kind==="stock"?x.quantity-x.reserved:"—"}{x.kind==="stock"&&x.quantity-x.reserved<=x.minimum&&<small>Low stock</small>}</td>
+    <td data-title="Available">{x.kind==="stock"?x.quantity-x.reserved:"—"}{needsStock(x)&&<small>Low stock</small>}</td>
     <td data-title="Unit price">{money(x.price,x.currency)} / {x.unit}</td>
     <td data-title="Stock value">{x.kind==="stock"?money(x.valuation,x.currency):"—"}</td></tr>)}</tbody></table>
     {!stock.length&&<p>No matching stock items.</p>}

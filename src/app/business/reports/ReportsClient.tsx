@@ -2,6 +2,7 @@
 import { businessFetch, downloadBusinessFile } from "@/lib/business/scopedFetch";
 
 import { useEffect, useState } from "react";
+import {dateWindow,reviewStatement} from "@/lib/business/statementReview";
 import {useSearchParams} from "next/navigation";
 import { BusinessShell } from "@/components/BusinessShell";
 
@@ -125,6 +126,9 @@ function Statement({company,initialCurrency}:{company?:string;initialCurrency:st
   const [waiting,wait]=useState(false),[message,say]=useState("");
   type Result={opening:string;closing:string;entries:{at:string;reference:string;amount:string;kind:string;balance:string}[]};
   const [data,set]=useState<Result>();
+  const [limit,display]=useState(5);
+  const [period,pickPeriod]=useState("This month");
+  const review=data&&reviewStatement(data);
   const path="/api/business/reports?"+new URLSearchParams({view:"statement",currency,from,to});
   const money=(raw:string)=>{
     const amount=BigInt(raw),n=amount<0n?-amount:amount;
@@ -132,7 +136,7 @@ function Statement({company,initialCurrency}:{company?:string;initialCurrency:st
   };
   async function preview(){
     if(waiting)return;
-    wait(true);set(undefined);say("");
+    wait(true);set(undefined);display(5);say("");
     try{
       const response=await businessFetch(path);
       if(!response.ok){say(response.status===422?"Over 1,000 entries. Choose a shorter period.":response.status===400?"Select up to 93 days.":"Check your workspace and finance access.");return;}
@@ -144,11 +148,18 @@ function Statement({company,initialCurrency}:{company?:string;initialCurrency:st
   return <section className="rv-surface my-5" id="statement">
     <h2 className="font-heading font-bold">Account statement</h2>
     <p className="my-2 text-sm">Business wallet entries · UTC dates · up to 93 days</p>
+    <div className="rv-actions mb-3" role="group" aria-label="Statement period">
+     {["Last 7 days","Last 30 days","This month","Last month"].map(label=>{
+       const range=dateWindow(today,label);
+       return <button type="button" className="rv-ctl" key={label} disabled={waiting} aria-pressed={period===label&&from===range.from&&to===range.to}
+         onClick={()=>{pickPeriod(label);start(range.from);end(range.to);set(undefined);say("");}}>{label}</button>;
+     })}
+    </div>
     <form onSubmit={e=>{e.preventDefault();void preview();}} onChange={()=>{set(undefined);say("");}}>
       <fieldset disabled={waiting} className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
         <label className="grid">Currency<select className="rv-ctl" value={currency} onChange={e=>choose(e.target.value)}>{["NGN","USD","EUR","GBP"].map(c=><option key={c}>{c}</option>)}</select></label>
-        <label className="grid">From<input className="rv-ctl min-w-0" type="date" value={from} required max={today} onChange={e=>start(e.target.value)}/></label>
-        <label className="grid">Through<input className="rv-ctl min-w-0" type="date" min={from} max={today} value={to} required onChange={e=>end(e.target.value)}/></label>
+        <label className="grid">From<input className="rv-ctl min-w-0" type="date" value={from} required max={today} onChange={e=>{pickPeriod("");start(e.target.value);}}/></label>
+        <label className="grid">Through<input className="rv-ctl min-w-0" type="date" min={from} max={today} value={to} required onChange={e=>{pickPeriod("");end(e.target.value);}}/></label>
         <label className="grid">Format<select className="rv-ctl" value={format} onChange={e=>{selectFormat(e.target.value);selectEntries("all");}}>
           <option value="csv">CSV</option><option value="pdf">Print / PDF</option></select></label>
         {format==="pdf"&&<label className="grid">Include<select className="rv-ctl" value={include} onChange={e=>selectEntries(e.target.value)}>
@@ -157,13 +168,17 @@ function Statement({company,initialCurrency}:{company?:string;initialCurrency:st
       </fieldset>
     </form>
     {message&&<p role="alert" className="my-3">{message}</p>}
-    {data&&<div className="mt-4 text-sm">
+    {review&&!review.valid&&<p role="alert">The running balance does not match the entries. Refresh the statement or contact Business support before using it.</p>}
+    {data&&review?.valid&&<div className="mt-4 text-sm">
+      <div className="grid gap-3 sm:grid-cols-3 my-3">{[["Money in",review.credits],["Money out",review.debits],["Net change",review.net]].map(([label,value])=><div key={label} className="rounded-xl border p-3 break-words">{label}<b className="block mt-1">{money(value)}</b></div>)}</div>
+      <p className="my-2 text-xs">Totals include every entry in this period. Running balances checked.</p>
       <div className="rv-spread"><strong>Opening · {money(data.opening)}</strong><strong>Closing · {money(data.closing)}</strong></div>
-      <p className="my-2" role="status">{entries.length} entries · Latest five shown</p>
-      {entries.slice(-5).reverse().map((row,i)=><div key={i} className="border-t py-3">
+      <p className="my-2" role="status">Showing {Math.min(entries.length,limit)} of {entries.length} matching entries · Newest first</p>
+      {entries.slice(-limit).reverse().map((row,i)=><div key={i} className="border-t py-3">
         <div className="rv-spread"><span>{row.kind.replaceAll("_"," ")} · {row.at.slice(0,10)}</span><strong>{money(row.amount)}</strong></div>
         <p className="break-all text-xs">{row.reference} · Balance {money(row.balance)}</p>
       </div>)}
+      {entries.length>limit&&<button type="button" className="rv-ctl" onClick={()=>display(n=>n+20)}>Show older entries</button>}
       {format==="pdf"?<>
         <button className="rv-ctl primary" onClick={()=>window.print()}>Print or save PDF</button>
         <p className="mt-2 text-xs">Print includes every matching entry. Balances reflect all movements for the period.</p>

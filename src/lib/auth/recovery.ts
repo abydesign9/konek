@@ -13,11 +13,11 @@ export function recoveryKey() {
   return { key, hash: digest(key) };
 }
 
-export async function recover(email: string, code: string, key: string, password: string) {
+export async function recover(email: string, code: string, key: string, password: string, product:"business"|"personal"="personal") {
   if(!emailAccess())return null;
   if (!/^[a-f0-9]{40}$/.test(key) || !/^\d{6}$/.test(code) ||
       password.length < 8 || Buffer.byteLength(password) > 72) return null;
-  if (!await verifyEmailOtp(email, code, "recover")) return null;
+  if (!await verifyEmailOtp(email, code, product==="business"?"business_recover":"recover")) return null;
   const replacement = recoveryKey();
   const passwordHash = await bcrypt.hash(password, 10);
   const notice = await withTransaction(async client => {

@@ -54,7 +54,7 @@ function Commissions(p:Props){
  const potential=(x:typeof lines[number])=>shareOf(x.a.rule,x.s.potential,x.employee);
  return <><div className="rv-actions my-4"><select aria-label="Employee statement" value={employee} onChange={e=>who(e.target.value)}><option value="">All employees</option>
  {workers.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select><select aria-label="Statement currency" value={currency} onChange={e=>set(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select>
- <button onClick={()=>download("commissions",csv([["Employee","Invoice","Currency","Potential","Earned","Paid","Due","Status"],...lines.map(x=>[x.name,x.s.invoice.number,currency,potential(x)/100,x.s.earned/100,x.s.paid/100,x.a.rule.due,x.s.state])]))}>Export statement</button></div>
+ <button onClick={()=>download("commissions",csv([["Employee","Invoice","Currency","Potential","Earned","Paid","In payroll","Unallocated","Excess","Pay from","Status"],...lines.map(x=>[x.name,x.s.invoice.number,currency,potential(x)/100,x.s.earned/100,x.s.paid/100,x.s.reserved/100,Math.max(0,x.s.due)/100,Math.max(0,-x.s.due)/100,x.a.rule.due,x.s.state])]))}>Export statement</button></div>
  <Stats items={[["Earned",sum("earned"),"Before payouts"],["Remaining",fmt(lines.reduce((n,x)=>n+potential(x)-x.s.earned,0)),"Potential earnings"],["In payroll",sum("reserved"),"Allocated to a pay run"],["Paid",sum("paid"),"Confirmed in test"]]}/>
  {cashier(data.role)&&permits(data,"commissionRule")&&<NewRule {...p}/>}
  <section className="panel"><h2>Commission statements</h2>{!lines.length&&<p>No commissions in this selection.</p>}
@@ -62,6 +62,7 @@ function Commissions(p:Props){
  <div className="row"><div><strong>{name}</strong><p>{s.invoice.number} · {s.invoice.body.contact} · {a.rule.basis} · {a.rule.event}</p></div>
  <strong>{fmt(s.earned)}</strong><span className="pill" data-outcome={s.state}>{s.state}</span></div>
  <p>Pay from {a.rule.due} · {a.rule.basis==="fixed"?fmt(a.rule.fixed):a.rule.rate/100+"%"} · Eligible {fmt(s.eligible)}{a.rule.target>0?" of "+fmt(a.rule.target):""}</p>
+ <p>Paid {fmt(s.paid)} · In payroll {fmt(s.reserved)} · Unallocated {fmt(Math.max(0,s.due))}</p>
  {s.due<0&&<p role="alert">Review excess of {fmt(-s.due)} before further payouts. No automatic clawback.</p>}
  {permits(data,"commissionReview")&&a.actor!==data.actor&&a.approved!==s.earnedTotal&&(s.earnedTotal>0||a.approved!==null)&&
  <form className="bar" onSubmit={e=>{const f=formValues(e);void run({action:"commissionReview",id:a.id,version:a.version,amount:s.earnedTotal,note:f.note});}}>

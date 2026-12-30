@@ -52,14 +52,19 @@ export function Ledger({desk,currency}:{desk:Desk;currency:string}){
  const {state,busy,error,save}=useFinance();
  const [account,filter]=useState("");
  const book=journal(desk,currency,state?.adjustments||[]);
- const rows=book.lines.filter(x=>!account||x.account===account);
+ const [query,search]=useState(""),[from,start]=useState(""),[to,end]=useState("");
+ const invalid=Boolean(from&&to&&from>to);
+ const rows=book.lines.filter(x=>(!account||x.account===account)&&(!from||x.date>=from)&&(!to||x.date<=to)&&
+   [x.ref,x.memo,x.account].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const ready=Boolean(state&&!busy&&!error);
  const fmt=(v:number)=>money(v,currency);
  function exportRows(){
+   if(!ready||!rows.length||invalid)return;
    const file=csv([["Date","Reference","Account","Description","Debit","Credit","Currency"],...rows.map(r=>[r.date,r.ref,r.account,r.memo,(r.debit/100).toFixed(2),(r.credit/100).toFixed(2),currency])]);
    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([file],{type:"text/csv"}));a.download="ledger-"+currency+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  }
  return <section className="panel">
- <div className="row"><h2>General ledger · {currency}</h2><button disabled={!rows.length} onClick={exportRows}>Export CSV</button></div>
+ <div className="row"><h2>General ledger · {currency}</h2><button disabled={!ready||!rows.length||invalid} onClick={exportRows}>Export matching rows</button></div>
  <p>All dates · Visible issued documents, recorded payments and adjustments. Test transfers excluded.</p>
  {error&&<p role="alert">{error}</p>}
  {desk.role==="owner"&&state&&<details className="entry"><summary>New journal entry</summary>
@@ -69,13 +74,22 @@ export function Ledger({desk,currency}:{desk:Desk;currency:string}){
  <label>Amount<input name="amount" required type="number" min=".01" step=".01"/></label><label>Reason<input name="memo" maxLength={200} required/></label></div>
  <button className="primary" disabled={busy}>Post entry</button></form></details>}
  {state&&<div className="fields">{Object.entries({"Income":book.income,"Expenses":book.expenses,"Net profit":book.profit,"Assets":book.assets,"Liabilities":book.liabilities,"Equity":book.equity}).map(([k,v])=><div key={k}>{k}<strong className="block">{fmt(v)}</strong></div>)}</div>}
- <details open className="entry"><summary>Trial balance · {fmt(book.debit)} debit / {fmt(book.credit)} credit</summary>
+ {!state?<p role="status">Waiting for ledger adjustments.</p>:<><details open className="entry"><summary>Trial balance · {fmt(book.debit)} debit / {fmt(book.credit)} credit</summary>
  {book.balances.map(([a,v])=><div key={a} className="row"><button onClick={()=>filter(a)}>{a}</button><strong>{fmt(Math.abs(v))} {v<0?"Cr":"Dr"}</strong></div>)}</details>
  <h3>Reconciliation</h3>
  {book.issues.map((x,i)=><p className="alert" key={i}>{x}</p>)}
  {!book.issues.length&&<p>{!state?"Adjustments not loaded":!book.lines.length?"No postings in this currency.":"No internal discrepancies detected. Bank statement matching is separate."}</p>}
+ <h3>Journal lines</h3>
+ <p>These filters affect the table and CSV only. Totals and checks cover all dates.</p>
+ <div className="fields">
+ <label>Find entries<input type="search" placeholder="Reference, description or account" value={query} onChange={e=>search(e.target.value)}/></label>
+ <label>From<input type="date" value={from} onChange={e=>start(e.target.value)}/></label>
+ <label>Through<input type="date" value={to} onChange={e=>end(e.target.value)}/></label>
  <label>Account<select value={account} onChange={e=>filter(e.target.value)}><option value="">All accounts</option>{book.balances.map(([a])=><option key={a}>{a}</option>)}</select></label>
+ </div>
+ <div className="row">{invalid?<p role="alert">Choose an end date on or after the start date.</p>:<p role="status">{rows.length} of {book.lines.length} lines</p>}
+ <button onClick={()=>{filter("");search("");start("");end("");}}>Clear filters</button></div>
  <div className="overflow-x-auto"><table><thead><tr>{["Date","Reference","Account","Debit","Credit"].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>
- {rows.map((r,i)=><tr key={i}><td>{r.date}</td><td>{r.ref}<small className="block">{r.memo}</small></td><td>{r.account}</td><td>{fmt(r.debit)}</td><td>{fmt(r.credit)}</td></tr>)}</tbody></table></div>
+ {rows.map((r,i)=><tr key={i}><td>{r.date}</td><td>{r.ref}<small className="block">{r.memo}</small></td><td>{r.account}</td><td>{fmt(r.debit)}</td><td>{fmt(r.credit)}</td></tr>)}</tbody></table></div></>}
  </section>;
 }

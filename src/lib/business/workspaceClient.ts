@@ -3,7 +3,7 @@ export type Options={registration:boolean;user:string;choices:Choice[]};
 
 // Never carry arbitrary URLs, query strings, or private fragments through login.
 const pages=new Set(["/business",...["api","billing","books","campaigns","cards","commerce","distributions",
-  "employees","registration","recurring","reports","security","settings","vendors"].map(page=>"/business/"+page)]);
+  "employees","registration","recurring","reports","rewards","security","settings","support","vendors"].map(page=>"/business/"+page)]);
 export function businessPath(value:string|null){
   return value && pages.has(value) ? value : null;
 }

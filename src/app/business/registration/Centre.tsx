@@ -22,8 +22,13 @@ async function request(staff:boolean,body:Record<string,unknown>){
 function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=>void}){
  const [query,search]=useState(""),[from,start]=useState(""),[until,end]=useState(""),[sort,order]=useState("Latest");
  const [category,filter]=useState(""),[officer,assign]=useState("");
- const cases=data.cases.filter(a=>(!from||a.created_at.slice(0,10)>=from)&&(!until||a.created_at.slice(0,10)<=until)&&(!category||a.code===category)&&(!officer||a.officer===officer)&&
-   [a.number,"CAC-"+a.number,a.payment,a.stage,a.code,a.officer].join(" ").toLowerCase().includes(query.toLowerCase()));
+ const [view,selectView]=useState("All");
+ const views:Record<string,(a:CaseRow)=>boolean>={
+   All:()=>true,Unread:a=>a.unread>0,"Open complaints":a=>a.open_tickets>0,"Awaiting payment":a=>a.stage==="Awaiting payment"
+ };
+ const matching=data.cases.filter(a=>(!from||a.created_at.slice(0,10)>=from)&&(!until||a.created_at.slice(0,10)<=until)&&(!category||a.code===category)&&(!officer||a.officer===officer)&&
+   [a.number,"CAC-"+a.number,a.payment,a.stage,a.code,data.services.find(s=>s.code===a.code)?.config.name,a.officer].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const cases=matching.filter(views[view]);
  if(sort==="Oldest")cases.reverse();
  if(sort==="Highest price")cases.sort((a,b)=>b.total-a.total);
  const paid=cases.filter(a=>a.payment==="Confirmed"),completed=cases.filter(a=>a.stage==="Completed");
@@ -56,7 +61,11 @@ function Dashboard({data,staff,open}:{data:State;staff:boolean;open:(id:string)=
    </>}
   </>}
   {!staff&&data.cases.length>0&&<input type="search" aria-label="Search applications" value={query} placeholder="Find an application by number, stage or payment" onChange={e=>search(e.target.value)}/>}
-  {!cases.length&&<p className="muted">{query?"No matching applications.":"No applications to show."}</p>}
+  {data.cases.length>0&&<div className="rv-actions my-3" role="group" aria-label="Application filters">
+    {Object.entries(views).map(([name,test])=><button key={name} className={view===name?"primary":""} aria-pressed={view===name} onClick={()=>selectView(name)}>{name} ({matching.filter(test).length})</button>)}
+    <button onClick={()=>{search("");start("");end("");order("Latest");filter("");assign("");selectView("All");}}>Clear filters</button>
+  </div>}
+  {!cases.length&&<p className="muted">{data.cases.length?"No matching applications.":"No applications to show."}</p>}
   <div className="rv-case-list">
   {cases.map(a=><div className="rv-case" key={a.id}><div>
     <h3>{data.services.find(s=>s.code===a.code)?.config.name||a.code}</h3>
