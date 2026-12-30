@@ -149,6 +149,12 @@ export function SettingsClient() {
     <BusinessShell businessName={business?.legal_name}>
       <div className="mx-auto max-w-4xl">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-indigo sm:text-3xl">Settings</h1>
+        <section id="verification" className="my-5 scroll-mt-24 rounded-2xl border border-indigo/10 bg-white p-6">
+          <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-bold">Business verification</h2>
+          {kyb&&<span className={kyb.className}>{kyb.label}</span>}</div>
+          <p className="my-3 text-sm">Review your business identity, supporting documents and any corrections requested by the verification team.</p>
+          {registration&&<Link className="rv-ctl primary" href="/business/registration">View verification and applications →</Link>}
+        </section>
         <p className="mt-1 text-sm text-text-secondary">Company details, verification, team, notifications and branding.</p>
 
         <nav className="rv-actions my-5" aria-label="Settings sections">

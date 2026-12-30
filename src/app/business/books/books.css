@@ -148,3 +148,11 @@
 .books .rv-confirm-panel fieldset{min-width:0}
 .books .rv-confirm-panel .primary{min-height:48px;width:100%}
 .books .rv-confirm-panel [role=status]{font-weight:600}
+
+.invoice-progress{display:flex;align-items:center;gap:12px;margin:18px 0 24px;font-size:13px}
+.invoice-progress span{flex:1;height:3px;background:#e7e5ff}
+.invoice-progress strong:first-child,.invoice-progress [aria-current]{color:#5146df}
+.rv-studio form.panel{border-radius:20px;padding:clamp(16px,2.3vw,32px)}
+.rv-studio form.panel :is(input:not([type=checkbox],[type=radio]),select,textarea){background:#fafaff;border:1px solid #dfdef2;border-radius:11px;min-height:44px}
+.rv-studio .compose-line{margin-block:12px;padding:14px;border:1px solid #e6e5f2;border-radius:14px}
+@media(min-width:900px){.konek-workspace .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}

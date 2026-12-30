@@ -495,3 +495,6 @@ The isolated database suite passed 258 tests including draft save and cancellati
 - New invoices accept customer details and multiple typed services in one transaction. Saved records remain optional. Added a retry test for direct entry and a customer catalogue assertion for published pricing.
 - Added payroll register and invoice commission statements with filters and CSV, keeping approval and settlement restrictions. Admin customer PIN clearing supports an exact email or phone, with permission and confirmation. No account PIN has been changed.
 - Release checks pending. Last observed public revision a903519.
+
+## 30 December 2026 • Business navigation and statements
+Grouped Business navigation, dashboard shortcuts, invoice steps, settings verification entry, and CAC service chooser. Books has overview, document ledger, sales and purchases. The ledger lists documents, not a double-entry journal. Payroll and commission sample statements are opt-in, labelled, filtered and exported independently of actual records. No sample database writes, PIN changes, live adapters or changes to approval policy. Release checks tracked in the local engineering log.

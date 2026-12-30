@@ -167,7 +167,14 @@ export function PeoplePayments({data,run,tab}:{data:Desk;run:Run;tab:string}){
 export function Register({data,open}:{data:Desk;open?:(id:string)=>void}){
  const [month,period]=useState(""),[employee,who]=useState(""),[currency,set]=useState("NGN");
  const payroll=Boolean(open);
- const rows=data.documents.filter(d=>d.currency===currency&&(payroll?
+ const [sample,toggle]=useState(false);
+ const examples=["Ada Bello","Kola James","Tomi Musa"].map((name,i)=>{
+   const gross=[24000000,18000000,21000000][i],deductions=gross/10;
+   return {id:String(i),name,ref:(payroll?"PAY":"INV")+"-SAMPLE-00"+(i+1),state:payroll?"Approved":"Issued",
+     period:payroll?"2026-12":["Studio A","Market B","Supply C"][i],
+     amounts:payroll?[gross,deductions,gross-deductions]:[[1250000,250000],[900000,0],[600000,400000]][i]};
+ });
+ const rows=sample?examples.filter(r=>currency==="NGN"&&(!employee||employee===r.id)&&(!payroll||!month||month===r.period)):data.documents.filter(d=>d.currency===currency&&(payroll?
    d.kind==="payroll"&&(!month||month===d.body.period)&&(!employee||employee===d.body.employee):
    d.kind==="invoice"&&d.state==="issued"&&d.body.commission>0&&(!employee||employee===d.body.salespersonId)))
    .map(d=>{
@@ -177,16 +184,18 @@ export function Register({data,open}:{data:Desk;open?:(id:string)=>void}){
    });
  const headings=["Reference","Employee",payroll?"Month":"Customer","Status",...(payroll?["Gross","Deductions","Net"]:["Earned","Remaining"])];
  return <section className="panel"><h2>{payroll?"Payroll register":"Invoice commissions"}</h2>
+ <button type="button" aria-pressed={sample} onClick={()=>{toggle(!sample);period("");who("");set("NGN");}}>{sample?"Return to records":"View sample records"}</button>
+ {sample&&<p role="status">Sample statement · December 2026 · Excluded from your accounts and payments.</p>}
  <div className="fields">
  {payroll&&<label>Pay month<input type="month" value={month} onChange={e=>period(e.target.value)}/></label>}
  <label>Employee<select value={employee} onChange={e=>who(e.target.value)}><option value="">All employees</option>
- {data.employees.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
+ {(sample?examples.map(r=>({id:r.id,full_name:r.name})):data.employees).map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></label>
  <label>Currency<select value={currency} onChange={e=>set(e.target.value)}>{currencies.map(x=><option key={x}>{x}</option>)}</select></label></div>
  {!payroll&&<p>Set the salesperson and commission percentage on an <a href="/business/books?view=Sales&new=invoice">invoice</a>. Earned commission reflects recorded payments.</p>}
  {!rows.length?<p>No matching records.</p>:<>
  <div className="overflow-x-auto"><table><thead><tr>{headings.map(h=><th key={h}>{h}</th>)}</tr></thead>
- <tbody>{rows.map(r=><tr key={r.id}><td>{open?<button type="button" onClick={()=>open(r.id)}>{r.ref}</button>:r.ref}</td><td>{r.name}</td><td>{r.period}</td><td>{r.state}</td>
+ <tbody>{rows.map(r=><tr key={r.id}><td>{open&&!sample?<button type="button" onClick={()=>open(r.id)}>{r.ref}</button>:r.ref}</td><td>{r.name}</td><td>{r.period}</td><td>{r.state}</td>
  {r.amounts.map((v,i)=><td key={i}>{money(v,currency)}</td>)}</tr>)}</tbody></table></div>
- <button type="button" onClick={()=>download((payroll?"payroll-":"commissions-")+currency,csv([headings,...rows.map(r=>[r.ref,r.name,r.period,r.state,...r.amounts.map(v=>(v/100).toFixed(2))])]))}>Download statement</button></>}
+ <button type="button" onClick={()=>download((sample?"sample-":"")+(payroll?"payroll-":"commissions-")+currency,csv([["Source","Currency",...headings],...rows.map(r=>[sample?"Sample":"Records",currency,r.ref,r.name,r.period,r.state,...r.amounts.map(v=>(v/100).toFixed(2))])]))}>Download statement</button></>}
  </section>;
 }

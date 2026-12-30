@@ -89,9 +89,24 @@ function useBusinessNav(){
  add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
  if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Organisation","/business/books?view=Organisation"],["Notifications","/business/books?view=Notifications"],["Activity","/business/books?view=Activity"]]);
  add("Settings","/settings",BizIcons.Settings,"Workspace",[
-   ["Team and settings","/business/settings"],["Security","/business/security"],["Workspace activity","/business/security#activity"],["Billing & fees","/business/billing"],["Developer tools","/business/api"],
+   ["Team and settings","/business/settings"],["Verification","/business/settings#verification"],["Security","/business/security"],["Workspace activity","/business/security#activity"],["Billing & fees","/business/billing"],["Developer tools","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
- return entries;
+ const combine=(label:string,names:string[],extra:[string,string][]=[]):Destination[]=>{
+   const members=names.flatMap(k=>entries.filter(x=>x.label===k));
+   if(!members.length)return [];
+   const links=members.flatMap(x=>x.sub??[[x.label,x.href] as [string,string]]);
+   const sub=[...extra,...links].filter((x,i,list)=>list.findIndex(y=>y[1]===x[1])===i);
+   return [{...members[0],label,group:"",sub,href:sub[0][1]}];
+ };
+ return [
+   ...entries.filter(x=>x.label==="Dashboard"),
+   ...combine("Money",["Accounts","Cards","Bulk payments"]),
+   ...combine("Books",["Business books","Sales","Invoices","Customers","Inventory","Expenses","Suppliers & vendors"],books?[
+    ["Overview","/business/books"],["Ledger","/business/books?view=Ledger"],["Sales","/business/books?view=Sales"],["Purchases","/business/books?view=Purchases"]]:[]),
+   ...combine("People & payroll",["People","Invoices & payroll"]),
+   ...combine("Insights",["Reports","Campaigns"]),
+   ...entries.filter(x=>["CAC registration","Settings"].includes(x.label))
+ ];
 }
 const nextTools:Record<string,string[]>={
  employees:["Payroll","Staff benefits","Team access","Commissions"],
@@ -121,7 +136,7 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
  const {company,count,show}=useActiveWorkspace();
  const [expanded,expand]=useState<string|null>(null);
  const [error,setError]=useState(false);
- const view=params.get("view"),kind=params.get("kind"),draft=params.get("new");
+ const view=params.get("view");
  const rail=useRef<HTMLDivElement>(null);
  const [anchor,setAnchor]=useState("");
  const route=pathname+(params.toString()?"?"+params.toString():"");
@@ -131,9 +146,11 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
    window.addEventListener("hashchange",sync);
    return ()=>window.removeEventListener("hashchange",sync);
  },[route]);
- const current=anchor==="#team"&&pathname==="/business/settings"?"People":pathname==="/business/books"?(view==="Sales"?(kind==="invoice"||draft==="invoice"?"Invoices":"Sales"):
-   view==="Contacts"?"Customers":view==="Purchases"?"Inventory":view==="Payroll"||view==="Commissions"?"People":view==="Bulk payments"||view==="Approvals"||view==="Reconciliation"?"Bulk payments":view==="Preferences"?"Settings":
-   view==="Analytics"?"Reports":view==="Reports"||view==="Inventory"||view==="Expenses"?view:"Business books"):
+ const current=pathname==="/business/books"?
+   (view==="Payroll"||view==="Commissions"?"People & payroll":
+   ["Bulk payments","Approvals","Reconciliation"].includes(view||"")?"Money":
+   view==="Preferences"?"Settings":view==="Reports"||view==="Analytics"?"Insights":"Books"):
+   entries.find(x=>x.sub?.some(([,url])=>url===route+anchor))?.label??
    entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
  const [previousRoute,rememberRoute]=useState(route);
  if(previousRoute!==route){rememberRoute(route);expand(null);}

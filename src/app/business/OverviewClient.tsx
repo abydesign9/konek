@@ -168,7 +168,7 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
   return (
     <BusinessShell businessName={business.legal_name}>
       <div className="mx-auto max-w-6xl">
-        <div className="rv-head"><div><h1>Dashboard</h1><p>{business.brand_name||business.legal_name} · {role}</p>
+        <div className="rv-head"><div><h1>Welcome, {business.brand_name||business.legal_name}</h1><p>{business.brand_name||business.legal_name} · {role}</p>
           {business.brand_name&&<p>Registered as {business.legal_name}</p>}</div>
           <div className="rv-actions">{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
             {books&&["admin","owner","finance","preparer"].includes(role||"")&&<>
@@ -187,9 +187,20 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
         </section>}
         <BusinessWallet training={commerce&&role==="owner"} name={business.brand_name||business.legal_name} performance={books&&["owner","finance","finance_viewer","admin","preparer","approver"].includes(role||"")?<BusinessPerformance/>:null}>
         <section className="mt-5 min-w-0 rounded-2xl bg-white p-4 raviion-card-shadow xl:mt-0 xl:p-5">
-          <h2 className="mb-4 text-base font-bold text-indigo">Quick actions</h2>
+          <h2 className="mb-4 text-base font-bold text-indigo">Business tools</h2>
           <div className="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6 xl:grid-cols-3 xl:gap-3">
             {[
+              ...(books?[
+                {href:"books?view=Sales",label:"Sales",Icon:BizIcons.Reports},
+                {href:"books?view=Expenses",label:"Expenses",Icon:BizIcons.Invoice},
+                {href:"books?view=Inventory",label:"Inventory",Icon:BizIcons.Vendors},
+                {href:"books?view=Contacts",label:"Customers",Icon:BizIcons.Employees},
+                {href:"books?view=Contacts&kind=supplier",label:"Suppliers",Icon:BizIcons.Vendors},
+                ...(["owner","finance","approver"].includes(role||"")?[{href:"books?view=Payroll",label:"Payroll",Icon:BizIcons.Distributions}]:[]),
+                {href:"books?view=Sales&kind=invoice",label:"Invoices",Icon:BizIcons.Invoice},
+                {href:"books?view=Reports",label:"Reports",Icon:BizIcons.Reports},
+                {href:"employees",label:"Team",Icon:BizIcons.Employees}
+              ]:[
               ...(commerce ? [{href:"commerce", label:"Invoices & payroll", Icon:BizIcons.Invoice}] : []),
               {href:"cards", label:"Business cards", Icon:BizIcons.Cards},
               {href:"vendors", label:"Pay vendors", Icon:BizIcons.Vendors},
@@ -197,8 +208,9 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
               {href:"distributions", label:"Send benefits", Icon:BizIcons.Distributions},
               {href:"recurring", label:"Recurring", Icon:BizIcons.Recurring},
               ...(!commerce ? [{href:"reports", label:"Reports", Icon:BizIcons.Reports}] : []),
+              ])
             ].filter(({href})=>!["distributions","recurring"].includes(href)||["owner","finance","admin","hr"].includes(role||"")).map(({href,label,Icon}) => (
-              <Link key={href} href={`/business/${href}`} className="raviion-tile flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo focus-visible:outline-offset-2 xl:rounded-xl xl:py-1 xl:hover:bg-indigo/5">
+              <Link key={href} href={`/business/${href}`} className="rounded-xl border border-indigo/15 bg-white py-3 hover:border-indigo/40 flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold text-indigo focus-visible:outline-offset-2 xl:hover:bg-indigo/5">
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-indigo/5"><Icon className="h-6 w-6" /></span>
                 {label}
               </Link>
