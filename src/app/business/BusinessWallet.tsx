@@ -1,4 +1,5 @@
 "use client";
+import {TestCash} from "@/app/business/Finance";
 import {scheduleRead} from "@/lib/scheduleRead";
 import { businessFetch } from "@/lib/business/scopedFetch";
 
@@ -127,7 +128,7 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
         <p className="my-2 text-sm">Check the reference and status in transfer history before sending again. A pending payment can still complete.</p>
         <div className="rv-actions"><Link className="rv-ctl" href="/business/vendors">Transfer history</Link>
           <Link className="rv-ctl" href="/business/security">Review workspace activity</Link>
-          <Link className="rv-ctl" href="/support">Contact support</Link></div>
+          <Link className="rv-ctl" href="/business/support">Contact support</Link></div>
         <p className="mt-3 text-sm">Share only the reference. Keep passwords, card details and authentication codes private.</p>
       </details>
       <section id="wallet-activity" className="rv-surface my-4 scroll-mt-24"><div className="rv-spread flex-wrap gap-3"><h2>Wallet activity</h2>
@@ -137,6 +138,7 @@ export function BusinessWallet({children,name,performance,training=false}: {trai
        {!recent.length&&<p className="py-5 text-center">No matching transactions</p>}
        {recent.map(x=><div className="rv-spread py-3 border-t" key={x.id}><span>{Number(x.amount_minor)>0?"Money in":"Money out"} · {new Date(x.created_at).toLocaleDateString("en-GB")}</span><b>{hidden?"••••••":money(Number(x.amount_minor),currency)}</b></div>)}</>}
       </section>
+      {isOwner&&currency==="NGN"&&<TestCash/>}
       {performance}
       <div className="xl:mt-5 xl:grid xl:grid-cols-[3fr_2fr] xl:gap-5">
         {children}

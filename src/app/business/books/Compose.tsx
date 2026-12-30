@@ -40,6 +40,10 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   }:{});
   const [layout,selectLayout]=useState(prior?.layout||initialLayout||"");
   const [design,style]=useState({ink:data.preferences.ink||"#5144dc",typeface:prior?.typeface||data.preferences.typeface||"Sans",spacing:prior?.spacing||data.preferences.spacing||"Comfortable"});
+  const [preset,namePreset]=useState("");
+  const [templates,saveTemplates]=useState<Record<string,{design:typeof design;layout:string}>>({});
+  const keyForTemplates=()=>"invoice-designs:"+data.actor+":"+documentRoot();
+  function documentRoot(){return window.document.querySelector<HTMLElement>("[data-business-scope]")?.dataset.businessScope||"";}
   const [dirty,mark]=useState(false);
   const [error,warn]=useState("");
   const [review,preview]=useState(false);
@@ -256,6 +260,7 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
       <p className="muted">Check the details before saving. No funds will move.</p>
       <button type="button" onClick={e=>{preview(false);e.currentTarget.form?.scrollIntoView({block:"start"});}}>Edit details</button>
     </section>}
+    {kind==="invoice"&&<p className="muted">Save a draft to attach files before issuing. Create a private link after issuing to email the invoice.</p>}
     {kind==="invoice"&&!replace&&!draft&&<button className="mr-3" type="submit" value="saveDraft">Save as draft</button>}
     {kind==="expense"&&fields.split&&<button className="mr-3" type="submit" value="saveExpenseDraft" disabled={remaining<0}>Save expense draft</button>}
     <button className="primary" disabled={!!fields.split&&(remaining!==0||allocations(fields).length<2||allocations(fields).some(x=>x.amount<1))}>{draft?"Save draft changes":busy?"Saving…":review?(kind==="order"?"Save draft order":"Confirm and save"):showPreview?"Review document":financial?"Review details":"Save"}</button>
@@ -263,7 +268,18 @@ export function Compose({refresh,initialLayout,kind,data,run,cancel,busy,selecte
   </form>
    {showPreview&&<aside id="draft-view" className="rv-preview-column">
      {kind==="invoice"&&<section className="panel mb-4" onChange={()=>{mark(true);preview(false);}}>
-      <h2>Customisation</h2><label>Font family<select value={design.typeface} onChange={e=>style({...design,typeface:e.target.value})}>{["Sans","Serif","Mono"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <h2>Customisation</h2>
+      <details className="entry" onToggle={e=>{if(e.currentTarget.open)try{saveTemplates(JSON.parse(localStorage.getItem(keyForTemplates())||"{}"));}catch{warn("Browser storage unavailable.");}}}>
+      <summary>My templates</summary><p>Save this layout, colour, font and spacing on this browser.</p>
+      <label>Template name<input maxLength={42} value={preset} onChange={e=>namePreset(e.target.value)}/></label>
+      <button type="button" disabled={!preset.trim()} onClick={()=>{
+        const next={...templates,[preset.trim()]:{design,layout:layout||invoiceLayouts[0]}};
+        try{localStorage.setItem(keyForTemplates(),JSON.stringify(next));saveTemplates(next);namePreset("");}catch{warn("Could not save template.");}
+      }}>Save design</button>
+      {Object.entries(templates).map(([name,t])=><div key={name} className="row">
+        <button type="button" onClick={()=>{style(t.design);selectLayout(t.layout);mark(true);preview(false);}}>{name}</button>
+        <button type="button" onClick={()=>{const next={...templates};delete next[name];try{localStorage.setItem(keyForTemplates(),JSON.stringify(next));saveTemplates(next);}catch{warn("Could not remove template.");}}}>Remove</button></div>)}
+      </details><label>Font family<select value={design.typeface} onChange={e=>style({...design,typeface:e.target.value})}>{["Sans","Serif","Mono"].map(x=><option key={x}>{x}</option>)}</select></label>
       <div className="mt-3 text-sm font-semibold">Brand colour</div>
       <div className="my-3 flex gap-2 flex-wrap">{["#5144dc","#155e52","#9f1239","#1e3a8a","#23233e"].map(ink=><button type="button" key={ink} aria-label={"Colour "+ink} aria-pressed={design.ink===ink} style={{background:ink,color:"white",width:34,height:34,padding:0,borderRadius:20}} onClick={()=>{style({...design,ink});mark(true);preview(false);}}>{design.ink===ink?"✓":""}</button>)}</div>
       <label><input type="checkbox" checked={design.spacing==="Compact"} onChange={e=>style({...design,spacing:e.target.checked?"Compact":"Comfortable"})}/> Compact spacing</label>

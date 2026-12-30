@@ -13,7 +13,7 @@ export function Unavailable({label}:{label:string}){
   </div>
   <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 text-center text-sm font-semibold">
     <Link className="rounded-xl bg-indigo p-3 text-white" href="/business#activity">View activity</Link>
-    <Link className="rounded-xl border bg-white p-3" href="/business-account/support">Business support</Link>
+    <Link className="rounded-xl border bg-white p-3" href="/business/support">Business support</Link>
   </div>
  </section>;
 }

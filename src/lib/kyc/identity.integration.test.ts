@@ -19,7 +19,7 @@ import { getUserTier } from "./tiers";
 let sessionUser:string;
 vi.mock("@/lib/admin/session",()=>({getAdminSession:async()=>({role:"fixture",email:"review@example.invalid"})}));
 vi.mock("@/lib/admin/permissions",()=>({assertPermission:async()=>{},ForbiddenError:class extends Error{}}));
-vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>sessionUser}));
+vi.mock("@/lib/auth/session",()=>({businessRequest:async()=>false, getSessionUserId:async()=>sessionUser}));
 
 async function fixture() {
   const id = randomUUID();

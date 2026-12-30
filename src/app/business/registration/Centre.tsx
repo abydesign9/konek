@@ -144,7 +144,7 @@ export default function Centre({staff}:{staff:boolean}){
     {!d&&<nav className="rv-links mb-4" aria-label="Registration sections">
      <a href="#application-list">{staff?"Application queue":"My applications"}</a>
      {(!staff||data.grants.includes("manage"))&&<a href="#services">Registration services</a>}
-     {!staff&&<Link href="/business-account/support">Get support</Link>}
+     {!staff&&<Link href="/business/support">Get support</Link>}
     </nav>}
     {identity&&<div className="panel row"><div><p className="eyebrow">{identity.management_only?"Trading name":"Business profile"}</p>
       <h2>{identity.brand_name||identity.legal_name}</h2>
@@ -157,7 +157,7 @@ export default function Centre({staff}:{staff:boolean}){
       {identity&&!identity.management_only&&identity.kyb_status==="pending"&&!data.cases.some(a=>a.code==="VERIFICATION")&&<button className="primary" onClick={()=>void run({action:"existingProof"})}>Add business verification documents</button>}
       {!staff&&<div className="panel row"><div><h2>New application</h2>
        <p>{identity?.management_only&&!identity.registered_name?"Choose a service to review its terms and start a draft.":"This workspace already has a registration profile. Check your existing application or switch to an eligible trading name."}</p></div>
-       <a className="rv-ctl primary" href="#services">{identity?.management_only&&!identity.registered_name?"Start a new application":"View services"}</a></div>}
+       <a className="rv-ctl primary" href="#services">{identity?.management_only&&!identity.registered_name?"Create new CAC application":"View services"}</a></div>}
       <Dashboard data={data} staff={staff} open={id=>void run({id})}/>
       {(!staff||data.grants.includes("manage"))&&<>
        <div className="row my-4" id="services"><h2>Registration services</h2>{!staff&&<button onClick={()=>void run({})}>Refresh prices and availability</button>}{staff&&<button onClick={()=>edit("new")}>Add service</button>}</div>

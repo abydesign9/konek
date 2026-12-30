@@ -1,1 +1,2 @@
-export {default} from "@/app/support/page";
+import {redirect} from "next/navigation";
+export default function Support(){redirect("/business/support");}

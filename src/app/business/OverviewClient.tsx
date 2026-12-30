@@ -167,10 +167,10 @@ export function OverviewClient({commerce=false}:{commerce?:boolean}) {
 
   return (
     <BusinessShell businessName={business.legal_name}>
-      <div className="mx-auto max-w-6xl">
-        <div className="rv-head"><div><h1>Welcome, {business.brand_name||business.legal_name}</h1><p>{business.brand_name||business.legal_name} · {role}</p>
+      <div className="mx-auto max-w-6xl studio-home">
+        <div className="rv-head"><div><p className="studio-kicker">WORKSPACE / {role}</p><h1>{business.brand_name||business.legal_name}</h1>
           {business.brand_name&&<p>Registered as {business.legal_name}</p>}</div>
-          <div className="rv-actions">{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
+          <div className="rv-actions">{assisted&&<Link className="rv-ctl primary" href="/business/registration#services">+ New CAC application</Link>}{show&&<button type="button" className="rv-ctl" onClick={show}>Switch</button>}
             {books&&["admin","owner","finance","preparer"].includes(role||"")&&<>
              <CreateTask key={business.id} name={business.brand_name||business.legal_name} team={role==="owner"||role==="admin"}/>
              <Link className="rv-ctl" href="/business/books">Accounting →</Link>

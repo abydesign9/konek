@@ -1,4 +1,5 @@
 "use client";
+import {TestCash} from "@/app/business/Finance";
 import {useState,useEffect} from "react";
 import {BusinessShell} from "@/components/BusinessShell";
 import {businessFetch} from "@/lib/business/scopedFetch";
@@ -32,6 +33,7 @@ export default function RewardsPage(){
  <p role="status">{notice}</p></>:<p>No referral code assigned.</p>}</div>
  <div className="rounded-2xl border border-white/20 bg-white/10 p-6"><p>Earned to date</p><strong className="my-4 block text-3xl">{money(data.earnedMinor,"NGN")}</strong>
  <p>{data.friends.length} recent signups</p></div></section>
+ <TestCash rewards/>
  <section className="rv-surface"><div className="rv-spread flex-wrap gap-3"><h2>Recent referrals</h2>
  <button className="rv-ctl" onClick={()=>only(!paid)}>{paid?"Show all":"With rewards"}</button></div>
  {rows.map((x,i)=><div className="rv-spread border-t py-4" key={i}><span>{x.name} · {new Date(x.joinedAt).toLocaleDateString("en-GB")}</span><span>{x.status}</span><b>{money(x.rewardMinor,"NGN")}</b></div>)}

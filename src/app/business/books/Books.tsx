@@ -1,4 +1,5 @@
 "use client";
+import {Ledger} from "@/app/business/Finance";
 import {Register} from "./PeoplePayments";
 import {controlTabs,ControlCentre} from "./ControlCentre";
 import {PeoplePayments} from "./PeoplePayments";
@@ -148,6 +149,7 @@ export default function Books(){
   {!form&&!details&&["Summary","Ledger","Sales","Purchases"].includes(tab)&&<nav className="bar no-print" aria-label="Books views">
     {["Summary","Ledger","Sales","Purchases"].map(x=><button key={x} className={tab===x?"primary":""} onClick={()=>navigate(x)}>{x==="Summary"?"Overview":x}</button>)}
   </nav>}
+  {tab==="Ledger"&&!details&&reviewer(a.role)&&<><label>Currency<select value={currency} onChange={e=>choose(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label><Ledger key={currency} currency={currency} desk={a}/></>}
   {tab==="Ledger"&&!details&&<p className="panel">Document ledger · Select a reference for its details and payment history.</p>}
   {a.plan!=="standard"&&<p className="alert">Read only. You can still view and export records.</p>}
   {controlTabs.includes(tab)&&!details&&!form?<ControlCentre key={tab} tab={tab} data={a} run={run} navigate={navigate} open={open}/>:paymentTabs.includes(tab)?<PeoplePayments key={tab} tab={tab} data={a} run={run}/>:gallery&&!form&&!details?<><div className="rv-head mt-4"><p>Choose the printed design for a new business invoice.</p><button onClick={()=>{display(false);updateRoute("Sales","invoice");}}>Invoice register</button></div>
@@ -156,6 +158,11 @@ export default function Books(){
   <label>{d.kind==="invoice"?"Private invoice link":"Private quotation link"}<input value={link} readOnly onFocus={e=>e.target.select()}/></label>
   {link.split("#")[1]?.includes(".")&&<p className="alert">Guest simulation enabled. This link lets its holders run test payments and see each other’s test history. Keep it within the lab.</p>}
   <p>{d.kind==="invoice"?"Anyone with this link can see invoice items, the current balance and confirmed receipts.":"Anyone with this link can read the quotation terms and respond once."} The link includes customer order details, descriptions and the document footer. Share privately. A new link cancels the old one.</p>
+  {d.kind==="invoice"&&d.body.email&&!link.split("#")[1]?.includes(".")&&<button className="primary" onClick={async()=>{
+    if(!confirm("Email this private invoice to "+d.body.email+"?"))return;
+    try{const result=await request({method:"POST",body:JSON.stringify({action:"emailInvoice",id:d.id,token:link.split("#")[1]})});alert(result.message);}
+    catch{alert("Delivery was not confirmed. Check delivery settings and link expiry before retrying.");}
+  }}>Email invoice</button>}
   <button onClick={()=>navigator.clipboard.writeText(link).then(()=>alert("Link copied.")).catch(()=>alert("Select the link and copy it manually."))}>Copy private link</button>
   </div>}
   {d?.kind==="expense"&&d.state==="draft"&&!p&&edit&&a.actor===d.author&&<div className="bar">

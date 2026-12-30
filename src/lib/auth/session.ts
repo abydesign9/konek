@@ -1,9 +1,10 @@
+import {hasProduct} from "./product";
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { query, withTransaction } from "@/lib/db";
 
 const cookieName=(business:boolean)=>business?"ravion_business_session":"raviion_session";
-async function businessRequest(){return (await headers()).get("x-ravion-portal")==="business";}
+export async function businessRequest(){return (await headers()).get("x-ravion-portal")==="business";}
 const SESSION_TTL_DAYS = 30;
 
 function hashToken(token: string,business:boolean) {
@@ -48,7 +49,8 @@ export async function getSessionUserId(): Promise<string | null> {
     `SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active'`,
     [tokenHash]
   );
-  return rows[0]?.user_id ?? null;
+  const actor=rows[0]?.user_id;
+  return actor&&await hasProduct(actor,business?"business":"personal")?actor:null;
 }
 
 // The session id for the *current* browser, so the sessions-management

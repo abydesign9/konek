@@ -501,3 +501,35 @@ Grouped Business navigation, dashboard shortcuts, invoice steps, settings verifi
 
 ## 30 December 2026 • Business reference screens
 Business-only sidebar accordion and light navigation, quick actions, owner ledger history and currency filters, identity choices, Help & rewards and invoice layout, colour, spacing and font controls. Uses existing personal referrals and personal KYC. No new cooperative service, payout promise, provider, savings or withdrawal adapter. Existing invoice sharing and approval controls remain. New activity query uses authenticated verified owner scope and limits the result to 50 entries. Release results in local engineering log.
+
+## 30 December 2026 • Business redesign and portal separation
+
+Local changes based on 4b2bee0. No remote database changes, real transfers, real payouts or email sends. Business uses a dark navigation rail, task shortcuts and direct entries for customers, inventory, reports, security and billing. New CAC application opens the registration service chooser under existing eligibility and pricing controls.
+
+- Business Help uses its own shell, ticket creation, conversation and reply screens. The proxy selects the portal. Session lookup checks product membership. Ticket list, detail and replies require matching owner and portal. Old Business support URLs redirect to the Business desk.
+- Migration 0132 keeps explicit portal assignments. Unassigned owners, active team members and CAC draft owners are mapped to Business and others to Personal. Historical tickets are mapped to the owner's assigned portal because the old records lack origin. Review legacy dual-use identities and tickets before applying this in a shared environment. Preserve the original records and plan separate credentials for people needing both portals. Verify backup and restore first.
+- Books derives currency-specific postings from issued documents, collections, credits, returns, inventory movements and refunds. Owner adjustments are immutable. Includes account drilldown, trial balance, income, expense, equity and balance checks. Pasted statement comparisons include opposite signs, mismatched dates, currency, missing references, reversals and duplicates. No bank feed or closed-period snapshots. Review opening inventory, tax and historical balances with an accountant before financial reliance.
+- Admin referral settings publish a fixed test commission and payout minimum. Verified owners claim qualified referrals once. Mock wallet transfers use revision checks, two synthetic destinations and isolated balances. No provider settlement or accounting impact.
+- Invoices accept encrypted draft attachments and shareable text. Binary files stay private. Named style presets are local to the browser, user and workspace. Direct email sends a private link to the matching saved contact address only when explicitly configured. Delivery stays off for local tests. Verify sender domain, provider policy and delivery separately. No live delivery verified.
+
+### Legacy review before 0132
+
+Run in a restricted database console on a restored copy. This counts groups without exposing account identifiers. Review unassigned users moving to Business, especially users with existing personal history. Review explicit Personal users with company roles for a separate Business identity. Invitations alone do not give Business access.
+
+```sql
+WITH roles AS (
+ SELECT owner_user_id AS user_id FROM business_accounts
+ UNION SELECT user_id FROM business_team_members WHERE status='active'
+ UNION SELECT owner_id FROM raviion_personal.cac_drafts
+)
+SELECT coalesce(p.product,'unassigned') AS current_portal,
+       r.user_id IS NOT NULL AS business_history,
+       EXISTS(SELECT 1 FROM personal_access a WHERE a.user_id=u.id) AS personal_enrolment,
+       count(*) AS accounts,
+       sum((SELECT count(*) FROM support_messages m WHERE m.user_id=u.id)) AS tickets
+FROM users u LEFT JOIN raviion_personal.portal_accounts p ON p.user_id=u.id
+LEFT JOIN roles r ON r.user_id=u.id
+GROUP BY 1,2,3 ORDER BY 1,2,3;
+```
+
+Lab 02 passed 133 migrations and repeat, 360 unit tests, 259 integration tests, lint, TypeScript and production build. Two Personal test mocks were updated after the build to specify the portal, then all integration tests passed again. No signed-in browser or hosted checks performed. Before release test both login directions, historical ticket access and mobile navigation on a protected copy.

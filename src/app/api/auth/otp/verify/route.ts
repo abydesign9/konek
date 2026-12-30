@@ -1,3 +1,4 @@
+import {hasProduct} from "@/lib/auth/product";
 import {clientIp} from "@/lib/rateLimit";
 import {challengeInput} from "@/lib/auth/challengeBudget";
 import {consume,refusal} from "@/lib/budget";
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   const legacy = await query(`SELECT id FROM users WHERE phone=$1 AND NOT EXISTS
     (SELECT 1 FROM personal_access WHERE user_id=users.id)`,[phone]);
   const userId = legacy.rows[0]?.id;
-  if (!userId) return NextResponse.json({error:"Sign in with email or register first."},{status:401});
+  if (!userId||!await hasProduct(userId,"personal")) return NextResponse.json({error:"Sign in with email or register first."},{status:401});
 
   // A closed account's sessions are already revoked (see closeAccount()),
   // but that only matters once one exists — this is what actually stops

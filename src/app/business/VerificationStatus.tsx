@@ -19,6 +19,6 @@ export default function VerificationStatus({name,status}:{name:string;status:str
         </li>)}
     </ol>
     <p className="mb-5 text-xs leading-5 text-indigo/70">New payments and distributions are unavailable. Each product needs its own approval.</p>
-    <Link href="/support" className="block rounded-xl bg-indigo p-3 text-center text-sm font-semibold text-white">Contact support</Link>
+    <Link href="/business/support" className="block rounded-xl bg-indigo p-3 text-center text-sm font-semibold text-white">Contact support</Link>
   </section>;
 }

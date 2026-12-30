@@ -88,6 +88,8 @@ function useBusinessNav(){
  add("Suppliers & vendors","/vendors",BizIcons.Vendors,"Operations");
  add("Campaigns","/campaigns",BizIcons.Campaigns,"Operations");
  if(books)add("Business books","/books",BizIcons.Invoice,"Workspace",[["Summary","/business/books"],["Organisation","/business/books?view=Organisation"],["Notifications","/business/books?view=Notifications"],["Activity","/business/books?view=Activity"]]);
+ add("Security","/security",BizIcons.Settings);
+ add("Billing","/billing",BizIcons.Invoice);
  add("Settings","/settings",BizIcons.Settings,"Workspace",[
    ["Business settings","/business/settings"],["Profile & security","/business/security"],["Verification","/business/settings#verification"],["Workspace activity","/business/security#activity"],["Plan & billing","/business/billing"],["Developer tools","/business/api"],
    ...(books&&role==="owner"?[["Document preferences","/business/books?view=Preferences"] as [string,string]]:[])]);
@@ -98,14 +100,15 @@ function useBusinessNav(){
    const sub=[...extra,...links].filter((x,i,list)=>list.findIndex(y=>y[1]===x[1])===i);
    return [{...members[0],label,group:"",sub,href:sub[0][1]}];
  };
- add("Help & rewards","/rewards",BizIcons.Campaigns,"",[["Help & support","/support"],["Referral","/business/rewards"]]);
+ add("Help & rewards","/rewards",BizIcons.Campaigns,"",[["Help & support","/business/support"],["Referral","/business/rewards"]]);
  return [
    ...entries.filter(x=>x.label==="Dashboard"),
    ...combine("Money",["Accounts","Cards","Bulk payments"]),
-   ...combine("Books",["Business books","Sales","Invoices","Customers","Inventory","Expenses","Suppliers & vendors"],books?[
+   ...entries.filter(x=>["Sales","Invoices","Customers","Inventory","Expenses"].includes(x.label)),
+   ...combine("Books",["Business books","Suppliers & vendors"],books?[
     ["Overview","/business/books"],["Ledger","/business/books?view=Ledger"],["Sales","/business/books?view=Sales"],["Purchases","/business/books?view=Purchases"]]:[]),
    ...combine("People & payroll",["People","Invoices & payroll"]),
-   ...combine("Insights",["Reports","Campaigns"]),
+   ...entries.filter(x=>["Reports","Campaigns","Security","Billing"].includes(x.label)),
    ...entries.filter(x=>["CAC registration","Settings","Help & rewards"].includes(x.label))
  ];
 }
@@ -127,6 +130,7 @@ function RelatedTools({path,entries}:{path:string;entries:Destination[]}){
  const wanted=nextTools[path.split("/")[2]];
  if(!wanted)return null;
  const available=new Map(entries.flatMap(d=>[[d.label,d.href] as [string,string],...(d.sub??[])]));
+ available.set("Team and settings","/business/settings");available.set("Billing & fees","/business/billing");available.set("Accounts","/business#accounts");
  const links=wanted.filter(k=>available.has(k));
  if(!links.length)return null;
  return <section className="rv-surface rv-related no-print mt-6"><h2>Related actions</h2>
@@ -150,8 +154,8 @@ function BusinessNav({name,entries,close}:{name:string;entries:Destination[];clo
  const current=pathname==="/business/books"?
    (view==="Payroll"||view==="Commissions"?"People & payroll":
    ["Bulk payments","Approvals","Reconciliation"].includes(view||"")?"Money":
-   view==="Preferences"?"Settings":view==="Reports"||view==="Analytics"?"Insights":"Books"):
-   entries.find(x=>x.sub?.some(([,url])=>url===route+anchor))?.label??
+   view==="Preferences"?"Settings":view==="Reports"||view==="Analytics"?"Reports":view==="Sales"?(params.get("kind")==="invoice"||params.get("new")==="invoice"?"Invoices":"Sales"):view==="Contacts"?"Customers":view==="Expenses"||view==="Inventory"?view:"Books"):
+   entries.find(x=>x.href===route+anchor&&!x.sub)?.label??entries.find(x=>x.sub?.some(([,url])=>url===route+anchor))?.label??
    entries.find(x=>x.href===pathname||x.sub?.some(([,url])=>url===pathname))?.label;
  const [previousRoute,rememberRoute]=useState(route);
  if(previousRoute!==route){rememberRoute(route);expand(null);}

@@ -56,13 +56,13 @@ export async function createMessage(
   subject: string,
   body: string,
   category?: string,
-  priority: SupportPriority = "medium"
+  priority: SupportPriority = "medium", business = false
 ): Promise<{ id: string }> {
   const slaDueAt = new Date(Date.now() + SLA_HOURS[priority] * 3_600_000);
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO support_messages (user_id, subject, body, category, priority, sla_due_at)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [userId, subject, body, category ?? null, priority, slaDueAt.toISOString()]
+    `INSERT INTO support_messages (user_id, subject, body, category, priority, sla_due_at, business_portal)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [userId, subject, body, category ?? null, priority, slaDueAt.toISOString(), business]
   );
   const id = rows[0].id;
   await recordStatusEvent(id, null, "open", "user", userId);
@@ -71,11 +71,11 @@ export async function createMessage(
   return { id };
 }
 
-export async function listMessagesForUser(userId: string): Promise<SupportMessageRow[]> {
+export async function listMessagesForUser(userId: string, business = false): Promise<SupportMessageRow[]> {
   const { rows } = await query<SupportMessageRow>(
     `SELECT id, subject, body, status, category, priority, sla_due_at, created_at, resolved_at, closed_at
-     FROM support_messages WHERE user_id = $1 ORDER BY created_at DESC`,
-    [userId]
+     FROM support_messages WHERE user_id = $1 AND business_portal=$2 ORDER BY created_at DESC`,
+    [userId,business]
   );
   return rows;
 }
@@ -84,12 +84,12 @@ export async function listMessagesForUser(userId: string): Promise<SupportMessag
 // Customer-facing — never includes internal notes.
 export async function getThread(
   messageId: string,
-  userId: string
+  userId: string, business = false
 ): Promise<{ message: SupportMessageRow; replies: SupportReplyRow[] }> {
   const { rows } = await query<SupportMessageRow>(
     `SELECT id, subject, body, status, category, priority, sla_due_at, created_at, resolved_at, closed_at
-     FROM support_messages WHERE id = $1 AND user_id = $2`,
-    [messageId, userId]
+     FROM support_messages WHERE id = $1 AND user_id = $2 AND business_portal=$3`,
+    [messageId, userId,business]
   );
   if (!rows[0]) throw new NotFoundError();
 
@@ -100,10 +100,10 @@ export async function getThread(
   return { message: rows[0], replies };
 }
 
-export async function addUserReply(messageId: string, userId: string, body: string): Promise<void> {
+export async function addUserReply(messageId: string, userId: string, body: string, business = false): Promise<void> {
   const { rows } = await query<{ id: string; status: string; assigned_admin_id: string | null }>(
-    `SELECT id, status, assigned_admin_id FROM support_messages WHERE id = $1 AND user_id = $2`,
-    [messageId, userId]
+    `SELECT id, status, assigned_admin_id FROM support_messages WHERE id = $1 AND user_id = $2 AND business_portal=$3`,
+    [messageId, userId,business]
   );
   if (!rows[0]) throw new NotFoundError();
   const current = rows[0];

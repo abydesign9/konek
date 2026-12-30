@@ -1,3 +1,4 @@
+import {compareStatement} from "@/lib/books/journal";
 import {useState} from "react";
 import {cashier,today,type Desk} from "@/lib/books/model";
 import {minor,money,currencies} from "@/lib/books/math";
@@ -169,7 +170,47 @@ function Reports({data,open}:Props){
 }
 export const controlTabs=["Analytics","Organisation","Reconciliation","Notifications"];
 export function ControlCentre(props:Props&{tab:string}){
+ if(props.tab==="Reconciliation"&&!props.data.lab)return <Statement data={props.data}/>;
  if(!props.data.operations?.oversight)return <p>Refresh your business records.</p>;
  return <div className="rv-settle">{props.tab==="Analytics"?<Reports {...props}/>:props.tab==="Organisation"?<Organisation {...props}/>:
-  props.tab==="Notifications"?<Inbox {...props}/>:<Reconcile {...props}/>}</div>;
+  props.tab==="Notifications"?<Inbox {...props}/>:<><Statement data={props.data}/><Reconcile {...props}/></>}</div>;
+}
+
+function Statement({data}:{data:Desk}){
+ const [input,set]=useState(""),[from,start]=useState(""),[to,end]=useState(""),[error,warn]=useState("");
+ const [rows,show]=useState<ReturnType<typeof compareStatement>>([]);
+ function run(){
+   warn("");show([]);
+   if(!from||to<from||!input.trim())return warn("Choose a period and paste the statement.");
+   const lines=input.trim().split(/\r?\n/).map(s=>s.split(/[,\t]/).map(x=>x.trim()));
+   if(lines.length>5000)return warn("Use up to 5,000 rows at a time.");
+   const statement=[];
+   for(const [i,line] of lines.entries()){
+     const [day,reference,currency,value]=line;
+     const amount=minor((value||"").replace(/^-/,""));
+     if(line.length!==4||!reference||!currencies.includes(currency)||amount<=0||day<from||day>to||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)return warn("Check row "+(i+1)+", including its date and amount.");
+     statement.push({day,reference,currency,amount:value.startsWith("-")?-amount:amount});
+   }
+   const docs=new Map(data.documents.map(d=>[d.id,d]));
+   const records=data.payments.flatMap(p=>{
+     const d=docs.get(p.document);
+     return d?[{day:p.created_at.slice(0,10),reference:p.reference,currency:d.currency,amount:d.kind==="invoice"?p.amount:-p.amount,reversed:!!p.reversed_at}]:[];
+   });
+   for(const r of data.refunds){
+     const doc=docs.get(r.document);
+     if(doc)records.push({day:r.created_at.slice(0,10),reference:r.reference,currency:doc.currency,amount:-r.amount,reversed:false});
+   }
+   show(compareStatement(statement,records.filter(x=>x.day>=from&&x.day<=to)));
+ }
+ return <section className="panel"><h2>Statement reconciliation</h2>
+ <p>Compare recorded payments and refunds across all currencies for the period. Use UTC dates and negative amounts for outflows. This comparison stays on your device.</p>
+ <div className="fields"><label>From<input type="date" value={from} onChange={e=>{start(e.target.value);show([]);}}/></label>
+ <label>Through<input type="date" value={to} onChange={e=>{end(e.target.value);show([]);}}/></label></div>
+ <label>Paste date, reference, currency, signed amount without headers<textarea rows={5} maxLength={500000} placeholder="2026-12-01,INV-100,NGN,1500.00" value={input} onChange={e=>{set(e.target.value);show([]);}}/></label>
+ <button className="primary" onClick={run}>Compare records</button>{error&&<p role="alert">{error}</p>}
+ {!!rows.length&&<><div className="row"><h3>{rows.filter(r=>r.status!=="Matched").length} exceptions · {rows.length} rows</h3>
+ <button onClick={()=>download("statement-review",csv([["Day","Reference","Currency","Statement","Book","Result"],...rows.map(r=>[r.day,r.reference,r.currency,r.amount/100,r.book===undefined?"":r.book/100,r.status])]))}>Export comparison</button></div>
+ {rows.slice(0,100).map((r,i)=><div className="entry row" key={i}><b>{r.reference}</b><span>{r.day} · {money(r.amount,r.currency)}</span><strong>{r.status}</strong></div>)}
+ {rows.length>100&&<p>Showing 100 rows. Export to review all results.</p>}</>}
+ </section>;
 }

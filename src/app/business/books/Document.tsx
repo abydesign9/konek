@@ -158,7 +158,7 @@ export default function Document({data,d,p,run,open}:{data:Desk;d:Doc;p?:Payment
      {v.id===d.id?<span className="pill">Viewing</span>:<button onClick={()=>open(v.id)}>Open {v.number}</button>}
    </div>)}
  </details>}
- {d.kind==="quote"&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
+ {(d.kind==="quote"||d.kind==="invoice")&&editor(data.role)&&<QuoteFiles d={d} editable={edit} run={run} files={(data.quoteFiles??[]).filter(f=>f.document===d.id)}/>}
  {sale&&issued&&<Collections d={d} data={data} cash={cash} run={run}/>}
  {sale&&issued&&<CreditNotes refunds={refunds} invoice={d} notes={data.credits??[]} canIssue={cash&&!d.disputed} run={run}/>}
  {sale&&issued&&<Refunds d={d} payments={payments} refunds={refunds} cash={cash&&!d.disputed} run={run}/>}

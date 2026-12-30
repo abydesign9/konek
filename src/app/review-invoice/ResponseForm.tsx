@@ -51,6 +51,7 @@ export default function ResponseForm(){
  return <main className="buyer-invoice mx-auto max-w-2xl break-words p-5 text-indigo">
    <p className="my-6 font-bold">Ravion Business · {q.receiptOnly?"Receipt verification":"Private invoice"}</p>
    <article data-typeface={q.typeface} data-spacing={q.spacing} className="rounded-3xl border bg-white p-6 shadow-sm" style={q.ink?{borderTop:"5px solid "+q.ink}:undefined}>
+     {q.files?.map((file,i)=><details key={i} className="mb-3"><summary>{file.label}</summary><pre className="whitespace-pre-wrap break-words">{file.content}</pre></details>)}
      {q.logo&&<span role="img" aria-label="Business logo" style={{display:"block",width:144,maxWidth:"100%",height:56,background:"center / contain no-repeat url(data:image/png;base64,"+q.logo+")",printColorAdjust:"exact"}}/>}
      {q.replacementOf&&<p>Replaces {q.replacementOf}</p>}
      {q.managementOnly&&<p>Trading name · No business receiving account</p>}<h1 className="text-2xl font-bold">{q.brand}</h1>{q.managementOnly&&<p>Personal legal name · {q.company}</p>}{!q.managementOnly&&q.company!==q.brand&&<p>Legal name · {q.company}</p>}

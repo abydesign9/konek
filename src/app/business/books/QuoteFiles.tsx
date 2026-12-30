@@ -31,14 +31,14 @@ export function QuoteFiles({d,files,run,editable}:{d:Doc;files:QuoteFile[];run:R
      const bytes=file.mime==="text/plain"?result.content:Uint8Array.from(atob(result.content),c=>c.charCodeAt(0));
      const node=document.createElement("a");
      node.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
-     node.download="quotation-"+d.number+(file.mime==="text/plain"?".txt":file.mime==="image/jpeg"?".jpg":file.mime==="image/png"?".png":".pdf");
+     node.download=d.kind+"-"+d.number+(file.mime==="text/plain"?".txt":file.mime==="image/jpeg"?".jpg":file.mime==="image/png"?".png":".pdf");
      node.click();setTimeout(()=>URL.revokeObjectURL(node.href),1500);
    }catch{warn("Unable to download. Check your workspace and file access.");}finally{lock(false);}
  }
  if(!draft&&!files.length)return null;
  return <fieldset className="panel no-print" disabled={busy}>
-   <h3>Quotation attachments</h3>
-   <p className="muted">Files are fixed when the quotation is sent. Revisions start with an empty file list.</p>
+   <h3>{d.kind==="invoice"?"Invoice":"Quotation"} attachments</h3>
+   <p className="muted">Files are fixed when the document is issued. Revisions start with an empty file list.</p>
    {files.map(file=><div key={file.id} className="row entry">
      <div><strong>{file.label}</strong><p>{file.shared?"Shared with the buyer":"Internal only"} · {Math.ceil(file.size_bytes/1024)} KB</p></div>
      <div className="bar"><button onClick={()=>void download(file)}>Download</button>

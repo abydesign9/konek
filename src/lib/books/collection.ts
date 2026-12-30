@@ -1,3 +1,4 @@
+import {buyerFiles} from "./quoteFiles";
 import {syntheticBooks} from "./synthetic";
 import {customerLogo} from "./branding";
 import {checkout} from "./testCheckout";
@@ -59,7 +60,7 @@ export async function reviewInvoice(token:unknown,action:unknown,user:string|nul
       FROM business_books.refunds r JOIN business_books.payments p ON p.company=r.company AND p.id=r.payment AND p.document=r.document
       WHERE r.company=$1 AND r.document=$2 ORDER BY r.created_at DESC`,[company,id])).rows as
       {number:string;receipt_no:string;amount:number;created_at:string}[];
-    return {corrections,receiptOnly:!!d.receipt_only,logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
+    return {files:d.receipt_only?[]:await buyerFiles(db,company,id),corrections,receiptOnly:!!d.receipt_only,logo:await customerLogo(db,company,b.logo),refunds,simulation,number,issued,due,currency,total,paid,credited,balance,
       milestone:b.milestone?{position:b.milestone.position,count:b.milestone.count,label:b.milestone.label,quotation:b.quotation}:undefined,
       managementOnly:!!b.managementOnly,brand:b.brand,company:b.company,receipts,
       tax:b.tax,delivery:b.delivery,extra:b.extra,discount:b.discount,requestedDeposit:b.deposit,appliedDeposit:Math.min(paid,b.deposit),deposit:Math.min(balance,Math.max(0,b.deposit-paid)),

@@ -1,5 +1,6 @@
 "use client";
 
+import {minor,money} from "@/lib/books/math";
 import { useEffect, useState } from "react";
 import { Badge, Card, EmptyState, Grid, PageHeader, StatCard, Table, Td, Th } from "@/components/adminUi";
 
@@ -74,6 +75,7 @@ export function ReferralsConsole() {
 
   return (
     <>
+      <Policy/>
       <PageHeader title="Referrals" description="Who's bringing people onto raviion, and what it's costing." />
 
       {notice&&<p role="status" className="mb-4 text-sm">{notice}</p>}
@@ -173,4 +175,25 @@ export function ReferralsConsole() {
       )}
     </>
   );
+}
+
+function Policy(){
+ const [terms,set]=useState<{version:string;commission:number;minimum:number}|null>(),[notice,tell]=useState("");
+ const url="/api/admin/referrals/policy";
+ useEffect(()=>{fetch(url).then(async r=>{if(r.ok)set(await r.json());}).catch(()=>tell("Unavailable"));},[]);
+ if(terms===undefined)return null;
+ return <form className="rounded-xl border bg-white p-4 mb-5" onSubmit={async e=>{
+  e.preventDefault();const f=new FormData(e.currentTarget);
+  if(!confirm("Apply this test policy to all unclaimed qualified referrals?"))return;
+  try{
+   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({commission:minor(String(f.get("commission"))),minimum:minor(String(f.get("minimum")))})});
+   if(!r.ok)throw Error();set(await r.json());tell("Policy saved.");
+  }catch{tell("Could not save policy.");}
+ }}>
+ <h2>Business referral commissions · Test wallets only</h2>
+ <p>{terms?money(terms.commission,"NGN")+" per qualified referral · "+money(terms.minimum,"NGN")+" minimum":"No test policy"}</p>
+ <div className="flex flex-wrap gap-4 my-3">
+ <label>Commission (₦)<input className="border p-2" name="commission" required type="number" min="0" max="1000000" step=".01" defaultValue={(terms?.commission??0)/100}/></label>
+ <label>Payout minimum (₦)<input className="border p-2" name="minimum" required type="number" min=".01" max="1000000" step=".01" defaultValue={terms?terms.minimum/100:""}/></label>
+ <button className="bg-indigo text-white rounded-xl px-4">Save policy</button></div><p role="status">{notice}</p></form>;
 }

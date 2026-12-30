@@ -1,3 +1,4 @@
+import {emailInvoice} from "@/lib/books/emailInvoice";
 import {evidence} from "@/lib/books/evidence";
 import {customerRecord} from "@/lib/books/customerRecords";
 import {getSessionUserId} from "@/lib/auth/session";
@@ -27,6 +28,7 @@ async function handle(req:Request){
     if(body.length>2900000)return reply({error:"The document is too large."},413);
     const input=JSON.parse(body);
     if(body.length>(["importCustomers","importContacts"].includes(input?.action)?786432:input?.action==="payCycle"?240000:64000)&&!["addFile","addQuoteFile","addEvidence"].includes(input?.action))return reply({error:"The document is too large."},413);
+    if(input?.action==="emailInvoice")return reply(await emailInvoice({actor,company},input));
     if(input?.action==="disputeHistory")return reply(await disputeHistory({actor,company},input.id));
     if(["addEvidence","readEvidence"].includes(input?.action))return reply(await evidence({actor,company},input));
     if(["saveTax","clearTax","addFile","readFile"].includes(input?.action))return reply(await customerRecord({actor,company},input));

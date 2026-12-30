@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId, businessRequest } from "@/lib/auth/session";
 import { createMessage, listMessagesForUser, type SupportPriority } from "@/lib/support/supportService";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 
@@ -8,7 +8,7 @@ const VALID_CATEGORIES = ["kyc", "payments", "vtu", "esim", "card", "dollar_acco
 export async function GET() {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  return NextResponse.json({ messages: await listMessagesForUser(userId) });
+  return NextResponse.json({ messages: await listMessagesForUser(userId,await businessRequest()) });
 }
 
 export async function POST(req: NextRequest) {
@@ -37,6 +37,6 @@ export async function POST(req: NextRequest) {
 
   // Priority always starts at 'medium' from the customer side — only an
   // admin can escalate/de-escalate, so a customer can't self-assign 'urgent'.
-  const result = await createMessage(userId, subject.trim(), message.trim(), category, "medium" as SupportPriority);
+  const result = await createMessage(userId, subject.trim(), message.trim(), category, "medium" as SupportPriority,await businessRequest());
   return NextResponse.json(result);
 }

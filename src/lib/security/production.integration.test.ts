@@ -20,7 +20,7 @@ import { getPayoutProvider } from "@/lib/payout/provider";
 import { newOrdersAllowed } from "./programmes";
 
 const userId = randomUUID();
-vi.mock("@/lib/auth/session", () => ({ getSessionUserId: async () => userId }));
+vi.mock("@/lib/auth/session", () => ({ businessRequest:async()=>false, getSessionUserId: async () => userId }));
 
 // Invoke the actual route exports directly, without edge middleware or HTTP.
 // A denied handler must return before it reads even the request body.

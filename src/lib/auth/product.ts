@@ -13,11 +13,11 @@ export function emailAccess(){
 export async function hasProduct(user:string,product:Product){
   const {rows:[row]}=await query(`SELECT product FROM raviion_personal.portal_accounts WHERE user_id=$1`,[user]);
   if(row)return row.product===product;
-  if(product==="personal")return true;
+
   // Existing business customers and team members sign in with their original credentials.
   const legacy=await query(`SELECT 1 WHERE EXISTS(SELECT 1 FROM business_accounts WHERE owner_user_id=$1)
     OR EXISTS(SELECT 1 FROM business_team_members WHERE user_id=$1 AND
-      (status='active' OR (status='invited' AND invite_expires_at>now())))
+      status='active')
     OR EXISTS(SELECT 1 FROM raviion_personal.cac_drafts WHERE owner_id=$1)`,[user]);
-  return !!legacy.rowCount;
+  return product===(legacy.rowCount?"business":"personal");
 }

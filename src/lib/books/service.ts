@@ -297,7 +297,13 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
       const typed=["invoice","saveDraft","replaceInvoice"].includes(op);
       if(typed&&op!=="replaceInvoice"&&!b.contact){
         const {name,details}=contactInput({name:b.customerName,phone:b.customerPhone,email:b.customerEmail,preferredCurrency:currency});
-        b.contact=(await one("INSERT INTO business_books.contacts(company,kind,name,details,updated_by) VALUES($1,'customer',$2,$3,$4) RETURNING id",name,details,actor)).id;
+        const existing=await one("SELECT id,details FROM business_books.contacts WHERE company=$1 AND kind='customer' AND lower(name)=lower($2) AND NOT archived",name);
+        if(existing){
+          const sameEmail=details.email.toLowerCase()===String(existing.details.email||"").toLowerCase();
+          const samePhone=details.phone===String(existing.details.phone||"");
+          check((details.phone||details.email)&&samePhone&&sameEmail,"This customer name is already saved. Select the saved customer or use a distinct name.",409);
+          b.contact=existing.id;
+        }else b.contact=(await one("INSERT INTO business_books.contacts(company,kind,name,details,updated_by) VALUES($1,'customer',$2,$3,$4) RETURNING id",name,details,actor)).id;
       }
       check(uuid(b.contact));
       const c=await one("SELECT name,details FROM business_books.contacts WHERE company=$1 AND id=$2 AND kind=$3 AND NOT archived",b.contact,op==="purchase"?"supplier":"customer");
@@ -530,7 +536,7 @@ export async function command(scope:Scope,input:unknown,key:string):Promise<{id:
     const d=await document(b.id);
     check(!d.payroll_cycle,"Use the payroll cycle for this test row.",409);
     if(["addQuoteFile","readQuoteFile","withdrawQuoteFile"].includes(op)){
-      edit();check(d.kind==="quote","Choose a quotation.");
+      edit();check(d.kind==="quote"||d.kind==="invoice","Choose a quotation or invoice.");
       if(op==="readQuoteFile"){
         check(uuid(b.file));
         const download=await quoteDownload(db,company,d.id,b.file);

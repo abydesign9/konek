@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId, businessRequest } from "@/lib/auth/session";
 import { addUserReply, NotFoundError } from "@/lib/support/supportService";
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
   }
 
   try {
-    await addUserReply(params.id, userId, message.trim());
+    await addUserReply(params.id, userId, message.trim(),await businessRequest());
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof NotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });

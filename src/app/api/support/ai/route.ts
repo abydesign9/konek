@@ -1,6 +1,6 @@
 import { checkRateLimit, RateLimitExceededError } from "@/lib/rateLimit";
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId, businessRequest } from "@/lib/auth/session";
 import { listPublishedFaqs } from "@/lib/support/faqService";
 import { answerSupportInquiry } from "@/lib/support/aiSupport";
 import { createMessage } from "@/lib/support/supportService";
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       "Help request",
       question,
       "other",
-      "medium"
+      "medium",await businessRequest()
     );
 
     return NextResponse.json({
