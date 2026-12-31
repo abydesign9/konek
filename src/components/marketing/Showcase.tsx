@@ -6,8 +6,8 @@ import {SiteHeader} from "./SiteHeader"
 import {SiteFooter} from "./SiteFooter"
 import {Campaign} from "./Campaign"
 import TransferEstimate from "@/app/landing/TransferEstimate"
-import "./showcase.css"
-import "./products.css"
+import "./marketing.css"
+import {Motion} from "./Motion"
 
 const biz="/business-solutions"
 const base=(b:boolean)=>b?biz:"/personal"
@@ -129,41 +129,109 @@ const businessQuestions=[
  ["What happens if I change my plan?","Before changing plans, ask Business support to confirm record retention, exports and which team permissions will change."],
  ["How do I discuss a partnership or integration?","Use Contact sales in Resources. Include your industry, the systems you use and the work you need to connect."]
 ]
+const networks=[["mtn","MTN"],["airtel","Airtel"],["glo","Glo"],["9mobile","9mobile"]]
+function Networks(){
+ return <ul className="rv-networks" aria-label="Mobile networks">{networks.map(([key,name])=>
+ <li key={key}><Image unoptimized width={68} height={68} src={"/brand/telco_"+key+".png"} alt=""/>{name}</li>)}</ul>
+}
+type Scene=[string,string,string,string,string,string]
+const personalScenes:Scene[]=[
+ ["Receive","Get paid for your work abroad.","Keep a client’s payment, currency and project reference together.","receive","creator","A music producer working in his studio"],
+ ["Wallets","Different currencies, one view.","Plan for spending in naira, pounds and dollars without mixing up your balances.","wallets","travel","A traveller at the airport"],
+ ["Cards","A card for your online life.","Manage your online purchases, subscriptions and spending limits.","cards","portrait","A woman checking her phone"],
+ ["Transfers","Bring payday closer to home.","Plan a transfer from the UK around the amount your family needs in Nigeria.","transfers","family","A couple looking at a phone together"],
+ ["Education","Stay on top of school fees.","Keep your fee notice and student reference with each payment.","education","student","A student checking her phone on campus"]
+]
+const businessScenes:Scene[]=[
+ ["Inventory","Know what’s on the shelf.","Track stock from a supplier’s delivery to your customer’s order.","inventory","retail","A shop owner counting ceramics"],
+ ["Invoices","Turn a quote into an invoice.","Record a deposit and show your buyer exactly what’s left to pay.","invoicing","studio","Two founders reviewing an order"],
+ ["Payroll","Get ready for payday.","Bring salaries, deductions and commissions together for a second person to review.","payroll","shop","A business owner preparing payroll"],
+ ["Reports","See how the month went.","Compare income and expenses with the balances your customers still owe.","reports","creator","A producer reviewing his studio accounts"]
+]
+const people:Scene[]=[
+ ["Freelancers","Working with overseas clients","Give each project its own payment reference, from the first deposit to the final balance.","receive","creator","A freelance producer in a recording studio"],
+ ["Travellers","Connected from touchdown","Choose an eSIM for your destination and the number of days you’ll be away.","esim","travel","A traveller checking his flight"],
+ ["Students","Planning for a new term","Organise tuition payments and find the details you need for registration.","education","student","A student on her way to class"],
+ ["Families","A little extra for home","Buy a data bundle or renew a subscription for the people you love.","bills","family","Two people laughing over a phone"]
+]
+const industries:Scene[]=[
+ ["Design studios","From brief to final balance","Follow up on unpaid invoices and see which clients have settled their bills.","customers","studio","A creative team working together"],
+ ["Retailers","Restock with confidence","Compare stock on hand with your latest sales before placing the next order.","inventory","retail","Ceramics on a shop display"],
+ ["Creative teams","Pay the whole crew","Prepare a payment batch and check each recipient before it goes for approval.","payments","creator","An independent recording artist"]
+]
+function Reel({scenes,b=false,audience=false}:{scenes:Scene[];b?:boolean;audience?:boolean}){
+ const title=audience?(b?"Built for your business":"Raviion for everyone"):(b?"Your business in one place":"Everyday money, across borders")
+ return <section className={"rv-reel"+(audience?" rv-audience":"")} aria-label={title} aria-roledescription="carousel">
+ <h2>{title}</h2>
+ <div className="rv-rail" tabIndex={0} aria-label={title}>
+ {scenes.map(([label,heading,copy,slug,file,alt],i)=>
+ <article key={label} data-image={file} aria-label={label} aria-roledescription="slide">
+ <Image src={"/landing/"+file+".jpg"} alt={alt} width={1600} height={900} sizes="(max-width: 760px) 100vw, 1240px"/>
+ <div><small>{label}</small><h3>{heading}</h3><p>{copy}</p>
+ <Link prefetch={false} className="rv-pill" href={base(b)+"/"+slug} tabIndex={i===0?undefined:-1}>{labels[slug]}</Link></div>
+ </article>)}</div>
+ <div className="rv-selectors"><output aria-live="off">1 / {scenes.length}</output>
+ {scenes.map(([label],i)=><button type="button" key={label} data-index={i} aria-pressed={i===0} aria-label={label}><span>{label}</span></button>)}
+ {!audience&&<button type="button" data-play="">Pause</button>}</div></section>
+}
+function PersonalHome(){
+ return <Motion>
+ <section className="rv-intro">
+ <div><div className="rv-currencies" aria-label="Pounds, naira and dollars">
+ <span>🇬🇧 GBP</span><span>🇳🇬 NGN</span><span>🇺🇸 USD</span></div>
+ <h1>Money for the life <em>you’re building.</em></h1>
+ <p>Manage money across borders, send support home and pay for the things you use every day.</p>
+ <div className="rv-actions"><Start b={false}/><Link href="/personal">All services</Link></div></div>
+ <div className="rv-face"><Image src="/landing/portrait.jpg" alt="A woman in an indigo jacket smiling at her phone" width={1122} height={1402} priority sizes="(max-width:760px) 100vw, 600px"/>
+ <div className="rv-floating"><Card/></div>
+ <div className="rv-pocket"><b>My wallets</b><span>🇳🇬　🇬🇧　🇺🇸</span></div></div>
+ </section>
+ <Reel scenes={personalScenes}/>
+ <section className="rv-chapter" id="experience">
+ <div id="coverage"><small>International transfers</small><h2>Start with what they need at home.</h2>
+ <p>Have a school bill in naira and a budget in pounds? Enter either amount to check the other side of the transfer.</p>
+ <div className="rv-reading"><Link id="transfers" href="/personal/transfers">UK to Nigeria transfers</Link><Link id="local" href="/personal/local">Local transfers</Link></div></div>
+ <TransferEstimate/></section>
+ <section className="rv-chapter rv-ink" id="cards">
+ <Card/><div id="accounts"><small>Wallets and cards</small><h2>One card for your online spending.</h2>
+ <p>Keep subscriptions and online orders on a separate budget. Review your card settings and see which wallet you’re spending from.</p>
+ <div className="rv-reading"><Link href="/personal/cards">Virtual cards</Link><Link href="/personal/wallets">Currency wallets</Link></div></div>
+ </section>
+ <section className="rv-chapter" id="connectivity">
+ <div id="bills"><small>Mobile and bills</small><h2>Keep the conversation going.</h2>
+ <p>Top up your own line or buy a data bundle for someone back home.</p>
+ <div className="rv-reading"><Link id="airtime" href="/personal/airtime">Airtime</Link><Link id="data" href="/personal/data">Mobile data</Link><Link href="/personal/bills">All bills</Link></div></div>
+ <Networks/></section>
+ <Reel audience scenes={people}/>
+ <Campaign/>
+ </Motion>
+}
+function BusinessHome(){
+ return <Motion>
+ <section className="rv-founders">
+ <Image priority width={1672} height={940} sizes="100vw" src="/landing/studio.jpg" alt="Two founders reviewing a design in their studio"/>
+ <div><small>Raviion Business</small><h1>Built for the business <em>you’re building.</em></h1>
+ <p>Manage sales, stock and payroll from one workspace. See what’s been paid and what’s still due.</p>
+ <div className="rv-actions"><Start b/><Link href="#pricing">Business pricing</Link></div></div>
+ </section>
+ <Reel b scenes={businessScenes}/>
+ <section className="rv-dash"><h2>Inside your workspace</h2><Workspace/></section>
+ <section className="rv-chapter" id="experience"><Picture photo="shop"/>
+ <div id="accounts"><small>Sales and stock</small><h2>Know what’s selling and who’s paid.</h2><p>Follow an order from the first quote to the final payment. Check what’s left on the shelf before you reorder.</p>
+ <div className="rv-reading"><Link id="invoicing" href={biz+"/invoicing"}>Invoicing</Link><Link id="inventory" href={biz+"/inventory"}>Inventory</Link><Link href={biz+"/accounts"}>Collections</Link></div></div></section>
+ <section className="rv-chapter rv-ink"><div><small>People and finance</small><h2>Plan for payday.</h2><p>Review salaries, commissions and deductions alongside outstanding invoices before approving a payment batch.</p>
+ <div className="rv-reading"><Link id="payroll" href={biz+"/payroll"}>Payroll</Link><Link href={biz+"/payments"}>Bulk payments</Link><Link id="reports" href={biz+"/reports"}>Reports</Link></div></div>
+ <ProductVisual b p={business.find(p=>p.slug==="payroll")!}/></section>
+ <section className="rv-chapter"><Film card={false}/><div><small>Business tools</small><h2>Build a record of every sale.</h2><p>Bring quotes, invoices and customer payments into your books so your team can follow the figures.</p>
+ <div className="rv-reading"><Link id="accounting" href={biz+"/accounting"}>Accounting</Link><Link id="registration" href={biz+"/registration"}>CAC registration</Link><Link href={biz+"/partners"}>Partnerships</Link></div>
+ <details><summary>All business services</summary><nav className="rv-reading">{business.map(p=><Link key={p.slug} href={biz+"/"+p.slug}>{labels[p.slug]}</Link>)}</nav></details></div></section>
+ <Reel b audience scenes={industries}/>
+ <Fees b/>
+ </Motion>
+}
 export function Showcase({b=false}:{b?:boolean}){
  return <Frame b={b}>
- {b?<section className="rv-hero rv-company">
- <div><small>Raviion Business</small><h1>From the first sale<br/>to the <em>monthly close.</em></h1>
- <p>See what customers owe, what’s in stock and how much you have left for payroll.</p>
- <div className="rv-actions"><Start b/><Link prefetch={false} href="#pricing">Business pricing</Link></div></div>
- <Workspace/>
- </section>:<section className="rv-cover">
- <div className="rv-lead"><h1>Money for the life <em>you’re building.</em></h1>
- <p>Plan a transfer home, keep track of bills and budget for your next trip.</p>
- <div className="rv-actions"><Start b={false}/><Link prefetch={false} href="/personal/cards">Virtual cards</Link></div></div>
- <div className="rv-stage"><Picture photo="family" priority/><TransferEstimate/></div>
- </section>}
- {b&&<section className="rv-block rv-pair"><Picture photo="shop"/><div><small>Running a business</small><h2>Which invoices are overdue?</h2><p>A busy shop can still be short of cash. Look at unpaid invoices alongside stock orders and salaries before making your next commitment.</p></div></section>}
- <section id="experience" className="rv-block"><h2>{b?"Business tools":"Personal services"}</h2>
-<Grid b={b}/></section>
- <div className="rv-stories">{list(b).slice(0,6).map((p,i)=><section key={p.slug} className={"rv-story "+((b?i<2:i>=2)?"rv-wide":"")} id={!b&&i===0?"coverage":!b&&i===3?"connectivity":undefined}>
- <div><small>{p.name}</small><h2>{p.headline}</h2><p>{p.intro}</p>
- <Link prefetch={false} href={base(b)+"/"+p.slug}><Glyph slug={p.slug}/>{labels[p.slug]}</Link>
- {!b&&i===0&&<div className="rv-actions"><Link href="/#transfer-estimate">UK to Nigeria calculator</Link><Link href="/personal/local">Local transfers</Link></div>}
- {!b&&i===1&&<div className="rv-actions"><Link prefetch={false} href="/personal/receive">Receiving money</Link><Link prefetch={false} href="/personal/exchange">Exchange</Link></div>}
- </div>
- {(b&&i===0||!b&&i===3)&&<ul className="rv-list">{(b?[["Track an invoice","invoicing"],["Review the ledger","accounting"],["Check a statement","reports"]]:[["Airtime","airtime"],["Mobile data","data"],["Electricity","electricity"],["Television","tv"],["International top-ups","top-ups"]]).map(([label,slug])=><li key={label}><Link prefetch={false} href={base(b)+"/"+slug}><Glyph slug={slug}/>{label}</Link></li>)}</ul>}
- {!b&&i===2&&<Card/>}{b&&i===1&&<Film card={false}/>}
- {!b&&i>=4&&<Picture photo={i===4?"student":"travel"}/>}
- </section>)}</div>
- {b?<><Trio title="By industry" rows={[
- ["Retail","Check deliveries against purchase orders before putting stock on the shelf.","/business-solutions/inventory"],
- ["Hospitality","Compare supplier costs with your busiest weeks.","/business-solutions/reports"],
- ["Consulting","Turn a client’s agreed scope into an itemised invoice.","/business-solutions/invoicing"]]}/>
- <Fees b/></>:<><Trio title="Everyday money decisions" rows={[
- ["Freelance work","Agree the currency before sending a client your details.","/personal/receive"],
- ["Family support","Start with how much your family needs in naira.","/personal/transfers"],
- ["Study abroad","Keep your student reference with every fee request.","/personal/education"]]}/><Campaign/></>}
-
+ {b?<BusinessHome/>:<PersonalHome/>}
  <section className="rv-block rv-tint"><small>Why {b?"Raviion Business":"Raviion"}</small>
  <h2>{b?"A clear trail for every decision.":"Know the cost before you decide."}</h2>
  <p>{b?"Follow a sale from quotation to outstanding balance. Give staff only the access they need and keep preparation separate from approval.":"Check costs before you commit. Keep a reference for each transaction so you know what to ask about if something looks wrong."}</p>
@@ -184,7 +252,7 @@ export function Directory({kind}:{kind:string}){
  const travel=kind==="connectivity"
  return <Frame b={false}><section className="rv-block"><h1>{kind==="pricing"?"Pricing":travel?"Stay connected.":"Personal services"}</h1>
  {kind==="pricing"?<><Fees b={false}/><Link prefetch={false} href={biz+"#pricing"}>Looking for Business pricing?</Link></>:<>
- <p>Choose a service to check eligibility, costs and what you’ll need.</p><Grid b={false} items={travel?personal.filter(p=>["esim","top-ups","airtime","data","internet"].includes(p.slug)):personal}/></>}</section></Frame>
+ {travel&&<Networks/>}<p>Choose a service to check eligibility, costs and what you’ll need.</p><Grid b={false} items={travel?personal.filter(p=>["esim","top-ups","airtime","data","internet"].includes(p.slug)):personal}/></>}</section></Frame>
 }
 const symbols:Record<string,string>={
  videos:"M4 4h16v16H4zM10 8l6 4-6 4z",security:"M12 2L3 6v5q1 8 9 11 8-3 9-11V6zM8 12l3 3 5-6",
@@ -238,6 +306,7 @@ export function ProductPage({b,p}:{b:boolean;p:Product}){
  <ProductVisual b={b} p={p}/></section>
  <div id="discover"/>
  {contact&&<Partnership/>}
+ {["airtime","data","bills"].includes(slug)&&<section className="rv-block rv-carriers"><h2>Mobile networks</h2><Networks/></section>}
  {slug==="bills"&&<section className="rv-block"><h2>What needs paying?</h2><Grid b={false} items={personal.filter(x=>services.includes(x.slug))}/></section>}
  <section className="rv-block rv-pair px-story">
  {slug==="transfers"?<TransferEstimate/>:slug==="cards"||slug==="invoicing"?<Film card={slug==="cards"}/>:<Picture photo={art(b,slug==="exams"?"education":slug)}/>}

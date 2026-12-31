@@ -2,7 +2,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import {useEffect,useRef,useState} from "react"
-import "./showcase.css"
+import "./marketing.css"
 
 export function SiteHeader({business=false,links}:{business?:boolean;links?:string[][]}){
  const head=useRef<HTMLElement>(null)
