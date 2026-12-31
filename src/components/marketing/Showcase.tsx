@@ -13,6 +13,23 @@ const biz="/business-solutions"
 const base=(b:boolean)=>b?biz:"/personal"
 const list=(b:boolean)=>b?business:personal
 const alts={
+ "journal/pricing":"Checking a receipt against a phone",
+ "journal/about":"Two colleagues reviewing a sketch",
+ "journal/help":"Support specialist wearing a headset",
+ "journal/blog":"Writer reading in a café",
+ "journal/artist":"Designer using a tablet",
+ "journal/airport":"Traveller checking his phone",
+ "journal/security":"Reviewing a phone at home",
+ "journal/ceramics":"A ceramicist packing a customer order",
+ "journal/videos":"Watching a tutorial on a laptop",
+ "journal/faq":"Making a phone call",
+ "journal/careers":"Two colleagues working together",
+ "journal/referrals":"Friends sharing a phone",
+ "journal/ambassadors":"Student walking on campus",
+ "journal/influencers":"Recording a podcast",
+ "journal/creator":"Setting up a camera",
+ "journal/quote":"Reviewing an invoice in a workshop",
+
  family:"A couple sharing a laugh over a phone at home",
  shop:"A shop owner reviewing an order on her tablet",
  student:"A student with her phone and books on campus",
@@ -89,7 +106,7 @@ const views=[
 ]
 function Workspace({first="business-preview"}:{first?:string}){
  return <fieldset className="rv-workspace">
- <legend>Workspace preview · Sample data</legend>
+ <legend>Explore the workspace</legend>
  {views.map(([title,file])=><label key={file}><input type="radio" name="workspace" defaultChecked={file===first}/><span>{title}</span></label>)}
  {views.map(([title,file])=><a key={file} href={"/landing/"+file+".png"} aria-label={"Enlarge "+title+" preview"}>
  <Image priority={file===first} width={1440} height={900} sizes="(max-width:760px) 95vw, 860px" src={"/landing/"+file+".png"} alt={title+" in the Business workspace"}/></a>)}
@@ -102,10 +119,10 @@ function Card(){
  </svg><b>raviion</b><span>VIRTUAL</span><i>••••　••••　••••　••••</i></div></div>
 }
 export const questions=[
- ["What is Raviion?","Raviion brings together wallets, online spending, bills and travel services. You can explore the app before live payments open."],
+ ["What is Raviion?","Raviion brings together wallets, online spending, bills and travel services."],
  ["Who can sign up?","New accounts are currently for residents of Nigeria. Registration includes age and identity checks."],
  ["Do I need a subscription?","No. Check the fee for each service separately."],
- ["Can I send or receive international payments?","The UK to Nigeria calculator offers test estimates only. International payments and receiving accounts are not live."],
+ ["Can I send or receive international payments?","Use the UK to Nigeria calculator to plan a transfer. International payments and receiving accounts are not live."],
  ["How do I compare transfer costs?","Start with what the recipient needs. Compare the total payable, including fees, for that same amount."],
  ["Can I pay tuition or order an eSIM?","You can review school payment requirements and device compatibility here. Purchases are not open yet."],
  ["Why verify my identity?","Identity checks help protect your account and establish which services you can use."],
@@ -156,18 +173,16 @@ const industries:Scene[]=[
 ]
 function Reel({scenes,b=false,audience=false}:{scenes:Scene[];b?:boolean;audience?:boolean}){
  const title=audience?(b?"Built for your business":"Raviion for everyone"):(b?"Your business in one place":"Everyday money, across borders")
- return <section className={"rv-reel"+(audience?" rv-audience":"")} aria-label={title} aria-roledescription="carousel">
+ return <section className={"rv-reel rv-stack"+(audience?" rv-audience":"")} aria-label={title}>
  <h2>{title}</h2>
- <div className="rv-rail" tabIndex={0} aria-label={title}>
- {scenes.map(([label,heading,copy,slug,file,alt],i)=>
- <article key={label} data-current={i===0} data-image={file} aria-label={label} aria-roledescription="slide">
+ <div className="rv-rail">
+ {scenes.map(([label,heading,copy,slug,file,alt])=>
+ <article key={label} data-image={file} aria-label={label}>
  <Image src={"/landing/"+file+".jpg"} alt={alt} width={1600} height={900} sizes="(max-width: 760px) 100vw, 1240px"/>
  <div><small>{label}</small><h3>{heading}</h3><p>{copy}</p>
- <Link prefetch={false} className="rv-pill" href={base(b)+"/"+slug} tabIndex={i===0?undefined:-1}>{labels[slug]}</Link></div>
+ <Link prefetch={false} className="rv-pill" href={base(b)+"/"+slug}>{labels[slug]}</Link></div>
  </article>)}</div>
- <div className="rv-selectors"><output aria-live="off">1 / {scenes.length}</output>
- {scenes.map(([label],i)=><button type="button" key={label} data-index={i} aria-pressed={i===0} aria-label={label}><span>{label}</span></button>)}
- {!audience&&<button type="button" data-play="">Pause</button>}</div></section>
+ </section>
 }
 function PersonalHome(){
  return <Motion>
@@ -245,9 +260,13 @@ export function Showcase({b=false}:{b?:boolean}){
 }
 export function Directory({kind}:{kind:string}){
  const travel=kind==="connectivity"
- return <Frame b={false}><section className="rv-block"><h1>{kind==="pricing"?"Pricing":travel?"Stay connected.":"Personal services"}</h1>
- {kind==="pricing"?<><Fees b={false}/><Link prefetch={false} href={biz+"#pricing"}>Looking for Business pricing?</Link></>:<>
- {travel&&<Networks/>}<p>Choose a service to check eligibility, costs and what you’ll need.</p><Grid b={false} items={travel?personal.filter(p=>["esim","top-ups","airtime","data","internet"].includes(p.slug)):personal}/></>}</section></Frame>
+ return <Frame b={false}>
+ <section className="jr-hero"><div><small>{travel?"Connectivity":"Personal services"}</small>
+ <h1>{travel?"Data for the journey.":"What’s on your list today?"}</h1>
+ <p>{travel?"Check coverage before you fly, choose a data plan or send airtime to someone back home.":"Send money, pay a household bill or plan your next trip. Choose a service to check costs and availability."}</p>
+ <a href="#services" className="rv-pill">Browse services</a></div><Picture priority photo={travel?"journal/airport":"journal/referrals"}/></section>
+ <section id="services" className="rv-block"><h2>{travel?"Mobile and internet":"Personal services"}</h2>
+ {travel&&<Networks/>}<Grid b={false} items={travel?personal.filter(p=>["esim","top-ups","airtime","data","internet"].includes(p.slug)):personal}/></section></Frame>
 }
 const symbols:Record<string,string>={
  videos:"M4 4h16v16H4zM10 8l6 4-6 4z",security:"M12 2L3 6v5q1 8 9 11 8-3 9-11V6zM8 12l3 3 5-6",
@@ -280,7 +299,7 @@ function ProductVisual({p,b}:{p:Product;b:boolean}){
  const variant=["esim","top-ups"].includes(p.slug)?"px-travel":["invoicing","education","electricity","exams"].includes(p.slug)?"px-receipt":""
  return <div className={"px-scene "+(b?"px-desk ":"px-mobile ")+variant}>
  <div className="px-device">
- <div className="px-chrome"><b>raviion</b><span>Sample {b?"workspace":"view"}</span></div>
+ <div className="px-chrome"><b>raviion</b><span>{b?"Business":"Personal"}</span></div>
  <div className="px-total"><Glyph slug={p.slug}/>{p.panel}<strong>{p.value}</strong></div>
  {["transfers","exchange"].includes(p.slug)&&<div className="px-route" aria-hidden><span>GBP</span><i/><Glyph slug={p.slug}/><i/><span>NGN</span></div>}
  {p.rows.map(([k,v])=><div className="px-line" key={k}><span>{k}</span><b>{v}</b>
@@ -323,7 +342,7 @@ export function ProductPage({b,p}:{b:boolean;p:Product}){
  <div><small>{p.name}</small><h1>{p.headline}</h1><p>{p.intro}</p>
  <div className="rv-actions">{action}<a href="#discover">{slug==="transfers"?"Estimate a transfer":slug==="bills"?"Browse services":"How it works"}</a></div></div>
  <div className="rv-product-art"><ProductPortrait slug={slug} priority/>
- <div className="rv-caption"><Glyph slug={slug}/><div><span>{p.panel}</span><strong>{p.value}</strong></div><span>Sample</span></div></div></section>
+ <div className="rv-caption"><Glyph slug={slug}/><div><span>{p.name}</span><strong>{p.benefits[0][0]}</strong></div></div></div></section>
  <div id="discover"/>
  {contact&&<Partnership/>}
  {["airtime","data","bills"].includes(slug)&&<section className="rv-block rv-carriers"><h2>Mobile networks</h2><Networks/></section>}

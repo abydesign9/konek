@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {Frame,meta} from "@/components/marketing/Showcase";
+import {Frame,meta,Picture} from "@/components/marketing/Showcase";
 import { BLOG_POSTS, getPost, formatDate } from "@/lib/marketing/blogPosts";
 
 export function generateStaticParams() {
@@ -12,7 +12,7 @@ export async function generateMetadata({ params: paramsPromise }: { params: Prom
   const params = await paramsPromise;
   const post = getPost(params.slug);
   if (!post) return { title: "Article not found | Raviion" };
-  return meta(post.title+" | Raviion",post.excerpt,"/company/blog/"+post.slug,post.slug.startsWith("esim")?"travel":"family")
+  return meta(post.title+" | Raviion",post.excerpt,"/company/blog/"+post.slug,post.photo)
 }
 
 // Renders a plain-text body: "## " lines are subheadings, "- " lines are
@@ -77,18 +77,15 @@ export default async function BlogPostPage({ params: paramsPromise }: { params: 
 
   return (
     <Frame b={false}>
-      <article className="mx-auto max-w-3xl px-5 pt-14 pb-8 md:pt-20">
-        <Link href="/company/blog" className="text-sm font-semibold text-raviion-green hover:text-indigo">All articles</Link>
-        <p className="mt-6 text-xs font-bold uppercase tracking-wide text-raviion-green">{post.category}</p>
-        <h1 className="mt-3 font-heading text-3xl font-bold leading-tight tracking-tight text-indigo md:text-5xl">{post.title}</h1>
-        <p className="mt-4 text-sm text-indigo/50">{formatDate(post.date)} · {post.readMinutes} min read</p>
-        <p className="mt-6 text-xl leading-relaxed text-indigo/65">{post.excerpt}</p>
-        <div className="mt-10">
-          <Article text={post.body} />
-        </div>
-      </article>
-
-      <Link href="/personal">Personal services</Link>
+      <section className="jr-hero jr-post"><div>
+      <small>{post.category}</small><h1>{post.title}</h1><p>{post.excerpt}</p>
+      <span>{formatDate(post.date)} · {post.readMinutes} min read</span>
+      </div><Picture priority photo={post.photo}/></section>
+      <article className="jr-article"><Article text={post.body}/></article>
+      <nav className="rv-actions" aria-label="More reading">
+      <Link href="/company/blog">All articles</Link><Link href="/personal">Personal services</Link>
+      <Link className="rv-pill" href={post.photo==="journal/ceramics"?"/business-solutions/invoicing":post.photo==="journal/artist"?"/personal/receive":post.photo==="journal/airport"?"/personal/esim":"/help"}>{post.photo==="journal/ceramics"?"Explore invoices":post.photo==="journal/artist"?"Receiving money":post.photo==="journal/airport"?"Explore travel eSIMs":"Help centre"}</Link>
+      </nav>
     </Frame>
   );
 }

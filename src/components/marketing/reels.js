@@ -2,7 +2,7 @@
 export function mountReels(root){
  if(!root)return
  const clean=[]
- for(const reel of root.querySelectorAll(".rv-reel")){
+ for(const reel of root.querySelectorAll(".rv-more")){
   const rail=reel.querySelector(".rv-rail")
   const slides=[...rail.children], buttons=[...reel.querySelectorAll("[data-index]")]
   const play=reel.querySelector("[data-play]")

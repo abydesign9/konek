@@ -64,13 +64,13 @@ export default function TransferEstimate(){
     {(["send","receive"] as const).map(k=><label key={k} className="rv-amount">{k==="send"?"You send":"Recipient gets"}
     <strong>{k==="send"?"GBP":"NGN"}</strong><input inputMode="decimal" autoComplete="off" aria-label={k==="send"?"You send · GBP":"Recipient gets · NGN"} disabled={!supported} aria-describedby="price-note" placeholder="0.00" maxLength={11} value={k===side?raw:quote?((k==="send"?quote.gross:quote.net)/100).toFixed(2):""} onFocus={e=>e.target.select()} onChange={e=>change(k,e.target.value)}/>
    </label>)}
-   <div id="price-note" className="text-sm leading-6" role="status">{!supported?"Choose United Kingdom to Nigeria from the list.":!raw?"Enter either amount for a test estimate. This calculator doesn’t move money.":invalid?"Enter a positive amount with up to two decimal places.":message||(quote?"Test estimate · No money will move.":"Checking pricing…")}</div>
+   <div id="price-note" className="text-sm leading-6" role="status">{!supported?"Choose United Kingdom to Nigeria from the list.":!raw?"Enter an amount to compare the cost in pounds and naira.":invalid?"Enter a positive amount with up to two decimal places.":message||(quote?"For planning only. This rate is not a live offer.":"Checking pricing…")}</div>
    {message&&<button className="min-h-11 font-semibold underline" onClick={()=>{say("");retry(attempt+1);}}>Refresh estimate</button>}
    {quote&&<>
     <dl className="space-y-2 rounded-xl bg-background p-4 text-sm">{[["£1 equals",format(quote.rate*100,"NGN")],["Fee added",format(quote.fee,"GBP")],["Recipient gets",format(quote.net,"NGN")],["Total payable",format(quote.gross+quote.fee,"GBP")]].map(([k,v])=><div key={k} className="flex flex-wrap justify-between gap-1"><dt>{k}</dt><dd className="font-bold">{v}</dd></div>)}</dl>
     <p className="text-sm">{quote.rounded&&"Rounded up to the nearest penny to cover your requested amount. "}Expires in {Math.floor(remaining/60)}m {remaining%60}s. Continue to keep just the GBP amount in this tab for ten minutes. We’ll refresh pricing after sign-in. New Personal accounts are currently for Nigerian residents.</p>
    </>}
 
- {quote?<div className="rv-actions"><Link className="rv-pill" onClick={continueTransfer} href={"/login?next="+next}>Send money in test mode</Link><Link onClick={continueTransfer} href={"/signup?next="+next}>Register</Link></div>:<Link className="rv-pill" href="/personal/transfers#check-1">How transfers work</Link>}
+ {quote?<div className="rv-actions"><Link className="rv-pill" onClick={continueTransfer} href={"/login?next="+next}>Review transfer details</Link><Link onClick={continueTransfer} href={"/signup?next="+next}>Register</Link></div>:<Link className="rv-pill" href="/personal/transfers#check-1">How transfers work</Link>}
  </section>
 }

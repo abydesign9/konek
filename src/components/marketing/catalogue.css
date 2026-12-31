@@ -45,3 +45,19 @@
  .rv-menu strong{grid-column:1/-1;margin:12px 8px 4px}
  .rv-top nav>div .rv-menu a{padding:12px 8px}
 }
+
+/* Each panel stays in the page flow. The next one covers it as it reaches the same inset. */
+.rv-reel.rv-stack .rv-rail{display:flex;flex-direction:column;overflow:visible;border-radius:0;gap:18px;isolation:isolate}
+.rv-reel.rv-stack .rv-rail article{flex:none;visibility:visible;pointer-events:auto;border-radius:30px;min-height:clamp(440px,48vw,620px);scroll-margin-top:6svh}
+.rv-stack .rv-rail article:focus-within{z-index:1}
+.rv-product .rv-caption{max-width:92%}
+@media(max-width:760px){
+ .rv-reel.rv-stack .rv-rail article{border-radius:22px;min-height:0}
+ .rv-stack .rv-rail article[data-image]>img{height:clamp(180px,32svh,310px)}
+}
+@media(prefers-reduced-motion:no-preference) and (min-height:640px){
+ .rv-reel.rv-stack .rv-rail article{position:sticky;top:clamp(18px,6svh,76px)}
+}
+@media(min-width:761px) and (max-height:710px){
+ .rv-reel.rv-stack .rv-rail article{min-height:490px}
+}

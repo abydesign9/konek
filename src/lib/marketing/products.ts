@@ -956,7 +956,7 @@ export const business: Product[] = [
       ]
     ],
     "question": "Does approval mean everyone has been paid?",
-    "answer": "No. Preparation, approval and payment are separate stages. Live payouts are not available in this preview.",
+    "answer": "No. Preparation, approval and payment are separate stages. Payouts require separate activation.",
     "related": [
       "team",
       "payments",
@@ -1181,7 +1181,7 @@ export const business: Product[] = [
       ]
     ],
     "question": "Can I send a live batch here?",
-    "answer": "This preview covers preparation and review. Live bulk payments require separate service activation.",
+    "answer": "Prepare a batch and review each recipient before approval. Sending payments requires separate activation.",
     "related": [
       "payroll",
       "team",

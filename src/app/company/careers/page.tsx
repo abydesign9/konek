@@ -10,14 +10,15 @@ const ROLES = [
 ];
 
 export const viewport={width:"device-width",initialScale:1,maximumScale:5}
-export const metadata=meta("Careers | Raviion","Our teams work on payment records, identity checks and the everyday details of managing a business. Contact support to ask about current openings.","/company/careers","shop")
+export const metadata=meta("Careers | Raviion","Our teams work on payment records, identity checks and the everyday details of managing a business. Contact support to ask about current openings.","/company/careers","journal/careers")
 
 export default function Page(){
  return <Frame b={false}>
- <section className="rv-hero rv-guide"><div>
+ <section className="jr-hero jr-night"><div>
  <small>Careers</small><h1>Work on Raviion</h1>
  <p>Our teams work on payment records, identity checks and the everyday details of managing a business. Contact support to ask about current openings.</p><Link className="rv-pill" href="#teams">Meet our teams</Link>
- </div><Picture priority photo="shop"/></section>
+ </div><Picture priority photo="journal/careers"/></section>
  <section id="teams" className="rv-block"><h2>Our teams</h2><div className="rv-trio">{ROLES.map(r=><article key={r.team}><h3>{r.team}</h3><p>{r.title}</p><p>{r.body}</p></article>)}</div><Link href="/help">Contact support</Link></section>
+<section className="rv-block rv-tint"><h2>What to share with us</h2><p>Tell us which team interests you and describe one problem you solved. Link to a project you’re proud of. Keep client records and private documents out of your introduction.</p></section>
  </Frame>
 }
