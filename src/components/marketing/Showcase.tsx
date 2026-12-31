@@ -19,11 +19,6 @@ const alts={
  travel:"A traveller checking his phone at the airport"
 }
 type Photo=keyof typeof alts
-function art(b:boolean,slug?:string):Photo{
- if(slug==="esim"||slug==="top-ups")return "travel"
- if(slug==="education")return "student"
- return b?"shop":"family"
-}
 export function meta(title:string,description:string,path:string,photo:Photo):Metadata{
  const url=siteBase+path
  const images=[{url:siteBase+"/landing/"+photo+".jpg",alt:alts[photo]}]
@@ -165,7 +160,7 @@ function Reel({scenes,b=false,audience=false}:{scenes:Scene[];b?:boolean;audienc
  <h2>{title}</h2>
  <div className="rv-rail" tabIndex={0} aria-label={title}>
  {scenes.map(([label,heading,copy,slug,file,alt],i)=>
- <article key={label} data-image={file} aria-label={label} aria-roledescription="slide">
+ <article key={label} data-current={i===0} data-image={file} aria-label={label} aria-roledescription="slide">
  <Image src={"/landing/"+file+".jpg"} alt={alt} width={1600} height={900} sizes="(max-width: 760px) 100vw, 1240px"/>
  <div><small>{label}</small><h3>{heading}</h3><p>{copy}</p>
  <Link prefetch={false} className="rv-pill" href={base(b)+"/"+slug} tabIndex={i===0?undefined:-1}>{labels[slug]}</Link></div>
@@ -293,6 +288,30 @@ function ProductVisual({p,b}:{p:Product;b:boolean}){
  </div></div>
 }
 
+const portraits:Record<string,string>={
+ transfers:"A woman calling home from London",wallets:"An architect working at his desk",cards:"A shopper using a card online",bills:"Reviewing household bills on a phone",
+ education:"A university student on campus",esim:"A traveller using her phone at the airport",receive:"An illustrator working on a client project",exchange:"A businessman checking his phone in London",
+ local:"Shopping at a market stall", "top-ups":"Calling home while travelling",airtime:"Talking on the phone outside a café",data:"Listening to music on a phone",
+ electricity:"Checking a prepaid electricity meter",tv:"Friends watching a match together",internet:"A home broadband connection",exams:"A graduate checking results",
+ accounts:"Checking a payment at the counter",invoicing:"A designer and client reviewing a quote",inventory:"Counting stock in a warehouse",accounting:"Checking the books at a desk",
+ payroll:"Reviewing payroll with a colleague",reports:"Checking company reports",registration:"Entrepreneurs opening their shop",customers:"A tailor helping a customer",
+ expenses:"Checking receipts",payments:"Preparing supplier payments",team:"A team planning together",partners:"Two partners shaking hands"
+}
+function ProductPortrait({slug,priority=false}:{slug:string;priority?:boolean}){
+ return <Image className="rv-product-photo" src={"/landing/products/"+slug+".jpg"} width={610} height={610} priority={priority} sizes="(max-width:760px) 95vw, 590px" alt={portraits[slug]}/>
+}
+function Related({b,p}:{b:boolean;p:Product}){
+ const items=list(b).filter(x=>p.related.includes(x.slug))
+ return <section className="rv-reel rv-more" aria-label="Related services" aria-roledescription="carousel">
+ <h2>More from Raviion{b?" Business":""}</h2>
+ <div className="rv-rail" tabIndex={0} aria-label="Related services">
+ {items.map((x,i)=><article key={x.slug} aria-roledescription="slide" aria-label={x.name} data-current={i===0}>
+ <ProductPortrait slug={x.slug}/><div><small>{x.name}</small><h3>{x.headline}</h3>
+ <Link prefetch={false} href={base(b)+"/"+x.slug} className="rv-pill" tabIndex={i===0?0:-1}>{labels[x.slug]}</Link></div>
+ </article>)}</div>
+ <div className="rv-selectors"><output>1 / {items.length}</output>{items.map((x,i)=><button key={x.slug} type="button" data-index={i} aria-pressed={i===0} aria-label={x.name}><span>{labels[x.slug]}</span></button>)}</div>
+ </section>
+}
 export function ProductPage({b,p}:{b:boolean;p:Product}){
  const {slug}=p
  const work=({invoicing:"newinvoice",inventory:"inventory",accounting:"summary",reports:"reports",accounts:"business-preview"} as Record<string,string>)[slug]
@@ -300,22 +319,23 @@ export function ProductPage({b,p}:{b:boolean;p:Product}){
  const contact=slug==="partners"
  const action=contact?<Link className="rv-pill" href="/business-login?next=%2Fbusiness%2Fsupport">Contact sales</Link>:<Start b={b}/>
  return <Frame b={b}>
- <section className={"px-hero "+(b?"px-business":services.includes(slug)||slug==="bills"?"px-services":"")}>
- <div><small><Glyph slug={slug}/>{p.name}</small><h1>{p.headline}</h1><p>{p.intro}</p>
+ <section className={"px-hero rv-product "+(b?"px-business":services.includes(slug)||slug==="bills"?"px-services":"")}>
+ <div><small>{p.name}</small><h1>{p.headline}</h1><p>{p.intro}</p>
  <div className="rv-actions">{action}<a href="#discover">{slug==="transfers"?"Estimate a transfer":slug==="bills"?"Browse services":"How it works"}</a></div></div>
- <ProductVisual b={b} p={p}/></section>
+ <div className="rv-product-art"><ProductPortrait slug={slug} priority/>
+ <div className="rv-caption"><Glyph slug={slug}/><div><span>{p.panel}</span><strong>{p.value}</strong></div><span>Sample</span></div></div></section>
  <div id="discover"/>
  {contact&&<Partnership/>}
  {["airtime","data","bills"].includes(slug)&&<section className="rv-block rv-carriers"><h2>Mobile networks</h2><Networks/></section>}
  {slug==="bills"&&<section className="rv-block"><h2>What needs paying?</h2><Grid b={false} items={personal.filter(x=>services.includes(x.slug))}/></section>}
  <section className="rv-block rv-pair px-story">
- {slug==="transfers"?<TransferEstimate/>:slug==="cards"||slug==="invoicing"?<Film card={slug==="cards"}/>:<Picture photo={art(b,slug==="exams"?"education":slug)}/>}
+ {slug==="transfers"?<TransferEstimate/>:slug==="cards"||slug==="invoicing"?<Film card={slug==="cards"}/>:<ProductVisual b={b} p={p}/>}
  <div><h2>{p.story}</h2><p>{p.body}</p>
  {p.benefits.map(([title,copy],i)=><details key={title} id={"check-"+(i+1)} open={i===0}><summary>{title}</summary><p>{copy}</p></details>)}
  {slug==="registration"&&<a href="https://icrp.cac.gov.ng/public-search">Search CAC records</a>}</div></section>
  {work&&<section className="rv-block"><h2>Inside Raviion Business</h2><Workspace first={work}/></section>}
  <section className="rv-block px-question"><h2>{p.question}</h2><p>{p.answer}</p></section>
- <section className="rv-block px-related"><h2>Related services</h2><Grid b={b} items={list(b).filter(x=>p.related.includes(x.slug))}/></section>
+ <Motion key={slug}><Related b={b} p={p}/></Motion>
  <section className="rv-block rv-end"><h2>{contact?"Talk to our team":b?"Bring your team to Raviion":"Get started with Raviion"}</h2>{action}</section>
  </Frame>
 }
