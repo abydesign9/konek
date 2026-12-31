@@ -78,7 +78,7 @@ export default async function BlogPostPage({ params: paramsPromise }: { params: 
   return (
     <Frame b={false}>
       <article className="mx-auto max-w-3xl px-5 pt-14 pb-8 md:pt-20">
-        <Link href="/company/blog" className="text-sm font-semibold text-raviion-green hover:text-indigo">← All articles</Link>
+        <Link href="/company/blog" className="text-sm font-semibold text-raviion-green hover:text-indigo">All articles</Link>
         <p className="mt-6 text-xs font-bold uppercase tracking-wide text-raviion-green">{post.category}</p>
         <h1 className="mt-3 font-heading text-3xl font-bold leading-tight tracking-tight text-indigo md:text-5xl">{post.title}</h1>
         <p className="mt-4 text-sm text-indigo/50">{formatDate(post.date)} · {post.readMinutes} min read</p>
@@ -88,7 +88,7 @@ export default async function BlogPostPage({ params: paramsPromise }: { params: 
         </div>
       </article>
 
-      <Link href="/personal">Explore product guides →</Link>
+      <Link href="/personal">Personal services</Link>
     </Frame>
   );
 }

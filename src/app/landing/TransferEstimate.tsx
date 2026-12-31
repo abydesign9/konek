@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 
 type Side="send"|"receive";
 type Quote={gross:number;net:number;fee:number;rate:number;expires:number;rounded:boolean;simulation:boolean};
-const corridor="GBP → NGN";
+const corridor="GBP to NGN";
 const format=(minor:number,currency:string)=>new Intl.NumberFormat("en-GB",{style:"currency",currency}).format(minor/100);
 const next=encodeURIComponent("/wallet/money?tab=International&records=original");
 const input="mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-indigo/20 bg-background px-3 text-base text-indigo";
@@ -57,7 +57,7 @@ export default function TransferEstimate(){
  return <section id="transfer-estimate" aria-labelledby="transfer-title" className="rv-calc">
  <h2 id="transfer-title">Transfer calculator</h2>
 
- <details><summary>United Kingdom → Nigeria</summary>
+ <details><summary>United Kingdom to Nigeria</summary>
      <input type="search" aria-label="Search currency" placeholder="Search currency" list="routes" className={input} value={route} onFocus={e=>e.target.select()} onChange={e=>{select(e.target.value);change("send","");}}/>
     <datalist id="routes"><option value={corridor} label="United Kingdom to Nigeria"/></datalist>
 </details>
@@ -71,6 +71,6 @@ export default function TransferEstimate(){
     <p className="text-sm">{quote.rounded&&"Rounded up to the nearest penny to cover your requested amount. "}Expires in {Math.floor(remaining/60)}m {remaining%60}s. Continue to keep just the GBP amount in this tab for ten minutes. We’ll refresh pricing after sign-in. New Personal accounts are currently for Nigerian residents.</p>
    </>}
 
- {quote?<div className="rv-actions"><Link className="rv-pill" onClick={continueTransfer} href={"/login?next="+next}>Send money in test mode</Link><Link onClick={continueTransfer} href={"/signup?next="+next}>Register</Link></div>:<Link className="rv-pill" href="/personal/transfers#check-1">How transfers work →</Link>}
+ {quote?<div className="rv-actions"><Link className="rv-pill" onClick={continueTransfer} href={"/login?next="+next}>Send money in test mode</Link><Link onClick={continueTransfer} href={"/signup?next="+next}>Register</Link></div>:<Link className="rv-pill" href="/personal/transfers#check-1">How transfers work</Link>}
  </section>
 }

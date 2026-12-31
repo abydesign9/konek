@@ -1,4 +1,4 @@
-import {Guide,meta} from "@/components/marketing/Showcase"
+import {ProductPage,meta} from "@/components/marketing/Showcase"
 import {business as products} from "@/lib/marketing/products"
 import {notFound} from "next/navigation"
 
@@ -15,5 +15,5 @@ export async function generateMetadata(props:Props){
  return meta(p.name+" | Raviion Business",p.intro,"/business-solutions/"+p.slug,p.slug==="esim"?"travel":p.slug==="education"?"student":"shop")
 }
 export default async function Page(props:Props){
- return <Guide b={true} p={await lookup(props)}/>
+ return <ProductPage b={true} p={await lookup(props)}/>
 }

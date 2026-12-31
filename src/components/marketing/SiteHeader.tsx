@@ -35,6 +35,6 @@ export function SiteHeader({business=false,links}:{business?:boolean;links?:stri
  </div>)}
  <Link prefetch={false} href={business?home+"#pricing":"/pricing"}>Pricing</Link>
  <Link prefetch={false} className="rv-login" href={business?"/business-login":"/login"}>Log in</Link>
- <Link prefetch={false} className="rv-pill" href={business?"/business-signup":"/signup"}>{business?"Start application":"Get started"} ↗</Link>
+ <Link prefetch={false} className="rv-pill" href={business?"/business-signup":"/signup"}>{business?"Start application":"Get started"}</Link>
  </nav></header>
 }

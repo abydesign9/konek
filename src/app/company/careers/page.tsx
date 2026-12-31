@@ -16,8 +16,8 @@ export default function Page(){
  return <Frame b={false}>
  <section className="rv-hero rv-guide"><div>
  <small>Careers</small><h1>Work on Raviion</h1>
- <p>Our teams work on payment records, identity checks and the everyday details of managing a business. Contact support to ask about current openings.</p><Link className="rv-pill" href="#teams">Explore teams →</Link>
+ <p>Our teams work on payment records, identity checks and the everyday details of managing a business. Contact support to ask about current openings.</p><Link className="rv-pill" href="#teams">Meet our teams</Link>
  </div><Picture priority photo="shop"/></section>
- <section id="teams" className="rv-block"><h2>Our teams</h2><div className="rv-trio">{ROLES.map(r=><article key={r.team}><h3>{r.team}</h3><p>{r.title}</p><p>{r.body}</p></article>)}</div><Link href="/help">Contact support →</Link></section>
+ <section id="teams" className="rv-block"><h2>Our teams</h2><div className="rv-trio">{ROLES.map(r=><article key={r.team}><h3>{r.team}</h3><p>{r.title}</p><p>{r.body}</p></article>)}</div><Link href="/help">Contact support</Link></section>
  </Frame>
 }

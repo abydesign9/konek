@@ -1,4 +1,4 @@
-import {Guide,meta} from "@/components/marketing/Showcase"
+import {ProductPage,meta} from "@/components/marketing/Showcase"
 import {personal as products} from "@/lib/marketing/products"
 import {notFound} from "next/navigation"
 
@@ -12,8 +12,8 @@ async function lookup({params}:Props){
 }
 export async function generateMetadata(props:Props){
  const p=await lookup(props)
- return meta(p.name+" | Raviion",p.intro,"/personal/"+p.slug,p.slug==="esim"?"travel":p.slug==="education"?"student":"student")
+ return meta(p.name+" | Raviion",p.intro,"/personal/"+p.slug,p.slug==="esim"?"travel":p.slug==="education"?"student":"family")
 }
 export default async function Page(props:Props){
- return <Guide b={false} p={await lookup(props)}/>
+ return <ProductPage b={false} p={await lookup(props)}/>
 }
