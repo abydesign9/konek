@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 300">
+<style>
+@media(prefers-reduced-motion:no-preference){
+ .item{animation:arrive .65s ease-out backwards}
+ #second{animation-delay:.3s}#third{animation-delay:.6s}
+ @keyframes arrive{from{opacity:0;transform:translateY(24px)}}
+}
+</style>
+<rect width="550" height="300" rx="24" fill="#3428a7"/>
+<circle r="215" cx="500" cy="320" fill="#5144dc"/>
+<circle r="172" cx="12" cy="23" fill="#5144dc"/>
+<g fill="#fff">
+<g class="item"><rect x="58" y="38" width="388" height="65" rx="16"/><circle cx="92" cy="70" r="18" fill="#d3ffae"/><path d="M84 70l6 6 10-12" fill="none" stroke="#13213a" stroke-width="4"/></g>
+<g class="item" id="second"><rect x="106" y="117" width="388" height="65" rx="16"/><circle cx="140" cy="149" r="18" fill="#d3ffae"/><path d="M132 149l6 6 10-12" fill="none" stroke="#13213a" stroke-width="4"/></g>
+<g class="item" id="third"><rect x="58" y="196" width="388" height="65" rx="16"/><circle cx="92" cy="228" r="18" fill="#d3ffae"/><path d="M84 228l6 6 10-12" fill="none" stroke="#13213a" stroke-width="4"/></g></g>
+<g fill="#13213a" font-family="Arial,sans-serif" font-weight="bold" font-size="22">
+<text x="130" y="78">Account details</text><text x="178" y="157">Amount due</text><text x="130" y="236">Payment reference</text></g></svg>

@@ -1,42 +1,15 @@
-import type { Metadata } from "next";
-import { MarketingPage, Hero, Section, CTA } from "@/components/marketing/ui";
-import { FaqList } from "./FaqList";
+import Link from "next/link"
+import {meta, Frame, Picture, questions} from "@/components/marketing/Showcase"
+import {FaqList} from "./FaqList"
+export const viewport={width:"device-width",initialScale:1,maximumScale:5}
+export const metadata=meta("FAQs | Raviion","Check who can open an account, how pricing works and where to get help with a payment.","/faq","family")
 
-export const metadata: Metadata = {
-  title: "raviion FAQs — answers to common questions",
-  description:
-    "Answers to common questions about raviion: accounts, cards, eSIM, funding, verification, security and more. Public help you can browse without signing in.",
-  keywords: ["raviion FAQ", "raviion help", "how does raviion work", "raviion questions"],
-  alternates: { canonical: "/faq" },
-  openGraph: {
-    title: "raviion FAQs",
-    description: "Answers to common questions about raviion.",
-    url: "/faq",
-    type: "website",
-  },
-};
-
-export default function FaqPage() {
-  return (
-    <MarketingPage>
-      <Hero
-        eyebrow="FAQs"
-        title={<>Questions? <span className="text-raviion-green">We&apos;ve got answers.</span></>}
-        subtitle="Quick answers about accounts, cards, eSIM, funding, verification and staying secure. Browse freely — no sign-in needed."
-        primary={{ label: "Visit Help Center", href: "/help" }}
-        secondary={{ label: "Watch video guides", href: "/help/videos" }}
-      />
-
-      <Section>
-        <FaqList />
-      </Section>
-
-      <CTA
-        title="Still need a hand?"
-        subtitle="Our support team is available 24/7 in the app. Log in and start a chat, and we'll take it from there."
-        primary={{ label: "Get started", href: "/signup" }}
-        secondary={{ label: "Help Center", href: "/help" }}
-      />
-    </MarketingPage>
-  );
+export default function Page(){
+ return <Frame b={false}>
+ <section className="rv-hero rv-guide"><div>
+ <small>FAQs</small><h1>Frequently asked questions</h1>
+ <p>Check who can open an account, how pricing works and where to get help with a payment.</p><Link className="rv-pill" href="/help">Help centre →</Link>
+ </div><Picture priority photo="family"/></section>
+ <section className="rv-block"><h2>Personal accounts</h2>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<FaqList/><Link href="/business-solutions#questions">Business questions →</Link></section>
+ </Frame>
 }

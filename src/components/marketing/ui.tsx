@@ -34,7 +34,7 @@ export function Hero({
 }) {
   return (
     <section className="rv-campaign">
-      <Image priority fill sizes="(max-width:1320px) 100vw,1320px" alt="" src={`/landing/raviion_${/Business/i.test(eyebrow)?"business_day":/connectivity/i.test(eyebrow)?"esim_travel":/campus|ambassador/i.test(eyebrow)?"app_day":/about|personal/i.test(eyebrow)?"family_day":"lifestyle_day"}.jpg`}/>
+      <Image priority fill sizes="(max-width:1320px) 100vw,1320px" alt="" src={`/landing/${/business|careers/i.test(eyebrow)?"shop":/connectivity/i.test(eyebrow)?"travel":/campus|ambassador|creator|influencer/i.test(eyebrow)?"student":"family"}.jpg`}/>
       <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-raviion-green">{eyebrow}</p>
       <h1 className="max-w-3xl font-heading text-4xl font-bold leading-[1.05] tracking-tight text-indigo md:text-6xl">
         {title}

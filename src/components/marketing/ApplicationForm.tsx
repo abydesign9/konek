@@ -21,24 +21,30 @@ export function ApplicationForm({ program }: { program: ProgramKey }) {
     e.preventDefault();
     setError(null);
     setStatus("submitting");
+    if(status==="submitting")return;
+    try{
     const res = await fetch("/api/programs/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ program, ...values }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error ?? "Something went wrong. Please try again.");
+    if (!res.ok || data?.ok!==true) {
+      setError(typeof data?.error==="string"?data.error:"We couldn’t confirm receipt. Check your connection.");
       setStatus("idle");
       return;
     }
     setStatus("done");
+    }catch{
+      setError("We couldn’t confirm receipt. Your entries are still here. Check your connection.");
+      setStatus("idle");
+    }
   }
 
   if (status === "done") {
     return (
-      <div className="raviion-card-shadow rounded-3xl border border-raviion-green/20 bg-white p-8 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-raviion-green/10 text-2xl">✅</div>
+      <div role="status" className="raviion-card-shadow rounded-3xl border border-raviion-green/20 bg-white p-8 text-center">
+
         <h3 className="font-heading text-2xl font-bold text-indigo">Application received</h3>
         <p className="mx-auto mt-3 max-w-md text-indigo/60">
           Thanks for applying to the {config.title.replace(/^Apply to (be a |the )?|^Join the /, "")} program. Our team reviews every
@@ -99,7 +105,7 @@ export function ApplicationForm({ program }: { program: ProgramKey }) {
         ))}
       </div>
 
-      {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
 
       <button
         type="submit"
@@ -109,7 +115,7 @@ export function ApplicationForm({ program }: { program: ProgramKey }) {
         {status === "submitting" ? "Submitting…" : "Submit application"}
       </button>
       <p className="mt-3 text-xs text-indigo/45">
-        By applying you agree to be contacted about this program. We&apos;ll never share your details.
+        By applying you agree to be contacted about this programme.
       </p>
     </form>
   );

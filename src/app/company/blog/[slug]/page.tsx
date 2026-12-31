@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MarketingPage, CTA } from "@/components/marketing/ui";
+import {Frame,meta} from "@/components/marketing/Showcase";
 import { BLOG_POSTS, getPost, formatDate } from "@/lib/marketing/blogPosts";
 
 export function generateStaticParams() {
@@ -11,13 +11,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params: paramsPromise }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const params = await paramsPromise;
   const post = getPost(params.slug);
-  if (!post) return { title: "Article not found — raviion" };
-  return {
-    title: `${post.title} — raviion Blog`,
-    description: post.excerpt,
-    alternates: { canonical: `/company/blog/${post.slug}` },
-    openGraph: { title: post.title, description: post.excerpt, url: `/company/blog/${post.slug}`, type: "article" },
-  };
+  if (!post) return { title: "Article not found | Raviion" };
+  return meta(post.title+" | Raviion",post.excerpt,"/company/blog/"+post.slug,post.slug.startsWith("esim")?"travel":"family")
 }
 
 // Renders a plain-text body: "## " lines are subheadings, "- " lines are
@@ -81,7 +76,7 @@ export default async function BlogPostPage({ params: paramsPromise }: { params: 
   if (!post) notFound();
 
   return (
-    <MarketingPage>
+    <Frame b={false}>
       <article className="mx-auto max-w-3xl px-5 pt-14 pb-8 md:pt-20">
         <Link href="/company/blog" className="text-sm font-semibold text-raviion-green hover:text-indigo">← All articles</Link>
         <p className="mt-6 text-xs font-bold uppercase tracking-wide text-raviion-green">{post.category}</p>
@@ -93,12 +88,7 @@ export default async function BlogPostPage({ params: paramsPromise }: { params: 
         </div>
       </article>
 
-      <CTA
-        title="Ready to try raviion?"
-        subtitle="Create your account in minutes and put this guide into practice."
-        primary={{ label: "Get started", href: "/signup" }}
-        secondary={{ label: "More articles", href: "/company/blog" }}
-      />
-    </MarketingPage>
+      <Link href="/personal">Explore product guides →</Link>
+    </Frame>
   );
 }

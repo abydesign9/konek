@@ -1,3 +1,4 @@
+export {metadata,viewport} from "./landing/page";
 import RaviionHomePage from "./landing/page";
 import { StandaloneRedirect } from "@/components/StandaloneRedirect";
 

@@ -32,7 +32,7 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Support",
     links: [
-      { label: "Help Center", href: "/help" },
+      { label: "Help Centre", href: "/help" },
       { label: "FAQs", href: "/faq" },
       { label: "Video Guides", href: "/help/videos" },
       { label: "Get started", href: "/signup" },
@@ -47,7 +47,7 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({business=false}:{business?:boolean}) {
   return (
     <footer className="border-t border-indigo/10 bg-white">
       <div className="mx-auto max-w-6xl px-5 py-14">
@@ -55,16 +55,16 @@ export function SiteFooter() {
           <div className="col-span-2 md:col-span-1">
             <span className="font-heading text-lg font-bold text-indigo">raviion</span>
             <p className="mt-3 max-w-xs text-sm text-indigo/60">
-              Accounts, cards, eSIM data and everyday essentials for life across borders.
+              {business?"Built for the business you’re building.":"Money for the life you’re building."}
             </p>
           </div>
           {COLS.map((c) => (
             <div key={c.title}>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/40">{c.title}</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-wide text-indigo/80">{c.title}</p>
               <ul className="flex flex-col gap-2.5">
                 {c.links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="text-sm text-indigo/70 transition-colors hover:text-raviion-green">
+                    <Link href={business && l.href==="/signup"?"/business-signup":business && l.href==="/pricing"?"/business-solutions#pricing":business && l.href==="/help"?"/business-account/support":business && l.href==="/faq"?"/business-solutions#questions":l.href} className="text-sm text-indigo/70 transition-colors hover:text-raviion-green">
                       {l.label}
                     </Link>
                   </li>
@@ -73,7 +73,7 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-indigo/10 pt-6 text-xs text-indigo/50 md:flex-row md:items-center md:justify-between">
+        <div className="mt-12 flex flex-col gap-2 border-t border-indigo/10 pt-6 text-xs text-indigo/80 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} raviion. All rights reserved.</p>
           <p>raviion is a product of Topton Global Consult.</p>
         </div>

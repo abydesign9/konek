@@ -1,3 +1,4 @@
+import {personal as personalGuides,business as businessGuides} from "@/lib/marketing/products";
 import {testerGate} from "./lib/security/testerGate";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -47,6 +48,9 @@ function shouldEnforceCsrf(request: NextRequest): boolean {
 const MARKETING_PATHS = new Set([
   "/",
   "/personal",
+  "/landing",
+  ...personalGuides.map(p=>"/personal/"+p.slug),
+  ...businessGuides.map(p=>"/business-solutions/"+p.slug),
   "/business-solutions",
   "/connectivity",
   "/pricing",

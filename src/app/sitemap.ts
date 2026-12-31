@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/marketing/blogPosts";
 
-const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? "https://raviion.vercel.app").replace(/\/$/, "");
+import {siteBase as BASE,personal,business} from "@/lib/marketing/products";
 
 // Public, indexable marketing pages only — never app/authenticated routes.
 const STATIC_PATHS = [
   "/",
   "/personal",
+  ...personal.map(p=>"/personal/"+p.slug),
+  ...business.map(p=>"/business-solutions/"+p.slug),
   "/business-solutions",
   "/connectivity",
   "/pricing",

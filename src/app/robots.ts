@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const BASE = (process.env.NEXT_PUBLIC_APP_URL ?? "https://raviion.vercel.app").replace(/\/$/, "");
+import {siteBase as BASE} from "@/lib/marketing/products";
 
 // Let crawlers index the public marketing site, but keep the authenticated app,
 // admin console and API surface out of search results.
@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/","/business-solutions"],
         disallow: [
           "/api/",
           "/admin/",

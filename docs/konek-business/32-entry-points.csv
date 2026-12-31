@@ -165,6 +165,8 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/admin/reconciliation-runs,GET,src/app/api/admin/reconciliation-runs/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/referrals/[id]/review,POST,src/app/api/admin/referrals/[id]/review/route.ts,Admin,HTTP,staff,unverified,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/referrals/[id],PATCH,src/app/api/admin/referrals/[id]/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/admin/referrals/policy,GET,src/app/api/admin/referrals/policy/route.ts,Admin,HTTP,staff,unverified,parse,query(,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/admin/referrals/policy,POST,src/app/api/admin/referrals/policy/route.ts,Admin,HTTP,staff,unverified,parse,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/referrals,GET,src/app/api/admin/referrals/route.ts,Admin,HTTP,staff,unverified,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/refund/[txnId],POST,src/app/api/admin/refund/[txnId]/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/admin/registration,POST,src/app/api/admin/registration/route.ts,Admin,HTTP,staff,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -209,7 +211,7 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/bank-accounts,POST,src/app/api/bank-accounts/route.ts,Platform,HTTP,review,getSessionUserId,unverified,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/beneficiaries,GET,src/app/api/beneficiaries/route.ts,Platform,HTTP,review,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/beneficiaries,POST,src/app/api/beneficiaries/route.ts,Platform,HTTP,review,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/accounts,GET,src/app/api/business/accounts/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/accounts,GET,src/app/api/business/accounts/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/api-keys/[id],DELETE,src/app/api/business/api-keys/[id]/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/api-keys/requests,GET,src/app/api/business/api-keys/requests/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/api-keys,GET,src/app/api/business/api-keys/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
@@ -241,16 +243,19 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/business/employees,GET,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,withTransaction,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/employees,POST,src/app/api/business/employees/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,withTransaction,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/fee-statement,GET,src/app/api/business/fee-statement/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/finance,GET,src/app/api/business/finance/route.ts,Business,HTTP,workspace,getSessionUserId,parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
+/api/business/finance,POST,src/app/api/business/finance/route.ts,Business,HTTP,workspace,getSessionUserId,parse,unverified,unverified,consume,unmapped,verify transitive guards and host limits
 /api/business/fund,POST,src/app/api/business/fund/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,unverified,idempotencyKey,unverified,unmapped,verify transitive guards and host limits
 /api/business/me,GET,src/app/api/business/me/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/payment-tests,GET,src/app/api/business/payment-tests/route.ts,Business,HTTP,workspace,"Business session, isolated test snapshot","typed action, revision and test method",unverified,unverified,40 writes/min,demo/workflows.integration,verify transitive guards and host limits
 /api/business/payment-tests,POST,src/app/api/business/payment-tests/route.ts,Business,HTTP,workspace,"Business session, isolated test snapshot","typed action, revision and test method",unverified,unverified,40 writes/min,demo/workflows.integration,verify transitive guards and host limits
 /api/business/recurring-distributions/[id],DELETE,src/app/api/business/recurring-distributions/[id]/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/recurring-distributions,GET,src/app/api/business/recurring-distributions/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
-/api/business/recurring-distributions,POST,src/app/api/business/recurring-distributions/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/recurring-distributions,GET,src/app/api/business/recurring-distributions/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/recurring-distributions,POST,src/app/api/business/recurring-distributions/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",parse,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/registration,POST,src/app/api/business/registration/route.ts,Business,HTTP,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/reports/export,GET,src/app/api/business/reports/export/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/reports,GET,src/app/api/business/reports/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
+/api/business/rewards,GET,src/app/api/business/rewards/route.ts,Business,HTTP,workspace,getSessionUserId,unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/settings,PATCH,src/app/api/business/settings/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,query(,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/team/[id],DELETE,src/app/api/business/team/[id]/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/business/team/[id],PATCH,src/app/api/business/team/[id]/route.ts,Business,HTTP,workspace,"getSessionUserId, requireVerifiedBusiness",unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -350,6 +355,7 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /api/profile,GET,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/profile,PATCH,src/app/api/profile/route.ts,Platform,HTTP,review,getSessionUserId,parse,"withTransaction, query(",unverified,unverified,unmapped,verify transitive guards and host limits
 /api/programs/apply,POST,src/app/api/programs/apply/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
+/api/public/estimate,GET,src/app/api/public/estimate/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,checkRateLimit,unmapped,verify transitive guards and host limits
 /api/public/homepage,GET,src/app/api/public/homepage/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/purchases/[txnId],GET,src/app/api/purchases/[txnId]/route.ts,Platform,HTTP,review,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /api/purchases/[txnId]/token,POST,src/app/api/purchases/[txnId]/token/route.ts,Platform,HTTP,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -418,8 +424,10 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /business/recurring,GET,src/app/business/recurring/page.tsx,Business,UI,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business/registration,GET,src/app/business/registration/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business/reports,GET,src/app/business/reports/page.tsx,Business,UI,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/business/rewards,GET,src/app/business/rewards/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business/security,GET,src/app/business/security/page.tsx,Business,UI,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business/settings,GET,src/app/business/settings/page.tsx,Business,UI,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/business/support,GET,src/app/business/support/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business/vendors,GET,src/app/business/vendors/page.tsx,Business,UI,workspace,getSessionUserId,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business-account/kyc/bvn,GET,src/app/business-account/kyc/bvn/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business-account/kyc/document,GET,src/app/business-account/kyc/document/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
@@ -439,6 +447,7 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /business-recover/help,GET,src/app/business-recover/help/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business-recover,GET,src/app/business-recover/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business-signup,GET,src/app/business-signup/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
+/business-solutions/[product],GET,src/app/business-solutions/[product]/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /business-solutions,GET,src/app/business-solutions/page.tsx,Business,UI,workspace,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /buy/airtime,GET,src/app/buy/airtime/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /buy/betting,GET,src/app/buy/betting/page.tsx,Platform,UI,review,unverified,unverified,unverified,idempotencyKey,unverified,unmapped,verify transitive guards and host limits
@@ -484,6 +493,7 @@ PWA,notificationclick,public/sw.js,Platform,worker,review,unverified,parse,unver
 /notifications,GET,src/app/notifications/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /,GET,src/app/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /pay-invoice,GET,src/app/pay-invoice/page.tsx,Platform,UI,review,unverified,unverified,unverified,Idempotency-Key,unverified,unmapped,verify transitive guards and host limits
+/personal/[product],GET,src/app/personal/[product]/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /personal,GET,src/app/personal/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /pricing,GET,src/app/pricing/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits
 /privacy,GET,src/app/privacy/page.tsx,Platform,UI,review,unverified,unverified,unverified,unverified,unverified,unmapped,verify transitive guards and host limits

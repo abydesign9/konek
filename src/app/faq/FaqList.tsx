@@ -25,7 +25,7 @@ export function FaqList() {
   useEffect(() => {
     fetch("/api/faqs")
       .then((res) => res.json())
-      .then((data) => setFaqs(data.faqs ?? []))
+      .then((data) => setFaqs(Array.isArray(data?.faqs)?data.faqs:[]))
       .catch(() => setFaqs([]));
   }, []);
 
@@ -38,9 +38,7 @@ export function FaqList() {
   return (
     <div>
       {faqs === null && <p className="text-sm text-indigo/50">Loading…</p>}
-      {faqs !== null && faqs.length === 0 && (
-        <p className="text-sm text-indigo/50">No help articles published yet.</p>
-      )}
+
 
       {Object.entries(grouped).map(([category, items]) => (
         <section key={category} className="mb-8">

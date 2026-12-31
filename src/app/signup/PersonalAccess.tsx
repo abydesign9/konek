@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { interests } from "@/lib/auth/intake";
 
@@ -37,7 +38,7 @@ export function Availability({onContinue, initialCountry="", initialUse=""}: {
         <p className="mt-1">{country==="NG" ? "This pilot is for adults aged 18 or over. Payments, cards, education and connectivity each need separate approval. No live purchases are available." : "You can still explore our services. We won’t ask for documents or contact details."}</p>
       </div>}
     </div>
-    {country && country!=="NG" ? <a className="block text-center font-semibold underline" href="/personal">Explore personal services</a> :
+    {country && country!=="NG" ? <Link prefetch={false} className="block text-center font-semibold underline" href="/personal">Explore personal services</Link> :
       <button className={button} disabled={!country || !use}>Continue</button>}
   </form>;
 }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 290" role="img" aria-label="An illustrated route from pounds to naira">
+<style>
+@media(prefers-reduced-motion:no-preference){
+ #path{stroke-dasharray:500;animation:draw 1.7s ease both}
+ #naira{animation:pop .7s 1.2s ease both;transform-origin:452px 180px}
+ @keyframes draw{from{stroke-dashoffset:500}to{stroke-dashoffset:0}}
+ @keyframes pop{0%{transform:scale(.78)}65%{transform:scale(1.1)}100%{transform:scale(1)}}
+}
+</style>
+<defs><linearGradient id="v" x2="1" y2="1"><stop stop-color="#5144dc"/><stop offset="1" stop-color="#3428a7"/></linearGradient></defs>
+<rect width="550" height="290" rx="28" fill="#0f1d36"/>
+<g fill="none" stroke="#edf9fb" opacity=".17"><circle cx="95" cy="116" r="87"/><circle cx="95" cy="116" r="128"/><circle cx="452" cy="180" r="100"/><circle cx="452" cy="180" r="146"/></g>
+<path id="path" fill="none" stroke="#d3ffae" stroke-width="5" stroke-linecap="round" d="M95 116C290 -60 258 343 452 180"/>
+<g font-family="Arial,sans-serif" font-size="62" font-weight="bold" text-anchor="middle">
+<circle cx="95" cy="116" r="60" fill="url(#v)"/><text x="95" y="137" fill="white">£</text>
+<g id="naira"><circle cx="452" cy="180" r="60" fill="#d3ffae"/><text x="452" y="202" fill="#13213a">₦</text></g></g>
+</svg>
