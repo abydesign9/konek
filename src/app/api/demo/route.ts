@@ -1,3 +1,4 @@
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {sampleAccount} from "@/lib/demo/receiving";
 import {hasPinSet,verifyPin,PinNotSetError,IncorrectPinError,PinLockedError,InvalidPinFormatError} from "@/lib/auth/pin";
 import {currentRates} from "@/lib/demo/service";
@@ -11,7 +12,8 @@ function reply(body:unknown,status=200){
 }
 async function handle(req:Request){
   const business=new URL(req.url).pathname==="/api/business/payment-tests";
-  if(process.env.VERCEL_ENV && (process.env.NEXT_PUBLIC_TEST_CHECKOUT!=="true" ||
+  if(!business && !consumerCheckoutAllowed())return reply({error:"Test payments unavailable."},404);
+  if(business && process.env.VERCEL_ENV && (process.env.NEXT_PUBLIC_TEST_CHECKOUT!=="true" ||
      process.env.KONEK_PROVIDER_DISABLED!=="true" || process.env.KONEK_PROGRAMME_REVOKED!=="true" ||
      process.env.ENABLE_MOCKS!=="false"))return reply({error:"Test payments unavailable."},404);
   const owner=await getSessionUserId();

@@ -18,12 +18,14 @@ export async function dashboard(owner:string){
       WHERE a.owner_id=$1 AND a.owner_type='user' AND a.kind='wallet' AND a.currency=code),0)::text AS available,
     (coalesce((SELECT sum(CASE WHEN state='reserved' THEN gross ELSE net END) FROM money_quotes WHERE owner_id=$1
       AND ((source=code AND state='reserved') OR (code='NGN' AND state='converted' AND beneficiary IS NOT NULL))),0)
-      +coalesce((SELECT sum(amount_minor) FROM reservations WHERE user_id=$1 AND currency=code AND status='held'),0))::text AS held,
+      +coalesce((SELECT sum(amount_minor) FROM reservations r JOIN ledger_accounts w ON w.id=r.wallet_account_id
+        WHERE r.user_id=$1 AND w.owner_type='user' AND w.owner_id=$1 AND w.kind='wallet'
+          AND r.currency=code AND w.currency=code AND r.status='held'),0))::text AS held,
     (coalesce((SELECT sum((receipt->>'amountMinor')::bigint-(receipt->>'feeMinor')::bigint) FROM money_lab_receipts m
-      WHERE owner_id=$1 AND receipt->>'currency'=code AND NOT EXISTS(SELECT 1 FROM virtual_account_inflows WHERE provider_ref=m.reference)),0)
+      WHERE $2 AND owner_id=$1 AND receipt->>'currency'=code AND NOT EXISTS(SELECT 1 FROM virtual_account_inflows WHERE provider_ref=m.reference)),0)
       +coalesce((SELECT sum(amount_minor) FROM transactions WHERE user_id=$1 AND type='fund_wallet' AND currency=code
         AND status IN ('initiated','pending_vendor') AND recipient->>'businessAccountId' IS NULL),0))::text AS pending
-    FROM unnest(ARRAY['USD','GBP','EUR','NGN']) code`,[owner]);
+    FROM unnest(ARRAY['USD','GBP','EUR','NGN']) code`,[owner,enabled]);
   const beneficiaries=await query("SELECT id,display_name,ending,destination FROM money_beneficiaries WHERE owner_id=$1 AND saved AND NOT retired",[owner]);
   const requests=await query(`SELECT id,payee,amount,purpose,currency,expires_at,txn,
     CASE WHEN expires_at<=now() AND state='open' THEN 'expired' ELSE state END AS state,

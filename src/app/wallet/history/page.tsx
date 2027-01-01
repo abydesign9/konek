@@ -22,7 +22,7 @@ interface TxnRow {
   created_at: string;
 }
 
-const CURRENCIES = ["NGN", "USD"] as const;
+const CURRENCIES = ["NGN", "USD", "GBP", "EUR"] as const;
 type CurrencyFilter = (typeof CURRENCIES)[number];
 
 function recipientLine(t: TxnRow): string | null {
@@ -40,6 +40,9 @@ export default async function HistoryPage({
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
 
+  if (searchParams.currency !== undefined && !CURRENCIES.includes(searchParams.currency as CurrencyFilter)) {
+    return <main><PageHeader title="Unsupported currency" backHref="/wallet/history" /></main>;
+  }
   const currency: CurrencyFilter = CURRENCIES.includes(searchParams.currency as CurrencyFilter)
     ? (searchParams.currency as CurrencyFilter)
     : "NGN";
@@ -47,7 +50,7 @@ export default async function HistoryPage({
   const { rows } = await query<TxnRow>(
     `SELECT id, type, status, currency, amount_minor, recipient, created_at
      FROM transactions
-     WHERE user_id = $1 AND currency = $2
+     WHERE user_id = $1 AND recipient->>'businessAccountId' IS NULL AND currency = $2
      ORDER BY created_at DESC
      LIMIT 100`,
     [userId, currency]
@@ -58,14 +61,6 @@ export default async function HistoryPage({
       <PageHeader
         title="Transaction history"
         backHref="/home"
-        right={
-          <a
-            href={`/api/wallet/statement?currency=${currency}`}
-            className="text-sm font-semibold text-raviion-green hover:underline"
-          >
-            Export
-          </a>
-        }
       />
 
       <div className="max-w-lg mx-auto px-4 pb-28 pt-4">
@@ -84,6 +79,21 @@ export default async function HistoryPage({
             </Link>
           ))}
         </div>
+
+        <details className="rv-panel mb-4">
+          <summary className="cursor-pointer py-3 font-semibold">Download {currency} records</summary>
+          <form action="/api/wallet/statement" method="get" className="space-y-3">
+            <input type="hidden" name="currency" value={currency}/>
+            <p className="text-sm">Dates include the full day in UTC. Leave both blank for all dates.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label>From<input className="block w-full min-w-0 rounded-xl border p-2" name="from" type="date"/></label>
+              <label>To<input className="block w-full min-w-0 rounded-xl border p-2" name="to" type="date"/></label>
+            </div>
+            <p className="text-sm">Statements show posted movements, including holds and releases. Activity also includes pending and failed attempts.</p>
+            <button className="min-h-11 w-full rounded-xl bg-indigo px-3 text-white" name="view" value="posted">Wallet statement (CSV)</button>
+            <button className="min-h-11 w-full underline" name="view" value="activity">Transaction activity (CSV)</button>
+          </form>
+        </details>
 
         {rows.length === 0 ? (
           <div className="rounded-2xl bg-white border border-indigo/10 p-8 text-center">

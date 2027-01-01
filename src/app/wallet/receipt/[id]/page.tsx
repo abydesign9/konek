@@ -99,7 +99,7 @@ export default async function ReceiptPage({ params: paramsPromise }: { params: P
   const { rows } = await query<Txn>(
     `SELECT id, type, coalesce((SELECT state FROM money_returns WHERE txn=transactions.id),status) AS status, currency, amount_minor, fee_minor, recipient, vendor, vendor_ref,
             CASE WHEN type IN ('electricity','esim') THEN NULL ELSE token END AS token, failure_reason, created_at
-     FROM transactions WHERE id = $1 AND user_id = $2`,
+     FROM transactions WHERE id = $1 AND user_id = $2 AND recipient->>'businessAccountId' IS NULL`,
     [params.id, userId]
   );
   const txn = rows[0];

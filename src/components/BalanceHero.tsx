@@ -10,14 +10,10 @@ import Link from "next/link";
 export interface CurrencyBalance {
   currency: "NGN" | "USD" | "GBP" | "EUR";
   flag: string;
-  minor: number;
+  minor: number | string;
 }
 
-const SYMBOL: Record<string, string> = { NGN: "₦", USD: "$", GBP: "£", EUR: "€" };
-
-function fmt(minor: number, currency: string) {
-  return `${SYMBOL[currency] ?? ""}${(minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import {walletAmount} from "@/lib/wallet/amount";
 
 export function BalanceEye({hidden}: {hidden: boolean}) {
   return <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -26,15 +22,25 @@ export function BalanceEye({hidden}: {hidden: boolean}) {
   </svg>;
 }
 
-export function BalanceHero({
+type HeroProps = {
+  simulated?:boolean;
+  preferredCurrency?:string;
+  balances: CurrencyBalance[];
+  walletAllowed: boolean;
+  streak: number;
+};
+
+export function BalanceHero(props:HeroProps) {
+  const privacy = useBalancePrivacy();
+  return <WalletHero {...props} privacy={privacy}/>;
+}
+
+export function WalletHero({
+  simulated=false, privacy,
   preferredCurrency,balances,
   walletAllowed,
   streak,
-}: {
-  preferredCurrency?:string; balances: CurrencyBalance[];
-  walletAllowed: boolean;
-  streak: number;
-}) {
+}: HeroProps & {privacy:ReturnType<typeof useBalancePrivacy>}) {
   const [currency, setCurrency] = useState<string>(preferredCurrency??balances[0]?.currency ?? "NGN");
   useEffect(()=>scheduleRead(()=>{
     if(preferredCurrency){setCurrency(preferredCurrency);return;}
@@ -43,16 +49,22 @@ export function BalanceHero({
       if(preferred&&["NGN","USD","EUR","GBP"].includes(preferred))setCurrency(preferred);
     } catch { /* keep account default */ }
   }),[preferredCurrency]);
-  const [hidden, setHidden] = useBalancePrivacy();
+  const [hidden, setHidden] = privacy;
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 
-  if(!active)return null;
-  const [whole,cents]=fmt(active.minor,active.currency).split(".");
+  if(!active)return <section className="rv-panel" role="status">
+    <h2>Wallet balance unavailable</h2>
+    <p>No balance is available to show right now.</p>
+    <Link className="underline" href="/transactions">View transaction history</Link>
+  </section>;
+  const foreign=walletAllowed&&simulated&&active.currency!=="NGN";
+  const exchangePath=active.currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+active.currency;
+  const [whole,cents]=walletAmount(active.minor,active.currency).split(".");
   return <section className="rv-balance v7-hero">
     <Orb/>
     <div className="v7-between">
       <button type="button" onClick={()=>setHidden(h=>!h)} aria-label={hidden?"Show balance":"Hide balance"}>
-        {process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"?"Simulated balance":"Available balance"} <BalanceEye hidden={hidden}/>
+        {simulated?"Simulated balance":"Available balance"} <BalanceEye hidden={hidden}/>
       </button>
       <label>{active.flag} {active.currency}<V7Icon name="chevron-down" size={14}/>
         <select aria-label="Currency" value={active.currency} onChange={e=>setCurrency(e.target.value)}>
@@ -63,8 +75,8 @@ export function BalanceHero({
     <p>{hidden?"••••••":<>{whole}<span>.{cents}</span></>}</p>
     <small>{hidden?"Balance hidden":streak>0?streak+"-day streak":active.currency+" wallet"}</small>
     <footer>
-      <Link href={walletAllowed?"/wallet/fund":"/kyc"}><V7Icon name="plus" size={17}/>{walletAllowed?"Add money":"Verify to fund"}</Link>
-      <Link href={walletAllowed?"/wallet/money?tab=Send":"/kyc"}><V7Icon name="arrow-up-right" size={17}/>Send</Link>
+      <Link href={foreign?exchangePath:walletAllowed?"/wallet/fund":"/kyc"}><V7Icon name="plus" size={17}/>{foreign?"Buy "+active.currency:walletAllowed?"Add money":"Verify to fund"}</Link>
+      <Link href={walletAllowed?"/wallet/money?tab=Send":"/kyc"}><V7Icon name="arrow-up-right" size={17}/>{foreign?"Send NGN":"Send"}</Link>
     </footer>
   </section>;
 }

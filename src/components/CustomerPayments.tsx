@@ -3,14 +3,15 @@ import {useEffect,useState,useRef} from "react";
 import {usePathname,useSearchParams,useRouter} from "next/navigation";
 import Link from "next/link";
 import {PageHeader} from "./PageHeader";
-import {BalanceHero} from "./BalanceHero";
+import {useBalancePrivacy} from "./BalancePrivacy";
+import {WalletHero} from "./BalanceHero";
 import {Tiles} from "./V7Panels";
 import {BANKS,matchesBank} from "@/lib/payout/banks";
 import {parseNaira} from "@/lib/wallet/parseNaira";
 import {exchange,type Currency,type Rates} from "@/lib/demo/exchange";
 import {choices,actions,price,ready,type Action,type Area,type Desk,type Receipt,type Snapshot} from "@/lib/demo/catalog";
 
-const sample=process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true";
+
 const routes:Record<string,Action[]>={
  "/wallet/fund":["fund"],"/wallet/withdraw":["withdraw"],"/wallet/money":["send","abroad","convert","sell","request","collect","virtual"],
  "/settings/payout":["withdraw"],"/wallet/naira-account":["virtual","fund","send"],"/wallet/dollar-account":["convert","sell","abroad"],
@@ -33,29 +34,79 @@ export function balances(s:Snapshot){
  return [{currency:"NGN" as const,flag:"🇳🇬",minor:s.balance},{currency:"USD" as const,flag:"🇺🇸",minor:s.usd},
  {currency:"GBP" as const,flag:"🇬🇧",minor:s.gbp??0},{currency:"EUR" as const,flag:"🇪🇺",minor:s.eur??0}];
 }
-export function Activity({items,short=false}:{items:Receipt[];short?:boolean}){
- const [search,setSearch]=useState("");
- const visible=items.filter(r=>[label(r.action),r.ref,r.status,r.detail,r.method].join(" ").toLowerCase().includes(search.toLowerCase()));
+const activityFilters = ["All","Money in","Money out","Pending","Failed"] as const;
+const receiptTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone:"Africa/Lagos",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"
+});
+
+function ActivityRow({item:r,short,expanded}:{expanded:boolean;item:Receipt;short:boolean}){
+ const [copyStatus,setCopyStatus]=useState("");
+ const status=r.status??"confirmed";
+ const direction=r.delta>0?"Money in":r.delta<0?"Money out":"No naira movement";
+ async function copyReference(){
+   try{await navigator.clipboard.writeText(r.ref);setCopyStatus("Copied");}
+   catch{setCopyStatus("Select the reference to copy it manually.");}
+ }
+ return <details open={expanded} className="border-b border-indigo/10 text-sm">
+   <summary className="flex cursor-pointer list-none items-center gap-2 py-4">
+    <span aria-hidden className={"grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg "+(r.delta>0?"bg-green-50 text-green-800":"bg-indigo/5 text-indigo")}>
+      {status==="pending"?"…":status==="failed"?"!":r.delta>0?"↙":r.delta<0?"↗":"•"}
+    </span>
+    <span className="min-w-0 flex-1"><strong>{label(r.action)}</strong>
+      <small className="block text-text-secondary">{receiptTime.format(new Date(r.at))} WAT</small>
+    </span>
+    <span className="max-w-[45%] break-words text-right">
+      <strong className="tabular-nums">{money(r.amount,r.currency)}</strong>
+      <small className={"block capitalize "+(status==="failed"?"text-red-700":status==="pending"?"text-amber-800":"text-text-secondary")}>{status}</small>
+    </span>
+    <span aria-hidden>⌄</span>
+   </summary>
+   <div className="mb-3 grid gap-2 break-words rounded-xl bg-indigo/5 p-3">
+    <b>Simulated receipt</b><p>{r.detail}</p>
+    <p>{direction} · {money(r.delta)}{r.method?" · "+r.method:""}</p>
+    {!short&&<p>Balance after transaction {money(r.balance)}</p>}
+    <p className="select-all break-all">{r.ref}</p>
+    <button type="button" onClick={copyReference} className="min-h-11 text-left font-bold underline">Copy reference</button>
+    <span role="status">{copyStatus}</span>
+    {short&&<Link href={"/transactions?ref="+encodeURIComponent(r.ref)}>View in activity →</Link>}
+   </div>
+ </details>;
+}
+
+export function Activity({items,short=false,reference=""}:{items:Receipt[];short?:boolean;reference?:string}){
+ const [search,setSearch]=useState(reference);
+ const [filter,setFilter]=useState<typeof activityFilters[number]>("All");
+ const term=search.trim().toLowerCase();
+ const visible=items.filter(r=>{
+   const status=r.status??"confirmed";
+   const match=filter==="All"||(filter==="Money in"&&r.delta>0)||(filter==="Money out"&&r.delta<0)||filter.toLowerCase()===status;
+   return match&&[label(r.action),r.ref,status,r.detail,r.method,r.currency??"NGN",money(r.amount,r.currency),(r.amount/100).toFixed(2)]
+    .join(" ").toLowerCase().includes(term);
+ });
  return <section className="rv-panel">
-   <div className="v7-between"><h2>{short?"Recent activity":"Activity"}</h2>{short&&<Link href="/transactions">View all</Link>}</div>
-   {!short&&<input type="search" aria-label="Search activity" className={field} placeholder="Search by product, reference or status" value={search} onChange={e=>setSearch(e.target.value)}/>}
-   {!visible.length&&<p className="py-4 text-sm">{search?"No matching payments.":"Your transactions will appear here."}</p>}
-   {visible.slice(0,short?5:50).map(r=><details className="border-b border-indigo/10 py-3 text-sm" key={r.ref}>
-    <summary className="cursor-pointer"><strong>{label(r.action)}</strong> · {money(r.amount,r.currency)}<br/>
-    <small>{new Date(r.at).toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} WAT · {r.status??"confirmed"}</small></summary>
-    <div className="mt-3 grid gap-1 rounded-xl bg-indigo/5 p-3"><b>Simulated receipt</b><p>{r.detail}</p><p>{r.method} · {r.ref}</p>
-    <p>Wallet change {money(r.delta)} · Balance {money(r.balance)}</p></div>
-   </details>)}
+   <div className="v7-between"><h2>{short?"Recent activity":"Transaction history"}</h2>{short&&<Link href="/transactions">View all</Link>}</div>
+   {!short&&<>
+    <input type="search" aria-label="Search activity" className={field} placeholder="Search amount, product or reference" value={search} onChange={e=>setSearch(e.target.value)}/>
+    <div role="group" aria-label="Filter activity" className="my-3 flex flex-wrap gap-2">
+      {activityFilters.map(f=><button type="button" key={f} aria-pressed={f===filter} onClick={()=>setFilter(f)}
+        className={"min-h-11 rounded-xl px-3 text-sm font-semibold "+(f===filter?"bg-indigo text-white":"bg-indigo/5 text-indigo")}>{f}</button>)}
+    </div>
+    <div className="v7-between text-xs"><span role="status">{visible.length} of {items.length} recent records</span>
+     {(search||filter!=="All")&&<button type="button" className="min-h-11 underline" onClick={()=>{setSearch("");setFilter("All");}}>Clear filters</button>}
+    </div>
+   </>}
+   {!visible.length&&<p className="py-4 text-sm">{search||filter!=="All"?"No matching activity.":"Your transactions will appear here."}</p>}
+   {visible.slice(0,short?5:50).map(r=><ActivityRow key={r.ref} item={r} short={short} expanded={!short&&search===r.ref}/>)}
  </section>;
 }
-export function PaymentRoute({children}:{children:React.ReactNode}){
+export function PaymentRoute({children,sample}:{sample:boolean;children:React.ReactNode}){
  const path=usePathname(),search=useSearchParams();
  if(!sample||(["/transactions","/education","/agent"].includes(path)&&search.get("records")==="original"))return children;
  const list=routes[path]??(path.startsWith("/cards/")?routes["/cards"]:undefined)??(path.startsWith("/wallet/global-account/")?routes["/wallet/dollar-account"]:undefined);
  const tab=search.get("tab");
  const start=tab==="Exchange"?"convert":tab==="Request"?"request":tab==="Receive"?"virtual":tab==="International"?"abroad":undefined;
  if(!list&&!["/transactions","/wallet/history","/wallet/activity"].includes(path))return children;
- return <Flow key={path+search.toString()} path={path} list={list??[]} start={start}/>;
+ return <Flow key={path+search.toString()} path={path} list={list??[]} start={start} reference={search.get("ref")??""}/>;
 }
 function ReceivingAccount({account,link=false}:{account:string;link?:boolean}){
  const [note,notify]=useState("");
@@ -72,23 +123,24 @@ function ReceivingAccount({account,link=false}:{account:string;link?:boolean}){
   {link&&<Link className="mt-3 block rounded-xl bg-indigo py-3 text-center font-bold text-white" href="/wallet/naira-account">Receive by bank transfer</Link>}
  </section>;
 }
-export function SampleWallet({initial,children,account}:{account:string;initial:Desk;children:React.ReactNode}){
+export function SampleWallet({initial,children,account,preferredCurrency}:{preferredCurrency?:string;account:string;initial:Desk;children:React.ReactNode}){
+ const privacy=useBalancePrivacy();
  return <main><PageHeader title="Wallets" backHref="/home"/><div className="v7-stack">
- <BalanceHero balances={balances(initial.state)} walletAllowed streak={0}/>
+ <WalletHero simulated preferredCurrency={preferredCurrency} privacy={privacy} balances={balances(initial.state)} walletAllowed streak={0}/>
  <ReceivingAccount account={account} link/>
  <section className="rv-panel"><Tiles items={[
  ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
  ["Activity","/transactions","history"],["Goals","#goals","target"],["Local transfer","/wallet/money?tab=Send","landmark"],
  ["International","/wallet/money?tab=International","globe"],["Request","/wallet/money?tab=Request","receipt"],["Recurring","/wallet/recurring","repeat"]]}/></section>
  <section className="rv-panel v7-menu"><h2>Your accounts</h2>{balances(initial.state).map(b=><Link key={b.currency} href={b.currency==="NGN"?"/wallet/naira-account":b.currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+b.currency}>
- <span className="flex-1">{b.flag} {b.currency}</span><b>{money(b.minor,b.currency)}</b></Link>)}</section>
+ <span className="flex-1">{b.flag} {b.currency}</span><b>{privacy[0]?"••••••":money(b.minor,b.currency)}</b></Link>)}</section>
  <Activity items={initial.history} short/>
  <div id="goals" className="scroll-mt-20">{children}</div></div></main>;
 }
 const inputs:Partial<Record<Action,string>>={airtime:"Mobile number",data:"Mobile number",international:"International phone",roaming:"International phone",
  router:"Router number",betting:"Customer ID",electricity:"Meter number",cable:"Decoder number",fees:"Student reference",tuition:"Student reference",request:"Phone number",
  abroad:"Destination account",send:"Account number",withdraw:"Account number"};
-function Flow({path,list,start,business=false}:{path:string;list:Action[];start?:Action;business?:boolean}){
+function Flow({path,list,start,business=false,reference}:{reference?:string;path:string;list:Action[];start?:Action;business?:boolean}){
  const area:Area=business?"business":path==="/agent"?"agent":"personal";
  const endpoint=business?"/api/business/payment-tests?area=business":"/api/demo?area="+area;
  const router=useRouter();
@@ -124,7 +176,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
  const bankList=BANKS.filter(b=>matchesBank(b,search));
  const method=pending||action==="virtual"?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
  function reset(a:Action){
-  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad")setCurrency("USD");
+  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad"){const destination=path.endsWith("GBP")?"GBP":path.endsWith("EUR")?"EUR":"USD";setCurrency(destination);pick(["USD","GBP","EUR"].indexOf(destination));}
  }
  async function submit(scenario:string){
    if(lock.current||!data)return;
@@ -175,7 +227,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
     {!hasPin?<Link className={button} href={(business?"/business-account/settings/pin":"/settings/pin")+"?next="+encodeURIComponent(path)}>Set transaction PIN</Link>:
      review?<form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit(pending?"receive":method==="transfer"?"pending":"approve");}}>
       <strong className="text-2xl">{money(n,code)}</strong>
-      <p>{choices[action]?.[option]} {savedIndex?saved[Number(savedIndex)]?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
+      <p>{choices[action]?.[option]} {savedIndex?saved.find(b=>b.code===bank&&b.ending===number)?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
       {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</p>}
       <label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" className={field} value={pin} maxLength={4} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
       <button className={button} disabled={busy||pin.length!==4}>{busy?"Processing…":pending?"Confirm receipt":"Confirm"}</button>
@@ -184,8 +236,8 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
      </form>:<>
       {pending?<p>Bank transfer pending · {money(n)}</p>:<>
        {domestic&&<>
-        {saved.length>0&&<label>Saved accounts<select className={field} value={savedIndex} onChange={e=>{const i=e.target.value,b=saved[Number(i)];selectSaved(i);filter("");setBank(i?b.code:"");setNumber(i?b.ending:"");}}>
-          <option value="">Select account</option>{saved.map((b,i)=><option key={i} value={i}>{b.name} · •••• {b.ending}</option>)}</select></label>}
+        {saved.length>0&&<label>Saved accounts<select className={field} value={savedIndex} onChange={e=>{const i=e.target.value,b=saved.find(x=>x.code+"-"+x.ending===i);selectSaved(i);filter("");setBank(b?.code??"");setNumber(b?.ending??"");}}>
+          <option value="">Select account</option>{saved.map((b,i)=><option key={i} value={b.code+"-"+b.ending}>{b.name} · •••• {b.ending}</option>)}</select></label>}
         {!savedIndex&&<><label>Search banks<input type="search" className={field} placeholder="Bank name or code" value={search}
           onChange={e=>{filter(e.target.value);setBank("");}}/></label>
           <label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">{bankList.length?"Choose bank ("+bankList.length+")":"No matching banks"}</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label></>}
@@ -206,7 +258,7 @@ function Flow({path,list,start,business=false}:{path:string;list:Action[];start?
   {path==="/marketplace"&&<Link className="underline" href="/esim">Manage eSIM</Link>}
   {path==="/education"&&<Link className="underline" href="/education?records=original">Education records</Link>}
   {path==="/agent"&&<Link className="underline" href="/agent?records=original">Agent reports</Link>}
-  <Activity items={history.filter(r=>!card||routes["/cards"].includes(r.action))} short={list.length>0}/>
+  <Activity reference={list.length?undefined:reference} items={history.filter(r=>!card||routes["/cards"].includes(r.action))} short={list.length>0}/>
   {!list.length&&<Link className="text-center underline" href="/transactions?records=original">View existing account history</Link>}
  </div>;
  return business?<section className="mx-auto max-w-xl">{body}</section>:<main><PageHeader title={title} backHref={path.startsWith("/wallet")?"/wallet":"/home"}/>{body}</main>;

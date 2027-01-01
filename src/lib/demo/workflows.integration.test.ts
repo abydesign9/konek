@@ -18,9 +18,13 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
   beforeAll(async()=>{
     const {rows:[db]}=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND (inet_server_addr() IS NULL OR inet_server_addr()='127.0.0.1') AS ok");
     if(!db.ok)throw Error("Synthetic database only");
+    for(const [key,value] of Object.entries({
+      APP_ENV:"test", RAVIION_ISOLATED_CHECKOUT:"true", NEXT_PUBLIC_TEST_CHECKOUT:"true",
+      KONEK_PROVIDER_DISABLED:"true", KONEK_PROGRAMME_REVOKED:"true", ENABLE_MOCKS:"false"
+    })) vi.stubEnv(key,value);
     for(const id of [owner,other])await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Demo',$3)",[id,id+"@example.invalid",id.slice(0,8)]);
   });
-  afterAll(async()=>{await query("DELETE FROM users WHERE id=ANY($1)",[[owner,other]]);});
+  afterAll(async()=>{vi.unstubAllEnvs();await query("DELETE FROM users WHERE id=ANY($1)",[[owner,other]]);});
   async function run(action:Action,amount:number,area:Area="personal"){
     const {revision}=await desk(owner,area);
     return perform(owner,area,randomUUID(),{action,amount,revision,option:0});

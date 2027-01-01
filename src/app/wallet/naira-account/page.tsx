@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -17,6 +18,7 @@ export default function NairaAccountPage() {
   const preview=useContext(PreviewOnly);
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,8 +26,13 @@ export default function NairaAccountPage() {
 
   function load() {
     fetch("/api/virtual-account/naira")
-      .then((r) => r.json())
-      .then((d) => setAccount(d.account ?? null))
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        setUnavailable(d.available === false);
+        setAccount(d.account ?? null);
+      })
+      .catch(() => setUnavailable(true))
       .finally(() => setLoaded(true));
   }
   useEffect(load, []);
@@ -62,14 +69,20 @@ export default function NairaAccountPage() {
       <div className="mx-auto max-w-lg px-4 py-4 sm:px-6">
         <div className="mb-6 rounded-2xl bg-indigo p-5 text-white">
           <p className="text-sm text-white/60">Your raviion Naira account</p>
-          <h1 className="mt-1 text-xl font-bold">Get paid directly to your wallet</h1>
+          <h1 className="mt-1 text-xl font-bold">Naira receiving details</h1>
           <p className="mt-2 text-sm text-white/70">
-            {preview?"New receiving accounts · Live service disabled":"Review your receiving details before sharing."}
+            {unavailable?"Bank transfers are unavailable.":preview?"New receiving accounts · Live service disabled":"Review your receiving details before sharing."}
           </p>
         </div>
 
         {!loaded ? (
           <div className="h-32 animate-pulse rounded-3xl bg-indigo/5" />
+        ) : unavailable ? (
+          <section role="status" className="rv-panel">
+            <h2>Receiving details unavailable</h2>
+            <p>Do not send funds to a previously saved account number.</p>
+            <Link className="inline-block py-3 underline" href="/wallet/activity">View Naira activity</Link>
+          </section>
         ) : account ? (
           <div className="rounded-3xl border border-indigo/10 bg-white p-6">
             <p className="text-xs font-bold uppercase tracking-wide text-indigo/40">{account.bankName ?? "Bank"}</p>

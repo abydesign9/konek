@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { getUserWalletAccount } from "@/lib/ledger/accounts";
-import { getBalance } from "@/lib/ledger/balance";
+import { personalBalances } from "@/lib/wallet/personalBalances";
 
 export async function GET() {
   const userId = await getSessionUserId();
@@ -24,8 +23,8 @@ export async function GET() {
     cardsWithTxns.push({ ...card, transactions: txns });
   }
 
-  const walletAccountId = await getUserWalletAccount(userId, "USD");
-  const balanceMinor = await getBalance(walletAccountId);
+  const usd = (await personalBalances(userId)).find(b=>b.currency==="USD");
+  const balanceMinor = usd && Number.isSafeInteger(Number(usd.minor)) ? Number(usd.minor) : null;
 
   return NextResponse.json({ cards: cardsWithTxns, balanceMinor });
 }

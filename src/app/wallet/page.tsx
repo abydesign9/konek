@@ -1,3 +1,6 @@
+import {WalletPrivacy} from "@/components/BalancePrivacy";
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
+import {walletAmount} from "@/lib/wallet/amount";
 import {sampleAccount} from "@/lib/demo/receiving";
 import {SampleWallet} from "@/components/CustomerPayments";
 import {desk} from "@/lib/demo/service";
@@ -7,8 +10,7 @@ import {personal} from "@/lib/profile/personal";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/auth/session";
 import { query } from "@/lib/db";
-import { getUserWalletAccount } from "@/lib/ledger/accounts";
-import { getBalance } from "@/lib/ledger/balance";
+import { personalBalances } from "@/lib/wallet/personalBalances";
 import { IconHistory, IconWallet, IconGlobe, IconChevronRight } from "@/components/icons";
 import { getKycStatus } from "@/lib/kyc/kycService";
 import {BalanceHero} from "@/components/BalanceHero";
@@ -55,9 +57,9 @@ export default async function WalletPage() {
 
   if (!userId) redirect("/login");
   const saved=await personal(userId);
-  if(process.env.NEXT_PUBLIC_TEST_CHECKOUT==="true"){
+  if(consumerCheckoutAllowed()){
     const initial=await desk(userId,"personal");
-    return <SampleWallet initial={initial} account={sampleAccount(userId)}><WalletInsights saved={saved.goal} account={userId} funds={initial.state.savings??0}/></SampleWallet>;
+    return <SampleWallet preferredCurrency={saved.currency?.value} initial={initial} account={sampleAccount(userId)}><WalletInsights saved={saved.goal} account={userId} funds={initial.state.savings??0}/></SampleWallet>;
   }
 
 
@@ -142,35 +144,13 @@ export default async function WalletPage() {
 
 
 
-  // Only verified users reach wallet creation/loading
-
-
-  const ngnAccountId =
-    await getUserWalletAccount(userId, "NGN");
-
-
-  const ngnBalanceMinor =
-    await getBalance(ngnAccountId);
-
-
-
-  const { rows: accounts } = await query<{id:string;currency:"USD"|"EUR"|"GBP"}>(
-    "SELECT id,currency FROM ledger_accounts WHERE owner_type='user' AND owner_id=$1 AND currency IN ('USD','EUR','GBP') AND kind='wallet' ORDER BY currency='USD' DESC,currency DESC",
-    [userId]
-  );
-  const flags={USD:"🇺🇸",GBP:"🇬🇧",EUR:"🇪🇺"};
-  const balances=[{currency:"NGN" as const,flag:"🇳🇬",minor:ngnBalanceMinor},...await Promise.all(accounts.map(async a=>({
-    currency:a.currency,flag:flags[a.currency],minor:await getBalance(a.id)
-  })))];
-
-
-
+  const balances = await personalBalances(userId);
 
   const { rows: recent } =
     await query<RecentTxn>(
       `SELECT id, type, status, amount_minor, currency, created_at
        FROM transactions
-       WHERE user_id = $1
+       WHERE user_id = $1 AND recipient->>'businessAccountId' IS NULL
        ORDER BY created_at DESC
        LIMIT 5`,
       [userId]
@@ -188,10 +168,11 @@ export default async function WalletPage() {
 
 
 
+      <WalletPrivacy>
       <div className="rv-wallet-grid">
       <div>
       <div className="v7-stack">
-        <BalanceHero balances={balances} walletAllowed={walletAllowed} streak={0}/>
+        <BalanceHero preferredCurrency={saved.currency?.value} balances={balances} walletAllowed={walletAllowed} streak={0}/>
         <Tiles items={[
           ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
           ["Activity","/transactions","history"],["Goals","#goals","target"]
@@ -204,7 +185,7 @@ export default async function WalletPage() {
                 <span className="v7-icon"><V7Icon name="landmark"/></span>
                 <span>{currency==="NGN"?"Naira":currency==="USD"?"Dollar":"Global"} account<small>{currency}</small></span>
               </Link>
-              {balance&&<BalanceVisibility amount={formatMoney(balance.minor,currency)}/>}
+              {balance ? <BalanceVisibility amount={walletAmount(balance.minor,currency)}/> : <small>Unavailable</small>}
             </div>;
           })}
         </section>
@@ -314,6 +295,7 @@ export default async function WalletPage() {
       <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
       </div>
       </div>
+      </WalletPrivacy>
 
       </div>
 

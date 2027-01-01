@@ -29,12 +29,12 @@ const SHOW_PREFIXES = [
   "/transactions",
 ];
 
-export function BottomNavGate({children}: {children: React.ReactNode}) {
+export function BottomNavGate({children,sample}: {sample:boolean;children: React.ReactNode}) {
   const pathname = usePathname();
   const route = SHOW_PREFIXES.find(p=>pathname===p || pathname.startsWith(p+"/"));
   if (!route) return <>{children}</>;
   return <PersonalTheme screen={pathname}>
     <BottomNav/>
-    <div className="rv-content"><ConnectionNotice /><Suspense fallback={<p role="status">Loading…</p>}><PaymentRoute>{children}</PaymentRoute></Suspense></div>
+    <div className="rv-content"><ConnectionNotice /><Suspense fallback={<p role="status">Loading…</p>}><PaymentRoute sample={sample}>{children}</PaymentRoute></Suspense></div>
   </PersonalTheme>;
 }

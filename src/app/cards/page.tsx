@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BalanceVisibility from "@/components/BalanceVisibility";
+import {walletAmount} from "@/lib/wallet/amount";
 import {CardDesk} from "@/components/CardDesk";
 import {V7Icon} from "@/components/V7Icon";
 import { PageHeader } from "@/components/PageHeader";
@@ -15,11 +17,7 @@ interface Card {
 }
 interface CardResponse {
   cards: Card[];
-  balanceMinor: number;
-}
-
-function symbol(ccy: string) {
-  return ccy === "USD" ? "$" : ccy === "NGN" ? "₦" : ccy === "GBP" ? "£" : ccy === "EUR" ? "€" : "";
+  balanceMinor: number | null;
 }
 
 // Owned-cards home: shows the customer's cards only (tap one to open its
@@ -28,11 +26,12 @@ function symbol(ccy: string) {
 export default function CardsPage() {
   const [data, setData] = useState<CardResponse | null>(null);
 
+  const [unavailable,setUnavailable] = useState(false);
   useEffect(() => {
     fetch("/api/cards/me")
-      .then((r) => r.json())
+      .then((r) => {if(!r.ok) throw new Error(); return r.json();})
       .then(setData)
-      .catch(() => setData({ cards: [], balanceMinor: 0 }));
+      .catch(() => setUnavailable(true));
   }, []);
 
   const cards = data?.cards ?? [];
@@ -88,10 +87,10 @@ export default function CardsPage() {
           </p>
         )}
 
-        {data && (
-          <p className="mt-2 text-center text-xs text-indigo/45">
-            Wallet balance available for card fees: {symbol("USD")}
-            {(data.balanceMinor / 100).toLocaleString()}
+        {unavailable && <p role="status">Previous cards could not be loaded. Refresh to check your cards.</p>}
+        {data && data.balanceMinor !== null && (
+          <p className="mt-2 flex items-center justify-center gap-2 text-sm text-indigo">
+            USD wallet <BalanceVisibility amount={walletAmount(data.balanceMinor,"USD")}/>
           </p>
         )}
       </div>
