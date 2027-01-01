@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { searchResidences } from "@/lib/auth/residences";
 import { interests } from "@/lib/auth/intake";
 
 const field = "mt-2 w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-base text-indigo";
@@ -12,6 +13,8 @@ export function Availability({onContinue, initialCountry="", initialUse=""}: {
   initialCountry?:string;
   initialUse?:string;
 }) {
+  const [search,setSearch] = useState("");
+  const matches = searchResidences(search);
   const [country,setCountry] = useState(initialCountry);
   const [use,setUse] = useState(initialUse);
   return <form className="space-y-5 text-sm text-indigo" onSubmit={e=>{
@@ -20,10 +23,15 @@ export function Availability({onContinue, initialCountry="", initialUse=""}: {
   }}>
     <h2 className="font-heading text-2xl font-bold">Where do you live?</h2>
     <p>Check what you can use before sharing personal details.</p>
+    <label className="block font-medium">Find your country of residence
+      <input type="search" autoComplete="off" placeholder="Search by name or ISO code" className={field}
+        value={search} onChange={e=>{setSearch(e.target.value);setCountry("");}} />
+    </label>
+    <p role="status">{matches.length ? `${matches.length} results` : "No matches. Try a different country name or two-letter code."}</p>
     <label className="block font-medium">Country of residence
-      <select className={field} required value={country} onChange={e=>setCountry(e.target.value)}>
-        <option value="">Select your country</option><option value="NG">Nigeria</option>
-        <option value="GB">United Kingdom</option><option value="other">Another country</option>
+      <select className={field} required disabled={!matches.length} value={country} onChange={e=>setCountry(e.target.value)}>
+        <option value="">Select your country</option>
+        {matches.map(({code,name,flag})=><option key={code} value={code}>{flag} {name} ({code})</option>)}
       </select>
     </label>
     <label className="block font-medium">What brings you to Raviion?
