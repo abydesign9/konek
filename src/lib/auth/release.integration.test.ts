@@ -157,6 +157,36 @@ it.skipIf(!process.env.DATABASE_URL)("signs in, saves the home wallet and refres
   expect(after?.simulation?.state.balance).toBe(Number(home?.simulation?.state.balance)-amount);
   expect(after?.simulation?.state.gbp).toBe(quoted);
   expect(after?.simulation?.history).toHaveLength(1);
+  const statement=(currency:string,extra="")=>walletStatement(new NextRequest("https://fixture.invalid/api/wallet/statement?currency="+currency+extra));
+  const ref=after!.simulation!.history[0].ref;
+  for(const currency of ["NGN","GBP","EUR","USD"]){
+    const file=await statement(currency);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-disposition")).toContain("simulation");
+    const csv=await file.text();
+    expect(csv.includes(ref)).toBe(["NGN","GBP"].includes(currency));
+    expect(csv).not.toMatch(/partner|safe_haven|routing|walletRecord/i);
+    const closing=csv.trim().split("\r\n").at(-1)!.split(",")[6];
+    expect(closing).toBe((Number(after!.balances.find(b=>b.currency===currency)!.minor)/100).toFixed(2));
+  }
+  expect(await (await statement("GBP","&view=activity")).text()).toContain(ref);
+  expect(await (await statement("GBP","&to=2000-01-01")).text()).not.toContain(ref);
+  const {perform,desk}=await import("@/lib/demo/service");
+  for(let i=1;i<=51;i++)await perform(id,"personal",randomUUID(),{action:"fund",amount:1,option:0,revision:i,method:"card",scenario:"approve",depositCode:"EUR"});
+  expect((await desk(id,"personal")).history).toHaveLength(50);
+  expect((await checkout(quoted)).status).toBe(200);
+  expect((await desk(id,"personal")).revision).toBe(52);
+  expect(await (await statement("GBP")).text()).toContain(ref);
+  const pending={action:"virtual",amount:123,option:0,method:"transfer",depositCode:"USD",scenario:"pending",revision:52};
+  await perform(id,"personal",randomUUID(),pending);
+  await perform(id,"personal",randomUUID(),{...pending,scenario:"reject",revision:53});
+  const events=await (await statement("USD","&view=activity")).text();
+  expect(events).toMatch(/pending[\s\S]*failed/);
+  expect(await (await statement("USD")).text()).not.toContain(",1.23,");
+  await query("UPDATE raviion_demo.activity SET command=command-'walletRecord' WHERE owner_id=$1 AND revision=1",[id]);
+  expect(await (await statement("GBP")).text()).toContain("limited history");
+  await query("UPDATE raviion_demo.sessions SET snapshot=jsonb_set(snapshot,'{gbp}','42'::jsonb) WHERE owner_id=$1",[id]);
+  expect((await statement("GBP")).status).toBe(409);
   portal="business";
   expect(await signedInHome()).toBeNull();
  }finally{jar.clear();portal="personal";vi.unstubAllEnvs();}

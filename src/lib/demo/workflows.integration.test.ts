@@ -35,7 +35,7 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     user=owner;
     const key=randomUUID();
     await setPin(owner,"3826");
-    const post=(amount=12345,pin="3826")=>POST(new Request(url,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({pin,action:"send",amount,option:0,revision:0,owner:other,balance:0})}));
+    const post=(amount=12345,pin="3826")=>POST(new Request(url,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({pin,action:"send",ending:"0023",bank:"044",method:"wallet",scenario:"approve",payment:{payFrom:"NGN",billCurrency:"NGN",debit:amount},amount,option:0,revision:0,owner:other,balance:0})}));
     expect((await post(12345,"1111")).status).toBe(403);
     const [first,second]=await Promise.all([post(),post()]);
     expect(first.status).toBe(200);
@@ -44,6 +44,15 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     expect((await desk(owner,"personal")).state.balance).toBe(24865000-12345);
     expect((await desk(other,"personal")).history).toHaveLength(0);
     expect((await desk(owner,"agent")).revision).toBe(0);
+  });
+  it("rejects checkout requests missing a selected wallet",async()=>{
+    user=owner;
+    for(const action of ["send","electricity","fund","virtual","abroad"]){
+      const response=await POST(new Request("https://fixture.invalid/api/demo?area=personal",{method:"POST",
+        headers:{"Idempotency-Key":randomUUID()},body:JSON.stringify({action,amount:500,option:0,revision:1,method:"wallet",scenario:"approve",pin:"3826"})}));
+      expect(response.status).toBe(400);
+    }
+    expect((await desk(owner,"personal")).revision).toBe(1);
   });
   it("serializes competing actions and rejects malformed orders",async()=>{
     const command={revision:1,amount:100,option:0,action:"fund"};

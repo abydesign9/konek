@@ -1,3 +1,4 @@
+import {walletRecord} from "./statements.server";
 import {paymentQuote,payable,invoiceCurrencyAllowed,type Payment} from "./servicePayment";
 import {destinationCurrency} from "./countries";
 import {cost,findProduct} from "./products";
@@ -241,7 +242,7 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
     const ids=[owner,area];
     await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",[...ids,initial()]);
     const {rows:[session]}=await db.query("SELECT revision,snapshot FROM raviion_demo.sessions WHERE owner_id=$1 AND area=$2 FOR UPDATE",ids);
-    const {rows:[prior]}=await db.query("SELECT (command-'rates'-'routing')=($4::jsonb-'rates') AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
+    const {rows:[prior]}=await db.query("SELECT (command-'rates'-'routing'-'walletRecord')=($4::jsonb-'rates') AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
     if(prior){
       check(prior.same,"This reference has already been used.");
       return prior.receipt as Receipt;
@@ -272,8 +273,8 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
       receipt.received=command.quoted;
     }
     await db.query("UPDATE raviion_demo.sessions SET revision=revision+1,snapshot=$3 WHERE owner_id=$1 AND area=$2",[...ids,next]);
-    await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,{...command,routing:trace},receipt]);
-    await db.query("DELETE FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision<=$3",[...ids,command.revision-49]);
+    await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,{...command,routing:trace,...(area==="personal"?{walletRecord:walletRecord(session.snapshot,next)}:{})},receipt]);
+    if(area!=="personal")await db.query("DELETE FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision<=$3",[...ids,command.revision-49]);
     return receipt;
   });
 }

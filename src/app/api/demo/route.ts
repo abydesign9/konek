@@ -1,3 +1,4 @@
+import {checkoutError} from "@/lib/demo/checkout.server";
 import {personal} from "@/lib/profile/personal";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {sampleAccount} from "@/lib/demo/receiving";
@@ -25,11 +26,13 @@ async function handle(req:Request){
     if(req.method==="GET")return reply({preferred:area==="personal"?(await personal(owner)).currency?.value:undefined,account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
     await checkRateLimit("demo:"+owner,40,60000);
     const data=JSON.parse(await boundedText(req,2048));
-    if(area==="personal"&&["esim","fees","tuition","international","roaming","data","airtime","router"].includes(data?.action)&&!data.planId)return reply({error:"Select a current plan or provider."},400);
+    if(area==="personal"){
+      const error=checkoutError(data);
+      if(error)return reply({error},400);
+    }
     if(typeof data?.pin!=="string")return reply({error:"Enter your transaction PIN."},400);
     await verifyPin(owner,data.pin);
     delete data.pin;
-    if(["convert","sell","abroad"].includes(data.action)&&(!data.quoted||(!data.currency&&!data.source)))return reply({error:"Review the exchange rate."},400);
     const receipt=await perform(owner,area,req.headers.get("Idempotency-Key")??"",data);
     return reply({receipt,...await desk(owner,area)});
   }catch(e){
