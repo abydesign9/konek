@@ -2,7 +2,7 @@ import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {getFxRateConfig} from "@/lib/fx";
 import {rates as transferRates} from "@/lib/money/transfers";
 import {findBank} from "@/lib/payout/banks";
-import {exchange,type Rates,type Currency} from "./exchange";
+import {exchange,isWallet,walletQuote,walletKey,type WalletCode,type Rates,type Currency} from "./exchange";
 export async function currentRates():Promise<Rates>{
  const cfg=await getFxRateConfig();
  return {USD:cfg.ngnPerUsd,GBP:transferRates.GBP,EUR:transferRates.EUR,spread:cfg.usdNgnSpreadPct};
@@ -26,7 +26,7 @@ function areaOf(value:unknown):Area {
   check(value==="business" || consumerCheckoutAllowed(),"Test payments unavailable.");
   return value as Area;
 }
-type Command={selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
+type Command={depositCode?:WalletCode;source?:WalletCode;destination?:WalletCode;selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
 function validate(area:Area,input:unknown):Command {
   check(input&&typeof input==="object","Check the details.");
   const {action,amount,option,revision}=input as Command;
@@ -37,9 +37,23 @@ function validate(area:Area,input:unknown):Command {
   check(Number.isSafeInteger(revision)&&revision>=0,"Refresh the demo.");
   const {method,scenario,currency,bank,ending,quoted}=input as Command;
   const meta:Partial<Command>={};
+  const {source,destination,depositCode}=input as Command;
+  if(depositCode!==undefined){
+    check(area==="personal"&&isWallet(depositCode)&&
+      ((action==="virtual"&&method==="transfer")||(action==="fund"&&(method==="card"||method==="transfer"))),
+      "Check your funding wallet.");
+    meta.depositCode=depositCode;
+  }
+  if(source!==undefined||destination!==undefined){
+    check(area==="personal"&&(action==="convert"||action==="abroad")&&method==="wallet","Choose a personal wallet payment.");
+    check(isWallet(source)&&isWallet(destination)&&source!==destination,"Choose different wallets.");
+    check(quoted!==undefined&&currency===undefined,"Review the current price.");
+    check(action!=="abroad"||!!ending,"Check the destination account.");
+    meta.source=source;meta.destination=destination;
+  }
   const selection=(input as Command).selection;
   if(selection!==undefined){
-    check(typeof selection==="string"&&choices[action]?.includes(selection),"Choose a listed provider.");
+    check(!source&&typeof selection==="string"&&choices[action]?.includes(selection),"Choose a listed provider.");
     meta.selection=selection;
   }
   if(currency!==undefined){
@@ -75,7 +89,16 @@ export function apply(s:Snapshot,cmd:Command,now:number){
   const next={...s};
   switch(a){
     case "reset":return {next:initial(),delta:initial().balance-s.balance,detail:"Test balance reset"};
-    case "agentFund":case "virtual":case "businessFund":case "fund":delta=n;break;
+    case "agentFund":case "virtual":case "businessFund":case "fund":{
+      if(!cmd.depositCode||cmd.depositCode==="NGN")delta=n;
+      else{
+        const key=walletKey[cmd.depositCode],after=(s[key]??0)+n;
+        check(Number.isSafeInteger(after)&&after<=1000000000,"Wallet limit exceeded.");
+        next[key]=after;
+        detail="Deposit to "+cmd.depositCode+" wallet";
+      }
+      break;
+    }
     case "request":next.request=n;next.payer=detail;break;
     case "collect":delta=n;detail=s.payer;next.request=0;next.payer="";break;
     case "save":delta=-n;next.savings=(s.savings??0)+n;break;
@@ -83,6 +106,24 @@ export function apply(s:Snapshot,cmd:Command,now:number){
     case "convert":case "sell":case "abroad":{
       const currency=cmd.currency??"USD",key=currency==="USD"?"usd":currency==="GBP"?"gbp":"eur";
       check(cmd.rates,"Request a new quote.");
+      if(cmd.source&&cmd.destination){
+        const payout=walletQuote(n,cmd.rates,cmd.source,cmd.destination);
+        check(payout>0&&payout===cmd.quoted,"The quote changed. Review the latest price.");
+        const from=walletKey[cmd.source],to=walletKey[cmd.destination];
+        check((s[from]??0)>=n,"Insufficient "+cmd.source+" balance.");
+        if(from==="balance")delta=-n;
+        else next[from]=(s[from]??0)-n;
+        if(a==="convert"){
+          if(to==="balance")delta=payout;
+          else {
+            const after=(s[to]??0)+payout;
+            check(Number.isSafeInteger(after)&&after<=1000000000,"Wallet limit exceeded.");
+            next[to]=after;
+          }
+        }
+        detail=(a==="convert"?"Received ":"Sent ")+cmd.destination+" "+(payout/100).toFixed(2);
+        break;
+      }
       const received=exchange(n,cmd.rates,currency,a==="sell");
       check(received>0&&(!cmd.quoted||received===cmd.quoted),"The quote changed. Refresh the rate and review again.");
       if(a==="sell"){
@@ -161,8 +202,14 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
     check(session.revision===command.revision,"Your test account has changed. Refresh and check the latest activity.");
     const now=Date.now();
     const {next,delta,detail,status}=simulate(session.snapshot,command,now);
-    const receipt:Receipt={currency:command.action==="sell"?command.currency:"NGN",method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
+    const receipt:Receipt={currency:command.depositCode??command.source??(command.action==="sell"?command.currency:"NGN"),method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
       ref:"DEMO-"+randomUUID().slice(0,8).toUpperCase(),at:new Date(now).toISOString()};
+    if(command.depositCode&&status==="confirmed")receipt.creditedAfter=next[walletKey[command.depositCode]]??0;
+    if(command.source&&command.destination&&status==="confirmed"){
+      receipt.sourceAfter=next[walletKey[command.source]]??0;
+      receipt.destination=command.destination;
+      receipt.received=command.quoted;
+    }
     await db.query("UPDATE raviion_demo.sessions SET revision=revision+1,snapshot=$3 WHERE owner_id=$1 AND area=$2",[...ids,next]);
     await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,command,receipt]);
     await db.query("DELETE FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision<=$3",[...ids,command.revision-49]);
@@ -177,7 +224,7 @@ export function simulate(state:Snapshot,command:Command,now:number){
   const pending=state.pending;
   check(method!=="transfer"||(!command.currency&&!command.bank&&!command.ending&&!command.quoted),"Use the wallet for this payment.");
   const resolving=method==="transfer"&&(scenario==="receive"||scenario==="reject");
-  check(pending?resolving&&pending.action===action&&pending.amount===amount&&pending.option===option:!resolving,
+  check(pending?resolving&&pending.action===action&&pending.amount===amount&&pending.option===option&&pending.depositCode===command.depositCode:!resolving,
     "Refresh and review the pending transfer.");
   const clean={...state};
   delete clean.pending;
@@ -185,6 +232,6 @@ export function simulate(state:Snapshot,command:Command,now:number){
   const adapter=developmentAdapter(method??"wallet");
   const status=resolving?adapter.resolve!(scenario):adapter.start(scenario);
   if(status==="confirmed")return {...result,status};
-  if(status==="pending")clean.pending={action,amount,option};
+  if(status==="pending")clean.pending={action,amount,option,...(command.depositCode?{depositCode:command.depositCode}:{})};
   return {next:clean,delta:0,detail:result.detail,status};
 }

@@ -24,6 +24,7 @@ export function BalanceEye({hidden}: {hidden: boolean}) {
 
 type HeroProps = {
   simulated?:boolean;
+  account?:string;revision?:number;
   preferredCurrency?:string;
   balances: CurrencyBalance[];
   walletAllowed: boolean;
@@ -36,19 +37,36 @@ export function BalanceHero(props:HeroProps) {
 }
 
 export function WalletHero({
-  simulated=false, privacy,
+  simulated=false, privacy,account,revision=0,
   preferredCurrency,balances,
   walletAllowed,
   streak,
 }: HeroProps & {privacy:ReturnType<typeof useBalancePrivacy>}) {
   const [currency, setCurrency] = useState<string>(preferredCurrency??balances[0]?.currency ?? "NGN");
+  const [version,setVersion]=useState(revision);
+  const [saving,setSaving]=useState(false);
+  const [message,notice]=useState("");
+  async function choose(next:string){
+    if(saving||!balances.some(b=>b.currency===next))return;
+    setCurrency(next);notice("");
+    if(!account)return;
+    setSaving(true);
+    try{
+      const res=await fetch("/api/settings/personal",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({account,key:"currency",value:next,revision:version})});
+      if(!res.ok)throw Error();
+      setVersion((await res.json()).revision);
+    }catch{notice("Currency changed here only. Reload to check your saved setting.");}
+    finally{setSaving(false);}
+  }
   useEffect(()=>scheduleRead(()=>{
     if(preferredCurrency){setCurrency(preferredCurrency);return;}
+    if(account)return;
     try {
       const preferred=localStorage.getItem("raviion.home.currency");
       if(preferred&&["NGN","USD","EUR","GBP"].includes(preferred))setCurrency(preferred);
     } catch { /* keep account default */ }
-  }),[preferredCurrency]);
+  }),[preferredCurrency,account]);
   const [hidden, setHidden] = privacy;
   const active = balances.find((b) => b.currency === currency) ?? balances[0];
 
@@ -58,25 +76,36 @@ export function WalletHero({
     <Link className="underline" href="/transactions">View transaction history</Link>
   </section>;
   const foreign=walletAllowed&&simulated&&active.currency!=="NGN";
-  const exchangePath=active.currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+active.currency;
   const [whole,cents]=walletAmount(active.minor,active.currency).split(".");
-  return <section className="rv-balance v7-hero">
+  const money=(tab:string)=>walletAllowed?"/wallet/money?tab="+tab+"&currency="+active.currency:"/kyc";
+  return <><section className="rv-balance v7-hero">
     <Orb/>
     <div className="v7-between">
       <button type="button" onClick={()=>setHidden(h=>!h)} aria-label={hidden?"Show balance":"Hide balance"}>
         {simulated?"Simulated balance":"Available balance"} <BalanceEye hidden={hidden}/>
       </button>
       <label>{active.flag} {active.currency}<V7Icon name="chevron-down" size={14}/>
-        <select aria-label="Currency" value={active.currency} onChange={e=>setCurrency(e.target.value)}>
+        <select aria-label="Currency" value={active.currency} disabled={saving} onChange={e=>void choose(e.target.value)}>
           {balances.map(b=><option key={b.currency} value={b.currency}>{b.currency}</option>)}
         </select>
       </label>
     </div>
     <p>{hidden?"••••••":<>{whole}<span>.{cents}</span></>}</p>
     <small>{hidden?"Balance hidden":streak>0?streak+"-day streak":active.currency+" wallet"}</small>
-    <footer>
-      <Link href={foreign?exchangePath:walletAllowed?"/wallet/fund":"/kyc"}><V7Icon name="plus" size={17}/>{foreign?"Buy "+active.currency:walletAllowed?"Add money":"Verify to fund"}</Link>
-      <Link href={walletAllowed?"/wallet/money?tab=Send":"/kyc"}><V7Icon name="arrow-up-right" size={17}/>{foreign?"Send NGN":"Send"}</Link>
+    <footer className="personal-wallet-actions">
+      <Link href={!walletAllowed?"/kyc":simulated?"/wallet/fund?currency="+active.currency:"/wallet/fund"}><V7Icon name="plus" size={17}/>Add money</Link>
+      <Link href={money(foreign?"International":"Send")}><V7Icon name="arrow-up-right" size={17}/>Send</Link>
+      <Link href={!simulated&&active.currency==="NGN"&&walletAllowed?"/wallet/naira-account":money("Receive")}><V7Icon name="arrow-down-left" size={17}/>Receive</Link>
+      <Link href={money("Exchange")}><V7Icon name="arrow-left-right" size={17}/>Convert</Link>
     </footer>
-  </section>;
+  </section>
+  {message&&<p role="status">{message}</p>}
+  {account&&balances.length>1&&<section className="rv-panel mt-4">
+    <div className="v7-between"><h2>My wallets</h2><Link href="/wallet">View all</Link></div>
+    <div className="mt-3 grid grid-cols-3 gap-2">{balances.filter(b=>b.currency!==active.currency).map(b=>
+      <button key={b.currency} type="button" disabled={saving} onClick={()=>void choose(b.currency)}
+        className="min-w-0 rounded-xl border border-border-soft px-1 py-3 text-sm">
+        {b.flag} {b.currency}<strong className="block break-all tabular-nums">{hidden?"••••":walletAmount(b.minor,b.currency)}</strong>
+      </button>)}</div>
+  </section>}</>;
 }

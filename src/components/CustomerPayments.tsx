@@ -8,7 +8,7 @@ import {WalletHero} from "./BalanceHero";
 import {Tiles} from "./V7Panels";
 import {BANKS,matchesBank} from "@/lib/payout/banks";
 import {parseNaira} from "@/lib/wallet/parseNaira";
-import {exchange,type Currency,type Rates} from "@/lib/demo/exchange";
+import {exchange,walletQuote,walletCodes,walletKey,isWallet,type WalletCode,type Currency,type Rates} from "@/lib/demo/exchange";
 import {choices,actions,price,ready,type Action,type Area,type Desk,type Receipt,type Snapshot} from "@/lib/demo/catalog";
 
 
@@ -23,7 +23,7 @@ const routes:Record<string,Action[]>={
  "/voice":["call"],"/marketplace":["esim","install","renew","market"],"/esim":["esim","install","renew"],"/agent":["agentFund","sale","commission"],
 
 };
-const labels:Partial<Record<Action,string>>={send:"Local transfer",convert:"Convert from naira",issue:"Create card",virtual:"Receive money",sell:"Convert to naira",abroad:"International transfer"};
+const labels:Partial<Record<Action,string>>={send:"Local transfer",convert:"Convert currency",issue:"Create card",virtual:"Receive money",sell:"Convert to naira",abroad:"International transfer"};
 const label=(a:Action)=>labels[a]??actions[a];
 const money=(n:number,currency="NGN")=>new Intl.NumberFormat("en-NG",{style:"currency",currency}).format(n/100);
 const field="mt-1 w-full rounded-xl border border-indigo/20 bg-white px-3 py-3 text-base text-indigo";
@@ -42,7 +42,7 @@ const receiptTime = new Intl.DateTimeFormat("en-GB", {
 function ActivityRow({item:r,short,expanded}:{expanded:boolean;item:Receipt;short:boolean}){
  const [copyStatus,setCopyStatus]=useState("");
  const status=r.status??"confirmed";
- const direction=r.delta>0?"Money in":r.delta<0?"Money out":"No naira movement";
+ const direction=r.creditedAfter!==undefined?"Money in":r.sourceAfter!==undefined?"Money out":r.delta>0?"Money in":r.delta<0?"Money out":"No naira movement";
  async function copyReference(){
    try{await navigator.clipboard.writeText(r.ref);setCopyStatus("Copied");}
    catch{setCopyStatus("Select the reference to copy it manually.");}
@@ -50,7 +50,7 @@ function ActivityRow({item:r,short,expanded}:{expanded:boolean;item:Receipt;shor
  return <details open={expanded} className="border-b border-indigo/10 text-sm">
    <summary className="flex cursor-pointer list-none items-center gap-2 py-4">
     <span aria-hidden className={"grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg "+(r.delta>0?"bg-green-50 text-green-800":"bg-indigo/5 text-indigo")}>
-      {status==="pending"?"…":status==="failed"?"!":r.delta>0?"↙":r.delta<0?"↗":"•"}
+      {status==="pending"?"…":status==="failed"?"!":r.creditedAfter!==undefined?"↙":r.sourceAfter!==undefined?"↗":r.delta>0?"↙":r.delta<0?"↗":"•"}
     </span>
     <span className="min-w-0 flex-1"><strong>{label(r.action)}</strong>
       <small className="block text-text-secondary">{receiptTime.format(new Date(r.at))} WAT</small>
@@ -63,8 +63,8 @@ function ActivityRow({item:r,short,expanded}:{expanded:boolean;item:Receipt;shor
    </summary>
    <div className="mb-3 grid gap-2 break-words rounded-xl bg-indigo/5 p-3">
     <b>Simulated receipt</b><p>{r.detail}</p>
-    <p>{direction} · {money(r.delta)}{r.method?" · "+r.method:""}</p>
-    {!short&&<p>Balance after transaction {money(r.balance)}</p>}
+    <p>{direction} · {r.creditedAfter!==undefined||r.sourceAfter!==undefined?money(r.amount,r.currency):money(r.delta)}{r.method?" · "+r.method:""}</p>
+    {!short&&<p>Balance after transaction {r.creditedAfter!==undefined?money(r.creditedAfter,r.currency):r.sourceAfter!==undefined?money(r.sourceAfter,r.currency):money(r.balance)}</p>}
     <p className="select-all break-all">{r.ref}</p>
     <button type="button" onClick={copyReference} className="min-h-11 text-left font-bold underline">Copy reference</button>
     <span role="status">{copyStatus}</span>
@@ -79,7 +79,7 @@ export function Activity({items,short=false,reference=""}:{items:Receipt[];short
  const term=search.trim().toLowerCase();
  const visible=items.filter(r=>{
    const status=r.status??"confirmed";
-   const match=filter==="All"||(filter==="Money in"&&r.delta>0)||(filter==="Money out"&&r.delta<0)||filter.toLowerCase()===status;
+   const match=filter==="All"||(filter==="Money in"&&(r.creditedAfter!==undefined||(r.sourceAfter!==undefined?r.action==="convert":r.delta>0)))||(filter==="Money out"&&(r.sourceAfter!==undefined||r.delta<0))||filter.toLowerCase()===status;
    return match&&[label(r.action),r.ref,status,r.detail,r.method,r.currency??"NGN",money(r.amount,r.currency),(r.amount/100).toFixed(2)]
     .join(" ").toLowerCase().includes(term);
  });
@@ -106,7 +106,7 @@ export function PaymentRoute({children,sample}:{sample:boolean;children:React.Re
  const tab=search.get("tab");
  const start=tab==="Exchange"?"convert":tab==="Request"?"request":tab==="Receive"?"virtual":tab==="International"?"abroad":undefined;
  if(!list&&!["/transactions","/wallet/history","/wallet/activity"].includes(path))return children;
- return <Flow key={path+search.toString()} path={path} list={list??[]} start={start} reference={search.get("ref")??""}/>;
+ return <Flow from={search.get("currency")} key={path+search.toString()} path={path} list={list??[]} start={start} reference={search.get("ref")??""}/>;
 }
 function ReceivingAccount({account,link=false}:{account:string;link?:boolean}){
  const [note,notify]=useState("");
@@ -140,11 +140,13 @@ export function SampleWallet({initial,children,account,preferredCurrency}:{prefe
 const inputs:Partial<Record<Action,string>>={airtime:"Mobile number",data:"Mobile number",international:"International phone",roaming:"International phone",
  router:"Router number",betting:"Customer ID",electricity:"Meter number",cable:"Decoder number",fees:"Student reference",tuition:"Student reference",request:"Phone number",
  abroad:"Destination account",send:"Account number",withdraw:"Account number"};
-function Flow({path,list,start,business=false,reference}:{reference?:string;path:string;list:Action[];start?:Action;business?:boolean}){
+function Flow({path,list,start,business=false,reference,from}:{from?:string|null;reference?:string;path:string;list:Action[];start?:Action;business?:boolean}){
  const area:Area=business?"business":path==="/agent"?"agent":"personal";
  const endpoint=business?"/api/business/payment-tests?area=business":"/api/demo?area="+area;
  const router=useRouter();
  const [data,set]=useState<Data>(),[selected,choose]=useState<Action>(start&&list.includes(start)?start:list[0]);
+ const [source,setSource]=useState<WalletCode>(isWallet(from)?from:"NGN");
+ const [destination,setDestination]=useState<WalletCode>(isWallet(from)&&from!=="NGN"?"NGN":"USD");
  const [search,filter]=useState("");
  const [savedIndex,selectSaved]=useState("");
  const [amount,enter]=useState(""),[number,setNumber]=useState(""),[bank,setBank]=useState(""),[banks,loadBanks]=useState<Bank[]>([]);
@@ -170,7 +172,10 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
  const action=pending?.action??(available.includes(selected)?selected:available[0]??list[0]);
  const fixed=action?pending?.amount??price(action,s):undefined,n=fixed??parseNaira(amount)??0;
  const fx=["convert","abroad","sell"].includes(action),domestic=["withdraw","send"].includes(action);
- const code=action==="sell"?currency:"NGN",quoted=fx?exchange(n,rates,currency,action==="sell"):0;
+ const pair=area==="personal"&&path==="/wallet/money"&&(action==="convert"||action==="abroad");
+ const funding=area==="personal"&&(action==="fund"||action==="virtual");
+ const depositCode=pending?pending.depositCode:funding?source:undefined;
+ const code=funding?(depositCode??"NGN"):pair?source:action==="sell"?currency:"NGN",quoted=pair?walletQuote(n,rates,source,destination):fx?exchange(n,rates,currency,action==="sell"):0;
  const title=path.startsWith("/cards")?"My cards":path==="/wallet/money"?"Send & convert":list.length?label(action):"Activity";
  const saved=[...banks.map(b=>({code:b.bank_code,name:b.bank_name,ending:b.account_number_last4})),...(s.banks??[]).map(b=>({...b,name:BANKS.find(x=>x.code===b.code)?.name??"Bank"}))];
  const bankList=BANKS.filter(b=>matchesBank(b,search));
@@ -183,9 +188,9 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
    lock.current=true;wait(true);say("");
    try{
     const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current},
-      body:JSON.stringify({action,amount:n,option:pending?.option??(action==="sale"?option:0),revision:data.revision,method,scenario,pin,
-       bank:domestic?bank:undefined,ending:inputs[action]?number.slice(-4):undefined,currency:fx?currency:undefined,quoted:fx?quoted:undefined,
-       selection:choices[action]?.[option]})});
+      body:JSON.stringify({action,depositCode,amount:n,option:pending?.option??(action==="sale"?option:0),revision:data.revision,method,scenario,pin,
+       bank:domestic?bank:undefined,ending:inputs[action]?number.slice(-4):undefined,source:pair?source:undefined,destination:pair?destination:undefined,currency:fx&&!pair?currency:undefined,quoted:fx?quoted:undefined,
+       selection:pair?undefined:choices[action]?.[option]})});
     const result=await r.json();
     if(!r.ok){say(result.error??"Check the details and try again.");return;}
     set({...data,...result});stamp(Date.parse(result.receipt.at));reset(action);done(result.receipt);router.refresh();
@@ -197,6 +202,7 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
    if((fixed===undefined&&!n)||n>100000000){say("Enter a positive amount up to 1,000,000.");return;}
    if(domestic&&!bank){say("Choose your bank.");return;}
    if(inputs[action]&&!savedIndex&&!(domestic?/^\d{10}$/:/^\d{4,20}$/).test(number)){say(domestic?"Enter the ten-digit account number.":"Check the "+inputs[action]?.toLowerCase()+".");return;}
+   if(pair&&n>(s[walletKey[source]]??0)){say("Insufficient "+source+" balance.");return;}
    if(fx&&!quoted){say("Increase the amount to receive at least one minor unit.");return;}
    say("");setPin("");key.current=crypto.randomUUID();confirm(true);
  }
@@ -210,11 +216,11 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
     <p>Spent {money(s.spent)} of {money(s.limit)}</p></section>}
   {receipt&&<section className="rv-panel" role="status"><h2>{label(receipt.action)} · {receipt.status}</h2>
     <strong>{money(receipt.amount,receipt.currency)}</strong><p>{receipt.detail}</p><p>{receipt.ref}</p>
-    <p>Balance {money(receipt.balance)}</p><button className="mt-3 underline" onClick={()=>done(undefined)}>Done</button></section>}
+    <p>Balance {receipt.creditedAfter!==undefined?money(receipt.creditedAfter,receipt.currency):receipt.sourceAfter!==undefined?money(receipt.sourceAfter,receipt.currency):money(receipt.balance)}</p><button className="mt-3 underline" onClick={()=>done(undefined)}>Done</button></section>}
   {list.length>0&&(!receipt||pending)&&<section className="rv-panel grid gap-4">
-    <div className="v7-between"><b>{area==="agent"?"Simulated float":"Simulated balance"}</b><strong>{money(s.balance)}</strong></div>
+    <div className="v7-between"><b>{area==="agent"?"Simulated float":"Simulated balance"}</b><strong>{money(s[walletKey[code]]??0,code)}</strong></div>
     {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
-    {data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
+    {code==="NGN"&&data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
     {path==="/esim"&&s.esim!=="none"&&<p>3 GB · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
     {action==="spend"&&<p>Sample supermarket · Visa ending 4242</p>}
     {action==="virtual"&&!pending&&<p>Enter the amount to receive. Review it, then confirm the incoming transfer to credit your test balance.</p>}
@@ -227,8 +233,8 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
     {!hasPin?<Link className={button} href={(business?"/business-account/settings/pin":"/settings/pin")+"?next="+encodeURIComponent(path)}>Set transaction PIN</Link>:
      review?<form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit(pending?"receive":method==="transfer"?"pending":"approve");}}>
       <strong className="text-2xl">{money(n,code)}</strong>
-      <p>{choices[action]?.[option]} {savedIndex?saved.find(b=>b.code===bank&&b.ending===number)?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
-      {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</p>}
+      <p>{pair?source+" → "+destination:choices[action]?.[option]} {savedIndex?saved.find(b=>b.code===bank&&b.ending===number)?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
+      {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,pair?destination:action==="sell"?"NGN":currency)}</p>}
       <label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" className={field} value={pin} maxLength={4} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
       <button className={button} disabled={busy||pin.length!==4}>{busy?"Processing…":pending?"Confirm receipt":"Confirm"}</button>
       {pending&&<button type="button" disabled={busy||pin.length!==4} onClick={()=>void submit("reject")}>Reject transfer</button>}
@@ -242,14 +248,21 @@ function Flow({path,list,start,business=false,reference}:{reference?:string;path
           onChange={e=>{filter(e.target.value);setBank("");}}/></label>
           <label>Bank<select className={field} value={bank} onChange={e=>setBank(e.target.value)}><option value="">{bankList.length?"Choose bank ("+bankList.length+")":"No matching banks"}</option>{bankList.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label></>}
        </>}
-       {choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
+       {funding&&!pending&&<label>Destination wallet<select className={field} value={source} onChange={e=>{if(isWallet(e.target.value)){setSource(e.target.value);enter("");say("");}}}>{walletCodes.map(c=><option key={c}>{c}</option>)}</select></label>}
+       {pair&&<>
+        <label>From wallet<select className={field} value={source} onChange={e=>{const v=e.target.value;if(isWallet(v)){if(v===destination)setDestination(source);setSource(v);setNumber("");say("");}}}>{walletCodes.map(c=><option key={c}>{c}</option>)}</select></label>
+        <p>Available {money(s[walletKey[source]]??0,source)}</p>
+        <label>Destination<select className={field} value={destination} onChange={e=>{const v=e.target.value;if(isWallet(v)){setDestination(v);setNumber("");say("");}}}>{walletCodes.filter(c=>c!==source).map(c=><option key={c} value={c}>{c} · {({GBP:"United Kingdom",USD:"United States",EUR:"Euro area",NGN:"Nigeria"})[c]}</option>)}</select></label>
+        <p>Spread {Number((rates.spread*100).toFixed(4))}% included in the quote</p>
+       </>}
+       {!pair&&choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
        {action==="fund"&&!option&&<p>Visa •••• 4242 · 12/34</p>}
        {inputs[action]&&!savedIndex&&<label>{inputs[action]}<input inputMode="numeric" autoComplete="off" className={field} maxLength={20} value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,""))}/><small>Use a fictional number. Only the last four digits are saved.</small></label>}
-       {fx&&<>{action!=="abroad"&&<label>Currency<select className={field} value={currency} onChange={e=>setCurrency(e.target.value as Currency)}>{["USD","GBP","EUR"].map(c=><option key={c}>{c}</option>)}</select></label>}
+       {fx&&!pair&&<>{action!=="abroad"&&<label>Currency<select className={field} value={currency} onChange={e=>setCurrency(e.target.value as Currency)}>{["USD","GBP","EUR"].map(c=><option key={c}>{c}</option>)}</select></label>}
          <p>1 {currency} = {money(rates[currency]*100)} · Spread {Number((rates.spread*100).toFixed(4))}%</p>
          <p>Available {money(currency==="USD"?s.usd:currency==="GBP"?s.gbp??0:s.eur??0,currency)}</p></>}
        {fixed===undefined?<label>Amount ({code})<input className={field} inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>enter(e.target.value)}/></label>:fixed>0?<strong>{money(fixed)}</strong>:null}
-       {fx&&<strong>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,action==="sell"?"NGN":currency)}</strong>}
+       {fx&&<strong>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,pair?destination:action==="sell"?"NGN":currency)}</strong>}
       </>}
       <button className={button} onClick={proceed}>Review {fx?action==="abroad"?"transfer":"conversion":action==="issue"?"card order":action==="fund"||action==="virtual"?"deposit":domestic?"transfer":label(action).toLowerCase()}</button>
      </>}

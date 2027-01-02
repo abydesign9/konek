@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "dev:personal": "node scripts/personal-dev.mjs",
     "dev": "node scripts/raviion-icons.mjs && next dev --webpack",
     "build": "node scripts/raviion-icons.mjs && next build --webpack",
     "start": "next start",

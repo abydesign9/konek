@@ -27,7 +27,7 @@ async function handle(req:Request){
     if(typeof data?.pin!=="string")return reply({error:"Enter your transaction PIN."},400);
     await verifyPin(owner,data.pin);
     delete data.pin;
-    if(["convert","sell","abroad"].includes(data.action)&&(!data.quoted||!data.currency))return reply({error:"Review the exchange rate."},400);
+    if(["convert","sell","abroad"].includes(data.action)&&(!data.quoted||(!data.currency&&!data.source)))return reply({error:"Review the exchange rate."},400);
     const receipt=await perform(owner,area,req.headers.get("Idempotency-Key")??"",data);
     return reply({receipt,...await desk(owner,area)});
   }catch(e){

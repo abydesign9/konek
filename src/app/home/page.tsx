@@ -1,5 +1,4 @@
-import {consumerCheckoutAllowed} from "@/lib/security/programmes";
-import {desk} from "@/lib/demo/service";
+import {signedInHome} from "@/lib/wallet/home";
 import {Activity} from "@/components/CustomerPayments";
 import { HomeLayout } from "@/components/HomeLayout";
 import {SpendingPlan} from "@/components/SpendingPlan";
@@ -8,12 +7,9 @@ import {formatMoney,txnTypeLabel,formatDateTime} from "@/lib/format";
 import {SPEND_TYPES} from "@/lib/admin/metrics";
 
 import Link from "next/link";
-import {personal} from "@/lib/profile/personal";
 import { redirect } from "next/navigation";
-import { getSessionUserId } from "@/lib/auth/session";
 import { getKycStatus } from "@/lib/kyc/kycService";
 import { query } from "@/lib/db";
-import { personalBalances } from "@/lib/wallet/personalBalances";
 import { getStreak } from "@/lib/rewards/getStreak";
 import { listActiveInAppMessages } from "@/lib/notifications/inAppMessages";
 import { NetworkLogo } from "@/components/NetworkLogo";
@@ -60,44 +56,12 @@ interface Beneficiary {
 export default async function HomeDashboard() {
 
 
-  const userId = await getSessionUserId();
-
-
-  if (!userId) redirect("/login");
-  const saved=await personal(userId);
-
-
-
+  const home=await signedInHome();
+  if(!home) redirect("/login");
+  const {owner:userId,saved,simulation,balances:walletBalances,firstName,avatar,unread}=home;
   const [
-    rows,
-    existingBalances,
-    streak,
-
-    carousel,
-    recent,
-    latest,
-    spend,
-    beneficiaries,
-    kyc,
+    streak,carousel,recent,latest,spend,beneficiaries,kyc
   ] = await Promise.all([
-
-
-    query<{
-      phone: string;
-      full_name: string | null;
-      avatar_url:string|null;
-    }>(
-      `SELECT phone, full_name, avatar_url FROM users WHERE id = $1`,
-      [userId]
-    ).then((r)=>r.rows),
-
-
-
-
-    personalBalances(userId),
-
-
-
     getStreak(userId),
 
 
@@ -163,28 +127,6 @@ export default async function HomeDashboard() {
 
   // Identity is verified via BVN OR NIN — either reaches the transact tier.
   const walletAllowed = kyc.bvnVerified || kyc.ninVerified || kyc.tier >= 1;
-
-  const simulation=consumerCheckoutAllowed()?await desk(userId,"personal"):null;
-  const walletBalances = !simulation ? existingBalances : [
-    { currency: "NGN" as const, flag: "🇳🇬", minor: simulation.state.balance ?? 0 },
-    { currency: "USD" as const, flag: "🇺🇸", minor: simulation.state.usd ?? 0 },
-    { currency: "GBP" as const, flag: "🇬🇧", minor: simulation.state.gbp ?? 0 },
-    { currency: "EUR" as const, flag: "🇪🇺", minor: simulation.state.eur ?? 0 },
-  ];
-
-
-
-  const phone = rows[0]?.phone;
-
-
-  const firstName =
-    rows[0]?.full_name
-    ||
-    phone?.slice(-4)
-    ||
-    "there";
-
-
 
   const BUY_PATH: Record<RecentPurchase["type"], string> = {
     airtime: "/buy/airtime",
@@ -288,7 +230,7 @@ export default async function HomeDashboard() {
       <header className="flex items-center justify-between px-4 pb-3 pt-5 sm:px-2 lg:pb-6 lg:pt-10">
 
         <Link href="/profile" className="flex min-w-0 items-center gap-3">
-          <Avatar value={rows[0]?.avatar_url} name={firstName} size={44}/>
+          <Avatar value={avatar} name={firstName} size={44}/>
           <div className="min-w-0">
             <p className="text-xs font-medium text-text-secondary">Welcome back</p>
             <h1 className="truncate text-xl font-bold capitalize text-indigo">{firstName}</h1>
@@ -297,17 +239,18 @@ export default async function HomeDashboard() {
         <div className="flex items-center gap-2">
 
 
+          <Link href="/support" aria-label="Customer support" className="raviion-tile grid h-11 w-11 place-items-center rounded-full bg-white"><V7Icon name="headphones"/></Link>
           <Link
             href="/notifications"
-            aria-label="Notifications"
+            aria-label={unread?"Notifications, "+unread+" unread":"Notifications"} style={{position:"relative"}}
             className="raviion-tile flex h-11 w-11 items-center justify-center rounded-full bg-white raviion-card-shadow"
           >
 
-            <V7Icon name="bell"/>
+            <V7Icon name="bell"/>{unread>0&&<span className="absolute -right-1 -top-1 rounded-full bg-indigo px-1.5 text-xs font-bold text-white">{unread>99?"99+":unread}</span>}
           </Link>
         </div>
       </header>
-      {!walletAllowed && (
+      {!walletAllowed && !simulation && (
 
         <section className="mb-4 px-5 sm:px-2">
 
@@ -325,7 +268,6 @@ export default async function HomeDashboard() {
             <p className="text-sm text-indigo/70">
 
               A quick verification unlocks funding, payments and eSIMs.
-              Takes under a minute →
 
             </p>
 
@@ -344,7 +286,7 @@ export default async function HomeDashboard() {
 
       <HomeLayout saved={saved.layout} account={userId} summary={<div className="min-w-0 space-y-4">
       <section>
-        <BalanceHero simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
+        <BalanceHero account={userId} revision={saved.currency?.revision??0} simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
       </section>
 
       {carousel.length > 0 && (
@@ -379,7 +321,7 @@ export default async function HomeDashboard() {
 
       )}
       </div>} widgets={{
-        actions: <QuickActions/>,
+        actions: <QuickActions personal/>,
         favourites: beneficiaries.length > 0 ? (
 
         <section className="rv-panel">

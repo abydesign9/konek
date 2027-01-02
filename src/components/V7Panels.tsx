@@ -7,9 +7,9 @@ export function Tiles({items}:{items:Tile[]}) {
   return <div className="v7-tiles">{items.map(([label,href,icon])=>
     <Link href={href} key={href}><span className="v7-icon"><V7Icon name={icon}/></span>{label}</Link>)}</div>;
 }
-export function QuickActions(){
+export function QuickActions({personal=false}:{personal?:boolean}={}){
   return <section className="rv-panel"><div className="v7-between"><h2>Quick actions</h2><Link href="/connect">View all</Link></div>
-    <Tiles items={[everyday[0],["Data","/buy/data","wifi"],everyday[2],["More","/connect","layout-grid"]]}/></section>;
+    <Tiles items={personal?[...everyday,["Education","/education","graduation-cap"],["Travel eSIM","/marketplace","plane"],["Send abroad","/wallet/money?tab=International","globe"],["View all","/connect","layout-grid"]]:[everyday[0],["Data","/buy/data","wifi"],everyday[2],["More","/connect","layout-grid"]]}/></section>;
 }
 export function MenuPanel({title,items}:{title:string;items:[string,string,string,Glyph][]}){
   return <section className="rv-panel v7-menu"><h2>{title}</h2>

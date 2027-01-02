@@ -136,4 +136,21 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     await perform(other,"personal",key,confirmation);
     expect((await desk(other,"personal")).state.balance).toBe(initial.state.balance+30000);
   });
+
+  it("keeps a pending euro deposit locked to its own wallet across retries",async()=>{
+    const initial=await desk(other,"personal");
+    const data={action:"virtual",depositCode:"EUR",amount:2300,option:0,method:"transfer",revision:initial.revision,scenario:"pending"};
+    await perform(other,"personal",randomUUID(),data);
+    const pending=await desk(other,"personal");
+    expect(pending.state.eur).toBe(initial.state.eur);
+    const confirm={...data,revision:pending.revision,scenario:"receive"};
+    await expect(perform(other,"personal",randomUUID(),{...confirm,depositCode:"GBP"})).rejects.toThrow();
+    const key=randomUUID();
+    await perform(other,"personal",key,confirm);
+    await perform(other,"personal",key,confirm);
+    const final=await desk(other,"personal");
+    expect(final.state.eur).toBe((initial.state.eur??0)+2300);
+    expect(final.state.balance).toBe(initial.state.balance);
+    expect(final.history[0].currency).toBe("EUR");
+  });
 });

@@ -117,3 +117,47 @@ it.skipIf(!process.env.DATABASE_URL)("signed-in Personal, Business and MFA Admin
  expect((await csv()).status).toBe(401);
  }finally{workspace=null;vi.unstubAllEnvs();jar.clear();portal="personal";}
 });
+
+it.skipIf(!process.env.DATABASE_URL)("signs in, saves the home wallet and refreshes both balances after test checkout",async()=>{
+ const {rows:[db]}=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND inet_server_addr() IS NULL AS ok");
+ expect(db.ok).toBe(true);
+ const {signedInHome}=await import("@/lib/wallet/home");
+ const {POST:save}=await import("@/app/api/settings/personal/route");
+ const {POST:pay}=await import("@/app/api/demo/route");
+ const {currentRates}=await import("@/lib/demo/service");
+ const {walletQuote}=await import("@/lib/demo/exchange");
+ const {setPin}=await import("@/lib/auth/pin");
+ const id=randomUUID(),email=id+"@example.invalid",password=randomUUID();
+ jar.clear();portal="personal";
+ try{
+  for(const [key,value] of Object.entries({SESSION_SECRET:randomUUID(),PII_MASTER_KEY:randomBytes(32).toString("base64"),
+    APP_ENV:"test",RAVIION_ISOLATED_CHECKOUT:"true",NEXT_PUBLIC_TEST_CHECKOUT:"true",ENABLE_MOCKS:"false",
+    KONEK_PROVIDER_DISABLED:"true",KONEK_PROGRAMME_REVOKED:"true"}))vi.stubEnv(key,value);
+  expect(await signedInHome()).toBeNull();
+  await query("INSERT INTO users(id,email,full_name,password_hash,referral_code) VALUES($1,$2,'Ada Test',$3,$4)",[id,email,await bcrypt.hash(password,4),id.slice(0,8)]);
+  const signIn=()=>login(new NextRequest("https://fixture.invalid/api/auth/login",{method:"POST",body:JSON.stringify({email,password})}));
+  expect((await signIn()).status).toBe(200);
+  const home=await signedInHome();
+  expect(home?.firstName).toBe("Ada");
+  expect(home?.balances.map(x=>x.currency)).toEqual(["NGN","USD","GBP","EUR"]);
+  const preference=(account:string)=>save(new Request("https://fixture.invalid/api/settings/personal",{method:"POST",body:JSON.stringify({account,key:"currency",value:"GBP",revision:0})}));
+  expect((await preference(randomUUID())).status).toBe(409);
+  expect((await preference(id)).status).toBe(200);
+  await setPin(id,"3826");
+  const amount=1000000,quoted=walletQuote(amount,await currentRates(),"NGN","GBP"),request=randomUUID();
+  const checkout=(price:number,pin="3826")=>pay(new Request("https://fixture.invalid/api/demo?area=personal",{method:"POST",headers:{"Idempotency-Key":request},body:JSON.stringify({action:"convert",source:"NGN",destination:"GBP",amount,quoted:price,revision:0,option:0,method:"wallet",scenario:"approve",pin})}));
+  expect((await checkout(quoted,"1111")).status).toBe(403);
+  expect((await checkout(quoted+1)).status).toBe(409);
+  expect((await checkout(quoted)).status).toBe(200);
+  expect((await checkout(quoted)).status).toBe(200);
+  jar.clear();
+  expect((await signIn()).status).toBe(200);
+  const after=await signedInHome();
+  expect(after?.saved.currency?.value).toBe("GBP");
+  expect(after?.simulation?.state.balance).toBe(Number(home?.simulation?.state.balance)-amount);
+  expect(after?.simulation?.state.gbp).toBe(quoted);
+  expect(after?.simulation?.history).toHaveLength(1);
+  portal="business";
+  expect(await signedInHome()).toBeNull();
+ }finally{jar.clear();portal="personal";vi.unstubAllEnvs();}
+});
