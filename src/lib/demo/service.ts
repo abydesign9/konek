@@ -156,7 +156,11 @@ export function apply(s:Snapshot,cmd:Command,now:number){
     case "freeze":next.card="frozen";break;
     case "limit":check(n>=s.spent,"The limit cannot be lower than what you’ve spent.");next.limit=n;break;
     case "spend":check(s.spent+n<=s.limit,"This payment exceeds your test card limit.");next.spent+=n;delta=-n;break;
-    case "esim":next.esim="ready";next.esimPlan=plan?.id;next.expires=now+duration;delta=-n;break;
+    case "esim":
+      if(s.esim==="installed"&&s.expires>now){
+        next.installedPlans=[{id:s.esimPlan,expires:s.expires},...(s.installedPlans??[]).filter(p=>p.expires>now)];
+      }
+      next.esim="ready";next.esimPlan=plan?.id;next.expires=now+duration;delta=-n;break;
     case "install":next.esim="installed";break;
     case "renew":next.expires=Math.max(now,s.expires)+duration;delta=-n;break;
     case "schedule":next.schedule=n;break;

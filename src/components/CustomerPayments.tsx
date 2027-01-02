@@ -233,6 +233,10 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
     <div className="v7-between"><b>{area==="agent"?"Simulated float":"Simulated balance"}</b><strong>{money(s[walletKey[code]]??0,code)}</strong></div>
     {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
     {code==="NGN"&&data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
+    {path==="/esim"&&s.installedPlans?.filter(p=>p.expires>checked).map((p,i)=>{
+     const old=findProduct("esim",p.id);
+     return <p key={i}>{old?old.country+" · "+old.label:"Travel eSIM"} · installed · Expires {new Date(p.expires).toLocaleDateString("en-GB")}</p>;
+    })}
     {path==="/esim"&&s.esim!=="none"&&<p>{activePlan?activePlan.country+" · "+activePlan.label:"Travel eSIM"} · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
     {action==="spend"&&<p>Sample supermarket · Visa ending 4242</p>}
     {action==="virtual"&&!pending&&<p>Enter the amount to receive. Review it, then confirm the incoming transfer to credit your test balance.</p>}

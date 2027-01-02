@@ -13,3 +13,9 @@ it("round trips the published plans and rejects other services",()=>{
  expect(cost(products("data","NG")[0])).toBe(10000);
  expect(cost(products("fees","GB")[0],{EUR:1600,USD:1500,GBP:2000,spread:0})).toBe(15000000);
 });
+
+import {ready,type Snapshot} from "./catalog";
+it("keeps the catalogue open after installation and protects uninstalled plans",()=>{
+ expect(ready("esim",{esim:"installed",expires:100} as Snapshot,10)).toBe(true);
+ expect(ready("esim",{esim:"ready",expires:100} as Snapshot,10)).toBe(false);
+});
