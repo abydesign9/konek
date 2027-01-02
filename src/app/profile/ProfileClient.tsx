@@ -2,22 +2,30 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import {V7Icon} from "@/components/V7Icon";
 import {MenuPanel} from "@/components/V7Panels";
 import type { ProfileData } from "@/lib/profile/getProfile";
 
 export function ProfileClient({ initial }: { initial: ProfileData | null }) {
-  const router = useRouter();
+  const [logoutError, setLogoutError] = useState(false);
   // Server-rendered data — renders immediately, no fetch waterfall.
   const [profile] = useState<ProfileData | null>(initial);
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
     setLoggingOut(true);
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    setLogoutError(false);
+    try {
+      const res = await fetch("/api/auth/logout", {
+        method: "POST", headers: { Accept: "application/json" }, redirect: "error"
+      });
+      if (!res.ok || !(await res.json()).ok) throw new Error();
+      window.location.replace("/login");
+    } catch {
+      setLogoutError(true);
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -52,7 +60,7 @@ export function ProfileClient({ initial }: { initial: ProfileData | null }) {
         ["Favourites","Saved recipients","/wallet/money?tab=Send","user"],
         ["Security & devices","Manage your sessions","/settings/sessions","shield"]
       ]}/>
-      {/* ---------- Log out ---------- */}
+      {logoutError && <p role="alert">Couldn’t confirm sign-out. Check your connection and try again.</p>}
       <button
         onClick={logout}
         disabled={loggingOut}
