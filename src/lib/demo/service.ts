@@ -1,3 +1,5 @@
+import {destinationCurrency} from "./countries";
+import {cost,findProduct} from "./products";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {getFxRateConfig} from "@/lib/fx";
 import {rates as transferRates} from "@/lib/money/transfers";
@@ -26,7 +28,7 @@ function areaOf(value:unknown):Area {
   check(value==="business" || consumerCheckoutAllowed(),"Test payments unavailable.");
   return value as Area;
 }
-type Command={depositCode?:WalletCode;source?:WalletCode;destination?:WalletCode;selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
+type Command={recipientCountry?:string;planId?:string;depositCode?:WalletCode;source?:WalletCode;destination?:WalletCode;selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
 function validate(area:Area,input:unknown):Command {
   check(input&&typeof input==="object","Check the details.");
   const {action,amount,option,revision}=input as Command;
@@ -50,6 +52,16 @@ function validate(area:Area,input:unknown):Command {
     check(quoted!==undefined&&currency===undefined,"Review the current price.");
     check(action!=="abroad"||!!ending,"Check the destination account.");
     meta.source=source;meta.destination=destination;
+  }
+  const {recipientCountry}=input as Command;
+  if(recipientCountry!==undefined){
+    check(action==="abroad"&&typeof recipientCountry==="string"&&!!destinationCurrency(recipientCountry)&&destinationCurrency(recipientCountry)===(destination??currency),"Check the destination country.");
+    meta.recipientCountry=recipientCountry;
+  }
+  const {planId}=input as Command;
+  if(planId!==undefined){
+    check(area==="personal"&&typeof planId==="string"&&findProduct(action,planId)&&!(input as Command).selection,"Choose a listed plan.");
+    meta.planId=planId;
   }
   const selection=(input as Command).selection;
   if(selection!==undefined){
@@ -82,7 +94,10 @@ const week=7*86400000;
 export function apply(s:Snapshot,cmd:Command,now:number){
   const {action:a,amount:n,option}=cmd;
   check(ready(a,s,now),"This action is no longer available. Refresh the demo.");
-  const required=price(a,s);
+  const plan=a==="renew"?findProduct("esim",s.esimPlan):findProduct(a,cmd.planId);
+  check(!(cmd.planId||(a==="renew"&&s.esimPlan))||plan,"Select a current plan.");
+  const required=cost(plan,cmd.rates)??price(a,s);
+  const duration=plan?.days?plan.days*86400000:week;
   check(required===undefined?n>0:n===required,"Check the amount and try again.");
   let delta=0;
   let detail=options[a]?.[option]??actions[a];
@@ -141,9 +156,9 @@ export function apply(s:Snapshot,cmd:Command,now:number){
     case "freeze":next.card="frozen";break;
     case "limit":check(n>=s.spent,"The limit cannot be lower than what you’ve spent.");next.limit=n;break;
     case "spend":check(s.spent+n<=s.limit,"This payment exceeds your test card limit.");next.spent+=n;delta=-n;break;
-    case "esim":next.esim="ready";next.expires=now+week;delta=-n;break;
+    case "esim":next.esim="ready";next.esimPlan=plan?.id;next.expires=now+duration;delta=-n;break;
     case "install":next.esim="installed";break;
-    case "renew":next.expires=Math.max(now,s.expires)+week;delta=-n;break;
+    case "renew":next.expires=Math.max(now,s.expires)+duration;delta=-n;break;
     case "schedule":next.schedule=n;break;
     case "cancel":next.schedule=0;break;
     case "sale":{
@@ -165,6 +180,8 @@ export function apply(s:Snapshot,cmd:Command,now:number){
     case "call":case "vendor":delta=-n;break;
     default:throw new DemoError("Choose an available action.");
   }
+  if(cmd.recipientCountry)detail=cmd.recipientCountry+" · "+detail;
+  if(plan)detail=plan.country+" · "+plan.label;
   if(cmd.selection)detail=cmd.selection+" · "+detail;
   if(cmd.ending){
     if(cmd.bank&&["send","withdraw"].includes(a)){
@@ -189,7 +206,7 @@ export async function desk(owner:string,value:unknown):Promise<Desk>{
 export async function perform(owner:string,value:unknown,requestId:string,input:unknown){
   const area=areaOf(value),command=validate(area,input);
   check(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requestId),"Check the reference.");
-  if(["convert","sell","abroad"].includes(command.action))command.rates=await currentRates();
+  if(command.planId||["renew","convert","sell","abroad"].includes(command.action))command.rates=await currentRates();
   return withTransaction(async db=>{
     const ids=[owner,area];
     await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",[...ids,initial()]);

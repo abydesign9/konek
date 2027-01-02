@@ -35,7 +35,7 @@ export type Pending={depositCode?:import("./exchange").WalletCode;action:Action;
 export type Snapshot={
   pending?:Pending;gbp?:number;eur?:number;savings?:number;banks?:{code:string;ending:string}[];
   balance:number; usd:number; card:"none"|"active"|"frozen"; limit:number; spent:number;
-  esim:"none"|"ready"|"installed"; expires:number; commission:number; sales:number;
+  esimPlan?:string; esim:"none"|"ready"|"installed"; expires:number; commission:number; sales:number;
   schedule:number; request:number; payer:string; invoice:number; customer:string; lastCustomer:string; refundable:number;
 };
 export type Receipt={creditedAfter?:number;sourceAfter?:number;destination?:string;received?:number;currency?:string;method?:string;status?:"confirmed"|"pending"|"failed";action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
@@ -56,7 +56,7 @@ export function ready(a:Action,s:Snapshot,now:number){
     case "issue":return s.card==="none";
     case "unfreeze":return s.card==="frozen";
     case "freeze":case "limit":case "spend":return s.card==="active";
-    case "esim":return s.esim==="none";
+    case "esim":return s.esim==="none"||s.expires<=now;
     case "install":return s.esim==="ready"&&s.expires>now;
     case "renew":return s.esim!=="none";
     case "schedule":return !s.schedule;

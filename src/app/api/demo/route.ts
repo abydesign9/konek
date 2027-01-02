@@ -24,6 +24,7 @@ async function handle(req:Request){
     if(req.method==="GET")return reply({account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
     await checkRateLimit("demo:"+owner,40,60000);
     const data=JSON.parse(await boundedText(req,2048));
+    if(area==="personal"&&["esim","fees","tuition","international","roaming","data","airtime","router"].includes(data?.action)&&!data.planId)return reply({error:"Select a current plan or provider."},400);
     if(typeof data?.pin!=="string")return reply({error:"Enter your transaction PIN."},400);
     await verifyPin(owner,data.pin);
     delete data.pin;

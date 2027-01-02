@@ -1,5 +1,6 @@
 "use client";
 
+import {countries} from "@/lib/demo/countries";
 import Link from "next/link";
 import { useState } from "react";
 import { interests } from "@/lib/auth/intake";
@@ -22,8 +23,7 @@ export function Availability({onContinue, initialCountry="", initialUse=""}: {
     <p>Check what you can use before sharing personal details.</p>
     <label className="block font-medium">Country of residence
       <select className={field} required value={country} onChange={e=>setCountry(e.target.value)}>
-        <option value="">Select your country</option><option value="NG">Nigeria</option>
-        <option value="GB">United Kingdom</option><option value="other">Another country</option>
+        <option value="">Select your country</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}
       </select>
     </label>
     <label className="block font-medium">What brings you to Raviion?

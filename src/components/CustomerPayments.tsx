@@ -9,6 +9,8 @@ import {Tiles} from "./V7Panels";
 import {BANKS,matchesBank} from "@/lib/payout/banks";
 import {parseNaira} from "@/lib/wallet/parseNaira";
 import {exchange,walletQuote,walletCodes,walletKey,isWallet,type WalletCode,type Currency,type Rates} from "@/lib/demo/exchange";
+import {countries,destinationCurrency} from "@/lib/demo/countries";
+import {cost,findProduct,products} from "@/lib/demo/products";
 import {choices,actions,price,ready,type Action,type Area,type Desk,type Receipt,type Snapshot} from "@/lib/demo/catalog";
 
 
@@ -147,6 +149,9 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
  const [data,set]=useState<Data>(),[selected,choose]=useState<Action>(start&&list.includes(start)?start:list[0]);
  const [source,setSource]=useState<WalletCode>(isWallet(from)?from:"NGN");
  const [destination,setDestination]=useState<WalletCode>(isWallet(from)&&from!=="NGN"?"NGN":"USD");
+ const [country,setCountry]=useState(path==="/esim"||path==="/marketplace"?"GB":"NG");
+ const [recipientCountry,setRecipientCountry]=useState("");
+ const [planId,setPlan]=useState("");
  const [search,filter]=useState("");
  const [savedIndex,selectSaved]=useState("");
  const [amount,enter]=useState(""),[number,setNumber]=useState(""),[bank,setBank]=useState(""),[banks,loadBanks]=useState<Bank[]>([]);
@@ -170,7 +175,12 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
  const pending=s.pending;
  const available=list.filter(a=>ready(a,s,checked));
  const action=pending?.action??(available.includes(selected)?selected:available[0]??list[0]);
- const fixed=action?pending?.amount??price(action,s):undefined,n=fixed??parseNaira(amount)??0;
+ const catalogue=area==="personal"&&["esim","international","roaming","fees","tuition","data","airtime","router"].includes(action);
+ const globalMarket=["esim","international","roaming","fees","tuition"].includes(action);
+ const plans=catalogue?products(action,globalMarket?country:"NG"):[];
+ const activePlan=findProduct("esim",s.esimPlan);
+ const plan=action==="renew"?activePlan:plans.find(p=>p.id===planId);
+ const fixed=action?pending?.amount??cost(plan,rates)??(catalogue?undefined:price(action,s)):undefined,n=fixed??parseNaira(amount)??0;
  const fx=["convert","abroad","sell"].includes(action),domestic=["withdraw","send"].includes(action);
  const pair=area==="personal"&&path==="/wallet/money"&&(action==="convert"||action==="abroad");
  const funding=area==="personal"&&(action==="fund"||action==="virtual");
@@ -181,16 +191,16 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
  const bankList=BANKS.filter(b=>matchesBank(b,search));
  const method=pending||action==="virtual"?"transfer":action==="fund"?(option===1?"transfer":"card"):action==="spend"?"card":"wallet";
  function reset(a:Action){
-  choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad"){const destination=path.endsWith("GBP")?"GBP":path.endsWith("EUR")?"EUR":"USD";setCurrency(destination);pick(["USD","GBP","EUR"].indexOf(destination));}
+  setPlan("");choose(a);confirm(false);setPin("");say("");done(undefined);enter("");setNumber("");setBank("");selectSaved("");filter("");pick(0);if(a==="abroad"){const destination=path.endsWith("GBP")?"GBP":path.endsWith("EUR")?"EUR":"USD";setCurrency(destination);pick(["USD","GBP","EUR"].indexOf(destination));}
  }
  async function submit(scenario:string){
    if(lock.current||!data)return;
    lock.current=true;wait(true);say("");
    try{
     const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current},
-      body:JSON.stringify({action,depositCode,amount:n,option:pending?.option??(action==="sale"?option:0),revision:data.revision,method,scenario,pin,
+      body:JSON.stringify({action,recipientCountry:action==="abroad"?recipientCountry:undefined,depositCode,amount:n,option:pending?.option??(action==="sale"?option:0),revision:data.revision,method,scenario,pin,
        bank:domestic?bank:undefined,ending:inputs[action]?number.slice(-4):undefined,source:pair?source:undefined,destination:pair?destination:undefined,currency:fx&&!pair?currency:undefined,quoted:fx?quoted:undefined,
-       selection:pair?undefined:choices[action]?.[option]})});
+       planId:catalogue?plan?.id:undefined,selection:pair||catalogue?undefined:choices[action]?.[option]})});
     const result=await r.json();
     if(!r.ok){say(result.error??"Check the details and try again.");return;}
     set({...data,...result});stamp(Date.parse(result.receipt.at));reset(action);done(result.receipt);router.refresh();
@@ -199,6 +209,8 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
  }
  function proceed(){
    if(!action||!available.includes(action)&&!pending){say("Choose another action.");return;}
+   if(action==="abroad"&&destinationCurrency(recipientCountry)!==(pair?destination:currency)){say("Choose a country that accepts the destination currency.");return;}
+   if(catalogue&&!plan){say("Select a provider or plan.");return;}
    if((fixed===undefined&&!n)||n>100000000){say("Enter a positive amount up to 1,000,000.");return;}
    if(domestic&&!bank){say("Choose your bank.");return;}
    if(inputs[action]&&!savedIndex&&!(domestic?/^\d{10}$/:/^\d{4,20}$/).test(number)){say(domestic?"Enter the ten-digit account number.":"Check the "+inputs[action]?.toLowerCase()+".");return;}
@@ -221,7 +233,7 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
     <div className="v7-between"><b>{area==="agent"?"Simulated float":"Simulated balance"}</b><strong>{money(s[walletKey[code]]??0,code)}</strong></div>
     {path==="/wallet/goals"&&<p>Set aside {money(s.savings??0)}</p>}
     {code==="NGN"&&data.account&&(action==="virtual"||(action==="fund"&&(option===1||pending)))&&<ReceivingAccount account={data.account}/>}
-    {path==="/esim"&&s.esim!=="none"&&<p>3 GB · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
+    {path==="/esim"&&s.esim!=="none"&&<p>{activePlan?activePlan.country+" · "+activePlan.label:"Travel eSIM"} · {s.esim} · Expires {new Date(s.expires).toLocaleDateString("en-GB")}</p>}
     {action==="spend"&&<p>Sample supermarket · Visa ending 4242</p>}
     {action==="virtual"&&!pending&&<p>Enter the amount to receive. Review it, then confirm the incoming transfer to credit your test balance.</p>}
     {action==="issue"&&<p>NGN virtual Visa · No issuance fee · ₦50,000 starting limit</p>}
@@ -233,7 +245,7 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
     {!hasPin?<Link className={button} href={(business?"/business-account/settings/pin":"/settings/pin")+"?next="+encodeURIComponent(path)}>Set transaction PIN</Link>:
      review?<form className="grid gap-3" onSubmit={e=>{e.preventDefault();void submit(pending?"receive":method==="transfer"?"pending":"approve");}}>
       <strong className="text-2xl">{money(n,code)}</strong>
-      <p>{pair?source+" → "+destination:choices[action]?.[option]} {savedIndex?saved.find(b=>b.code===bank&&b.ending===number)?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
+      <p>{action==="abroad"&&recipientCountry+" · "}{plan?plan.country+" · "+plan.label:pair?source+" → "+destination:choices[action]?.[option]} {savedIndex?saved.find(b=>b.code===bank&&b.ending===number)?.name:bankList.find(b=>b.code===bank)?.name} {number&&"•••• "+number.slice(-4)}</p>
       {fx&&<p>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,pair?destination:action==="sell"?"NGN":currency)}</p>}
       <label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" className={field} value={pin} maxLength={4} onChange={e=>setPin(e.target.value.replace(/\D/g,""))}/></label>
       <button className={button} disabled={busy||pin.length!==4}>{busy?"Processing…":pending?"Confirm receipt":"Confirm"}</button>
@@ -255,13 +267,29 @@ function Flow({path,list,start,business=false,reference,from}:{from?:string|null
         <label>Destination<select className={field} value={destination} onChange={e=>{const v=e.target.value;if(isWallet(v)){setDestination(v);setNumber("");say("");}}}>{walletCodes.filter(c=>c!==source).map(c=><option key={c} value={c}>{c} · {({GBP:"United Kingdom",USD:"United States",EUR:"Euro area",NGN:"Nigeria"})[c]}</option>)}</select></label>
         <p>Spread {Number((rates.spread*100).toFixed(4))}% included in the quote</p>
        </>}
-       {!pair&&choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
+       {action==="abroad"&&<label>Recipient country<select className={field} value={recipientCountry} onChange={e=>{
+        const v=e.target.value,c=destinationCurrency(v);setRecipientCountry(v);setNumber("");say("");
+        if(c&&pair&&c!==source)setDestination(c);
+        if(c&&!pair&&c!=="NGN"){setCurrency(c);pick(["USD","GBP","EUR"].indexOf(c));}
+       }}><option value="">Choose a country</option>{countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select>
+       {recipientCountry&&destinationCurrency(recipientCountry)!==(pair?destination:currency)&&<span role="status">This route is unavailable for the selected wallets.</span>}</label>}
+       {catalogue&&<>
+         {globalMarket&&<label>Country or territory<select className={field} value={country} onChange={e=>{setCountry(e.target.value);setPlan("");enter("");setNumber("");say("");}}>
+           {countries.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>}
+         {plans.length?<label>{action==="esim"?"Airalo data plan":action==="fees"||action==="tuition"?"School or fee":"Network or plan"}
+           <select className={field} value={planId} onChange={e=>{setPlan(e.target.value);enter("");say("");}}>
+            <option value="">Choose an option</option>
+            {plans.map(p=><option key={p.id} value={p.id}>{p.label}{p.minor?" · "+money(p.minor,p.currency):""}</option>)}
+           </select></label>:<p role="status">No plans listed here yet. Choose another country.</p>}
+         {plan?.url&&<a className="underline" href={plan.url} target="_blank" rel="noreferrer">Check provider pricing</a>}
+       </>}
+       {!catalogue&&!pair&&choices[action]&&<label>{action==="fund"?"Payment method":action==="abroad"?"Destination":"Provider or plan"}<select className={field} value={option} onChange={e=>{pick(Number(e.target.value));if(action==="abroad")setCurrency((["USD","GBP","EUR"] as const)[Number(e.target.value)]);}}>{choices[action]?.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>}
        {action==="fund"&&!option&&<p>Visa •••• 4242 · 12/34</p>}
        {inputs[action]&&!savedIndex&&<label>{inputs[action]}<input inputMode="numeric" autoComplete="off" className={field} maxLength={20} value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,""))}/><small>Use a fictional number. Only the last four digits are saved.</small></label>}
        {fx&&!pair&&<>{action!=="abroad"&&<label>Currency<select className={field} value={currency} onChange={e=>setCurrency(e.target.value as Currency)}>{["USD","GBP","EUR"].map(c=><option key={c}>{c}</option>)}</select></label>}
          <p>1 {currency} = {money(rates[currency]*100)} · Spread {Number((rates.spread*100).toFixed(4))}%</p>
          <p>Available {money(currency==="USD"?s.usd:currency==="GBP"?s.gbp??0:s.eur??0,currency)}</p></>}
-       {fixed===undefined?<label>Amount ({code})<input className={field} inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>enter(e.target.value)}/></label>:fixed>0?<strong>{money(fixed)}</strong>:null}
+       {catalogue&&!plan?null:fixed===undefined?<label>Amount ({code})<input className={field} inputMode="decimal" placeholder="0.00" value={amount} onChange={e=>enter(e.target.value)}/></label>:fixed>0?<strong>{money(fixed)}</strong>:null}
        {fx&&<strong>{action==="abroad"?"Recipient gets":"You receive"} {money(quoted,pair?destination:action==="sell"?"NGN":currency)}</strong>}
       </>}
       <button className={button} onClick={proceed}>Review {fx?action==="abroad"?"transfer":"conversion":action==="issue"?"card order":action==="fund"||action==="virtual"?"deposit":domestic?"transfer":label(action).toLowerCase()}</button>
