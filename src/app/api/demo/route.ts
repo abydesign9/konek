@@ -1,3 +1,5 @@
+import {preparePersonalCheckout} from "@/lib/demo/checkout.server";
+import {personal} from "@/lib/profile/personal";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {sampleAccount} from "@/lib/demo/receiving";
 import {hasPinSet,verifyPin,PinNotSetError,IncorrectPinError,PinLockedError,InvalidPinFormatError} from "@/lib/auth/pin";
@@ -21,13 +23,16 @@ async function handle(req:Request){
   const area=new URL(req.url).searchParams.get("area");
   if((area==="business")!==business)return reply({error:"Choose the correct portal."},403);
   try{
-    if(req.method==="GET")return reply({account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
+    if(req.method==="GET")return reply({preferred:area==="personal"?(await personal(owner)).currency?.value:undefined,account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
     await checkRateLimit("demo:"+owner,40,60000);
     const data=JSON.parse(await boundedText(req,2048));
+    if(area==="personal"){
+      const error=preparePersonalCheckout(data);
+      if(error)return reply({error},400);
+    }
     if(typeof data?.pin!=="string")return reply({error:"Enter your transaction PIN."},400);
     await verifyPin(owner,data.pin);
     delete data.pin;
-    if(["convert","sell","abroad"].includes(data.action)&&(!data.quoted||!data.currency))return reply({error:"Review the exchange rate."},400);
     const receipt=await perform(owner,area,req.headers.get("Idempotency-Key")??"",data);
     return reply({receipt,...await desk(owner,area)});
   }catch(e){

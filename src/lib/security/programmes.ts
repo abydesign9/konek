@@ -30,9 +30,18 @@ export function unavailable() {
 // Server-only eligibility for the consumer demo desk. The public build flag
 // expresses a UI preference, never authority to access synthetic records.
 export function consumerCheckoutAllowed(): boolean {
-  return (process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development") &&
+  const e=process.env;
+  let preview=false;
+  if(e.VERCEL==="1"&&e.VERCEL_ENV==="preview"&&e.APP_ENV==="prelaunch"&&e.RAVIION_TEST_STORE==="store_cFpMxORz1aXZC6Vf"){
+    try{
+      const u=new URL(e.DATABASE_URL??"");
+      preview=u.protocol==="postgresql:"&&u.username==="konek_preview02"&&u.hostname.endsWith(".neon.tech")&&
+        u.hostname===e.RAVIION_TEST_HOST&&u.pathname==="/neondb"&&u.search==="?sslmode=verify-full";
+    }catch{return false;}
+  }
+  return (preview||((process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development") &&
     ["test","local","development"].includes(process.env.APP_ENV ?? "") &&
-    !process.env.VERCEL && !process.env.VERCEL_ENV &&
+    !process.env.VERCEL && !process.env.VERCEL_ENV)) &&
     process.env.RAVIION_ISOLATED_CHECKOUT === "true" &&
     process.env.NEXT_PUBLIC_TEST_CHECKOUT === "true" &&
     process.env.KONEK_PROVIDER_DISABLED === "true" &&

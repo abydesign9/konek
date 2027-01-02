@@ -44,3 +44,15 @@ it("keeps the separately gated Business route behind authentication",async()=>{
   vi.stubEnv("KONEK_PROVIDER_DISABLED","false");
   expect((await GET(new Request(url))).status).toBe(404);
 });
+
+it("only admits the protected preview database and keeps orders locked",()=>{
+ const config={APP_ENV:"prelaunch",VERCEL:"1",VERCEL_ENV:"preview",RAVIION_TEST_STORE:"store_cFpMxORz1aXZC6Vf",RAVIION_TEST_HOST:"test.neon.tech",DATABASE_URL:"postgresql://konek_preview02@test.neon.tech/neondb?sslmode=verify-full"};
+ for(const [k,v] of Object.entries(config))vi.stubEnv(k,v);
+ expect(consumerCheckoutAllowed()).toBe(true);
+ expect(newOrdersAllowed()).toBe(false);
+ for(const [k,v] of Object.entries(config)){
+  vi.stubEnv(k,"production");
+  expect(consumerCheckoutAllowed()).toBe(false);
+  vi.stubEnv(k,v);
+ }
+});

@@ -1,5 +1,8 @@
 import {NextRequest, NextResponse} from "next/server";
-import {getSessionUserId} from "@/lib/auth/session";
+import {consumerCheckoutAllowed} from "@/lib/security/programmes";
+import {isWallet} from "@/lib/demo/exchange";
+import {testStatement} from "@/lib/demo/statements.server";
+import {businessRequest,getSessionUserId} from "@/lib/auth/session";
 import {query} from "@/lib/db";
 import {decimalMinor} from "@/lib/wallet/amount";
 import {txnTypeLabel,TXN_STATUS_LABEL} from "@/lib/format";
@@ -15,6 +18,16 @@ export async function GET(req: NextRequest) {
   if(!range) return error("Choose a supported currency and a valid UTC date range.",400);
   const {currency,from,to}=range;
 
+  if(consumerCheckoutAllowed()){
+    if(await businessRequest())return error("Choose Personal to download a wallet statement.",403);
+    if(!isWallet(currency))return error("Unsupported currency.",400);
+    const activity=req.nextUrl.searchParams.get("view")==="activity";
+    const result=await testStatement(owner,{currency,from,to},activity);
+    if("error" in result)return error(result.error,result.status);
+    const name="raviion-simulation-"+(activity?"activity":"statement")+"-"+currency+(result.partial?"-partial":"")+".csv";
+    return new NextResponse(result.csv,{headers:{...headers,"Content-Type":"text/csv; charset=utf-8",
+      "Content-Disposition":'attachment; filename="'+name+'"'}});
+  }
   if(req.nextUrl.searchParams.get("view")==="activity"){
     const {rows}=await query(`
       SELECT id,type,status,currency,amount_minor,fee_minor,vendor,vendor_ref,created_at
