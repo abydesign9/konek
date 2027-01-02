@@ -1,3 +1,4 @@
+import "../personal-refresh.css";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {desk} from "@/lib/demo/service";
 import {Activity} from "@/components/CustomerPayments";
@@ -281,7 +282,7 @@ export default async function HomeDashboard() {
 
   return (
 
-    <main className="rv-home min-h-screen bg-background pb-28">
+    <main className="personal-refresh rv-home min-h-screen bg-background pb-28">
 
       <div className="relative mx-auto max-w-6xl px-1 sm:px-4 lg:px-8">
 
@@ -347,6 +348,10 @@ export default async function HomeDashboard() {
         <BalanceHero simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
       </section>
 
+      <Link className="home-wallet-link" href="/wallet">
+        <V7Icon name="wallet"/><span>My wallets</span>
+        <small>Accounts & rates</small><V7Icon name="chevron-right" size={16}/>
+      </Link>
       {carousel.length > 0 && (
 
         <section className="flex gap-3 overflow-x-auto">
@@ -436,11 +441,11 @@ export default async function HomeDashboard() {
           <Link href="/wallet/money?tab=Send" className="text-sm font-semibold text-[#5144dc]">Add</Link>
         </section>,
         plan: <SpendingPlan saved={saved.budget} account={userId} spent={spend}/>,
-        recent: simulation?<Activity items={simulation.history} short/>:<section className="rv-panel">
+        recent: simulation?<Activity items={simulation.history} short/>:<section className="rv-panel personal-recent">
         <div className="flex items-center justify-between"><h2>Recent activity</h2><Link href="/transactions" className="text-sm font-semibold text-raviion-green">View all →</Link></div>
         {!latest.length&&<p>Your completed transactions will appear here.</p>}
         {latest.map(t=><Link className="flex justify-between gap-3 border-t border-border-soft py-3 text-sm" key={t.id} href={"/wallet/receipt/"+t.id}>
-        <div><b>{txnTypeLabel(t.type)}</b><p className="text-xs text-text-secondary">{formatDateTime(t.updated_at)}</p></div>
+        <span className="personal-receipt"><V7Icon name="receipt" size={18}/></span><div className="flex-1 min-w-0"><b>{txnTypeLabel(t.type)}</b><p className="text-xs text-text-secondary">{formatDateTime(t.updated_at)}</p></div>
         <div className="text-right"><strong>{formatMoney(t.amount_minor,t.currency)}</strong><p className="text-xs text-emerald-700">Completed</p></div></Link>)}
       </section>,
         repeat: recent.length > 0 && (

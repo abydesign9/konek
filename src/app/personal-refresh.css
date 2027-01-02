@@ -1,0 +1,74 @@
+/* Customer dashboard, services directory and wallet overview only. */
+.rv-personal .personal-refresh{
+  --soft:#efedff;--action:#4939cd;--quiet:#5d6479;
+  font-family:var(--font-inter),sans-serif;
+  letter-spacing:-.014em;font-variant-numeric:tabular-nums;
+  color:var(--v-ink);padding-bottom:calc(106px + env(safe-area-inset-bottom))
+}
+.rv-personal[data-theme=dark] .personal-refresh{--soft:#303055;--action:#c7c1ff;--quiet:#bcc3dc}
+.rv-personal .personal-refresh :is(h1,h2,.font-heading,.service-travel strong){
+  font-family:var(--font-manrope),var(--font-inter),sans-serif;
+  letter-spacing:-.038em;line-height:1.24;font-weight:760
+}
+.rv-personal .personal-refresh header h1{font-size:clamp(21px,2vw,29px)}
+.rv-personal .personal-refresh .rv-panel{border:1px solid var(--edge);border-radius:23px;box-shadow:0 5px 18px #19193204;padding:clamp(16px,2vw,24px)}
+.rv-personal .personal-refresh .rv-panel h2{font-size:clamp(17px,1.4vw,20px)}
+.personal-refresh .v7-between a,.personal-refresh .personal-recent h2+a{color:var(--action);font-size:13px;font-weight:650}
+.personal-refresh .v7-stack{gap:17px}
+.personal-refresh .v7-tiles{gap:13px 6px}
+.personal-refresh .v7-tiles a{font-size:13px;font-weight:580;gap:9px;line-height:1.32;min-width:0;padding:4px 0}
+.personal-refresh .v7-icon{border-radius:17px;height:49px;width:49px}
+.personal-refresh .v7-tiles a:is(:hover,:focus-visible) .v7-icon{transform:translateY(-3px);box-shadow:0 4px 12px #3c31831a}
+.rv-personal .personal-refresh .rv-balance.v7-hero{
+ background:radial-gradient(ellipse at 105% 18%,#877afc 0,transparent 55%),linear-gradient(120deg,#211866,#4836ca 75%,#6152e4);
+ box-shadow:0 12px 28px -14px #362dba70;border-radius:25px;padding:clamp(18px,2vw,26px)
+}
+.personal-refresh .v7-hero:before,.personal-refresh .service-travel:before{content:'';position:absolute;inset:-13% -7% 0 37%;mask:url(/brand/raviion-v7.svg) center/contain no-repeat;background:white;opacity:.09;pointer-events:none;z-index:-1}
+.personal-refresh .v7-orb{opacity:.26;right:-21%}
+.personal-refresh .v7-hero label{border-radius:30px;background:#17104055;min-height:37px;padding:7px 12px}
+.personal-refresh .v7-hero button{color:#fff;font-weight:550;min-height:42px}
+.rv-personal .personal-refresh .v7-hero p{font-family:var(--font-inter),sans-serif;font-size:clamp(30px,8.6vw,42px);font-weight:670;line-height:1.18;letter-spacing:-.05em;margin:23px 0 4px}
+.personal-refresh .v7-hero small{font-size:13px;color:#f0efff;margin:6px 0 23px}
+.rv-personal .personal-refresh .v7-hero footer a{min-height:45px;font-size:14px;color:#171339}
+.personal-refresh .personal-flag,.personal-refresh .personal-receipt{display:grid;place-items:center;border-radius:50%;width:39px;height:39px;flex:none;background:var(--soft);font-size:23px;color:var(--action)}
+.personal-refresh .personal-recent>a{align-items:center;flex-wrap:wrap}
+.personal-refresh .v7-account{font-size:14px;min-height:71px;gap:6px}
+.personal-refresh .v7-account small,.personal-refresh .rv-panel .text-xs{font-size:12.5px}
+.personal-refresh .personal-quote{margin:20px 16px}
+.personal-refresh .personal-tabs{display:flex;gap:5px;border-radius:26px;background:var(--v-bg);padding:4px;margin-bottom:12px}
+.personal-refresh .personal-tabs button{flex:1;border-radius:23px;font-size:14px;font-weight:650;min-height:44px}
+.personal-refresh .personal-tabs button[aria-pressed=true]{background:var(--soft);color:var(--action)}
+.personal-refresh .personal-quote label{display:block;font-size:13px;padding:12px 15px;background:var(--v-bg);margin-top:9px;border-radius:15px;color:var(--quiet)}
+.personal-refresh .personal-quote label span{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:650;color:var(--v-ink)}
+.rv-personal .personal-refresh .personal-quote input{background:transparent;color:inherit;width:100%;min-width:0;font-size:22px;letter-spacing:-.032em;line-height:1.6}
+.personal-refresh .personal-quote p{font-size:14px;color:var(--quiet);margin:12px 0 6px}
+.personal-refresh .personal-quote output{font-weight:650;font-size:15px;overflow-wrap:anywhere}
+.personal-directory .service-field,.personal-directory .service-travel,.personal-directory .service-count{grid-column:1/-1}
+.personal-directory .service-field{display:flex;align-items:center;gap:12px;border:1px solid var(--edge);background:var(--v-paper);padding:0 17px;border-radius:18px}
+.personal-directory .service-field:focus-within{outline:2px solid var(--accent)}
+.personal-directory .service-field input{background:transparent;outline:none;min-width:0;width:100%;min-height:51px;color:var(--v-ink);font-size:16px}
+.personal-directory .service-field input::placeholder{color:var(--quiet)}
+.personal-directory .service-count{font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.personal-directory .service-count button{min-height:44px;color:var(--action);font-weight:650}
+.personal-directory .service-travel{background:linear-gradient(90deg,#151045 0%,#2e226fe8 36%,#1915420a 92%),url(/landing/travel.jpg) right 32%/65% auto no-repeat,#151045;color:white;position:relative;overflow:hidden;border-radius:24px;isolation:isolate;padding:clamp(21px,3vw,36px)}
+.personal-directory .service-travel:before{inset:-40% 29% -40% 6%}
+.personal-directory .service-travel span{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:650}
+.personal-directory .service-travel span:last-child{color:#d3ffae}
+.personal-directory .service-travel strong{display:block;font-size:clamp(26px,3.2vw,43px);line-height:1.06;margin:12px 0 17px}
+@media(max-width:460px){
+ .personal-refresh .v7-tiles a{font-size:12px}
+ .personal-directory .service-travel{background-size:cover,auto 110%;background-position:center,calc(100% + 45px) center}
+ .personal-refresh .v7-hero footer a{font-size:13px}
+ .personal-refresh .v7-hero label{padding:6px 8px}
+}
+@media(min-width:1024px){
+ .rv-personal .rv-content .personal-wallet>div.max-w-lg{max-width:1150px}
+ .rv-personal .personal-refresh .personal-directory{max-width:1150px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .personal-refresh .personal-directory .rv-panel{height:100%}
+ .rv-personal .personal-refresh{padding-bottom:36px}
+}
+@media(prefers-reduced-motion:no-preference){.personal-refresh .v7-icon{transition:transform .2s,box-shadow .2s}}
+.personal-refresh .home-wallet-link{display:flex;align-items:center;gap:9px;border-radius:18px;padding:15px 17px;background:var(--soft);color:var(--action);font-size:14px;font-weight:650}
+.home-wallet-link small{margin-left:auto;font-size:12px;font-weight:550}
+.rv-personal .personal-refresh .v7-header h1{font:760 clamp(20px,2vw,26px)/1.25 var(--font-manrope),var(--font-inter),sans-serif}
+@media(max-width:350px){.personal-refresh .home-wallet-link{padding:13px;gap:6px}.home-wallet-link small{font-size:11px}}

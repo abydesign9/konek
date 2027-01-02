@@ -1,3 +1,5 @@
+import "../personal-refresh.css";
+import {WalletTransferRates} from "@/components/WalletTransferRates";
 import {WalletPrivacy} from "@/components/BalancePrivacy";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {walletAmount} from "@/lib/wallet/amount";
@@ -76,7 +78,7 @@ export default async function WalletPage() {
 
     return (
 
-      <main className="min-h-screen bg-background pb-28">
+      <main className="personal-refresh personal-wallet min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-lg">
 
         <PageHeader title="Wallets" backHref="/home" right={<Link className="v7-open" href="/transactions" aria-label="Search activity"><V7Icon name="search"/></Link>}/>
@@ -132,7 +134,8 @@ export default async function WalletPage() {
 
 
         <WalletActions />
-        <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
+        <WalletTransferRates/>
+      <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
 
         </div>
 
@@ -160,7 +163,7 @@ export default async function WalletPage() {
 
   return (
 
-    <main className="min-h-screen bg-background pb-28">
+    <main className="personal-refresh personal-wallet min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-lg">
 
       <PageHeader title="Wallets" backHref="/home" right={<Link className="v7-open" href="/transactions" aria-label="Search activity"><V7Icon name="search"/></Link>}/>
@@ -182,8 +185,8 @@ export default async function WalletPage() {
             const balance=balances.find(b=>b.currency===currency);
             return <div key={currency} className="v7-account">
               <Link className="flex flex-1 items-center gap-2" href={currency==="NGN"?"/wallet/naira-account":currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+currency}>
-                <span className="v7-icon"><V7Icon name="landmark"/></span>
-                <span>{currency==="NGN"?"Naira":currency==="USD"?"Dollar":"Global"} account<small>{currency}</small></span>
+                <span aria-hidden="true" className="personal-flag">{{NGN:"🇳🇬",GBP:"🇬🇧",USD:"🇺🇸",EUR:"🇪🇺"}[currency]}</span>
+                <span>{{NGN:"Naira",USD:"US dollar",GBP:"Pound",EUR:"Euro"}[currency]} account<small>{currency}</small></span>
               </Link>
               {balance ? <BalanceVisibility amount={walletAmount(balance.minor,currency)}/> : <small>Unavailable</small>}
             </div>;
@@ -292,6 +295,7 @@ export default async function WalletPage() {
 
 
 
+      <WalletTransferRates/>
       <div id="goals" className="scroll-mt-20"><WalletInsights saved={saved.goal} account={userId} /></div>
       </div>
       </div>
