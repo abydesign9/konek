@@ -11,7 +11,7 @@ export async function currentRates():Promise<Rates>{
  const cfg=await getFxRateConfig();
  return {USD:cfg.ngnPerUsd,GBP:transferRates.GBP,EUR:transferRates.EUR,spread:cfg.usdNgnSpreadPct};
 }
-import {runMock,RouteUnavailable} from "./partners.server";
+import {provisionMockAccount,runMock,RouteUnavailable} from "./partners.server";
 import type {TestMethod} from "@/lib/payments/development";
 import {randomUUID} from "node:crypto";
 import {query,withTransaction} from "@/lib/db";
@@ -227,7 +227,7 @@ export function apply(s:Snapshot,cmd:Command,now:number){
   check(Number.isSafeInteger(next.balance)&&next.balance<=1000000000,"The test balance limit is ₦10,000,000.");
   return {next,delta,detail};
 }
-const read=`SELECT revision,snapshot AS state,COALESCE((SELECT jsonb_agg(x.receipt ORDER BY x.revision DESC)
+const read=`SELECT revision,snapshot-'accountActivations' AS state,COALESCE((SELECT jsonb_agg(x.receipt ORDER BY x.revision DESC)
   FROM (SELECT revision,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 ORDER BY revision DESC LIMIT 50) x),'[]'::jsonb) AS history
   FROM raviion_demo.sessions WHERE owner_id=$1 AND area=$2`;
 export async function desk(owner:string,value:unknown):Promise<Desk>{
@@ -303,4 +303,21 @@ export function simulate(state:Snapshot,command:Command,now:number,key=randomUUI
   if(status==="confirmed")return {...result,...outcome};
   if(status==="pending")clean.pending={action,amount,option,...(command.depositCode?{depositCode:command.depositCode}:{})};
   return {next:clean,delta:0,detail:result.detail,...outcome};
+}
+
+// Configuration is independent of the money revision. Keep the private trace
+// on the same locked session as the wallet so concurrent payments preserve it.
+export async function activateMockAccount(owner:string,currency:WalletCode){
+ areaOf("personal");
+ check(isWallet(currency),"Choose a currency.");
+ return withTransaction(async db=>{
+   await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,'personal',$2) ON CONFLICT DO NOTHING",[owner,initial()]);
+   const {rows:[row]}=await db.query("SELECT snapshot->'accountActivations' AS records FROM raviion_demo.sessions WHERE owner_id=$1 AND area='personal' FOR UPDATE",[owner]);
+   const records=row.records??{};
+   if(!records[currency]){
+     records[currency]=provisionMockAccount(owner,currency);
+     await db.query("UPDATE raviion_demo.sessions SET snapshot=jsonb_set(snapshot,'{accountActivations}',$2::jsonb) WHERE owner_id=$1 AND area='personal'",[owner,JSON.stringify(records)]);
+   }
+   return {currency,status:records[currency].status,consentAt:records[currency].consentAt};
+ });
 }

@@ -85,3 +85,11 @@ export function runMock(intent:Intent,key:string,prior?:Trace):Result{
  const role=roleFor(intent);
  return mockFor(role,select(role,prior)).execute(intent,key,prior);
 }
+
+// Provision only the mock account capability. No payment or account numbers.
+export function provisionMockAccount(owner:string,currency:WalletCode){
+ if(!owner||!isWallet(currency))throw new RouteUnavailable();
+ const partner=select("accounts");
+ const reference=createHash("sha256").update(JSON.stringify(["activation",owner,currency,partner])).digest("hex");
+ return {mode:"mock",partner,reference,consentAt:new Date().toISOString(),status:"active"};
+}

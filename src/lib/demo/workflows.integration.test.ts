@@ -13,7 +13,7 @@ import {GET,POST} from "@/app/api/demo/route";
 
 const owner=randomUUID(),other=randomUUID();
 let user:string|null=null;
-vi.mock("@/lib/auth/session",()=>({getSessionUserId:async()=>user}));
+vi.mock("@/lib/auth/session",()=>({businessRequest:async()=>false,getSessionUserId:async()=>user}));
 describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
   beforeAll(async()=>{
     const {rows:[db]}=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AND (inet_server_addr() IS NULL OR inet_server_addr()='127.0.0.1') AS ok");
@@ -201,6 +201,25 @@ describe.skipIf(!process.env.DATABASE_URL)("service wallet debits",()=>{
    expect(summary.recent).toEqual([{type:"electricity",amount_minor:"10000",recipient:{phone:"•••• 0042",network:"Eko"}}]);
    expect((await personalPurchases(id,1)).totals.NGN).toBe(0);
    expect((await personalPurchases(randomUUID(),20)).recent).toEqual([]);
+   const {GET:read,POST:activate}=await import("@/app/api/wallet/activation/route");
+   const url="https://fixture.invalid/api/wallet/activation";
+   user=null;
+   expect((await read(new Request(url))).status).toBe(401);
+   user=id;
+   await setPin(id,"3826");
+   const request=(currency:string,consent=true)=>activate(new Request(url,{method:"POST",body:JSON.stringify({currency,consent,pin:"3826"})}));
+   expect((await request("GBP",false)).status).toBe(400);
+   expect((await request("XYZ")).status).toBe(400);
+   const original=await desk(id,"personal");
+   const [a,b]=await Promise.all([request("GBP"),request("GBP")]);
+   expect(a.status).toBe(200);
+   expect(await a.json()).toEqual(await b.json());
+   expect(await desk(id,"personal")).toEqual(original);
+   const status=await (await read(new Request(url))).json();
+   expect(status.accounts.filter((a:{status:string})=>a.status==="active")).toMatchObject([{currency:"GBP"}]);
+   expect(JSON.stringify(status)).not.toMatch(/partner|routing|reference|safe_haven/);
+   user=randomUUID();
+   expect((await (await read(new Request(url))).json()).accounts.every((a:{status:string})=>a.status==="inactive")).toBe(true);
   }finally{await query("DELETE FROM users WHERE id=$1",[id]);vi.unstubAllEnvs();}
  });
 });
