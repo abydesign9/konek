@@ -32,10 +32,10 @@ async function call(body:Record<string,unknown>){
  if(!res.ok)throw Error(data.error||"Check Activity before retrying.");
  return data;
 }
-export default function Money({searchParams: searchParamsPromise}:{searchParams: Promise<{tab?:string}>}){
+export default function Money({searchParams: searchParamsPromise}:{searchParams: Promise<{tab?:string;currency?:string}>}){
   const searchParams = useRequestValue(searchParamsPromise);
  const initialTab=tabs.find(t=>t===searchParams.tab)??"Receive";
- const [data,setData]=useState<Data>(),[tab,setTab]=useState(initialTab),[code,setCode]=useState(initialTab==="Send"?"GBP":"USD");
+ const [data,setData]=useState<Data>(),[tab,setTab]=useState(initialTab),[code,setCode]=useState(accountOptions.find(c=>c===searchParams.currency)??(initialTab==="Send"?"GBP":"USD"));
  const [notice,say]=useState(""),[busy,setBusy]=useState(false),[pin,setPin]=useState(""),[value,setValue]=useState("500");
  const [payer,setPayer]=useState("self"),[purpose,setPurpose]=useState(""),[hours,setHours]=useState("24");
  const [target,setTarget]=useState(""),[edit,setEdit]=useState(""),[bank,setBank]=useState(0),[save,setSave]=useState(false);

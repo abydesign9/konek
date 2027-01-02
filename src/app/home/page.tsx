@@ -20,9 +20,9 @@ import { listActiveInAppMessages } from "@/lib/notifications/inAppMessages";
 import { NetworkLogo } from "@/components/NetworkLogo";
 import PromoCarousel from "@/components/PromoCarousel";
 import { SetupCard } from "@/components/SetupCard";
-import { BalanceHero } from "@/components/BalanceHero";
+import {FourWallets} from "@/components/FourWallets";
 import { OnboardingWrapper } from "@/components/OnboardingWrapper";
-import {QuickActions} from "@/components/V7Panels";
+import {QuickServices} from "@/components/ServiceDirectory";
 import {V7Icon} from "@/components/V7Icon";
 interface RecentPurchase {
   type:
@@ -298,6 +298,7 @@ export default async function HomeDashboard() {
         <div className="flex items-center gap-2">
 
 
+          <Link href="/support" aria-label="Support" className="grid h-10 w-10 place-items-center rounded-full bg-white"><V7Icon name="headphones"/></Link>
           <Link
             href="/notifications"
             aria-label="Notifications"
@@ -344,14 +345,8 @@ export default async function HomeDashboard() {
 
 
       <HomeLayout saved={saved.layout} account={userId} summary={<div className="min-w-0 space-y-4">
-      <section>
-        <BalanceHero simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed} streak={streak} />
-      </section>
-
-      <Link className="home-wallet-link" href="/wallet">
-        <V7Icon name="wallet"/><span>My wallets</span>
-        <small>Accounts & rates</small><V7Icon name="chevron-right" size={16}/>
-      </Link>
+      <FourWallets home simulated={!!simulation} preferredCurrency={saved.currency?.value} balances={walletBalances} walletAllowed={!!simulation||walletAllowed}/>
+      {streak>0&&<small>{streak}-day streak</small>}
       {carousel.length > 0 && (
 
         <section className="flex gap-3 overflow-x-auto">
@@ -384,7 +379,7 @@ export default async function HomeDashboard() {
 
       )}
       </div>} widgets={{
-        actions: <QuickActions/>,
+        actions: <QuickServices account={userId}/>,
         favourites: beneficiaries.length > 0 ? (
 
         <section className="rv-panel">

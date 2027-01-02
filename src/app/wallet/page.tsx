@@ -2,7 +2,6 @@ import "../personal-refresh.css";
 import {WalletTransferRates} from "@/components/WalletTransferRates";
 import {WalletPrivacy} from "@/components/BalancePrivacy";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
-import {walletAmount} from "@/lib/wallet/amount";
 import {sampleAccount} from "@/lib/demo/receiving";
 import {SampleWallet} from "@/components/CustomerPayments";
 import {desk} from "@/lib/demo/service";
@@ -15,12 +14,10 @@ import { query } from "@/lib/db";
 import { personalBalances } from "@/lib/wallet/personalBalances";
 import { IconHistory, IconWallet, IconGlobe, IconChevronRight } from "@/components/icons";
 import { getKycStatus } from "@/lib/kyc/kycService";
-import {BalanceHero} from "@/components/BalanceHero";
-import {Tiles} from "@/components/V7Panels";
+import {FourWallets} from "@/components/FourWallets";
 import {V7Icon} from "@/components/V7Icon";
 import {PageHeader} from "@/components/PageHeader";
 import WalletInsights from "@/components/WalletInsights";
-import BalanceVisibility from "@/components/BalanceVisibility";
 
 interface RecentTxn {
   id: string;
@@ -166,36 +163,9 @@ export default async function WalletPage() {
     <main className="personal-refresh personal-wallet min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-lg">
 
-      <PageHeader title="Wallets" backHref="/home" right={<Link className="v7-open" href="/transactions" aria-label="Search activity"><V7Icon name="search"/></Link>}/>
-
-
-
-
       <WalletPrivacy>
       <div className="rv-wallet-grid">
-      <div>
-      <div className="v7-stack">
-        <BalanceHero preferredCurrency={saved.currency?.value} balances={balances} walletAllowed={walletAllowed} streak={0}/>
-        <Tiles items={[
-          ["Withdraw","/wallet/withdraw","arrow-up-right"],["Convert","/wallet/money?tab=Exchange","arrow-left-right"],
-          ["Activity","/transactions","history"],["Goals","#goals","target"]
-        ]}/>
-        <section className="rv-panel v7-menu"><h2>Your accounts</h2>
-          {(["NGN","USD","GBP","EUR"] as const).map(currency=>{
-            const balance=balances.find(b=>b.currency===currency);
-            return <div key={currency} className="v7-account">
-              <Link className="flex flex-1 items-center gap-2" href={currency==="NGN"?"/wallet/naira-account":currency==="USD"?"/wallet/dollar-account":"/wallet/global-account/"+currency}>
-                <span aria-hidden="true" className="personal-flag">{{NGN:"🇳🇬",GBP:"🇬🇧",USD:"🇺🇸",EUR:"🇪🇺"}[currency]}</span>
-                <span>{{NGN:"Naira",USD:"US dollar",GBP:"Pound",EUR:"Euro"}[currency]} account<small>{currency}</small></span>
-              </Link>
-              {balance ? <BalanceVisibility amount={walletAmount(balance.minor,currency)}/> : <small>Unavailable</small>}
-            </div>;
-          })}
-        </section>
-      </div>
-      <WalletActions />
-
-      </div>
+      <FourWallets balances={balances} preferredCurrency={saved.currency?.value}/>
       <div>
       <section className="mt-5 px-4">
 
