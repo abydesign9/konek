@@ -154,3 +154,34 @@ describe.skipIf(!process.env.DATABASE_URL)("separate demo accounts",()=>{
     expect(final.history[0].currency).toBe("EUR");
   });
 });
+
+describe.skipIf(!process.env.DATABASE_URL)("service wallet debits",()=>{
+ it("serializes, replays and rejects tampered bills without a second debit",async()=>{
+  const {currentRates}=await import("./service");
+  const {paymentQuote}=await import("./servicePayment");
+  const {walletKey,walletCodes}=await import("./exchange");
+  const db=await query("SELECT current_database()='konek_synthetic' AND current_user='konek_fixture' AS ok");
+  if(!db.rows[0].ok)throw Error("Synthetic database only");
+  const id=randomUUID();
+  try{
+   for(const [k,v] of Object.entries({APP_ENV:"test",RAVIION_ISOLATED_CHECKOUT:"true",NEXT_PUBLIC_TEST_CHECKOUT:"true",KONEK_PROVIDER_DISABLED:"true",KONEK_PROGRAMME_REVOKED:"true",ENABLE_MOCKS:"false"}))vi.stubEnv(k,v);
+   await query("INSERT INTO users(id,email,full_name,referral_code) VALUES($1,$2,'Wallet',$3)",[id,id+"@example.invalid",id.slice(0,8)]);
+   for(const payFrom of walletCodes){
+    const {revision}=await desk(id,"personal");
+    await perform(id,"personal",randomUUID(),{revision,action:"fund",depositCode:payFrom,method:"card",scenario:"approve",option:0,amount:1000000});
+    const before=await desk(id,"personal");
+    const debit=paymentQuote(10000,payFrom,"NGN",await currentRates())!.debit;
+    const payment={payFrom,billCurrency:"NGN",debit};
+    const cmd={action:"electricity",amount:10000,payment,method:"wallet",scenario:"approve",option:0,revision:before.revision};
+    const key=randomUUID();
+    await expect(perform(id,"personal",randomUUID(),{...cmd,payment:{...payment,debit:1}})).rejects.toThrow();
+    const [a,b]=await Promise.all([perform(id,"personal",key,cmd),perform(id,"personal",key,cmd)]);
+    expect(a).toEqual(b);
+    expect(a.amount).toBe(debit);
+    expect(a.currency).toBe(payFrom);
+    const after=await desk(id,"personal");
+    for(const c of walletCodes)expect(after.state[walletKey[c]]??0).toBe((before.state[walletKey[c]]??0)-(c===payFrom?debit:0));
+   }
+  }finally{await query("DELETE FROM users WHERE id=$1",[id]);vi.unstubAllEnvs();}
+ });
+});

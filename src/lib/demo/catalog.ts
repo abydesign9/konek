@@ -36,9 +36,9 @@ export type Snapshot={
   pending?:Pending;gbp?:number;eur?:number;savings?:number;banks?:{code:string;ending:string}[];
   balance:number; usd:number; card:"none"|"active"|"frozen"; limit:number; spent:number;
   installedPlans?:{id?:string;expires:number}[]; esimPlan?:string; esim:"none"|"ready"|"installed"; expires:number; commission:number; sales:number;
-  schedule:number; request:number; payer:string; invoice:number; customer:string; lastCustomer:string; refundable:number;
+  scheduleWallet?:import("./exchange").WalletCode; schedule:number; request:number; payer:string; invoice:number; customer:string; lastCustomer:string; refundable:number;
 };
-export type Receipt={creditedAfter?:number;sourceAfter?:number;destination?:string;received?:number;currency?:string;method?:string;status?:"confirmed"|"pending"|"failed";action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
+export type Receipt={billAmount?:number;billCurrency?:import("./exchange").WalletCode;rate?:number;creditedAfter?:number;sourceAfter?:number;destination?:string;received?:number;currency?:string;method?:string;status?:"confirmed"|"pending"|"failed";action:Action;detail:string;amount:number;delta:number;balance:number;ref:string;at:string};
 export type Desk={revision:number;state:Snapshot;history:Receipt[]};
 export function price(action:Action,s:Snapshot){
   switch(action){

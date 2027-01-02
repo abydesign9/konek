@@ -1,3 +1,4 @@
+import {paymentQuote,payable,invoiceCurrencyAllowed,type Payment} from "./servicePayment";
 import {destinationCurrency} from "./countries";
 import {cost,findProduct} from "./products";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
@@ -28,7 +29,7 @@ function areaOf(value:unknown):Area {
   check(value==="business" || consumerCheckoutAllowed(),"Test payments unavailable.");
   return value as Area;
 }
-type Command={recipientCountry?:string;planId?:string;depositCode?:WalletCode;source?:WalletCode;destination?:WalletCode;selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
+type Command={payment?:Payment;recipientCountry?:string;planId?:string;depositCode?:WalletCode;source?:WalletCode;destination?:WalletCode;selection?:string;bank?:string;ending?:string;currency?:Currency;quoted?:number;rates?:Rates;method?:TestMethod;scenario?:string;action:Action;amount:number;option:number;revision:number};
 function validate(area:Area,input:unknown):Command {
   check(input&&typeof input==="object","Check the details.");
   const {action,amount,option,revision}=input as Command;
@@ -52,6 +53,15 @@ function validate(area:Area,input:unknown):Command {
     check(quoted!==undefined&&currency===undefined,"Review the current price.");
     check(action!=="abroad"||!!ending,"Check the destination account.");
     meta.source=source;meta.destination=destination;
+  }
+  const {payment}=input as Command;
+  if(payment!==undefined){
+    check(area==="personal"&&payable.includes(action)&&payment&&typeof payment==="object"&&
+      method===(action==="spend"?"card":"wallet")&&!source&&!destination&&!depositCode&&currency===undefined&&quoted===undefined,
+      "Choose a valid service payment.");
+    const {payFrom,billCurrency,debit}=payment;
+    check(isWallet(payFrom)&&isWallet(billCurrency)&&Number.isSafeInteger(debit)&&debit>0,"Check the payment wallet.");
+    meta.payment={payFrom,billCurrency,debit};
   }
   const {recipientCountry}=input as Command;
   if(recipientCountry!==undefined){
@@ -96,7 +106,15 @@ export function apply(s:Snapshot,cmd:Command,now:number){
   check(ready(a,s,now),"This action is no longer available. Refresh the demo.");
   const plan=a==="renew"?findProduct("esim",s.esimPlan):findProduct(a,cmd.planId);
   check(!(cmd.planId||(a==="renew"&&s.esimPlan))||plan,"Select a current plan.");
-  const required=cost(plan,cmd.rates)??price(a,s);
+  const required=(cmd.payment?plan?.minor:cost(plan,cmd.rates))??price(a,s);
+  const payment=cmd.payment;
+  if(payment){
+    const {billCurrency,payFrom,debit}=payment;
+    const expected=plan?.minor?plan.currency:invoiceCurrencyAllowed(a)?billCurrency:"NGN";
+    check(billCurrency===expected&&cmd.rates,"Check the billing currency.");
+    check(paymentQuote(n,payFrom,billCurrency,cmd.rates)?.debit===debit,"The price changed. Refresh and review the payment.");
+    if(a==="run")check(payFrom===(s.scheduleWallet??"NGN"),"Use the scheduled wallet.");
+  }else if(a==="run")check(!s.scheduleWallet,"Review the scheduled payment.");
   const duration=plan?.days?plan.days*86400000:week;
   check(required===undefined?n>0:n===required,"Check the amount and try again.");
   let delta=0;
@@ -163,8 +181,8 @@ export function apply(s:Snapshot,cmd:Command,now:number){
       next.esim="ready";next.esimPlan=plan?.id;next.expires=now+duration;delta=-n;break;
     case "install":next.esim="installed";break;
     case "renew":next.expires=Math.max(now,s.expires)+duration;delta=-n;break;
-    case "schedule":next.schedule=n;break;
-    case "cancel":next.schedule=0;break;
+    case "schedule":next.schedule=n;next.scheduleWallet=payment?.payFrom;break;
+    case "cancel":next.schedule=0;delete next.scheduleWallet;break;
     case "sale":{
       const fee=Math.floor(n/50);
       check(fee>0,"Enter at least ₦1.");
@@ -195,6 +213,13 @@ export function apply(s:Snapshot,cmd:Command,now:number){
     }
     detail+=" · •••• "+cmd.ending;
   }
+  if(payment&&a!=="schedule"){
+    check(delta===-n,"Unexpected service debit.");
+    const key=walletKey[payment.payFrom],available=s[key]??0;
+    check(available>=payment.debit,"Insufficient "+payment.payFrom+" balance.");
+    if(key==="balance")delta=-payment.debit;
+    else {next[key]=available-payment.debit;delta=0;}
+  }
   next.balance+=delta;
   check(next.balance>=0,"Your test account balance is too low.");
   check(Number.isSafeInteger(next.balance)&&next.balance<=1000000000,"The test balance limit is ₦10,000,000.");
@@ -210,12 +235,12 @@ export async function desk(owner:string,value:unknown):Promise<Desk>{
 export async function perform(owner:string,value:unknown,requestId:string,input:unknown){
   const area=areaOf(value),command=validate(area,input);
   check(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requestId),"Check the reference.");
-  if(command.planId||["renew","convert","sell","abroad"].includes(command.action))command.rates=await currentRates();
+  if(command.payment||command.planId||["renew","convert","sell","abroad"].includes(command.action))command.rates=await currentRates();
   return withTransaction(async db=>{
     const ids=[owner,area];
     await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",[...ids,initial()]);
     const {rows:[session]}=await db.query("SELECT revision,snapshot FROM raviion_demo.sessions WHERE owner_id=$1 AND area=$2 FOR UPDATE",ids);
-    const {rows:[prior]}=await db.query("SELECT command=$4::jsonb AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
+    const {rows:[prior]}=await db.query("SELECT (command-'rates')=($4::jsonb-'rates') AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
     if(prior){
       check(prior.same,"This reference has already been used.");
       return prior.receipt as Receipt;
@@ -225,6 +250,15 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
     const {next,delta,detail,status}=simulate(session.snapshot,command,now);
     const receipt:Receipt={currency:command.depositCode??command.source??(command.action==="sell"?command.currency:"NGN"),method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
       ref:"DEMO-"+randomUUID().slice(0,8).toUpperCase(),at:new Date(now).toISOString()};
+    if(command.payment&&status==="confirmed"&&command.action!=="schedule"){
+      const {payFrom,billCurrency,debit}=command.payment;
+      receipt.billAmount=command.amount;
+      receipt.billCurrency=billCurrency;
+      receipt.amount=debit;
+      receipt.currency=payFrom;
+      receipt.sourceAfter=next[walletKey[payFrom]];
+      receipt.rate=paymentQuote(command.amount,payFrom,billCurrency,command.rates!)?.rate;
+    }
     if(command.depositCode&&status==="confirmed")receipt.creditedAfter=next[walletKey[command.depositCode]]??0;
     if(command.source&&command.destination&&status==="confirmed"){
       receipt.sourceAfter=next[walletKey[command.source]]??0;

@@ -1,3 +1,4 @@
+import {personal} from "@/lib/profile/personal";
 import {consumerCheckoutAllowed} from "@/lib/security/programmes";
 import {sampleAccount} from "@/lib/demo/receiving";
 import {hasPinSet,verifyPin,PinNotSetError,IncorrectPinError,PinLockedError,InvalidPinFormatError} from "@/lib/auth/pin";
@@ -21,7 +22,7 @@ async function handle(req:Request){
   const area=new URL(req.url).searchParams.get("area");
   if((area==="business")!==business)return reply({error:"Choose the correct portal."},403);
   try{
-    if(req.method==="GET")return reply({account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
+    if(req.method==="GET")return reply({preferred:area==="personal"?(await personal(owner)).currency?.value:undefined,account:area==="personal"?sampleAccount(owner):undefined,...await desk(owner,area),rates:await currentRates(),hasPin:await hasPinSet(owner)});
     await checkRateLimit("demo:"+owner,40,60000);
     const data=JSON.parse(await boundedText(req,2048));
     if(area==="personal"&&["esim","fees","tuition","international","roaming","data","airtime","router"].includes(data?.action)&&!data.planId)return reply({error:"Select a current plan or provider."},400);
