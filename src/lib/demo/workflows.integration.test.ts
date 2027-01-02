@@ -172,14 +172,18 @@ describe.skipIf(!process.env.DATABASE_URL)("service wallet debits",()=>{
     const before=await desk(id,"personal");
     const debit=paymentQuote(10000,payFrom,"NGN",await currentRates())!.debit;
     const payment={payFrom,billCurrency:"NGN",debit};
-    const cmd={action:"electricity",amount:10000,payment,method:"wallet",scenario:"approve",option:0,revision:before.revision};
+    const cmd={action:"electricity",provider:"user-selected",routing:{partner:"user-selected"},amount:10000,payment,method:"wallet",scenario:"approve",option:0,revision:before.revision};
     const key=randomUUID();
     await expect(perform(id,"personal",randomUUID(),{...cmd,payment:{...payment,debit:1}})).rejects.toThrow();
     const [a,b]=await Promise.all([perform(id,"personal",key,cmd),perform(id,"personal",key,cmd)]);
     expect(a).toEqual(b);
     expect(a.amount).toBe(debit);
     expect(a.currency).toBe(payFrom);
+    const audit=await query("SELECT command->'routing' AS routing FROM raviion_demo.activity WHERE owner_id=$1 AND request_id=$2",[id,key]);
+    expect(audit.rows[0].routing).toMatchObject({partner:"vtpass",role:"utilities",mode:"mock",status:"confirmed"});
+    expect(JSON.stringify(a)).not.toMatch(/routing|vtpass|user-selected|partner/);
     const after=await desk(id,"personal");
+    expect(JSON.stringify(after)).not.toMatch(/routing|vtpass|user-selected|partner/);
     for(const c of walletCodes)expect(after.state[walletKey[c]]??0).toBe((before.state[walletKey[c]]??0)-(c===payFrom?debit:0));
    }
   }finally{await query("DELETE FROM users WHERE id=$1",[id]);vi.unstubAllEnvs();}

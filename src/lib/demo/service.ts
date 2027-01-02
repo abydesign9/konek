@@ -10,7 +10,8 @@ export async function currentRates():Promise<Rates>{
  const cfg=await getFxRateConfig();
  return {USD:cfg.ngnPerUsd,GBP:transferRates.GBP,EUR:transferRates.EUR,spread:cfg.usdNgnSpreadPct};
 }
-import {developmentAdapter,type TestMethod} from "@/lib/payments/development";
+import {runMock,RouteUnavailable} from "./partners.server";
+import type {TestMethod} from "@/lib/payments/development";
 import {randomUUID} from "node:crypto";
 import {query,withTransaction} from "@/lib/db";
 import {choices,actions,groups,options,price,ready,type Action,type Area,type Desk,type Snapshot,type Receipt} from "./catalog";
@@ -240,14 +241,19 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
     const ids=[owner,area];
     await db.query("INSERT INTO raviion_demo.sessions(owner_id,area,snapshot) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",[...ids,initial()]);
     const {rows:[session]}=await db.query("SELECT revision,snapshot FROM raviion_demo.sessions WHERE owner_id=$1 AND area=$2 FOR UPDATE",ids);
-    const {rows:[prior]}=await db.query("SELECT (command-'rates')=($4::jsonb-'rates') AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
+    const {rows:[prior]}=await db.query("SELECT (command-'rates'-'routing')=($4::jsonb-'rates') AS same,receipt FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND request_id=$3",[...ids,requestId,command]);
     if(prior){
       check(prior.same,"This reference has already been used.");
       return prior.receipt as Receipt;
     }
     check(session.revision===command.revision,"Your test account has changed. Refresh and check the latest activity.");
     const now=Date.now();
-    const {next,delta,detail,status}=simulate(session.snapshot,command,now);
+    // Only the private command carries routing data. Pending deposits keep
+    // their original provider and reference even after configuration changes.
+    const previous=session.snapshot.pending?(await db.query(
+      "SELECT command->'routing' AS routing FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision=$3",
+      [...ids,session.revision])).rows[0]?.routing:undefined;
+    const {next,delta,detail,status,trace}=simulate(session.snapshot,command,now,owner+"/"+area+"/"+requestId,previous);
     const receipt:Receipt={currency:command.depositCode??command.source??(command.action==="sell"?command.currency:"NGN"),method:command.method,status,action:command.action,amount:command.amount,detail,delta,balance:next.balance,
       ref:"DEMO-"+randomUUID().slice(0,8).toUpperCase(),at:new Date(now).toISOString()};
     if(command.payment&&status==="confirmed"&&command.action!=="schedule"){
@@ -266,7 +272,7 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
       receipt.received=command.quoted;
     }
     await db.query("UPDATE raviion_demo.sessions SET revision=revision+1,snapshot=$3 WHERE owner_id=$1 AND area=$2",[...ids,next]);
-    await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,command,receipt]);
+    await db.query("INSERT INTO raviion_demo.activity(owner_id,area,revision,request_id,command,receipt) VALUES ($1,$2,$3,$4,$5,$6)",[...ids,command.revision+1,requestId,{...command,routing:trace},receipt]);
     await db.query("DELETE FROM raviion_demo.activity WHERE owner_id=$1 AND area=$2 AND revision<=$3",[...ids,command.revision-49]);
     return receipt;
   });
@@ -274,7 +280,7 @@ export async function perform(owner:string,value:unknown,requestId:string,input:
 
 // Only the isolated snapshot changes. A pending transfer locks its exact terms
 // until the tester accepts or rejects it against the current revision.
-export function simulate(state:Snapshot,command:Command,now:number){
+export function simulate(state:Snapshot,command:Command,now:number,key=randomUUID().toString(),prior?:Parameters<typeof runMock>[2]){
   const {method,scenario,action,amount,option}=command;
   const pending=state.pending;
   check(method!=="transfer"||(!command.currency&&!command.bank&&!command.ending&&!command.quoted),"Use the wallet for this payment.");
@@ -284,9 +290,16 @@ export function simulate(state:Snapshot,command:Command,now:number){
   const clean={...state};
   delete clean.pending;
   const result=apply(clean,command,now);
-  const adapter=developmentAdapter(method??"wallet");
-  const status=resolving?adapter.resolve!(scenario):adapter.start(scenario);
-  if(status==="confirmed")return {...result,status};
+  let outcome:ReturnType<typeof runMock>;
+  try{
+    outcome=runMock({action,method:method??"wallet",scenario,amount,
+      currency:command.payment?.billCurrency??command.depositCode??command.source??(action==="sell"?command.currency:undefined)??"NGN"},key,prior);
+  }catch(error){
+    if(error instanceof RouteUnavailable)throw new DemoError(error.message);
+    throw error;
+  }
+  const {status}=outcome;
+  if(status==="confirmed")return {...result,...outcome};
   if(status==="pending")clean.pending={action,amount,option,...(command.depositCode?{depositCode:command.depositCode}:{})};
-  return {next:clean,delta:0,detail:result.detail,status};
+  return {next:clean,delta:0,detail:result.detail,...outcome};
 }
