@@ -181,7 +181,7 @@ describe.skipIf(!process.env.DATABASE_URL)("service wallet debits",()=>{
     const before=await desk(id,"personal");
     const debit=paymentQuote(10000,payFrom,"NGN",await currentRates())!.debit;
     const payment={payFrom,billCurrency:"NGN",debit};
-    const cmd={action:"electricity",provider:"user-selected",routing:{partner:"user-selected"},amount:10000,payment,method:"wallet",scenario:"approve",option:0,revision:before.revision};
+    const cmd={action:"electricity",ending:"0042",selection:"Eko",provider:"user-selected",routing:{partner:"user-selected"},amount:10000,payment,method:"wallet",scenario:"approve",option:0,revision:before.revision};
     const key=randomUUID();
     await expect(perform(id,"personal",randomUUID(),{...cmd,payment:{...payment,debit:1}})).rejects.toThrow();
     const [a,b]=await Promise.all([perform(id,"personal",key,cmd),perform(id,"personal",key,cmd)]);
@@ -195,6 +195,12 @@ describe.skipIf(!process.env.DATABASE_URL)("service wallet debits",()=>{
     expect(JSON.stringify(after)).not.toMatch(/routing|vtpass|user-selected|partner/);
     for(const c of walletCodes)expect(after.state[walletKey[c]]??0).toBe((before.state[walletKey[c]]??0)-(c===payFrom?debit:0));
    }
+   const {personalPurchases}=await import("./purchases.server");
+   const summary=await personalPurchases(id,(await desk(id,"personal")).revision);
+   for(const c of walletCodes)expect(summary.totals[c]).toBe(paymentQuote(10000,c,"NGN",await currentRates())!.debit);
+   expect(summary.recent).toEqual([{type:"electricity",amount_minor:"10000",recipient:{phone:"•••• 0042",network:"Eko"}}]);
+   expect((await personalPurchases(id,1)).totals.NGN).toBe(0);
+   expect((await personalPurchases(randomUUID(),20)).recent).toEqual([]);
   }finally{await query("DELETE FROM users WHERE id=$1",[id]);vi.unstubAllEnvs();}
  });
 });

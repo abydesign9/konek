@@ -1,3 +1,4 @@
+import {personalPurchases} from "@/lib/demo/purchases.server";
 import {signedInHome} from "@/lib/wallet/home";
 import {Activity} from "@/components/CustomerPayments";
 import { HomeLayout } from "@/components/HomeLayout";
@@ -59,6 +60,7 @@ export default async function HomeDashboard() {
   const home=await signedInHome();
   if(!home) redirect("/login");
   const {owner:userId,saved,simulation,balances:walletBalances,firstName,avatar,unread}=home;
+  const purchases=simulation?personalPurchases(userId,simulation.revision):null;
   const [
     streak,carousel,recent,latest,spend,beneficiaries,kyc
   ] = await Promise.all([
@@ -74,7 +76,7 @@ export default async function HomeDashboard() {
 
 
 
-    query<RecentPurchase>(
+    purchases?purchases.then(p=>p.recent):query<RecentPurchase>(
       `SELECT * FROM (SELECT DISTINCT ON (recipient->>'phone', type)
        type,
        amount_minor,created_at,
@@ -100,10 +102,10 @@ export default async function HomeDashboard() {
 
 
 
-    query<{id:string;type:string;amount_minor:string;currency:string;updated_at:string}>(
+    simulation?[]:query<{id:string;type:string;amount_minor:string;currency:string;updated_at:string}>(
       "SELECT id,type,amount_minor,currency,updated_at FROM transactions WHERE user_id=$1 AND status='delivered' AND recipient->>'businessAccountId' IS NULL ORDER BY updated_at DESC,id DESC LIMIT 4",[userId]
     ).then(r=>r.rows),
-    query<{spent:string}>("SELECT COALESCE(SUM(amount_minor),0) spent FROM transactions WHERE user_id=$1 AND type=ANY($2::text[]) AND currency='NGN' AND status='delivered' AND created_at>=date_trunc('month',now()) AND recipient->>'businessAccountId' IS NULL",[userId,SPEND_TYPES]).then(r=>Number(r.rows[0].spent)),
+    purchases?purchases.then(p=>p.totals.NGN):query<{spent:string}>("SELECT COALESCE(SUM(amount_minor),0) spent FROM transactions WHERE user_id=$1 AND type=ANY($2::text[]) AND currency='NGN' AND status='delivered' AND created_at>=date_trunc('month',now()) AND recipient->>'businessAccountId' IS NULL",[userId,SPEND_TYPES]).then(r=>Number(r.rows[0].spent)),
     query<Beneficiary>(
       `SELECT id,
       label,
