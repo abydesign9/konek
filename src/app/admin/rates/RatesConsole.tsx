@@ -1,5 +1,6 @@
 "use client";
 
+import {TransferRates} from "./TransferRates";
 import { useEffect, useState } from "react";
 import { Card, Grid, PageHeader } from "@/components/adminUi";
 import { CatalogTable } from "./CatalogTable";
@@ -176,6 +177,7 @@ export function RatesConsole() {
 
       <Grid>
         <div className="col-span-1 lg:col-span-12">
+          <Card title="Homepage transfer rates"><TransferRates /></Card>
           <Card title="FX rate">
             {fx ? (
               <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end">
